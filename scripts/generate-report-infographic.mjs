@@ -15,6 +15,8 @@ import { chromium } from 'playwright';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { matchTradeComparison } from './scorecard-trade-comparison.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -96,7 +98,73 @@ function normalizeLaneKey(raw) {
   return LANES_METADATA[s] ? s : null;
 }
 
-async function renderSingleScenarioCard(browser, state, laneKey) {
+const AP_QUOTE_LANE = {
+  s14: 'SCENARIO_14_BUNDLER_RUNNER',
+  s14_alpha: 'SCENARIO_14_ALPHA_60S_GRACE',
+  s14_beta: 'SCENARIO_14_BETA_HOARDING_DEFENSE',
+  s14_net10: 'SCENARIO_14_BUNDLER_RUNNER_NET10',
+  s14_alpha_net10: 'SCENARIO_14_ALPHA_60S_GRACE_NET10',
+  s14_beta_net10: 'SCENARIO_14_BETA_HOARDING_DEFENSE_NET10'
+};
+
+function loadComparisonData() {
+  const quoteFile = join(ROOT, 'data', 'ap-paper-quotes.jsonl');
+  const quotes = existsSync(quoteFile)
+    ? readFileSync(quoteFile, 'utf8').split('\n').filter(Boolean).flatMap(line => {
+      try { return [JSON.parse(line)]; } catch { return []; }
+    })
+    : [];
+  let whaleEvents = [];
+  try {
+    const output = execFileSync('journalctl', [
+      '--user', '-u', 'crypto-bot-wallet-follower.service',
+      '--since', '24 hours ago', '--no-pager', '-o', 'short-iso'
+    ], { encoding: 'utf8', maxBuffer: 100 * 1024 * 1024 });
+    const lines = output.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const activity = line.match(/\[TARGET ACTIVITY\] (BUY|SELL)\s+.+?\s+\(([A-Za-z0-9]+)\.\.\.\)/);
+      const timestamp = line.match(/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:[+-]\d\d:\d\d|Z))/)?.[1];
+      if (!activity || !timestamp) continue;
+      let priceUsd = null;
+      for (const detail of lines.slice(i + 1, i + 6)) {
+        if (detail.includes('[TARGET ACTIVITY] BUY') || detail.includes('[TARGET ACTIVITY] SELL')) break;
+        const match = detail.match(/Price:\s*\$([0-9.eE+-]+)/);
+        if (match) { priceUsd = Number(match[1]); break; }
+      }
+      const at = Date.parse(timestamp);
+      if (!Number.isFinite(at) || !(priceUsd > 0)) continue;
+      whaleEvents.push({
+        mintPrefix: activity[2], side: activity[1], at, priceUsd,
+        fullExit: activity[1] === 'SELL' && /SELL[_ ]ALL|FULL[_ ]EXIT/i.test(line)
+      });
+    }
+  } catch (error) {
+    console.warn('[SCORECARD] Whale journal unavailable; whale comparison cells will show UNKNOWN:', error.message);
+  }
+  return { quotes, whaleEvents };
+}
+
+function formatTokenPrice(priceUsd) {
+  if (!(Number(priceUsd) > 0)) return 'UNKNOWN';
+  const decimals = Math.max(8, Math.min(12, Math.floor(-Math.log10(priceUsd)) + 3));
+  return `$${Number(priceUsd).toFixed(decimals)}`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
+function renderComparisonCell(event, source) {
+  if (!event || !(event.priceUsd > 0)) return '<span class="comparison-missing">UNKNOWN</span>';
+  return `<div class="comparison-time">${formatWib(event.at)}</div>
+    <div class="comparison-price">${formatTokenPrice(event.priceUsd)}</div>
+    <div class="comparison-source">${source}</div>`;
+}
+
+async function renderSingleScenarioCard(browser, state, laneKey, comparisonData) {
   const meta = LANES_METADATA[laneKey];
   const s = state[laneKey];
   if (!meta || !s) return null;
@@ -113,6 +181,29 @@ async function renderSingleScenarioCard(browser, state, laneKey) {
 
   const nowWib = formatWibDateTime(Date.now());
   const availableCash = s.availableCash || 0;
+  const recentTrades = [...trades].sort((a, b) => (b.closedAt || 0) - (a.closedAt || 0)).slice(0, 10);
+  const tradeRows = recentTrades.map((t, idx) => {
+    const comparison = matchTradeComparison({
+      quotes: comparisonData.quotes,
+      whaleEvents: comparisonData.whaleEvents,
+      lane: AP_QUOTE_LANE[laneKey],
+      mint: t.mint,
+      openedAt: t.openedAt,
+      closedAt: t.closedAt
+    });
+    const whaleSellSource = comparison.whaleSell?.fullExit ? 'SELL_ALL confirmed' : 'SELL event · not full exit';
+    return `
+      <tr>
+        <td class="row-number">${idx + 1}</td>
+        <td class="token-cell"><strong>${escapeHtml(t.symbol || t.tokenName)}</strong><span class="coin-badge">${escapeHtml(t.mint ? t.mint.slice(0, 8) : '')}</span></td>
+        <td>${renderComparisonCell(comparison.whaleBuy, 'event BUY awal')}</td>
+        <td>${renderComparisonCell(comparison.apBuy, 'quote AMM paper')}</td>
+        <td>${renderComparisonCell(comparison.whaleSell, whaleSellSource)}</td>
+        <td>${renderComparisonCell(comparison.apSell, 'quote AMM paper')}</td>
+        <td><span class="${(t.realizedPnlUsd || 0) >= 0 ? 'tag-win' : 'tag-loss'}">${(t.realizedPnlUsd || 0) >= 0 ? '+' : ''}$${(t.realizedPnlUsd || 0).toFixed(4)}<br>(${(t.roiPct || 0) >= 0 ? '+' : ''}${(t.roiPct || 0).toFixed(1)}%)</span></td>
+        <td class="exit-reason">${escapeHtml(t.exitReason || '-')}</td>
+      </tr>`;
+  }).join('');
 
   const html = `
   <!DOCTYPE html>
@@ -121,7 +212,7 @@ async function renderSingleScenarioCard(browser, state, laneKey) {
     <meta charset="utf-8">
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-      body { background: #0b1120; color: #f8fafc; padding: 18px; width: 880px; margin: 0 auto; }
+      body { background: #0b1120; color: #f8fafc; padding: 18px; width: 1260px; margin: 0 auto; }
       .card { background: #131d31; border-radius: 16px; border: 1px solid #22324e; padding: 22px; box-shadow: 0 16px 36px rgba(0,0,0,0.6); }
       
       .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #22324e; padding-bottom: 16px; margin-bottom: 18px; }
@@ -148,12 +239,18 @@ async function renderSingleScenarioCard(browser, state, laneKey) {
       .open-tag { display: inline-flex; align-items: center; gap: 8px; background: #0f172a; border: 1px solid #22324e; padding: 4px 10px; border-radius: 6px; font-size: 11px; margin-right: 8px; }
 
       .table-wrap { background: #182338; border: 1px solid #263857; border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
-      .trade-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-      .trade-table th { background: #0f172a; color: #94a3b8; text-align: left; padding: 9px 10px; font-weight: 600; border-bottom: 1px solid #263857; }
-      .trade-table td { padding: 8px 10px; border-bottom: 1px solid #1e293b; }
+      .trade-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10px; }
+      .trade-table th { background: #0f172a; color: #94a3b8; text-align: left; padding: 9px 7px; font-weight: 600; font-size: 9px; border-bottom: 1px solid #263857; }
+      .trade-table td { padding: 8px 7px; border-bottom: 1px solid #1e293b; vertical-align: middle; }
       .trade-table tr:last-child td { border-bottom: none; }
 
-      .coin-badge { font-family: monospace; font-size: 9px; padding: 2px 4px; border-radius: 4px; background: #0f172a; border: 1px solid #263857; color: #94a3b8; }
+      .coin-badge { display: block; width: fit-content; font-family: monospace; font-size: 9px; padding: 2px 4px; margin-top: 4px; border-radius: 4px; background: #0f172a; border: 1px solid #263857; color: #94a3b8; }
+      .row-number { color: #64748b; }
+      .comparison-time { color: #cbd5e1; font-weight: 700; font-size: 10px; white-space: nowrap; }
+      .comparison-price { color: #e2e8f0; font: 700 10px monospace; margin-top: 3px; white-space: nowrap; }
+      .comparison-source { color: #64748b; font-size: 8px; line-height: 1.2; margin-top: 3px; }
+      .comparison-missing { color: #64748b; font-size: 9px; font-style: italic; }
+      .exit-reason { color: #cbd5e1; font-size: 9px; line-height: 1.3; overflow-wrap: anywhere; }
       .tag-win { background: rgba(52, 211, 153, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 10px; }
       .tag-loss { background: rgba(248, 113, 113, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.3); padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 10px; }
 
@@ -218,56 +315,44 @@ async function renderSingleScenarioCard(browser, state, laneKey) {
       ` : ''}
 
       <div class="section-hdr">
-        <span>RIWAYAT TRANSAKSI TERAKHIR (${trades.length} CLOSED)</span>
-        <span style="color:#94a3b8; font-weight:400; font-size:10px;">Modal: $5.00/Entry · Fee $0.050/roundtrip</span>
+        <span>RIWAYAT TRANSAKSI TERAKHIR (${Math.min(10, trades.length)} DARI ${trades.length} CLOSED)</span>
+        <span style="color:#94a3b8; font-weight:400; font-size:10px;">Semua waktu WIB · harga per token</span>
       </div>
 
       <div class="table-wrap">
         <table class="trade-table">
+          <colgroup>
+            <col style="width:3%"><col style="width:10%"><col style="width:15%"><col style="width:15%">
+            <col style="width:15%"><col style="width:15%"><col style="width:9%"><col style="width:18%">
+          </colgroup>
           <thead>
             <tr>
-              <th style="width: 30px;">#</th>
+              <th>#</th>
               <th>Token</th>
-              <th>Jam Masuk</th>
-              <th>Jam Keluar</th>
-              <th>Durasi</th>
-              <th>Hasil Realized</th>
+              <th>Whale BUY</th>
+              <th>AP BUY</th>
+              <th>Whale SELL*</th>
+              <th>AP SELL</th>
+              <th>Hasil</th>
               <th>Alasan Exit</th>
             </tr>
           </thead>
           <tbody>
-            ${trades.slice(0, 10).map((t, idx) => `
-              <tr>
-                <td style="color:#64748b;">${idx + 1}</td>
-                <td>
-                  <strong>${t.symbol}</strong>
-                  <span class="coin-badge">${t.mint ? t.mint.slice(0, 8) : ''}</span>
-                </td>
-                <td>${formatWib(t.openedAt)}</td>
-                <td>${formatWib(t.closedAt)}</td>
-                <td style="color:#94a3b8;">${t.closedAt && t.openedAt ? Math.round((t.closedAt - t.openedAt) / 1000) + 's' : '-'}</td>
-                <td>
-                  <span class="${(t.realizedPnlUsd || 0) >= 0 ? 'tag-win' : 'tag-loss'}">
-                    ${(t.realizedPnlUsd || 0) >= 0 ? '+' : ''}$${(t.realizedPnlUsd || 0).toFixed(4)} (${(t.roiPct || 0) >= 0 ? '+' : ''}${(t.roiPct || 0).toFixed(1)}%)
-                  </span>
-                </td>
-                <td style="color:#cbd5e1; font-size:10px;">${t.exitReason}</td>
-              </tr>
-            `).join('')}
+            ${tradeRows}
           </tbody>
         </table>
       </div>
 
       <div class="footer">
-        <span>* Kuotasi swap AMM on-chain via GMGN Route Proxy · Flat DEX fee $0.025/leg</span>
-        <span>Auto-Buy Live: ⚪ DRY_RUN</span>
+        <span>* Whale SELL adalah event terdekat sebelum AP exit; bukan konfirmasi full exit kecuali SELL_ALL.</span>
+        <span>AP BUY/SELL = quote AMM paper, bukan fill on-chain · DRY_RUN</span>
       </div>
     </div>
   </body>
   </html>
   `;
 
-  const page = await browser.newPage({ viewport: { width: 900, height: 750, deviceScaleFactor: 2 } });
+  const page = await browser.newPage({ viewport: { width: 1300, height: 950, deviceScaleFactor: 2 } });
   await page.setContent(html);
   const outPath = join(ROOT, 'data', `scorecard-${laneKey}.png`);
   await page.screenshot({ path: outPath, fullPage: true });
@@ -299,6 +384,7 @@ async function main() {
   }
 
   const state = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
+  const comparisonData = loadComparisonData();
 
   const browser = await chromium.launch({
     headless: true,
@@ -307,7 +393,7 @@ async function main() {
 
   const results = [];
   for (const laneKey of targetScenarios) {
-    const res = await renderSingleScenarioCard(browser, state, laneKey);
+    const res = await renderSingleScenarioCard(browser, state, laneKey, comparisonData);
     if (res) results.push(res);
   }
 
