@@ -22,7 +22,7 @@ function settle(e,call){const [,id,sig,d]=call;const units=497500000000;
  e.syncRealBuyExecution(id,sig.mint,.00001,units/1e6,d.stakeUsd,{...d.quoteTicket,baseUnits:String(units),decimals:6});}
 for(const [key,method,map,name] of families){
  test(`${name}: additive identity PAPER denied even ALL and aliases`,()=>{
-  const {e}=setup(),s=e.scenarios[key+'_net10'];assert.ok(s,'independent additive state exists');assert.equal(s.name,name);assert.equal(s.initialCash,20);assert.equal(s.availableCash,20);
+  const {e}=setup(),s=e.scenarios[key+'_net10'];assert.ok(s,'independent additive state exists');assert.equal(s.name,name);assert.equal(s.initialCash,40);assert.equal(s.availableCash,40);
   for(const alias of [name,key+'_net10','sce'+key.slice(1)+'_net10',s.id]){
    assert.equal(e.getScenarioById(alias),s);
    for(const target of ['BOTH','ALL',name,'AP1+ALL'])assert.equal(isScenarioAllowedForRealOrder(alias,{enabled:true,autobuyScenario:target}),false);
@@ -50,18 +50,34 @@ test('each net10 lane uses its own configured stake and keeps live AP stake inde
   const call=calls.find(c=>c[1]===e.scenarios[key+'_net10'].id);
   assert.ok(call,`${name} should create its paper entry`);
   assert.equal(call[3].stakeUsd,[5,6,7][index],`${name} uses its own configured paper stake; base live stake remains independent`);
-  assert.equal(e.scenarios[key+'_net10'].initialCash,20);
-  assert.equal(e.scenarios[key+'_net10'].availableCash,20-call[3].stakeUsd-0.025);
+  assert.equal(e.scenarios[key+'_net10'].initialCash,40);
+  assert.equal(e.scenarios[key+'_net10'].availableCash,40-call[3].stakeUsd-0.025);
  }
 });
 
-test('legacy net10 paper balance is topped up once to $20 without discarding open positions',()=>{
+test('legacy net10 paper balance is topped up once to $40 without discarding open positions',()=>{
  const {dir,e}=setup();const s=e.scenarios.s14_net10;s.initialCash=5;s.availableCash=2;s.totalPortfolioValue=5;delete s.apCapitalVersion;
  s.openPositions.push({mint:'legacy-open',symbol:'OLD',costBasisUsd:3,tokens:10,unrealizedPnlUsd:0,entryCount:1});e.saveState();
  const migrated=new MultiScenarioDryRunEngine(dir);const m=migrated.scenarios.s14_net10;
- assert.equal(m.initialCash,20);assert.equal(m.availableCash,17);assert.equal(m.totalPortfolioValue,20);assert.equal(m.apCapitalVersion,2);assert.equal(m.openPositions.length,1);
+ assert.equal(m.initialCash,40);assert.equal(m.availableCash,37);assert.equal(m.totalPortfolioValue,40);assert.equal(m.apCapitalVersion,3);assert.equal(m.openPositions.length,1);
  migrated.saveState();const reread=new MultiScenarioDryRunEngine(dir);
- assert.equal(reread.scenarios.s14_net10.availableCash,17,'capital increase must not repeat on restart');
+ assert.equal(reread.scenarios.s14_net10.availableCash,37,'capital increase must not repeat on restart');
+});
+
+test('all three legacy base AP lanes migrate cash to $40 once and preserve PnL/history/positions',()=>{
+ const {dir,e}=setup();
+ for(const key of ['s14','s14_alpha','s14_beta']){
+  const s=e.scenarios[key];s.initialCash=5;s.availableCash=2;s.totalPortfolioValue=5;s.realizedPnl=-3;delete s.apCapitalVersion;
+  s.closedTrades.push({mint:`closed-${key}`,realizedPnlUsd:-3});
+  s.openPositions.push({mint:`open-${key}`,symbol:'OPEN',costBasisUsd:3,tokens:10,unrealizedPnlUsd:0,entryCount:1});
+ }
+ e.saveState();const migrated=new MultiScenarioDryRunEngine(dir);
+ for(const key of ['s14','s14_alpha','s14_beta']){
+  const s=migrated.scenarios[key];assert.equal(s.initialCash,40);assert.equal(s.availableCash,37);assert.equal(s.totalPortfolioValue,40);
+  assert.equal(s.realizedPnl,-3);assert.equal(s.closedTrades.length,1);assert.equal(s.openPositions.length,1);assert.equal(s.apCapitalVersion,3);
+ }
+ migrated.saveState();const reread=new MultiScenarioDryRunEngine(dir);
+ for(const key of ['s14','s14_alpha','s14_beta'])assert.equal(reread.scenarios[key].availableCash,37,'base AP top-up must not repeat on restart');
 });
 
 test('net10 only full-exits exact fresh whole-position net >=10%, never spot +50 partial; controls retain partial TP',async()=>{

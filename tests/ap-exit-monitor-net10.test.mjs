@@ -11,7 +11,7 @@ function setup() {
   let ticket; e.onTradeAction=(_a,_s,_sig,d)=>{ticket=d.quoteTicket};
   const sig={mint:'same-mint',symbol:'FX',tokenName:'FX',priceUsd:.00001,remainingHolding:70e6,pairAddress:'pair',solAmount:30,usdAmount:2700};
   e.processScenarioBuy(s,sig,true,2700,Date.now(),'fixture',{maxTokenExposure:5,getStake:()=>5,allowReEntryCycle:true});
-  e.syncRealBuyExecution(s.id,sig.mint,.00001,497500,4.975,{...ticket,baseUnits:'497500000000',decimals:6});
+  e.syncRealBuyExecution(s.id,sig.mint,.00001,500000,5,{...ticket,baseUnits:'500000000000',decimals:6});
  }
  e.onTradeAction=()=>{};
  return e;
@@ -24,10 +24,10 @@ test('bounded fair monitor quotes only exact active lane balances without wallet
  const m=new monitoring.ApExitMonitor(e,dependencies(async req=>{seen.push(req);peak=Math.max(peak,++active);await Promise.resolve();active--;return route(req)}),{maxConcurrency:2,cooldownMs:0});
  await m.tick(100); await m.tick(100);
  assert.equal(new Set(seen.map(x=>x.lane)).size,3); assert.ok(peak<=2);
- assert.ok(seen.every(x=>x.baseUnits==='497500000000'&&x.pairAddress==='pair'));
+ assert.ok(seen.every(x=>x.baseUnits==='500000000000'&&x.pairAddress==='pair'));
  for(const s of [e.scenarios.s14,e.scenarios.s14_alpha,e.scenarios.s14_beta]){
   assert.equal(s.openPositions[0].ap.status,'OPEN_QUOTED');assert.equal(s.openPositions[0].ap.lastFreshAt>0,true);
-  assert.equal(s.availableCash,0);assert.equal(s.closedTrades.length,0);
+  assert.equal(s.availableCash,34.975);assert.equal(s.closedTrades.length,0);
  }
 });
 
@@ -38,7 +38,7 @@ test('monitor no-route, timeout, bad quantity preserve exposure and reject late 
  await m.tick(100);
  const p=e.scenarios.s14.openPositions[0];
  assert.equal(p.ap.status,'OPEN_UNPRICED'); assert.match(p.ap.lastError,/TIMEOUT/);
- resolve();await Promise.resolve();assert.equal(e.scenarios.s14.availableCash,0);
+ resolve();await Promise.resolve();assert.equal(e.scenarios.s14.availableCash,34.975);
  m.deps.sell=async req=>({...route(req),ok:false,error:'NO_ROUTE'});
  now+=5001;await m.tick(100);
  assert.equal(e.scenarios.s14_alpha.openPositions.length,1);
@@ -53,7 +53,7 @@ test('monitor retries unresolved exit, settles exactly once, quote cannot sell a
  const p=s.openPositions[0]; e.recordFailedSellExecution(s.id,p.mint,'NO_ROUTE',p.ap.pending);
  const m=new monitoring.ApExitMonitor(e,dependencies(async req=>route(req,5.5)),{maxConcurrency:1,cooldownMs:0});
  await m.tick(100);assert.equal(s.openPositions.length,0);assert.equal(s.closedTrades.length,1);
- assert.ok(Math.abs(s.availableCash-5.475)<1e-10);
+ assert.ok(Math.abs(s.availableCash-40.45)<1e-10);
  await m.tick(100);assert.equal(s.closedTrades.length,1);
 });
 

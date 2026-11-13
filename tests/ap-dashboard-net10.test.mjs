@@ -23,7 +23,7 @@ test('six cards render exact names PAPER only, accounting provenance and unmatch
   assert.ok(html.includes(`saveApNet10Stake('${field}','${card}StakeInput')`));
   assert.ok(html.includes(`id="${card}StakeInput" value="5.00"`));
  }
- assert.equal(e.scenarios.s14_net10.initialCash,20);assert.equal(e.scenarios.s14_net10.availableCash,20);
+ assert.equal(e.scenarios.s14_net10.initialCash,40);assert.equal(e.scenarios.s14_net10.availableCash,40);
  assert.doesNotMatch(html,/<input[^>]+value="AP[123]-10%"/);
  for(const [,script]of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(script);
 });

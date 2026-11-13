@@ -528,17 +528,17 @@ export class MultiScenarioDryRunEngine {
       const saved=JSON.parse(fs.readFileSync(this.filePath,'utf8'));
       for(const l of AP_LANES.filter(l=>l.net10)) if(saved[l.key]) this.scenarios[l.key]=saved[l.key];
     } catch {} }
-    // One-time paper capital top-up: raise each existing net10 lane's initial balance to $20
+    // One-time paper capital migration: raise all six AP lanes to $40
     // without deleting settled history or disturbing open positions.
-    for(const l of AP_LANES.filter(l=>l.net10)) {
+    for(const l of AP_LANES) {
       const s=this.scenarios[l.key];
-      if((s.apCapitalVersion||1)<2) {
+      if((s.apCapitalVersion||1)<3) {
         const oldInitial=Number.isFinite(Number(s.initialCash))?Number(s.initialCash):5;
-        const targetInitial=Math.max(20,oldInitial);
+        const targetInitial=Math.max(40,oldInitial);
         const delta=targetInitial-oldInitial;
         s.availableCash=(Number.isFinite(Number(s.availableCash))?Number(s.availableCash):oldInitial)+delta;
         s.totalPortfolioValue=(Number.isFinite(Number(s.totalPortfolioValue))?Number(s.totalPortfolioValue):oldInitial)+delta;
-        s.initialCash=targetInitial;s.apCapitalVersion=2;
+        s.initialCash=targetInitial;s.apCapitalVersion=3;
       }
     }
     for(const l of AP_LANES) {
@@ -869,14 +869,15 @@ export class MultiScenarioDryRunEngine {
       s14: {
         id: 'SCENARIO_14_BUNDLER_RUNNER',
         name: 'AP1: Bundler-Confirmed Runner (Wave Rider)',
-        description: 'Saldo Awal $5.00. Modal $5.00/entry. Standby saat Detik 0 (menghindari rugpull kilat & shakeout trap). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif buyback/ping-pong. Begitu terkonfirmasi runner: BUY $5.00. Take Profit Bertahap: Jual 50% di +50% gain (amankan modal), sisa 50% moonbag ditahan hingga +100% atau Whale Dump. Stop Loss -20% dari entry (sebelum TP 1). Whale consecutive sells hanya hitung order signifikan >= 3 SOL atau holding < 50% (anti-shakeout). Giant Dump >= 15 SOL exit 100%.',
-        initialCash: 5.0,
-        availableCash: 5.0,
+        description: 'Saldo Awal $40.00. Modal $5.00/entry. Standby saat Detik 0 (menghindari rugpull kilat & shakeout trap). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif buyback/ping-pong. Begitu terkonfirmasi runner: BUY $5.00. Take Profit Bertahap: Jual 50% di +50% gain (amankan modal), sisa 50% moonbag ditahan hingga +100% atau Whale Dump. Stop Loss -20% dari entry (sebelum TP 1). Whale consecutive sells hanya hitung order signifikan >= 3 SOL atau holding < 50% (anti-shakeout). Giant Dump >= 15 SOL exit 100%.',
+        initialCash: 40.0,
+        availableCash: 40.0,
         investedCash: 0.0,
         totalFeesPaid: 0.0,
         realizedPnl: 0.0,
         unrealizedPnl: 0.0,
-        totalPortfolioValue: 5.0,
+        totalPortfolioValue: 40.0,
+        apCapitalVersion: 3,
         wins: 0,
         losses: 0,
         totalTrades: 0,
@@ -888,14 +889,15 @@ export class MultiScenarioDryRunEngine {
       s14_alpha: {
         id: 'SCENARIO_14_ALPHA_60S_GRACE',
         name: 'AP2: Bundler Runner + 60s Grace Period (Anti-Rugpull 100%)',
-        description: 'Saldo Awal $5.00. Modal $5.00/entry. Grace Period Umur Token >= 60 detik (kebal total rugpull kilat Dev). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif. Take Profit Bertahap: Jual 50% di +50% gain, sisa 50% moonbag ke +100% atau Whale Dump. Stop Loss -20% dari entry (sebelum TP 1). Anti-shakeout sell >= 3 SOL. Giant Dump >= 15 SOL exit 100%.',
-        initialCash: 5.0,
-        availableCash: 5.0,
+        description: 'Saldo Awal $40.00. Modal $5.00/entry. Grace Period Umur Token >= 60 detik (kebal total rugpull kilat Dev). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif. Take Profit Bertahap: Jual 50% di +50% gain, sisa 50% moonbag ke +100% atau Whale Dump. Stop Loss -20% dari entry (sebelum TP 1). Anti-shakeout sell >= 3 SOL. Giant Dump >= 15 SOL exit 100%.',
+        initialCash: 40.0,
+        availableCash: 40.0,
         investedCash: 0.0,
         totalFeesPaid: 0.0,
         realizedPnl: 0.0,
         unrealizedPnl: 0.0,
-        totalPortfolioValue: 5.0,
+        totalPortfolioValue: 40.0,
+        apCapitalVersion: 3,
         wins: 0,
         losses: 0,
         totalTrades: 0,
@@ -907,14 +909,15 @@ export class MultiScenarioDryRunEngine {
       s14_beta: {
         id: 'SCENARIO_14_BETA_HOARDING_DEFENSE',
         name: 'AP3: Bundler Runner + 60s Grace + Whale Hoarding Trap Defense',
-        description: 'Saldo Awal $5.00. Modal $5.00/entry. Grace Period Umur Token >= 60 detik (kebal total rugpull kilat Dev). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif. Take Profit Bertahap: Jual 50% di +50% gain, sisa 50% moonbag ke +100% atau Whale Dump. Whale Hoarding Trap Defense: Jika pasca-buy bag Whale membengkak >= +25% dari saldo awal entry atau > 8.0% supply (> 80M token) akibat menelan barang sendiri -> LANGSUNG FULL EXIT 100% SEKETIKA (amankan cuan sebelum Dev drain LP). Stop Loss -20% dari entry.',
-        initialCash: 5.0,
-        availableCash: 5.0,
+        description: 'Saldo Awal $40.00. Modal $5.00/entry. Grace Period Umur Token >= 60 detik (kebal total rugpull kilat Dev). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif. Take Profit Bertahap: Jual 50% di +50% gain, sisa 50% moonbag ke +100% atau Whale Dump. Whale Hoarding Trap Defense: Jika pasca-buy bag Whale membengkak >= +25% dari saldo awal entry atau > 8.0% supply (> 80M token) akibat menelan barang sendiri -> LANGSUNG FULL EXIT 100% SEKETIKA (amankan cuan sebelum Dev drain LP). Stop Loss -20% dari entry.',
+        initialCash: 40.0,
+        availableCash: 40.0,
         investedCash: 0.0,
         totalFeesPaid: 0.0,
         realizedPnl: 0.0,
         unrealizedPnl: 0.0,
-        totalPortfolioValue: 5.0,
+        totalPortfolioValue: 40.0,
+        apCapitalVersion: 3,
         wins: 0,
         losses: 0,
         totalTrades: 0,
