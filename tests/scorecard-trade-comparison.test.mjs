@@ -25,12 +25,13 @@ test('derives SELL quote unit price from token input and SOL output', () => {
   assert.equal(getQuotedUnitPriceUsd(row), 50);
 });
 
-test('pairs AP quotes by exact lane and mint, excluding quotes posted after the trade time', () => {
+test('uses selected AP entry/exit quotes, tolerating entry timestamp skew but rejecting post-exit quotes', () => {
   const quotes = [
-    { type: 'AP_PAPER_QUOTE', request: { solUsd: 100 }, quote: { inAmount: '1000000000', inDecimals: 9, outAmount: '2000000', outDecimals: 6 }, ticket: { lane: 'L1', mint: 'mint-a', side: 'BUY', requestedAt: 990 } },
-    { type: 'AP_PAPER_QUOTE', request: { solUsd: 100 }, quote: { inAmount: '1000000000', inDecimals: 9, outAmount: '1000000', outDecimals: 6 }, ticket: { lane: 'L1', mint: 'mint-a', side: 'BUY', requestedAt: 1001 } },
-    { type: 'AP_MONITOR_QUOTE', request: { solUsd: 100 }, quote: { inAmount: '2000000', inDecimals: 6, outAmount: '1000000000', outDecimals: 9 }, ticket: { lane: 'L1', mint: 'mint-a', side: 'SELL', requestedAt: 1998 } },
-    { type: 'AP_MONITOR_QUOTE', request: { solUsd: 100 }, quote: { inAmount: '2000000', inDecimals: 6, outAmount: '2000000000', outDecimals: 9 }, ticket: { lane: 'L1', mint: 'mint-a', side: 'SELL', requestedAt: 2001 } },
+    { type: 'AP_PAPER_QUOTE', probe: 1, selected: false, request: { solUsd: 100 }, quote: { inAmount: '1000000000', inDecimals: 9, outAmount: '2000000', outDecimals: 6 }, ticket: { lane: 'L1', mint: 'mint-a', side: 'BUY', requestedAt: 990 } },
+    { type: 'AP_PAPER_QUOTE', probe: 2, selected: true, request: { solUsd: 100 }, quote: { inAmount: '1000000000', inDecimals: 9, outAmount: '1000000', outDecimals: 6 }, ticket: { lane: 'L1', mint: 'mint-a', side: 'BUY', requestedAt: 1001 } },
+    { type: 'AP_MONITOR_QUOTE', selected: false, request: { solUsd: 100 }, quote: { inAmount: '2000000', inDecimals: 6, outAmount: '1000000000', outDecimals: 9 }, ticket: { lane: 'L1', mint: 'mint-a', side: 'SELL', requestedAt: 1998 } },
+    { type: 'AP_MONITOR_QUOTE', selected: true, request: { solUsd: 100 }, quote: { inAmount: '2000000', inDecimals: 6, outAmount: '1000000000', outDecimals: 9 }, ticket: { lane: 'L1', mint: 'mint-a', side: 'SELL', requestedAt: 1999 } },
+    { type: 'AP_MONITOR_QUOTE', selected: true, request: { solUsd: 100 }, quote: { inAmount: '2000000', inDecimals: 6, outAmount: '2000000000', outDecimals: 9 }, ticket: { lane: 'L1', mint: 'mint-a', side: 'SELL', requestedAt: 2001 } },
     { type: 'AP_PAPER_QUOTE', request: { solUsd: 1 }, quote: { inAmount: '1', inDecimals: 0, outAmount: '1', outDecimals: 0 }, ticket: { lane: 'OTHER', mint: 'mint-a', side: 'BUY', requestedAt: 1000 } },
     { type: 'AP_PAPER_QUOTE', request: { solUsd: 1 }, quote: { inAmount: '1', inDecimals: 0, outAmount: '1', outDecimals: 0 }, ticket: { lane: 'L1', mint: 'other-mint', side: 'BUY', requestedAt: 1000 } }
   ];
@@ -42,9 +43,9 @@ test('pairs AP quotes by exact lane and mint, excluding quotes posted after the 
     openedAt: 1000,
     closedAt: 2000
   });
-  assert.equal(result.apBuy.at, 990);
-  assert.equal(result.apBuy.priceUsd, 50);
-  assert.equal(result.apSell.at, 1998);
+  assert.equal(result.apBuy.at, 1001);
+  assert.equal(result.apBuy.priceUsd, 100);
+  assert.equal(result.apSell.at, 1999);
   assert.equal(result.apSell.priceUsd, 50);
 });
 

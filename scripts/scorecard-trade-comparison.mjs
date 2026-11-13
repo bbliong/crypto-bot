@@ -34,14 +34,21 @@ export function getQuotedUnitPriceUsd(row) {
   return null;
 }
 
-function nearestQuote(rows, side, type, targetAt) {
+function nearestQuote(rows, side, type, targetAt, { maxBeforeMs = 0, maxAfterMs = 0, predicate = () => true } = {}) {
   return rows
-    .filter(row => row?.ticket?.side === side
-      && row?.type === type
-      && number(row.ticket.requestedAt) !== null
-      && number(row.ticket.requestedAt) <= targetAt
-      && getQuotedUnitPriceUsd(row) !== null)
-    .sort((a, b) => (number(b.ticket.requestedAt) ?? 0) - (number(a.ticket.requestedAt) ?? 0))[0] ?? null;
+    .filter(row => {
+      const at = number(row?.ticket?.requestedAt);
+      return row?.ticket?.side === side
+        && row?.type === type
+        && at !== null
+        && at >= targetAt - maxBeforeMs
+        && at <= targetAt + maxAfterMs
+        && predicate(row)
+        && getQuotedUnitPriceUsd(row) !== null;
+    })
+    .sort((a, b) => Math.abs((number(a.ticket.requestedAt) ?? 0) - targetAt)
+      - Math.abs((number(b.ticket.requestedAt) ?? 0) - targetAt)
+      || (number(b.ticket.requestedAt) ?? 0) - (number(a.ticket.requestedAt) ?? 0))[0] ?? null;
 }
 
 function publicQuote(row) {
@@ -59,8 +66,15 @@ export function matchTradeComparison({ quotes = [], whaleEvents = [], lane, mint
   const events = whaleEvents.filter(event => event?.mintPrefix === prefix && Number.isFinite(event.at) && number(event.priceUsd) > 0);
   const buysBeforeEntry = events.filter(event => event.side === 'BUY' && event.at <= openedAt).sort((a, b) => a.at - b.at);
   const sellsBeforeExit = events.filter(event => event.side === 'SELL' && event.at <= closedAt).sort((a, b) => b.at - a.at);
-  const apBuy = nearestQuote(laneQuotes, 'BUY', 'AP_PAPER_QUOTE', openedAt);
-  const apSell = nearestQuote(laneQuotes, 'SELL', 'AP_MONITOR_QUOTE', closedAt);
+  const apBuy = nearestQuote(laneQuotes, 'BUY', 'AP_PAPER_QUOTE', openedAt, {
+    maxBeforeMs: 5_000,
+    maxAfterMs: 5_000,
+    predicate: row => row.selected === true && Number(row.probe) === 2
+  });
+  const apSell = nearestQuote(laneQuotes, 'SELL', 'AP_MONITOR_QUOTE', closedAt, {
+    maxBeforeMs: 5_000,
+    predicate: row => row.selected === true
+  });
 
   return {
     whaleBuy: publicWhaleEvent(buysBeforeEntry[0] ?? null),
