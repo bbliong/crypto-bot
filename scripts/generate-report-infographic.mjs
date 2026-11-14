@@ -8,7 +8,7 @@
  * Penggunaan:
  *   node scripts/generate-report-infographic.mjs --scenario s14_net10
  *   node scripts/generate-report-infographic.mjs --net10  (menghasilkan AP1-10%, AP2-10%, AP3-10%)
- *   node scripts/generate-report-infographic.mjs --all    (semua 6 varian AP)
+ *   node scripts/generate-report-infographic.mjs --all    (semua 15 lane AP)
  */
 
 import { chromium } from 'playwright';
@@ -17,6 +17,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { matchTradeComparison } from './scorecard-trade-comparison.mjs';
+import { AP_QUOTE_LANE as ALL_AP_QUOTE_LANE, ALL_SCORECARD_LANES, SCORECARD_LANES } from './scorecard-lanes.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -25,7 +26,7 @@ const ROOT = join(__dirname, '..');
 const STATE_FILE = join(ROOT, 'data', 'dryrun-3scenarios-live.json');
 const CONFIG_FILE = join(ROOT, 'data', 'follower-autobuy-settings.json');
 
-const LANES_METADATA = {
+const BASE_LANES_METADATA = {
   s14_net10: {
     label: 'AP1-10%',
     fullName: 'AP1-10%: Bundler Runner Net 10%',
@@ -69,6 +70,7 @@ const LANES_METADATA = {
     color: '#38bdf8'
   }
 };
+const LANES_METADATA = Object.freeze({ ...BASE_LANES_METADATA, ...SCORECARD_LANES });
 
 function formatWib(ms) {
   if (!ms) return '-';
@@ -98,7 +100,7 @@ function normalizeLaneKey(raw) {
   return LANES_METADATA[s] ? s : null;
 }
 
-const AP_QUOTE_LANE = {
+const BASE_AP_QUOTE_LANE = {
   s14: 'SCENARIO_14_BUNDLER_RUNNER',
   s14_alpha: 'SCENARIO_14_ALPHA_60S_GRACE',
   s14_beta: 'SCENARIO_14_BETA_HOARDING_DEFENSE',
@@ -106,6 +108,7 @@ const AP_QUOTE_LANE = {
   s14_alpha_net10: 'SCENARIO_14_ALPHA_60S_GRACE_NET10',
   s14_beta_net10: 'SCENARIO_14_BETA_HOARDING_DEFENSE_NET10'
 };
+const AP_QUOTE_LANE = Object.freeze({ ...BASE_AP_QUOTE_LANE, ...ALL_AP_QUOTE_LANE });
 
 function loadComparisonData() {
   const quoteFile = join(ROOT, 'data', 'ap-paper-quotes.jsonl');
@@ -218,7 +221,7 @@ async function renderSingleScenarioCard(browser, state, laneKey, comparisonData)
       .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #22324e; padding-bottom: 16px; margin-bottom: 18px; }
       .title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
       .lane-title { font-size: 22px; font-weight: 800; color: #38bdf8; letter-spacing: -0.3px; }
-      .badge-type { background: ${meta.type === 'NET10' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(56, 189, 248, 0.2)'}; color: ${meta.type === 'NET10' ? '#34d399' : '#38bdf8'}; border: 1px solid ${meta.type === 'NET10' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(56, 189, 248, 0.4)'}; padding: 3px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; }
+      .badge-type { background: ${meta.type === 'STANDARD' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(16, 185, 129, 0.2)'}; color: ${meta.type === 'STANDARD' ? '#38bdf8' : '#34d399'}; border: 1px solid ${meta.type === 'STANDARD' ? 'rgba(56, 189, 248, 0.4)' : 'rgba(16, 185, 129, 0.4)'}; padding: 3px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; }
       .lane-desc { font-size: 11px; color: #94a3b8; line-height: 1.4; }
       .meta-right { text-align: right; }
       .time-pill { background: #1e293b; color: #94a3b8; font-size: 11px; padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; font-weight: 600; }
@@ -263,7 +266,7 @@ async function renderSingleScenarioCard(browser, state, laneKey, comparisonData)
         <div>
           <div class="title-row">
             <span class="lane-title">${meta.fullName}</span>
-            <span class="badge-type">${meta.type === 'NET10' ? 'TARGET NET TP +10%' : 'MULTI-STAGE TP'}</span>
+            <span class="badge-type">${meta.type === 'STANDARD' ? 'MULTI-STAGE TP' : `TARGET NET TP +${meta.type.slice(3)}%`}</span>
           </div>
           <div class="lane-desc">${meta.rules}</div>
         </div>
@@ -372,7 +375,7 @@ async function main() {
   } else if (args.includes('--net10') || args.includes('--ap-net10')) {
     targetScenarios = ['s14_net10', 's14_alpha_net10', 's14_beta_net10'];
   } else if (args.includes('--all')) {
-    targetScenarios = ['s14_net10', 's14_alpha_net10', 's14_beta_net10', 's14', 's14_alpha', 's14_beta'];
+    targetScenarios = ALL_SCORECARD_LANES;
   } else {
     // Default fallback: 3 varian net10
     targetScenarios = ['s14_net10', 's14_alpha_net10', 's14_beta_net10'];

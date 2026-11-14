@@ -1,6 +1,6 @@
 # AP Scorecard: Whale vs Paper AMM Price Timeline
 
-The six scheduled AP scorecards now include a 10-trade comparison table with:
+The 15 scheduled AP scorecards include all 3 Standard lanes, the original Net 10% variants, and 9 additional paper-only variants (Net 5%, 45-second grace with Net 10%, and 3-minute token-age delay with Net 10%). Each active lane card includes a 10-trade comparison table with:
 
 - Whale BUY: first detected target-wallet BUY before the AP entry, with event price and journal-observed WIB time.
 - AP BUY: the selected final (`probe: 2`) `AP_PAPER_QUOTE` for the exact lane and mint, matched within 5 seconds of `openedAt`.
@@ -25,10 +25,10 @@ Run the matcher tests:
 node --test tests/scorecard-trade-comparison.test.mjs
 ```
 
-Render all six images (the same command used by the 30-minute cron wrapper):
+Render all 15 images (the same command used by the 30-minute cron wrapper):
 
 ```bash
 bash scripts/cron-send-scorecards.sh
 ```
 
-The wrapper emits the six `data/scorecard-<lane>.png` images for Telegram delivery.
+The wrapper emits one `data/scorecard-<lane>.png` image for each of the 15 configured AP lanes. New lanes without closed trades still receive a card showing no closed-trade rows; do not interpret initial cash as realized PnL.
