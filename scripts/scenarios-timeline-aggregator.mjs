@@ -238,6 +238,15 @@ const AP_IDENTITIES=[
   ['s14_net10','SCENARIO_14_BUNDLER_RUNNER_NET10','AP1-10%',['ap1-10%','ap1-net10','s14_net10','sce14_net10']],
   ['s14_alpha_net10','SCENARIO_14_ALPHA_60S_GRACE_NET10','AP2-10%',['ap2-10%','ap2-net10','s14_alpha_net10','sce14_alpha_net10']],
   ['s14_beta_net10','SCENARIO_14_BETA_HOARDING_DEFENSE_NET10','AP3-10%',['ap3-10%','ap3-net10','s14_beta_net10','sce14_beta_net10']],
+  ['s14_net5','SCENARIO_14_BUNDLER_RUNNER_NET5','AP1-5%',['ap1-5%','ap1-net5','s14_net5','sce14_net5']],
+  ['s14_alpha_net5','SCENARIO_14_ALPHA_60S_GRACE_NET5','AP2-5%',['ap2-5%','ap2-net5','s14_alpha_net5','sce14_alpha_net5']],
+  ['s14_beta_net5','SCENARIO_14_BETA_HOARDING_DEFENSE_NET5','AP3-5%',['ap3-5%','ap3-net5','s14_beta_net5','sce14_beta_net5']],
+  ['s14_g45_net10','SCENARIO_14_BUNDLER_RUNNER_G45_NET10','AP1-45s-10%',['ap1-45s-10%','ap1-g45-net10','s14_g45_net10','sce14_g45_net10']],
+  ['s14_alpha_g45_net10','SCENARIO_14_ALPHA_45S_GRACE_NET10','AP2-45s-10%',['ap2-45s-10%','ap2-g45-net10','s14_alpha_g45_net10','sce14_alpha_g45_net10']],
+  ['s14_beta_g45_net10','SCENARIO_14_BETA_45S_HOARDING_NET10','AP3-45s-10%',['ap3-45s-10%','ap3-g45-net10','s14_beta_g45_net10','sce14_beta_g45_net10']],
+  ['s14_3m_net10','SCENARIO_14_BUNDLER_RUNNER_3M_NET10','AP1-3m-10%',['ap1-3m-10%','ap1-3m-net10','s14_3m_net10','sce14_3m_net10']],
+  ['s14_alpha_3m_net10','SCENARIO_14_ALPHA_3M_GRACE_NET10','AP2-3m-10%',['ap2-3m-10%','ap2-3m-net10','s14_alpha_3m_net10','sce14_alpha_3m_net10']],
+  ['s14_beta_3m_net10','SCENARIO_14_BETA_3M_HOARDING_NET10','AP3-3m-10%',['ap3-3m-10%','ap3-3m-net10','s14_beta_3m_net10','sce14_beta_3m_net10']],
 ];
 export function exactApScenarioId(raw){
   const value=String(raw||'').toLowerCase().trim();
@@ -245,13 +254,16 @@ export function exactApScenarioId(raw){
   return row?'sce'+row[0].slice(1):null;
 }
 for(const [key,id,label] of AP_IDENTITIES){
-  const route='sce'+key.slice(1),net10=key.endsWith('_net10'),baseRoute=route.replace('_net10','');
-  if(net10) SCENARIO_META[route]={...SCENARIO_META[baseRoute],id:route,canonicalKey:key,name:label,shortName:label,
-    description:'PAPER ONLY · Entry/safety inherited unchanged. Net TP +10% full liquidation. Unmatched legacy capital cohort — not fair performance A/B.',
-    ruleBadge:'PAPER ONLY | NET TP10 FULL | accounting v2',ledgerFilter:(candidate)=>candidate===id};
+  const route='sce'+key.slice(1);
+  const isVariant=key.includes('_net')||key.includes('_g45')||key.includes('_3m');
+  const baseKey=key.startsWith('s14_alpha')?'s14_alpha':key.startsWith('s14_beta')?'s14_beta':'s14';
+  const baseRoute='sce'+baseKey.slice(1);
+  if(isVariant) SCENARIO_META[route]={...SCENARIO_META[baseRoute],id:route,canonicalKey:key,name:label,shortName:label,
+    description:`PAPER ONLY · ${label} variant. Unmatched legacy capital cohort — not fair performance A/B.`,
+    ruleBadge:`PAPER ONLY | ${label} | accounting v2`,ledgerFilter:(candidate)=>candidate===id};
   else {
     const filter=SCENARIO_META[route].ledgerFilter;
-    SCENARIO_META[route].ledgerFilter=(candidate,type)=>!/(?:NET10|AP[123]-10%)/i.test(String(candidate)+' '+String(type))&&filter(candidate,type);
+    SCENARIO_META[route].ledgerFilter=(candidate,type)=>!/(?:NET|G45|3M|AP[123]-)/i.test(String(candidate)+' '+String(type))&&filter(candidate,type);
   }
 }
 

@@ -991,10 +991,23 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       ${renderScenarioCard(s14, '#e11d48', 'sce14')}
       ${renderScenarioCard(s14_alpha, '#6366f1', 'sce14_alpha')}
       ${renderScenarioCard(s14_beta, '#0ea5e9', 'sce14_beta')}
-      ${['s14','s14_alpha','s14_beta'].map((key,i)=>{
-        const s=data[key+'_net10']||{name:`AP${i+1}-10%`,description:'PAPER ONLY · NOT INITIALIZED — menunggu engine additive state',
-          initialCash:20,availableCash:20,investedCash:0,realizedPnl:0,wins:0,losses:0,totalTrades:0,openPositions:[],closedTrades:[],recentEvents:[]};
-        return renderScenarioCard({...s,name:`AP${i+1}-10%`},['#fb7185','#a5b4fc','#38bdf8'][i],'sce'+key.slice(1)+'_net10');
+      ${[
+        ['s14_net10','AP1-10%','#fb7185'],
+        ['s14_alpha_net10','AP2-10%','#a5b4fc'],
+        ['s14_beta_net10','AP3-10%','#38bdf8'],
+        ['s14_net5','AP1-5%','#fb7185'],
+        ['s14_alpha_net5','AP2-5%','#a5b4fc'],
+        ['s14_beta_net5','AP3-5%','#38bdf8'],
+        ['s14_g45_net10','AP1-45s-10%','#fb7185'],
+        ['s14_alpha_g45_net10','AP2-45s-10%','#a5b4fc'],
+        ['s14_beta_g45_net10','AP3-45s-10%','#38bdf8'],
+        ['s14_3m_net10','AP1-3m-10%','#fb7185'],
+        ['s14_alpha_3m_net10','AP2-3m-10%','#a5b4fc'],
+        ['s14_beta_3m_net10','AP3-3m-10%','#38bdf8'],
+      ].map(([key,defName,color])=>{
+        const s=data[key]||{name:defName,description:'PAPER ONLY · NOT INITIALIZED — menunggu engine additive state',
+          initialCash:40,availableCash:40,investedCash:0,realizedPnl:0,wins:0,losses:0,totalTrades:0,openPositions:[],closedTrades:[],recentEvents:[]};
+        return renderScenarioCard({...s,name:s.name||defName},color,'sce'+key.slice(1));
       }).join('')}
     </div>
 

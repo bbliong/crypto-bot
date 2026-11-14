@@ -16,7 +16,7 @@ test('six cards render exact names PAPER only, accounting provenance and unmatch
  fs.writeFileSync(path.join(dir,'follower-autobuy-settings.json'),JSON.stringify({enabled:true,autobuyScenario:'ALL'}));
  const s=e.scenarios.s14_alpha_net10;s.openPositions.push({mint:'pending',symbol:'PEND',tokens:0,costBasisUsd:4.975,entryCount:1,unrealizedPnlUsd:0,ap:{status:'BUY_PENDING',version:2,lastError:'NO_ROUTE'}});e.saveState();
  const html=render3ScenariosLiveHtml({dataDir:dir});
- assert.equal((html.match(/class="scenario-panel"/g)||[]).length,6);
+ assert.equal((html.match(/class="scenario-panel"/g)||[]).length,AP_LANES.length);
  for(const lane of AP_LANES){assert.match(html,new RegExp(lane.label.replace('%','%')));assert.ok(html.includes('/3scenarios/sce'+lane.key.slice(1)));}
  assert.match(html,/PAPER ONLY/);assert.match(html,/unmatched legacy capital cohort/i);assert.match(html,/BUY_PENDING/);assert.match(html,/legacy-unreconciled/i);
  for(const [field,card] of [['stakeUsdAP1Net10','sce14_net10'],['stakeUsdAP2Net10','sce14_alpha_net10'],['stakeUsdAP3Net10','sce14_beta_net10']]){

@@ -1,0 +1,120 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
+import {MultiScenarioDryRunEngine} from '../src/multi-scenario-dryrun-engine.ts';
+import {AP_LANES,resolveApLane} from '../src/ap-lanes.ts';
+import {isScenarioAllowedForRealOrder} from '../src/autobuy-scenario-guard.ts';
+import {ApExitMonitor} from '../src/ap-exit-monitor.ts';
+
+const NEW_LANES = [
+  // Group 1: 5% TP
+  {key:'s14_net5',parent:'s14',label:'AP1-5%',tp:5,grace:0},
+  {key:'s14_alpha_net5',parent:'s14_alpha',label:'AP2-5%',tp:5,grace:60},
+  {key:'s14_beta_net5',parent:'s14_beta',label:'AP3-5%',tp:5,grace:60},
+  // Group 2: Grace 45s, 10% TP
+  {key:'s14_g45_net10',parent:'s14',label:'AP1-45s-10%',tp:10,grace:45},
+  {key:'s14_alpha_g45_net10',parent:'s14_alpha',label:'AP2-45s-10%',tp:10,grace:45},
+  {key:'s14_beta_g45_net10',parent:'s14_beta',label:'AP3-45s-10%',tp:10,grace:45},
+  // Group 3: Delay 3m (180s), 10% TP
+  {key:'s14_3m_net10',parent:'s14',label:'AP1-3m-10%',tp:10,grace:180},
+  {key:'s14_alpha_3m_net10',parent:'s14_alpha',label:'AP2-3m-10%',tp:10,grace:180},
+  {key:'s14_beta_3m_net10',parent:'s14_beta',label:'AP3-3m-10%',tp:10,grace:180},
+];
+
+function setup(config={}){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ap-9-variants-'));
+  if(Object.keys(config).length)fs.writeFileSync(path.join(dir,'follower-autobuy-settings.json'),JSON.stringify({enabled:false,autobuyScenario:'DRY_RUN',...config}));
+  const e=new MultiScenarioDryRunEngine(dir);
+  e.startBundlerResearchTracker=()=>{};e.queryGmgnTokenStatRaw=async()=>null;e.bundlerResolver=async()=>null;
+  const calls=[];e.onTradeAction=(...a)=>calls.push(a);
+  return {e,dir,calls};
+}
+
+function initSignal(mint='Offline', ageSec=200){
+  return {action:'buy',mint,symbol:'FX',tokenName:'FX',tokenAmount:70e6,remainingHolding:70e6,
+    solAmount:30,usdAmount:2700,priceUsd:.00001,pairAddress:'',timestamp:Math.floor((Date.now()-ageSec*1000)/1000),isFirstBuy:true,isOpenOrClose:true};
+}
+
+function settle(e,call){
+  const [,id,sig,d]=call;const units=497500000000;
+  e.syncRealBuyExecution(id,sig.mint,.00001,units/1e6,d.stakeUsd,{...d.quoteTicket,baseUnits:String(units),decimals:6});
+}
+
+test('all 9 new scenarios exist, have $40 initial cash, and are strictly paper-only', ()=>{
+  const {e}=setup();
+  for(const l of NEW_LANES){
+    const s=e.scenarios[l.key];
+    assert.ok(s,`scenario ${l.key} exists`);
+    assert.equal(s.initialCash,40);
+    assert.equal(s.availableCash,40);
+    assert.equal(s.name,l.label);
+    assert.equal(s.openPositions.length,0);
+    assert.equal(s.closedTrades.length,0);
+    // Real autobuy deny
+    assert.equal(isScenarioAllowedForRealOrder(l.key,{enabled:true,autobuyScenario:'ALL'}),false);
+    assert.equal(isScenarioAllowedForRealOrder(s.id,{enabled:true,autobuyScenario:'ALL'}),false);
+    assert.equal(isScenarioAllowedForRealOrder(l.label,{enabled:true,autobuyScenario:'ALL'}),false);
+  }
+});
+
+test('grace period gating works accurately: 45s for g45, 60s for alpha/beta 5%, and 180s for 3m', ()=>{
+  for(const l of NEW_LANES){
+    const {e,calls}=setup();
+    const mint = `mint_${l.key}`;
+    const sigYoung=initSignal(mint, Math.max(0,l.grace-5)); // 5s younger than required grace
+    e.observeApNet10Buy(sigYoung,true);
+    
+    // Evaluate entry below required age
+    if(l.parent==='s14') e.evaluateS14BundlerEntry(sigYoung.mint,5.0,.00001,l.key);
+    else if(l.parent==='s14_alpha') e.evaluateS14AlphaBundlerEntry(sigYoung.mint,5.0,.00001,l.key);
+    else e.evaluateS14BetaBundlerEntry(sigYoung.mint,5.0,.00001,l.key);
+
+    if(l.grace>0){
+      assert.equal(calls.length,0,`${l.label} must reject entry when token age is below ${l.grace}s`);
+    }
+
+    // Now advance tracker's age past grace period
+    const tracker = e.scenarios[l.key].apTrackers[mint];
+    assert.ok(tracker, `tracker for ${mint} must exist`);
+    tracker.whaleFirstBuyAt = Date.now() - (l.grace + 10) * 1000;
+
+    if(l.parent==='s14') e.evaluateS14BundlerEntry(mint,5.0,.00001,l.key);
+    else if(l.parent==='s14_alpha') e.evaluateS14AlphaBundlerEntry(mint,5.0,.00001,l.key);
+    else e.evaluateS14BetaBundlerEntry(mint,5.0,.00001,l.key);
+
+    assert.equal(calls.length,1,`${l.label} must enter when token age >= ${l.grace}s`);
+    assert.equal(calls[0][1],e.scenarios[l.key].id);
+    assert.equal(calls[0][3].stakeUsd,5);
+  }
+});
+
+test('5% TP variants exit at net +5% while 10% TP variants exit at net +10%', async ()=>{
+  for(const l of NEW_LANES){
+    const {e,calls}=setup();
+    const sig=initSignal(`mint_exit_${l.key}`, 250);
+    e.observeApNet10Buy(sig,true);
+    if(l.parent==='s14') e.evaluateS14BundlerEntry(sig.mint,5.0,.00001,l.key);
+    else if(l.parent==='s14_alpha') e.evaluateS14AlphaBundlerEntry(sig.mint,5.0,.00001,l.key);
+    else e.evaluateS14BetaBundlerEntry(sig.mint,5.0,.00001,l.key);
+
+    assert.equal(calls.length,1);
+    settle(e,calls[0]);
+    const s=e.scenarios[l.key];
+    const pos=s.openPositions[0];
+    assert.equal(pos.tokens,497500);
+
+    // Test quote below target TP
+    let grossBelow = l.tp === 5 ? 5.26 : 5.51; // below net +5% or +10% after 0.025 fee
+    const deps={sell:async req=>({ok:true,routeData:{quote:{inAmount:req.baseUnits,outAmount:String(Math.round(grossBelow/100*1e9)),inDecimals:6,outDecimals:9}}}),audit:()=>{},buy:async()=>{},sleep:async()=>{}};
+    const monitor=new ApExitMonitor(e,deps,{cooldownMs:0,maxConcurrency:6});
+    await monitor.tick(100);
+    assert.equal(s.closedTrades.length,0,`${l.label} stays open below net ${l.tp}%`);
+
+    // Test quote meeting target TP
+    let grossMet = l.tp === 5 ? 5.31 : 5.56;
+    deps.sell = async req=>({ok:true,routeData:{quote:{inAmount:req.baseUnits,outAmount:String(Math.round(grossMet/100*1e9)),inDecimals:6,outDecimals:9}}});
+    await monitor.tick(100);
+    assert.equal(s.openPositions.length,0,`${l.label} exits at net ${l.tp}%`);
+    assert.equal(s.closedTrades.length,1);
+    assert.equal(s.closedTrades[0].exitReason,`NET_TP_${l.tp}%_FULL`);
+  }
+});

@@ -515,6 +515,15 @@ export class MultiScenarioDryRunEngine {
     s14_net10: ScenarioState;
     s14_alpha_net10: ScenarioState;
     s14_beta_net10: ScenarioState;
+    s14_net5: ScenarioState;
+    s14_alpha_net5: ScenarioState;
+    s14_beta_net5: ScenarioState;
+    s14_g45_net10: ScenarioState;
+    s14_alpha_g45_net10: ScenarioState;
+    s14_beta_g45_net10: ScenarioState;
+    s14_3m_net10: ScenarioState;
+    s14_alpha_3m_net10: ScenarioState;
+    s14_beta_3m_net10: ScenarioState;
   };
 
   constructor(dataDir?: string) {
@@ -522,16 +531,18 @@ export class MultiScenarioDryRunEngine {
     this.filePath = path.join(this.dataDir, 'dryrun-3scenarios-live.json');
 
     const loaded=this.loadState();
-    this.scenarios = {...loaded,s14_net10:freshApNet10('s14_net10'),s14_alpha_net10:freshApNet10('s14_alpha_net10'),s14_beta_net10:freshApNet10('s14_beta_net10')};
+    const freshVariants=Object.fromEntries(AP_LANES.filter(l=>l.net10).map(l=>[l.key,freshApNet10(l.key)]));
+    this.scenarios = {...loaded,...freshVariants} as any;
     // Additive loading: never seed clone cash/history from a legacy control.
     if(fs.existsSync(this.filePath)) { try {
       const saved=JSON.parse(fs.readFileSync(this.filePath,'utf8'));
       for(const l of AP_LANES.filter(l=>l.net10)) if(saved[l.key]) this.scenarios[l.key]=saved[l.key];
     } catch {} }
-    // One-time paper capital migration: raise all six AP lanes to $40
+    // One-time paper capital migration: raise all AP lanes to $40
     // without deleting settled history or disturbing open positions.
     for(const l of AP_LANES) {
       const s=this.scenarios[l.key];
+      if(!s) continue;
       if((s.apCapitalVersion||1)<3) {
         const oldInitial=Number.isFinite(Number(s.initialCash))?Number(s.initialCash):5;
         const targetInitial=Math.max(40,oldInitial);
@@ -542,6 +553,7 @@ export class MultiScenarioDryRunEngine {
       }
     }
     for(const l of AP_LANES) {
+      if(!this.scenarios[l.key]) continue;
       const map=new Map<string,S14BundlerRunnerState>(Object.entries(this.scenarios[l.key].apTrackers||{}));
       if(l.net10) this.net10Trackers[l.key]=map;
       else if(l.key==='s14') this.s14Trackers=map;
@@ -2215,10 +2227,13 @@ export class MultiScenarioDryRunEngine {
    * Dipanggil saat polling mendeteksi metrik Bundler Rate dari GMGN (>= 5.0%).
    * Tidak dibatasi oleh umur koin (tanpa batas umur 300s).
    */
-  public evaluateS14BundlerEntry(mint: string, bundlerPct: number, currentPrice?: number, net10 = false): void {
-    if(!net10) this.evaluateS14BundlerEntry(mint,bundlerPct,currentPrice,true);
-    const scenario=net10?this.scenarios.s14_net10:this.scenarios.s14;
-    const tracker = (net10?this.net10Trackers['s14_net10']:this.s14Trackers).get(mint);
+  public evaluateS14BundlerEntry(mint: string, bundlerPct: number, currentPrice?: number, targetKey: ApLaneKey | boolean = false): void {
+    if(targetKey === false) this.evaluateS14BundlerEntry(mint, bundlerPct, currentPrice, true);
+    const laneKey: ApLaneKey = targetKey === true ? 's14_net10' : targetKey === false ? 's14' : targetKey;
+    const lane = AP_LANES.find(l => l.key === laneKey);
+    const scenario = this.scenarios[laneKey];
+    if (!scenario || !lane) return;
+    const tracker = (lane.isVariant ? this.net10Trackers[laneKey] : this.s14Trackers)?.get(mint);
 
     // Pre-check: mint sudah pernah ditradingkan (closedTrades) → emit REJECT_ALREADY_TRADED tanpa perlu tracker aktif
     if (scenario.closedTrades.some(t => t.mint === mint)) {
@@ -2248,9 +2263,6 @@ export class MultiScenarioDryRunEngine {
     if (!tracker || tracker.hasEntered || tracker.status !== 'OBSERVING_BUNDLER') return;
 
     // 0. Strict 1-Mint-1-Buy per AP: Dilarang buy ulang token yang sudah pernah ditradingkan / ada di closedTrades.
-    // Guard ini bersifat AUTHORITATIVE untuk AP1 dan tidak dapat dibypass oleh allowReEntryCycle.
-    // Provenance: Hermes dirty patch (AP1-only) di /home/bbliong/.hermes/cache/scratch/ap-no-rebuy-before.patch;
-    // konsolidasi + diperluas ke AP2/AP3 dalam fix ap-single-buy-no-rebuy.
     if (scenario.closedTrades.some(t => t.mint === mint) || scenario.openPositions.some(p => p.mint === mint)) {
       const now = Date.now();
       const timeWib = formatWibDate(now);
@@ -2276,7 +2288,13 @@ export class MultiScenarioDryRunEngine {
 
     tracker.bundlerPct = bundlerPct;
 
-    // 1. Syarat Bundler Rate >= 5.0%
+    const now = Date.now();
+    const ageSec = Math.floor((now - tracker.whaleFirstBuyAt) / 1000);
+
+    // 1a. Syarat GRACE PERIOD jika dikonfigurasi:
+    if (lane.gracePeriodSec > 0 && ageSec < lane.gracePeriodSec) return;
+
+    // 1b. Syarat Bundler Rate >= 5.0%
     if (!Number.isFinite(bundlerPct) || bundlerPct < 5.0) return;
 
     // 2. Syarat Whale masih aktif (tidak kabur / abandon)
@@ -2296,13 +2314,12 @@ export class MultiScenarioDryRunEngine {
     tracker.hasEntered = true;
     tracker.status = 'ACTIVE_RIDING';
 
-    const now = Date.now();
     const timeWib = formatWibDate(now);
 
     let stakeUsd = 5.0;
     try {
       const liveCfg = readFollowerLiveConfig(this.dataDir);
-      stakeUsd = net10 ? (liveCfg as any).stakeUsdAP1Net10 || 5.0 : getScenarioStakeUsd('SCENARIO_14_BUNDLER_RUNNER', liveCfg);
+      stakeUsd = lane.isVariant ? ((liveCfg as any)[`stakeUsd_${laneKey}`] || (liveCfg as any).stakeUsdAP1Net10 || 5.0) : getScenarioStakeUsd('SCENARIO_14_BUNDLER_RUNNER', liveCfg);
     } catch {}
 
     const entryPrice = (currentPrice && currentPrice > 0)
@@ -2365,14 +2382,15 @@ export class MultiScenarioDryRunEngine {
    * 2. Bundler Rate >= 5.0%
    * 3. Whale masih aktif dan memegang >= 40% muatannya
    */
-  public evaluateS14AlphaBundlerEntry(mint: string, bundlerPct: number, currentPrice?: number, net10 = false): void {
-    if(!net10) this.evaluateS14AlphaBundlerEntry(mint,bundlerPct,currentPrice,true);
-    const scenario=net10?this.scenarios.s14_alpha_net10:this.scenarios.s14_alpha;
-    const tracker = (net10?this.net10Trackers['s14_alpha_net10']:this.s14AlphaTrackers).get(mint);
+  public evaluateS14AlphaBundlerEntry(mint: string, bundlerPct: number, currentPrice?: number, targetKey: ApLaneKey | boolean = false): void {
+    if(targetKey === false) this.evaluateS14AlphaBundlerEntry(mint, bundlerPct, currentPrice, true);
+    const laneKey: ApLaneKey = targetKey === true ? 's14_alpha_net10' : targetKey === false ? 's14_alpha' : targetKey;
+    const lane = AP_LANES.find(l => l.key === laneKey);
+    const scenario = this.scenarios[laneKey];
+    if (!scenario || !lane) return;
+    const tracker = (lane.isVariant ? this.net10Trackers[laneKey] : this.s14AlphaTrackers)?.get(mint);
 
     // Pre-check: mint sudah pernah ditradingkan (closedTrades) → emit REJECT_ALREADY_TRADED tanpa perlu tracker aktif.
-    // Authoritative guard AP2; tidak dapat dibypass oleh allowReEntryCycle.
-    // Provenance: konsolidasi fix ap-single-buy-no-rebuy (AP2 sebelumnya tidak punya guard ini).
     if (scenario.closedTrades.some(t => t.mint === mint)) {
       const now = Date.now();
       const timeWib = formatWibDate(now);
@@ -2428,8 +2446,9 @@ export class MultiScenarioDryRunEngine {
     const now = Date.now();
     const ageSec = Math.floor((now - tracker.whaleFirstBuyAt) / 1000);
 
-    // 1. Syarat GRACE PERIOD 60 DETIK:
-    if (ageSec < 60) return;
+    // 1. Syarat GRACE PERIOD:
+    const requiredGrace = (lane.gracePeriodSec > 0) ? lane.gracePeriodSec : 60;
+    if (ageSec < requiredGrace) return;
 
     // 2. Syarat Bundler Rate >= 5.0%
     if (!Number.isFinite(bundlerPct) || bundlerPct < 5.0) return;
@@ -2447,7 +2466,7 @@ export class MultiScenarioDryRunEngine {
     const isWhaleActive = tracker.whaleBuysCount >= 1;
     if (!isWhaleActive) return;
 
-    // TERKONFIRMASI RUNNER LOLOS GRACE PERIOD 60S! Eksekusi BUY S14-Alpha:
+    // TERKONFIRMASI RUNNER LOLOS GRACE PERIOD! Eksekusi BUY S14-Alpha:
     tracker.hasEntered = true;
     tracker.status = 'ACTIVE_RIDING';
 
@@ -2456,7 +2475,7 @@ export class MultiScenarioDryRunEngine {
     let stakeUsd = 5.0;
     try {
       const liveCfg = readFollowerLiveConfig(this.dataDir);
-      stakeUsd = net10 ? (liveCfg as any).stakeUsdAP2Net10 || 5.0 : getScenarioStakeUsd('SCENARIO_14_ALPHA_60S_GRACE', liveCfg);
+      stakeUsd = lane.isVariant ? ((liveCfg as any)[`stakeUsd_${laneKey}`] || (liveCfg as any).stakeUsdAP2Net10 || 5.0) : getScenarioStakeUsd('SCENARIO_14_ALPHA_60S_GRACE', liveCfg);
     } catch {}
 
     const entryPrice = (currentPrice && currentPrice > 0)
@@ -2521,14 +2540,15 @@ export class MultiScenarioDryRunEngine {
    * 3. Plafon Awal Whale <= 80M token (<= 8.0% supply) - jika sudah bengkak duluan, tolak!
    * 4. Whale masih aktif dan memegang >= 40% muatannya
    */
-  public evaluateS14BetaBundlerEntry(mint: string, bundlerPct: number, currentPrice?: number, net10 = false): void {
-    if(!net10) this.evaluateS14BetaBundlerEntry(mint,bundlerPct,currentPrice,true);
-    const scenario=net10?this.scenarios.s14_beta_net10:this.scenarios.s14_beta;
-    const tracker = (net10?this.net10Trackers['s14_beta_net10']:this.s14BetaTrackers).get(mint);
+  public evaluateS14BetaBundlerEntry(mint: string, bundlerPct: number, currentPrice?: number, targetKey: ApLaneKey | boolean = false): void {
+    if(targetKey === false) this.evaluateS14BetaBundlerEntry(mint, bundlerPct, currentPrice, true);
+    const laneKey: ApLaneKey = targetKey === true ? 's14_beta_net10' : targetKey === false ? 's14_beta' : targetKey;
+    const lane = AP_LANES.find(l => l.key === laneKey);
+    const scenario = this.scenarios[laneKey];
+    if (!scenario || !lane) return;
+    const tracker = (lane.isVariant ? this.net10Trackers[laneKey] : this.s14BetaTrackers)?.get(mint);
 
     // Pre-check: mint sudah pernah ditradingkan (closedTrades) → emit REJECT_ALREADY_TRADED tanpa perlu tracker aktif.
-    // Authoritative guard AP3; tidak dapat dibypass oleh allowReEntryCycle.
-    // Provenance: konsolidasi fix ap-single-buy-no-rebuy (AP3 sebelumnya tidak punya guard ini).
     if (scenario.closedTrades.some(t => t.mint === mint)) {
       const now = Date.now();
       const timeWib = formatWibDate(now);
@@ -2556,8 +2576,6 @@ export class MultiScenarioDryRunEngine {
     if (!tracker || tracker.hasEntered || tracker.status !== 'OBSERVING_BUNDLER') return;
 
     // 0. Strict 1-Mint-1-Buy per AP3: inner guard for openPositions (position still open — no duplicate).
-    // Guard ini bersifat AUTHORITATIVE untuk AP3 dan tidak dapat dibypass oleh allowReEntryCycle.
-    // Provenance: konsolidasi fix ap-single-buy-no-rebuy (AP3 sebelumnya tidak punya guard ini).
     if (scenario.openPositions.some(p => p.mint === mint)) {
       const now = Date.now();
       const timeWib = formatWibDate(now);
@@ -2586,8 +2604,9 @@ export class MultiScenarioDryRunEngine {
     const now = Date.now();
     const ageSec = Math.floor((now - tracker.whaleFirstBuyAt) / 1000);
 
-    // 1. Syarat GRACE PERIOD 60 DETIK:
-    if (ageSec < 60) return;
+    // 1. Syarat GRACE PERIOD:
+    const requiredGrace = (lane.gracePeriodSec > 0) ? lane.gracePeriodSec : 60;
+    if (ageSec < requiredGrace) return;
 
     // 2. Syarat Bundler Rate >= 5.0%
     if (!Number.isFinite(bundlerPct) || bundlerPct < 5.0) return;
@@ -2628,7 +2647,7 @@ export class MultiScenarioDryRunEngine {
     const isWhaleActive = tracker.whaleBuysCount >= 1;
     if (!isWhaleActive) return;
 
-    // TERKONFIRMASI RUNNER LOLOS GRACE PERIOD 60S! Eksekusi BUY S14-Beta:
+    // TERKONFIRMASI RUNNER LOLOS GRACE PERIOD + BUNDLER + PLAFON WHALE!
     tracker.hasEntered = true;
     tracker.status = 'ACTIVE_RIDING';
     tracker.whaleHoldingAtEntry = tracker.whaleRemainingHolding || tracker.whalePeakHolding;
@@ -2641,7 +2660,7 @@ export class MultiScenarioDryRunEngine {
     let stakeUsd = 5.0;
     try {
       const liveCfg = readFollowerLiveConfig(this.dataDir);
-      stakeUsd = net10 ? (liveCfg as any).stakeUsdAP3Net10 || 5.0 : getScenarioStakeUsd('SCENARIO_14_BETA_HOARDING_DEFENSE', liveCfg);
+      stakeUsd = lane.isVariant ? ((liveCfg as any)[`stakeUsd_${laneKey}`] || (liveCfg as any).stakeUsdAP3Net10 || 5.0) : getScenarioStakeUsd('SCENARIO_14_BETA_HOARDING_DEFENSE', liveCfg);
     } catch {}
 
     const entryPrice = (currentPrice && currentPrice > 0)
@@ -2710,10 +2729,18 @@ export class MultiScenarioDryRunEngine {
     currentPrice?: number,
     now: number = Date.now(),
     timeWib: string = formatWibDate(now),
-    net10 = false
+    targetKey: ApLaneKey | boolean = false
   ): boolean {
-    const scenario=net10?this.scenarios.s14_beta_net10:this.scenarios.s14_beta;
-    const tracker = (net10?this.net10Trackers['s14_beta_net10']:this.s14BetaTrackers).get(mint);
+    if(targetKey === false) {
+      const net10Triggered = this.checkS14BetaWhaleHoardingTrap(mint, currentWhaleHolding, currentPrice, now, timeWib, true);
+      const baseTriggered = this.checkS14BetaWhaleHoardingTrap(mint, currentWhaleHolding, currentPrice, now, timeWib, 's14_beta');
+      return net10Triggered || baseTriggered;
+    }
+    const laneKey: ApLaneKey = targetKey === true ? 's14_beta_net10' : targetKey;
+    const lane = AP_LANES.find(l => l.key === laneKey);
+    const scenario = this.scenarios[laneKey];
+    if (!scenario || !lane) return false;
+    const tracker = (lane.isVariant ? this.net10Trackers[laneKey] : this.s14BetaTrackers)?.get(mint);
     if (!tracker || !tracker.hasEntered || tracker.status !== 'ACTIVE_RIDING') return false;
 
     const posIdx = scenario.openPositions.findIndex(p => p.mint === mint);
@@ -4781,14 +4808,17 @@ export class MultiScenarioDryRunEngine {
    */
   public evaluateApQuote(s:ScenarioState,p:ScenarioPosition,price:number,gross:number,ticket:ApQuoteTicket):void {
     this.evaluateApPrice(s,p,price);
-    if(!isNet10(s.id) || !p.ap || p.ap.exitReason || !s.openPositions.includes(p) ||
+    const lane=resolveApLane(s.id);
+    if(!lane || !lane.isVariant || !p.ap || p.ap.exitReason || !s.openPositions.includes(p) ||
       p.ap.status!=='OPEN_QUOTED' || Date.now()-ticket.requestedAt>5000 || ticket.lane!==s.id ||
       ticket.mint!==p.mint || ticket.positionId!==p.ap.positionId || ticket.revision!==p.ap.revision ||
       ticket.baseUnits!==p.ap.baseUnits || ticket.tokens!==p.tokens || ticket.pairAddress!==p.pairAddress) return;
     // Single experimental delta: FULL SELL from this exact fresh liquidation quote, net of both fee legs.
-    if(gross>=p.ap.cashOutlayUsd*1.1+REAL_SWAP_FEE_USD) {
-      p.ap.pending=ticket; p.ap.exitReason='NET_TP_10%_FULL'; p.ap.exitBaseUnits=ticket.baseUnits;p.ap.status='EXIT_PENDING';
-      this.syncRealSellExecution(s.id,p.mint,price,gross,'NET_TP_10%_FULL',ticket);
+    const targetNet=(lane.tpNetPct||10)/100;
+    if(gross>=p.ap.cashOutlayUsd*(1+targetNet)+REAL_SWAP_FEE_USD) {
+      const reason=`NET_TP_${lane.tpNetPct||10}%_FULL`;
+      p.ap.pending=ticket; p.ap.exitReason=reason; p.ap.exitBaseUnits=ticket.baseUnits;p.ap.status='EXIT_PENDING';
+      this.syncRealSellExecution(s.id,p.mint,price,gross,reason,ticket);
     }
   }
 
@@ -4798,16 +4828,16 @@ export class MultiScenarioDryRunEngine {
     const gain=(price-p.avgEntryPriceUsd)/p.avgEntryPriceUsd*100, now=Date.now();
     const lane=resolveApLane(s.id)!;
     const beta=lane.parentKey==='s14_beta',alpha=lane.parentKey==='s14_alpha';
-    const tracker=(lane.net10?this.net10Trackers[lane.key]:beta?this.s14BetaTrackers:alpha?this.s14AlphaTrackers:this.s14Trackers).get(p.mint);
+    const tracker=(lane.isVariant?this.net10Trackers[lane.key]:beta?this.s14BetaTrackers:alpha?this.s14AlphaTrackers:this.s14Trackers)?.get(p.mint);
     const prefix=beta?'S14_BETA_':alpha?'S14_ALPHA_':'S14_';
     p.lastPriceUsd=price; p.peakPriceUsd=Math.max(p.peakPriceUsd||0,price);
-    if(beta && tracker && this.checkS14BetaWhaleHoardingTrap(p.mint,tracker.whaleRemainingHolding,price,now,formatWibDate(now),lane.net10)) return;
+    if(beta && tracker && this.checkS14BetaWhaleHoardingTrap(p.mint,tracker.whaleRemainingHolding,price,now,formatWibDate(now),lane.key)) return;
     if(now - p.openedAt >= 240000) {
       this.executeScenarioExit(s,idx,price,now,formatWibDate(now),'MAX_AGE_4M_TIMEOUT');
       return;
     }
-    if(!lane.net10&&gain>=50&&!p.stage1Exited) this.executeScenarioPartial50Exit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_1_TP_50%`);
-    if(!lane.net10&&gain>=100&&p.stage1Exited) this.executeScenarioExit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_2_TP_100%`);
+    if(!lane.isVariant&&gain>=50&&!p.stage1Exited) this.executeScenarioPartial50Exit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_1_TP_50%`);
+    if(!lane.isVariant&&gain>=100&&p.stage1Exited) this.executeScenarioExit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_2_TP_100%`);
     if(gain<=-20&&!p.stage1Exited) this.executeScenarioExit(s,idx,price,now,formatWibDate(now),'STOP_LOSS_20%_ENTRY');
   }
 
