@@ -395,6 +395,23 @@ export class MultiScenarioDryRunEngine {
   }
 
   /**
+   * Apply each research poll to its matching paper-only variant lane.
+   * The base S14 evaluators default to the original Net10 lanes, so polling
+   * must pass the exact lane key for the added Net5/G45/3m variants.
+   */
+  public applyApVariantBundlerRate(mint: string, bundlerPct: number, currentPrice?: number): void {
+    for (const lane of AP_LANES.filter(item => item.net10)) {
+      if (lane.parentKey === 's14') {
+        this.evaluateS14BundlerEntry(mint, bundlerPct, currentPrice, lane.key);
+      } else if (lane.parentKey === 's14_alpha') {
+        this.evaluateS14AlphaBundlerEntry(mint, bundlerPct, currentPrice, lane.key);
+      } else {
+        this.evaluateS14BetaBundlerEntry(mint, bundlerPct, currentPrice, lane.key);
+      }
+    }
+  }
+
+  /**
    * Worker Riset Bundler: Setiap token yang dibeli target Whale dipantau per 5 detik
    * untuk mengamati apakah Bundler bertambah, berkurang, atau tetap.
    */
@@ -467,10 +484,8 @@ export class MultiScenarioDryRunEngine {
         fs.appendFileSync(timeseriesPath, JSON.stringify(entry) + '\n', 'utf8');
       } catch {}
 
-      // Evaluasi Entry untuk Skenario 14, 14-Alpha & 14-Beta:
-      this.evaluateS14BundlerEntry(mint, bundlerPct);
-      this.evaluateS14AlphaBundlerEntry(mint, bundlerPct);
-      this.evaluateS14BetaBundlerEntry(mint, bundlerPct);
+      // Fan out to every Net5/Net10 variant using its exact lane key.
+      this.applyApVariantBundlerRate(mint, bundlerPct);
 
       // Log ke console
       if (status === 'INCREASED') {

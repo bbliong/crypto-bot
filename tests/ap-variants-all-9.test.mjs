@@ -56,7 +56,30 @@ test('all 9 new scenarios exist, have $40 initial cash, and are strictly paper-o
   }
 });
 
-test('grace period gating works accurately: 45s for g45, 60s for alpha/beta 5%, and 180s for 3m', ()=>{
+test('bundler research poll updates every new AP lane and triggers eligible paper entries', async () => {
+  const {e,calls}=setup();
+  const signal=initSignal('mint_bundler_fanout',250);
+  e.observeApNet10Buy(signal,true);
+  e.queryGmgnTokenStatRaw=async()=>({top_bundler_trader_percentage:0.0625});
+  e.startBundlerResearchTracker=MultiScenarioDryRunEngine.prototype.startBundlerResearchTracker.bind(e);
+
+  e.startBundlerResearchTracker(signal.mint,signal.symbol);
+  const timer=e.bundlerResearchTrackers.get(signal.mint)?.timer;
+  try {
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(timer)clearInterval(timer);
+    for(const l of NEW_LANES){
+      const scenario=e.scenarios[l.key];
+      assert.equal(scenario.apTrackers[signal.mint].bundlerPct,6.25,`${l.key} must receive the polled rate`);
+      assert.equal(scenario.openPositions.length,1,`${l.key} should enter after its configured age and 5% gate pass`);
+      assert.equal(calls.filter(call=>call[1]===scenario.id).length,1,`${l.key} must issue one paper BUY`);
+    }
+  } finally {
+    if(timer)clearInterval(timer);
+  }
+});
+
+test('grace period gating works accurately: 45s for g45, 60s for alpha/beta 5%, and 180s for 3m', ()=> {
   for(const l of NEW_LANES){
     const {e,calls}=setup();
     const mint = `mint_${l.key}`;
