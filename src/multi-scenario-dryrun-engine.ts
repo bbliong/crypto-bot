@@ -478,7 +478,9 @@ export class MultiScenarioDryRunEngine {
         status,
         holders,
         snipers: Number(snipers.toFixed(2)),
-        creator: Number(creator.toFixed(2))
+        creator: Number(creator.toFixed(2)),
+        // Preserve the complete GMGN token_stat data object (including fields added later).
+        rawTokenStat: data
       };
       try {
         fs.appendFileSync(timeseriesPath, JSON.stringify(entry) + '\n', 'utf8');
