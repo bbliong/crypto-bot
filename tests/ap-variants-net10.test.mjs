@@ -42,6 +42,24 @@ for(const [key,method,map,name] of families){
  });
 }
 
+test('already-traded logs identify the actual AP lane instead of hard-coding the base label',()=>{
+ const cases=[
+  ['s14','evaluateS14BundlerEntry','s14_net5','AP1-5%'],
+  ['s14_alpha','evaluateS14AlphaBundlerEntry','s14_alpha_net5','AP2-5%'],
+  ['s14_beta','evaluateS14BetaBundlerEntry','s14_beta_net5','AP3-5%'],
+ ];
+ for(const [,method,laneKey,label] of cases){
+  const {e}=setup();const mint=`closed-${laneKey}`;const scenario=e.scenarios[laneKey];
+  scenario.closedTrades.push({mint,symbol:'DUP'});
+  const lines=[];const original=console.log;console.log=(...args)=>lines.push(args.join(' '));
+  try{e[method](mint,5,.00001,laneKey);}finally{console.log=original;}
+  assert.equal(lines.length,1);
+  assert.ok(lines[0].includes(`lane=${laneKey}`),lines[0]);
+  assert.ok(lines[0].includes(`label=${label}`),lines[0]);
+  assert.ok(lines[0].includes(`scenarioId=${scenario.id}`),lines[0]);
+ }
+});
+
 test('each net10 lane uses its own configured stake and keeps live AP stake independent',()=>{
  const cfg={stakeUsdS14:9,stakeUsdS14Alpha:9,stakeUsdS15:9,stakeUsdAP1Net10:5,stakeUsdAP2Net10:6,stakeUsdAP3Net10:7};
  for(const [key,method,,name] of families){

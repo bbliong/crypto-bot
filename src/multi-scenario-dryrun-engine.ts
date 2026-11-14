@@ -2255,7 +2255,7 @@ export class MultiScenarioDryRunEngine {
       const now = Date.now();
       const timeWib = formatWibDate(now);
       const sym = tracker?.symbol || mint.slice(0, 8);
-      console.log(`[SCENARIO 14 / AP1 SKIP] Token ${sym} (${mint.slice(0, 8)}...) sudah ada di closedTrades. REJECT_ALREADY_TRADED.`);
+      console.log(`[AP SKIP lane=${lane.key} label=${lane.label} scenarioId=${scenario.id}] Token ${sym} (${mint.slice(0, 8)}...) sudah ada di closedTrades. REJECT_ALREADY_TRADED.`);
       scenario.recentEvents.unshift({
         id: `ev_${now}_${Math.random().toString(36).slice(2, 6)}`,
         timestamp: now,
@@ -2281,7 +2281,7 @@ export class MultiScenarioDryRunEngine {
     if (scenario.closedTrades.some(t => t.mint === mint) || scenario.openPositions.some(p => p.mint === mint)) {
       const now = Date.now();
       const timeWib = formatWibDate(now);
-      console.log(`[SCENARIO 14 / AP1 SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...) sudah pernah ditradingkan. 1 Mint 1 Buy berlaku. REJECT_ALREADY_TRADED.`);
+      console.log(`[AP SKIP lane=${lane.key} label=${lane.label} scenarioId=${scenario.id}] Token ${tracker.symbol} (${mint.slice(0, 8)}...) sudah pernah ditradingkan. 1 Mint 1 Buy berlaku. REJECT_ALREADY_TRADED.`);
       scenario.recentEvents.unshift({
         id: `ev_${now}_${Math.random().toString(36).slice(2, 6)}`,
         timestamp: now,
@@ -2410,7 +2410,7 @@ export class MultiScenarioDryRunEngine {
       const now = Date.now();
       const timeWib = formatWibDate(now);
       const sym = tracker?.symbol || mint.slice(0, 8);
-      console.log(`[SCENARIO 14-ALPHA / AP2 SKIP] Token ${sym} (${mint.slice(0, 8)}...) sudah ada di closedTrades. REJECT_ALREADY_TRADED.`);
+      console.log(`[AP SKIP lane=${lane.key} label=${lane.label} scenarioId=${scenario.id}] Token ${sym} (${mint.slice(0, 8)}...) sudah ada di closedTrades. REJECT_ALREADY_TRADED.`);
       scenario.recentEvents.unshift({
         id: `ev_${now}_${Math.random().toString(36).slice(2, 6)}`,
         timestamp: now,
@@ -2436,7 +2436,7 @@ export class MultiScenarioDryRunEngine {
     if (scenario.openPositions.some(p => p.mint === mint)) {
       const now = Date.now();
       const timeWib = formatWibDate(now);
-      console.log(`[SCENARIO 14-ALPHA / AP2 SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...) masih ada di openPositions. REJECT_ALREADY_TRADED.`);
+      console.log(`[AP SKIP lane=${lane.key} label=${lane.label} scenarioId=${scenario.id}] Token ${tracker.symbol} (${mint.slice(0, 8)}...) masih ada di openPositions. REJECT_ALREADY_TRADED.`);
       scenario.recentEvents.unshift({
         id: `ev_${now}_${Math.random().toString(36).slice(2, 6)}`,
         timestamp: now,
@@ -2568,7 +2568,7 @@ export class MultiScenarioDryRunEngine {
       const now = Date.now();
       const timeWib = formatWibDate(now);
       const sym = tracker?.symbol || mint.slice(0, 8);
-      console.log(`[SCENARIO 14-BETA / AP3 SKIP] Token ${sym} (${mint.slice(0, 8)}...) sudah ada di closedTrades. REJECT_ALREADY_TRADED.`);
+      console.log(`[AP SKIP lane=${lane.key} label=${lane.label} scenarioId=${scenario.id}] Token ${sym} (${mint.slice(0, 8)}...) sudah ada di closedTrades. REJECT_ALREADY_TRADED.`);
       scenario.recentEvents.unshift({
         id: `ev_${now}_${Math.random().toString(36).slice(2, 6)}`,
         timestamp: now,
@@ -2594,7 +2594,7 @@ export class MultiScenarioDryRunEngine {
     if (scenario.openPositions.some(p => p.mint === mint)) {
       const now = Date.now();
       const timeWib = formatWibDate(now);
-      console.log(`[SCENARIO 14-BETA / AP3 SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...) sudah pernah ditradingkan. 1 Mint 1 Buy berlaku. REJECT_ALREADY_TRADED.`);
+      console.log(`[AP SKIP lane=${lane.key} label=${lane.label} scenarioId=${scenario.id}] Token ${tracker.symbol} (${mint.slice(0, 8)}...) sudah pernah ditradingkan. 1 Mint 1 Buy berlaku. REJECT_ALREADY_TRADED.`);
       scenario.recentEvents.unshift({
         id: `ev_${now}_${Math.random().toString(36).slice(2, 6)}`,
         timestamp: now,
