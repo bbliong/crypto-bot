@@ -1088,7 +1088,7 @@ export class MultiScenarioDryRunEngine {
     const now=signal.timestamp?signal.timestamp*1000:Date.now();
     for(const lane of AP_LANES.filter(l=>l.net10)) {
       const map=this.net10Trackers[lane.key];let t=map.get(signal.mint);
-      if(!t && (isGroundZero||signal.isFirstBuy||signal.isOpenOrClose||targetUsd>=500||signal.solAmount>=5)) {
+      if(!t && signal.isFirstBuy === true) {
         t={mint:signal.mint,symbol:signal.symbol,pairAddress:signal.pairAddress,exchange:signal.exchange,
           whaleWallet:(signal as any).ad||'',whaleFirstBuyAt:now,whaleFirstBuyUsd:targetUsd,
           whaleFirstBuySol:signal.solAmount||targetUsd/90,whalePeakHolding:signal.remainingHolding||signal.tokenAmount||1,
@@ -1632,6 +1632,7 @@ export class MultiScenarioDryRunEngine {
         };
         this.s13CentaurTrackers.set(signal.mint, centaurTracker);
 
+        if (signal.isFirstBuy === true) {
         const s14Tracker: S14BundlerRunnerState = {
           mint: signal.mint,
           symbol: signal.symbol,
@@ -1688,6 +1689,7 @@ export class MultiScenarioDryRunEngine {
         console.log(`   Aturan Masuk: Grace Period 60 detik + Bundler Rate >= 5.0% + Plafon Whale Awal <= 80M.`);
         console.log(`   Aturan Exit : 2-Stage TP (+50%/+100%) | SL -20% | 🚨 Whale Hoarding Defense (Exit @ +25% bag / > 80M).`);
         console.log(`=========================================================\n`);
+        }
 
         console.log(`\n=========================================================`);
         console.log(`🐎 [SCENARIO 13-CENTAUR 1S MEV GATE ACTIVATED]`);
@@ -1785,7 +1787,7 @@ export class MultiScenarioDryRunEngine {
 
     // Inisialisasi atau Update S14 Tracker saat Whale Buy
     let s14Tracker = this.s14Trackers.get(signal.mint);
-    if (!s14Tracker && (isGroundZero || signal.isFirstBuy || signal.isOpenOrClose || targetUsd >= 500 || (signal.solAmount && signal.solAmount >= 5))) {
+    if (!s14Tracker && signal.isFirstBuy === true) {
       s14Tracker = {
         mint: signal.mint,
         symbol: signal.symbol,
@@ -2285,6 +2287,12 @@ export class MultiScenarioDryRunEngine {
     const scenario = this.scenarios[laneKey];
     if (!scenario || !lane) return;
     const tracker = (lane.isVariant ? this.net10Trackers[laneKey] : this.s14Trackers)?.get(mint);
+    if (tracker && tracker.targetBuySignal?.isFirstBuy !== true) {
+      tracker.status = 'TERMINATED';
+      tracker.hasEntered = false;
+      this.saveState();
+      return;
+    }
 
     // Pre-check: mint sudah pernah ditradingkan (closedTrades) → emit REJECT_ALREADY_TRADED tanpa perlu tracker aktif
     if (scenario.closedTrades.some(t => t.mint === mint)) {
@@ -2440,6 +2448,12 @@ export class MultiScenarioDryRunEngine {
     const scenario = this.scenarios[laneKey];
     if (!scenario || !lane) return;
     const tracker = (lane.isVariant ? this.net10Trackers[laneKey] : this.s14AlphaTrackers)?.get(mint);
+    if (tracker && tracker.targetBuySignal?.isFirstBuy !== true) {
+      tracker.status = 'TERMINATED';
+      tracker.hasEntered = false;
+      this.saveState();
+      return;
+    }
 
     // Pre-check: mint sudah pernah ditradingkan (closedTrades) → emit REJECT_ALREADY_TRADED tanpa perlu tracker aktif.
     if (scenario.closedTrades.some(t => t.mint === mint)) {
@@ -2598,6 +2612,12 @@ export class MultiScenarioDryRunEngine {
     const scenario = this.scenarios[laneKey];
     if (!scenario || !lane) return;
     const tracker = (lane.isVariant ? this.net10Trackers[laneKey] : this.s14BetaTrackers)?.get(mint);
+    if (tracker && tracker.targetBuySignal?.isFirstBuy !== true) {
+      tracker.status = 'TERMINATED';
+      tracker.hasEntered = false;
+      this.saveState();
+      return;
+    }
 
     // Pre-check: mint sudah pernah ditradingkan (closedTrades) → emit REJECT_ALREADY_TRADED tanpa perlu tracker aktif.
     if (scenario.closedTrades.some(t => t.mint === mint)) {

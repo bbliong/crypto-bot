@@ -39,6 +39,34 @@ function settle(e,call){
   e.syncRealBuyExecution(id,sig.mint,.00001,units/1e6,d.stakeUsd,{...d.quoteTicket,baseUnits:String(units),decimals:6});
 }
 
+test('AP only seeds trackers from explicit first-buy, not large/open-close/ground-zero fallbacks',()=>{
+  const {e}=setup();
+  const mint='nonfirst_seed';
+  const signal={...initSignal(mint,250),isFirstBuy:false,isOpenOrClose:true,usdAmount:600,solAmount:6};
+  e.observeApNet10Buy(signal,true);
+  e.handleTargetBuy(signal,true);
+  for(const lane of AP_LANES) assert.equal(e.scenarios[lane.key].apTrackers[mint],undefined,`${lane.key} must not seed from non-first-buy`);
+});
+
+test('persisted AP trackers whose original whale event was not first-buy cannot enter later',()=>{
+  const {e}=setup();
+  const mint='legacy_nonfirst_tracker';
+  const signal={...initSignal(mint,250),isFirstBuy:false,isOpenOrClose:false,usdAmount:600,solAmount:6};
+  for(const lane of AP_LANES){
+    const tracker={mint,symbol:'FX',pairAddress:'FixturePair',exchange:'test',whaleFirstBuyAt:Date.now()-300_000,
+      whaleFirstBuyUsd:600,whaleFirstBuySol:6,whalePeakHolding:70e6,whaleRemainingHolding:70e6,
+      whaleInitialHolding:70e6,whaleBuysCount:1,whaleSellsCount:0,consecutiveWhaleSells:0,hasEntered:false,
+      status:'OBSERVING_BUNDLER',bundlerPct:0,peakPriceUsd:.00001,lastExitAt:0,targetBuySignal:signal};
+    const map=lane.net10?e.net10Trackers[lane.key]:lane.parentKey==='s14'?e.s14Trackers:lane.parentKey==='s14_alpha'?e.s14AlphaTrackers:e.s14BetaTrackers;
+    map.set(mint,tracker);
+  }
+  e.applyApVariantBundlerRate(mint,10,.00001);
+  for(const lane of AP_LANES){
+    assert.equal(e.scenarios[lane.key].openPositions.some(p=>p.mint===mint),false,`${lane.key} must not open`);
+    assert.equal(e.scenarios[lane.key].apTrackers[mint].status,'TERMINATED',`${lane.key} legacy tracker must be retired`);
+  }
+});
+
 test('all 9 new scenarios exist, have $40 initial cash, and are strictly paper-only', ()=>{
   const {e}=setup();
   for(const l of NEW_LANES){
