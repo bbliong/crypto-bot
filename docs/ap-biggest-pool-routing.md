@@ -28,7 +28,9 @@ For mint `88WGUDTgEaC7rjVzP9WF5Ad9RD8T9WFYhovJNhgNUjhe`, the archived whale BUY 
 - Unit tests cover the flat token-info response, short-lived resolution caching, and SELL resolution.
 - AP runner tests cover biggest-pool-first selection, whale-pair fallback, audit provenance, and pinning the chosen pool to probe 2.
 - The live quote check is read-only. It does not submit an order.
-- No worker restart is included. Current live-order settings remain disabled / DRY_RUN / auto-sell off until separately approved.
+- Worker restarted with the operator's approval and verified active at PID `587872` from `2026-11-15 22:43:53 WIB`; the GMGN CDP/WebSocket reconnected and heartbeat resumed.
+- Read-back safety settings remain `enabled=false`, `autobuyScenario=DRY_RUN`, `autoSell=false`; since restart the log check found 0 `swap_batch_order` and 0 `AUTO-BUY REAL ORDER` entries.
+- No post-restart AP pool-selection event has been observed yet. The live route check above remains read-only and returned no quote.
 
 ## Deferred
 
