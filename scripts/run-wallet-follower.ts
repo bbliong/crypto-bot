@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { FollowerTickRecorder } from '../src/follower-tick-recorder.js';
 import { attachFollowerShutdown } from '../src/follower-capture-shutdown.js';
 import { extractFollowerTicksFromMessage } from '../src/follower-tick-capture.js';
-import { existsSync, readFileSync, appendFileSync } from 'node:fs';
+import { existsSync, readFileSync, appendFileSync, openSync, fstatSync, readSync, closeSync } from 'node:fs';
+import { WhaleTokenFocus, mergeFocusedMints } from '../src/whale-token-focus.js';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { WalletFollowerLane, type WalletTradeSignal } from '../src/wallet-follower-lane.js';
 import { SmartDipFollowerLane } from '../src/smart-dip-follower-lane.js';
@@ -63,6 +64,33 @@ function formatAmount(n: number): string {
   return n.toFixed(2);
 }
 
+function readLastJsonlRecord(filePath: string): any | null {
+  if (!existsSync(filePath)) return null;
+  let fd: number | null = null;
+  try {
+    fd = openSync(filePath, 'r');
+    let position = fstatSync(fd).size;
+    let tail = '';
+    while (position > 0 && tail.length < 1024 * 1024) {
+      const length = Math.min(8192, position);
+      position -= length;
+      const chunk = Buffer.alloc(length);
+      readSync(fd, chunk, 0, length, position);
+      tail = chunk.toString('utf8') + tail;
+      const lines = tail.split(/\r?\n/).filter(Boolean);
+      if (lines.length >= 2 || position === 0) {
+        for (let i = lines.length - 1; i >= 0; i--) {
+          try { return JSON.parse(lines[i]); } catch {}
+        }
+        return null;
+      }
+    }
+  } catch {} finally {
+    if (fd !== null) closeSync(fd);
+  }
+  return null;
+}
+
 export class WalletFollowerRunner {
   public apPaperDependencies?: ApPaperDependencies;
   private apExitMonitor?: ApExitMonitor;
@@ -80,6 +108,7 @@ export class WalletFollowerRunner {
   private cdp: CDPSession | null = null;
   private isRunning = false;
   private subscribedTokens: Set<string> = new Set();
+  private whaleTokenFocus = new WhaleTokenFocus();
   private inFlightBuyMints: Set<string> = new Set();
   private inFlightSellMints: Set<string> = new Set();
   private liveAdapter: FollowerLiveAdapter = new FollowerLiveAdapter();
@@ -132,6 +161,10 @@ export class WalletFollowerRunner {
       try {
         if (new URL(url).hostname === 'ws.gmgn.ai') {
           this.markSubscriptionCoverageGap('socket_replaced');
+          if (this.subscribedTokens.size > 0) {
+            this.subscribedTokens.clear();
+            this.captureLifecycle('subscriptions_invalidated',{reason:'socket_replaced'});
+          }
           this.gmgnSocketIds.add(requestId);
           this.captureConnectionId=requestId;
           this.captureLifecycle('socket_created',{connectionId:requestId});
@@ -142,6 +175,10 @@ export class WalletFollowerRunner {
       if (this.gmgnSocketIds.has(requestId)) {
         this.captureLifecycle('socket_closed',{connectionId:requestId});
         this.markSubscriptionCoverageGap('socket_closed');
+        if (this.subscribedTokens.size > 0) {
+          this.subscribedTokens.clear();
+          this.captureLifecycle('subscriptions_invalidated',{reason:'socket_closed'});
+        }
       }
       this.gmgnSocketIds.delete(requestId);
       this.otherSocketIds.delete(requestId);
@@ -325,6 +362,7 @@ export class WalletFollowerRunner {
   public async stop(): Promise<void> {
     console.log(`[FOLLOWER] Menghentikan Wallet Follower...`);
     this.isRunning = false;
+    this.multiDryRunEngine?.stopResearchFocus?.();
     if(this.apMonitorInterval) clearInterval(this.apMonitorInterval);
     if (this.fastSellRetryInterval) {
       clearInterval(this.fastSellRetryInterval);
@@ -347,6 +385,28 @@ export class WalletFollowerRunner {
     }
     await this.tickRecorder?.close();
     console.log(`[FOLLOWER] Stopped.`);
+  }
+
+  private async restoreWhaleTokenFocus(): Promise<void> {
+    const focusPath = path.join(this.dataDir, 'whale-token-focus.json');
+    let saved: any = null;
+    try {
+      if (existsSync(focusPath)) saved = JSON.parse(readFileSync(focusPath, 'utf8'));
+    } catch {}
+    if (!saved?.mint) saved = readLastJsonlRecord(path.join(this.dataDir, 'research-bundler-timeseries.jsonl'));
+    if (typeof saved?.mint !== 'string' || !saved.mint) return;
+
+    const focus = {
+      mint: saved.mint,
+      symbol: typeof saved.symbol === 'string' && saved.symbol ? saved.symbol : 'UNKNOWN',
+      updatedAt: Date.now(),
+      source: saved?.source || 'latest_research_archive',
+    };
+    this.whaleTokenFocus.restore(focus.mint);
+    try { atomicWriteJson(focusPath, focus); } catch {}
+    this.multiDryRunEngine.setResearchFocus(focus.mint, focus.symbol);
+    console.log(`[WHALE TOKEN FOCUS RESTORED] ${focus.symbol} [${focus.mint.slice(0, 8)}...]`);
+    await this.ensureTokenSubscribed(focus.mint);
   }
 
   private async connectAndSetup(): Promise<void> {
@@ -410,6 +470,7 @@ export class WalletFollowerRunner {
       }
 
       console.log(`[FOLLOWER] CDP & WebSocket GMGN berhasil terhubung! Menunggu trade sinyal...`);
+      await this.restoreWhaleTokenFocus();
     } catch (err: any) {
       console.error(`[FOLLOWER-ERR] Koneksi gagal: ${err?.message}`);
       if (this.isRunning) {
@@ -550,7 +611,19 @@ export class WalletFollowerRunner {
     console.log(`  Amount: ${signal.tokenAmount.toLocaleString()} tokens | Remaining: ${signal.remainingHolding.toLocaleString()} tokens | OOC: ${item.ooc ?? item.is_open_or_close ?? '-'}`);
     console.log(`  Target USD: $${signal.usdAmount.toFixed(2)} | Price: $${signal.priceUsd} | Age: live`);
 
-    // Dynamically subscribe token to sub-second tick channel
+    if (signal.action === 'buy') {
+      const targetBalanceBefore = Math.max(0, signal.remainingHolding - signal.tokenAmount);
+      const startsNewFocus = signal.isFirstBuy || targetBalanceBefore <= 0.05 * signal.tokenAmount || targetBalanceBefore <= 1000;
+      const changed = this.whaleTokenFocus.observeBuy(mint, startsNewFocus);
+      if (changed) {
+        const focus = {mint, symbol: signal.symbol, updatedAt: Date.now(), source: 'target_buy'};
+        try { atomicWriteJson(path.join(this.dataDir, 'whale-token-focus.json'), focus); } catch {}
+        this.multiDryRunEngine.setResearchFocus(mint, signal.symbol);
+        console.log(`[WHALE TOKEN FOCUS] ${signal.symbol} [${mint.slice(0, 8)}...]`);
+      }
+    }
+
+    // Keep the whale-focused mint subscribed even after all scenario positions close.
     await this.ensureTokenSubscribed(mint);
 
     if (signal.action === 'buy') {
@@ -1257,7 +1330,6 @@ export class WalletFollowerRunner {
 
     try {
       this.captureLifecycle('subscribe_requested',{mint});
-      this.subscribedTokens.add(mint);
 
       const sent = await this.page.evaluate(
         (targetMint) => {
@@ -1284,8 +1356,12 @@ export class WalletFollowerRunner {
       );
 
       this.captureLifecycle(sent ? 'subscribe_sent' : 'socket_not_ready',{mint,channels:['token_activity','token_stat']});
-      if (!sent) { try { this.tickRecorder?.coverageGap('socket_not_ready',{mint}); } catch {} }
-      console.log(`[DYNAMIC TOKEN WS] Berhasil subscribe sub-second feed untuk token: ${mint} (Total aktif: ${this.subscribedTokens.size})`);
+      if (sent) {
+        this.subscribedTokens.add(mint);
+        console.log(`[DYNAMIC TOKEN WS] Berhasil subscribe sub-second feed untuk token: ${mint} (Total aktif: ${this.subscribedTokens.size})`);
+      } else {
+        try { this.tickRecorder?.coverageGap('socket_not_ready',{mint}); } catch {}
+      }
     } catch (err: any) {
       this.subscribedTokens.delete(mint);
       this.captureLifecycle('subscribe_error',{mint});
@@ -1459,12 +1535,12 @@ export class WalletFollowerRunner {
       const smartOpen = this.smartDipLane.getOpenPositions();
       const gen2CooldownMints = this.multiDryRunEngine.getGen2CooldownMints();
       const multiOpenMints = typeof this.multiDryRunEngine.getAllOpenMints === 'function' ? this.multiDryRunEngine.getAllOpenMints() : [];
-      const allOpenMints = Array.from(new Set([
+      const allOpenMints = mergeFocusedMints([
         ...openPositions.map(p => p.mint),
         ...smartOpen.map(p => p.mint),
         ...gen2CooldownMints,
         ...multiOpenMints,
-      ]));
+      ], this.whaleTokenFocus.getMint());
 
       for (const mint of allOpenMints) {
         if (!this.subscribedTokens.has(mint)) {

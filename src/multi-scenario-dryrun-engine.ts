@@ -290,7 +290,32 @@ export class MultiScenarioDryRunEngine {
   public onTradeAction?: ScenarioTradeActionCallback;
   public browserPage: any = null;
   public bundlerResolver?: (mint: string) => Promise<number | null>;
-  private bundlerResearchTrackers: Map<string, { timer: any; sampleCount: number; firstSeenAt: number; prevBundlerPct: number | null }> = new Map();
+  private bundlerResearchTrackers: Map<string, { timer: any; sampleCount: number; firstSeenAt: number; prevBundlerPct: number | null; active: boolean }> = new Map();
+  private focusedResearchMint: string | null = null;
+
+  public setResearchFocus(mint: string, symbol: string): void {
+    if (!mint) return;
+    if (this.focusedResearchMint === mint && this.bundlerResearchTrackers.has(mint)) return;
+
+    for (const [trackedMint, tracker] of this.bundlerResearchTrackers) {
+      if (trackedMint === mint) continue;
+      tracker.active = false;
+      if (tracker.timer) clearInterval(tracker.timer);
+      this.bundlerResearchTrackers.delete(trackedMint);
+      console.log(`[BUNDLER RESEARCH FOCUS END] ${trackedMint.slice(0, 8)}... diganti fokus whale ke ${mint.slice(0, 8)}...`);
+    }
+    this.focusedResearchMint = mint;
+    this.startBundlerResearchTracker(mint, symbol);
+  }
+
+  public stopResearchFocus(): void {
+    for (const tracker of this.bundlerResearchTrackers.values()) {
+      tracker.active = false;
+      if (tracker.timer) clearInterval(tracker.timer);
+    }
+    this.bundlerResearchTrackers.clear();
+    this.focusedResearchMint = null;
+  }
 
   public setBrowserPage(page: any): void {
     this.browserPage = page;
@@ -416,38 +441,36 @@ export class MultiScenarioDryRunEngine {
    * untuk mengamati apakah Bundler bertambah, berkurang, atau tetap.
    */
   public startBundlerResearchTracker(mint: string, symbol: string): void {
-    if (this.bundlerResearchTrackers.has(mint)) return;
+    if (!mint) return;
+    if (!this.focusedResearchMint) this.focusedResearchMint = mint;
+    if (this.focusedResearchMint !== mint || this.bundlerResearchTrackers.has(mint)) return;
 
     const firstSeenAt = Date.now();
     const trackerState = {
       timer: null as any,
       sampleCount: 0,
       firstSeenAt,
-      prevBundlerPct: null as number | null
+      prevBundlerPct: null as number | null,
+      active: true,
     };
 
     console.log(`\n=========================================================`);
     console.log(`🔬 [BUNDLER 2S RESEARCH TRACKER STARTED]`);
     console.log(`   Token        : ${symbol} [${mint.slice(0, 8)}...]`);
-    console.log(`   Target       : Polling /api/v1/token_stat/sol/ setiap 2 detik (10 Menit)`);
+    console.log(`   Target       : Polling /api/v1/token_stat/sol/ setiap 2 detik selama mint ini menjadi fokus whale`);
     console.log(`   Tujuan       : Memantau detik demi detik kapan Bundler cluster muncul!`);
     console.log(`=========================================================\n`);
 
     const poll = async () => {
+      if (!trackerState.active || this.focusedResearchMint !== mint) return;
       trackerState.sampleCount++;
       const now = Date.now();
       const ageSec = Math.round((now - trackerState.firstSeenAt) / 1000);
 
-      // Stop otomatis jika sudah lewat 10 menit (300 sample x 2s)
-      if (trackerState.sampleCount > 300) {
-        if (trackerState.timer) clearInterval(trackerState.timer);
-        this.bundlerResearchTrackers.delete(mint);
-        console.log(`[BUNDLER RESEARCH COMPLETE] Token ${symbol} [${mint.slice(0, 8)}...] selesai dipantau (10 menit).`);
-        return;
-      }
+      // Poller berjalan sampai fokus whale pindah ke mint baru.
 
       const data = await this.queryGmgnTokenStatRaw(mint);
-      if (!data) return;
+      if (!trackerState.active || this.focusedResearchMint !== mint || !data) return;
 
       const bundlerRaw = data.top_bundler_trader_percentage;
       const bundlerPct = bundlerRaw !== undefined && bundlerRaw !== null ? Number(bundlerRaw) * 100 : 0;
@@ -1121,8 +1144,8 @@ export class MultiScenarioDryRunEngine {
       if (cfg.stakeUsdS7Pool2) s7Pool2 = Number(cfg.stakeUsdS7Pool2);
     } catch {}
 
-    // Mulai riset pemantauan Bundler tiap 5 detik untuk token yang dibeli target Whale
-    this.startBundlerResearchTracker(signal.mint, signal.symbol);
+    // Riset Snipers mengikuti mint fokus whale, bukan umur posisi skenario.
+    if (isGroundZero || !this.focusedResearchMint) this.setResearchFocus(signal.mint, signal.symbol);
 
     // 1. Skenario 4 (2-Lapis Shakeout Trap: Hold 8s & Dump on Buyback)
     // Cek apakah S4 sedang menunggu buyback pada token ini (Lapis 2: Dump on Buyback)

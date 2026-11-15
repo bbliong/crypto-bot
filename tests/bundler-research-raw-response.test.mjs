@@ -51,3 +51,41 @@ test('bundler research archive preserves the complete GMGN token_stat payload', 
     fs.rmSync(dir, {recursive: true, force: true});
   }
 });
+
+test('focused research poller continues past 300 samples and rotates when whale opens another mint', async () => {
+  const scratch = process.env.TMPDIR || os.tmpdir();
+  const dir = fs.mkdtempSync(path.join(scratch, 'bundler-focus-'));
+  const engine = new MultiScenarioDryRunEngine(dir);
+  const payload = {holder_count: 10, top_bundler_trader_percentage: '0.1', top70_sniper_hold_rate: '0.02'};
+  engine.queryGmgnTokenStatRaw = async () => payload;
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  const timers = [];
+  globalThis.setInterval = (fn) => {
+    const timer = {fn, cleared: false, unref() {}};
+    timers.push(timer);
+    return timer;
+  };
+  globalThis.clearInterval = (timer) => { timer.cleared = true; };
+
+  try {
+    engine.setResearchFocus('mint_a', 'A');
+    await new Promise(resolve => setImmediate(resolve));
+    const timerA = timers[0];
+    const stateA = engine.bundlerResearchTrackers.get('mint_a');
+    stateA.sampleCount = 300;
+    await timerA.fn();
+    assert.equal(stateA.sampleCount, 301);
+    assert.equal(engine.bundlerResearchTrackers.has('mint_a'), true);
+
+    engine.setResearchFocus('mint_b', 'B');
+    assert.equal(timerA.cleared, true);
+    assert.equal(engine.bundlerResearchTrackers.has('mint_a'), false);
+    assert.equal(engine.bundlerResearchTrackers.has('mint_b'), true);
+  } finally {
+    for (const timer of timers) if (!timer.cleared) globalThis.clearInterval(timer);
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});

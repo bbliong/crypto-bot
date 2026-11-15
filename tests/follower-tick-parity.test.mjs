@@ -167,15 +167,25 @@ test('unidentified CDP socket is excluded and marks coverage gap once',async()=>
  assert.deepEqual(gaps.map(x=>x[0]),['socket_origin_unverified']);
 });
 
-test('new socket with prior subscriptions marks archive coverage unverified without resubscribing',async()=>{
+test('new GMGN socket invalidates prior subscription flags so healthcheck can resubscribe',async()=>{
  const runner=Object.create(WalletFollowerRunner.prototype);
- runner.gmgnSocketIds=new Set();runner.otherSocketIds=new Set();runner.subscribedTokens=new Set(['mint']);
- const gaps=[];runner.tickRecorder={coverageGap:(...args)=>gaps.push(args),lifecycle:()=>true};
+ runner.gmgnSocketIds=new Set();runner.otherSocketIds=new Set();runner.unknownCaptureSocketIds=new Set();runner.subscribedTokens=new Set(['mint']);
+ const gaps=[],events=[],sent=[];runner.tickRecorder={coverageGap:(...args)=>gaps.push(args),lifecycle:e=>events.push(e)};
+ runner.handleIncomingWsFrame=async()=>{};
  const cdp=new EventEmitter();runner.attachCapturedSocketFrames(cdp);
  cdp.emit('Network.webSocketCreated',{requestId:'fresh',url:'wss://ws.gmgn.ai/ws'});
  assert.equal(gaps.length,1);
  assert.equal(gaps[0][0],'socket_replaced');
  assert.equal(gaps[0][1].activeSubscriptionCount,1);
+ assert.equal(runner.subscribedTokens.has('mint'),false);
+ assert.equal(events.some(e=>e.event==='subscriptions_invalidated'),true);
+ runner.page={evaluate:async(fn,mint)=>{
+  const previous=globalThis.window;
+  globalThis.window={__gmgnWs:{readyState:1,send:payload=>sent.push(JSON.parse(payload))}};
+  try{return fn(mint);}finally{globalThis.window=previous;}
+ }};
+ await runner.ensureTokenSubscribed('mint');
+ assert.deepEqual(sent.map(x=>x.channel),['token_activity','token_stat']);
  assert.equal(runner.subscribedTokens.has('mint'),true);
 });
 
@@ -206,18 +216,23 @@ test('unsubscribe lifecycle records sent only after both frames',async()=>{
  assert.deepEqual(events.map(e=>e.event),['unsubscribe_sent']);
 });
 
-test('subscription lifecycle distinguishes socket-not-ready from sent without changing subscription state',async()=>{
+test('subscription retries a mint after the GMGN socket becomes ready',async()=>{
  const runner=Object.create(WalletFollowerRunner.prototype);
- const events=[],gaps=[];
+ const events=[],gaps=[],sent=[];let ready=false;
  runner.tickRecorder={lifecycle:(event)=>{events.push(event);return true;},coverageGap:(reason)=>gaps.push(reason)};
  runner.subscribedTokens=new Set();
  runner.page={evaluate:async(fn,mint)=>{
   const previous=globalThis.window;
-  globalThis.window={__gmgnWs:null};
+  globalThis.window={__gmgnWs:{readyState:ready?1:0,send:payload=>sent.push(JSON.parse(payload))}};
   try { return fn(mint); } finally {globalThis.window=previous;}
  }};
  await runner.ensureTokenSubscribed('mint');
  assert.deepEqual(events.map(e=>e.event),['subscribe_requested','socket_not_ready']);
  assert.deepEqual(gaps,['socket_not_ready']);
- assert.equal(runner.subscribedTokens.has('mint'),true); // existing behavior retained; fix is separate
+ assert.equal(runner.subscribedTokens.has('mint'),false);
+ ready=true;
+ await runner.ensureTokenSubscribed('mint');
+ assert.deepEqual(events.map(e=>e.event),['subscribe_requested','socket_not_ready','subscribe_requested','subscribe_sent']);
+ assert.deepEqual(sent.map(x=>x.channel),['token_activity','token_stat']);
+ assert.equal(runner.subscribedTokens.has('mint'),true);
 });
