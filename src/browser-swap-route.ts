@@ -24,6 +24,45 @@ export interface SwapRouteResult {
 
 export const DEFAULT_SWAP_WALLET = 'F2yWctiAKCa3EDCsXUgTQfHd1r3u5VpaWsDymkDGxqt6';
 export const SOL_MINT = 'So11111111111111111111111111111111111111112';
+const BIGGEST_POOL_CACHE_TTL_MS = 2_000;
+type PoolResolutionCacheEntry = { address?: string; expiresAt: number; pending?: Promise<string | null> };
+const biggestPoolResolutionCache = new WeakMap<object, Map<string, PoolResolutionCacheEntry>>();
+
+async function resolveBiggestPoolAddress(page: Page, mint: string): Promise<string | null> {
+  let byMint = biggestPoolResolutionCache.get(page);
+  if (!byMint) {
+    byMint = new Map();
+    biggestPoolResolutionCache.set(page, byMint);
+  }
+  const now = Date.now();
+  const cached = byMint.get(mint);
+  if (cached && cached.expiresAt > now) {
+    if (cached.address) return cached.address;
+    if (cached.pending) return cached.pending;
+  }
+
+  const entry: PoolResolutionCacheEntry = { expiresAt: now + BIGGEST_POOL_CACHE_TTL_MS };
+  entry.pending = page.evaluate(async (tokenMint: string) => {
+    try {
+      const response = await fetch(`/api/v1/token_info/sol/${tokenMint}`, { credentials: 'include' });
+      const body = await response.json();
+      return { status: response.status, code: body?.code, address: body?.data?.biggest_pool_address };
+    } catch {
+      return null;
+    }
+  }, mint).then((result: any) => {
+    if (result?.status !== 200 || result?.code !== 0 || typeof result?.address !== 'string' || !result.address.trim()) return null;
+    return result.address;
+  }).catch(() => null);
+  byMint.set(mint, entry);
+
+  const address = await entry.pending;
+  if (byMint.get(mint) === entry) {
+    if (address) byMint.set(mint, { address, expiresAt: Date.now() + BIGGEST_POOL_CACHE_TTL_MS });
+    else byMint.delete(mint);
+  }
+  return address;
+}
 
 /**
  * Panggil GMGN Swap Route API untuk BUY token menggunakan SOL.
@@ -45,6 +84,12 @@ export async function getBrowserBuySwapRoute(
 ): Promise<SwapRouteResult> {
   // Hitung lamports berdasarkan stakeUsd / solPriceUsd
   const inputLamports = Math.floor((stakeUsd / (solPriceUsd > 0 ? solPriceUsd : 145.0)) * 1_000_000_000).toString();
+  if (page.isClosed()) return { status: 499, latencyMs: 0, ok: false, error: 'PAGE_CLOSED' };
+  const resolvedPairAddress = forceBiggestPool || !pairAddress
+    ? await resolveBiggestPoolAddress(page, mint)
+    : pairAddress;
+  if (forceBiggestPool && !resolvedPairAddress)
+    return { status: 424, latencyMs: 0, ok: false, error: 'BIGGEST_POOL_UNAVAILABLE', resolvedPairAddress: null };
 
   let lastResult: SwapRouteResult = { status: null, latencyMs: 0, ok: false, error: 'NOT_ATTEMPTED' };
 
@@ -64,21 +109,7 @@ export async function getBrowserBuySwapRoute(
 
     try {
       lastResult = await page.evaluate(
-        async ({ mint, fromAddress, inputLamports, curSlippage, SOL_MINT, pairAddress, forceBiggestPool }) => {
-          let resolvedPair = forceBiggestPool ? undefined : pairAddress;
-          if (forceBiggestPool || !resolvedPair) {
-            try {
-              const infoRes = await fetch(`/api/v1/token_info/sol/${mint}`);
-              const infoJson = await infoRes.json();
-              if (infoJson?.data?.token?.biggest_pool) {
-                resolvedPair = infoJson.data.token.biggest_pool;
-              }
-            } catch {}
-          }
-          if (forceBiggestPool && !resolvedPair) {
-            return { status: 424, latencyMs: 0, ok: false, error: 'BIGGEST_POOL_UNAVAILABLE', resolvedPairAddress: null };
-          }
-
+        async ({ mint, fromAddress, inputLamports, curSlippage, SOL_MINT, resolvedPair }) => {
           const params = new URLSearchParams({
             web_from_source: 'token_poll',
             token_in_chain: 'sol',
@@ -150,7 +181,7 @@ export async function getBrowserBuySwapRoute(
             };
           }
         },
-        { mint, fromAddress, inputLamports, curSlippage, SOL_MINT, pairAddress, forceBiggestPool }
+        { mint, fromAddress, inputLamports, curSlippage, SOL_MINT, resolvedPair: resolvedPairAddress }
       );
 
       if (lastResult.ok) {
@@ -200,6 +231,8 @@ export async function getBrowserSellSwapRoute(
   maxRetries: number = 5,
   pairAddress?: string
 ): Promise<SwapRouteResult> {
+  if (page.isClosed()) return { status: 499, latencyMs: 0, ok: false, error: 'PAGE_CLOSED' };
+  const resolvedPairAddress = pairAddress || await resolveBiggestPoolAddress(page, mint);
   let lastResult: SwapRouteResult = { status: null, latencyMs: 0, ok: false, error: 'NOT_ATTEMPTED' };
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -212,18 +245,7 @@ export async function getBrowserSellSwapRoute(
 
     try {
       lastResult = await page.evaluate(
-        async ({ mint, fromAddress, inputTokenAmountBaseUnits, tokenDecimals, curSlippage, SOL_MINT, pairAddress }) => {
-          let resolvedPair = pairAddress;
-          if (!resolvedPair) {
-            try {
-              const infoRes = await fetch(`/api/v1/token_info/sol/${mint}`);
-              const infoJson = await infoRes.json();
-              if (infoJson?.data?.token?.biggest_pool) {
-                resolvedPair = infoJson.data.token.biggest_pool;
-              }
-            } catch {}
-          }
-
+        async ({ mint, fromAddress, inputTokenAmountBaseUnits, tokenDecimals, curSlippage, SOL_MINT, resolvedPair }) => {
           const params = new URLSearchParams({
             web_from_source: 'token_poll',
             token_in_chain: 'sol',
@@ -295,7 +317,7 @@ export async function getBrowserSellSwapRoute(
             };
           }
         },
-        { mint, fromAddress, inputTokenAmountBaseUnits, tokenDecimals, curSlippage, SOL_MINT, pairAddress }
+        { mint, fromAddress, inputTokenAmountBaseUnits, tokenDecimals, curSlippage, SOL_MINT, resolvedPair: resolvedPairAddress }
       );
 
       if (lastResult.ok) {

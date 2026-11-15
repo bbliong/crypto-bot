@@ -44,7 +44,7 @@ test('default runner AP path resolves biggest_pool instead of whale pair and pin
   globalThis.fetch=async(input)=>{
     const url=String(input); urls.push(url);
     if(url.includes('/api/v1/token_info/sol/'))
-      return {json:async()=>({data:{token:{biggest_pool:'ProviderBiggestPool'}}})};
+      return {status:200,json:async()=>({code:0,data:{biggest_pool_address:'ProviderBiggestPool'}})};
     const params=new URL(url,'https://local.invalid').searchParams;
     return {status:200,json:async()=>({code:0,data:{amount_in_usd:5,amount_out_usd:5,token_in_price:100,exchange:'test',
       quote:{inAmount:params.get('in_amount'),outAmount:'500000000000',inDecimals:9,outDecimals:6}}})};
@@ -57,8 +57,42 @@ test('default runner AP path resolves biggest_pool instead of whale pair and pin
     assert.match(urls[2],/pair_address=ProviderBiggestPool/);
     assert.equal(f.s.openPositions[0].pairAddress,'ProviderBiggestPool');
     const audit=fs.readFileSync(path.join(f.r.dataDir,'ap-paper-quotes.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
-    assert.equal(audit[0].routePolicy,'BIGGEST_POOL');
+    assert.equal(audit[0].routePolicy,'BIGGEST_THEN_WHALE');
     assert.equal(audit[0].selectedPairAddress,'ProviderBiggestPool');
+    assert.equal(audit[0].selectedPoolSource,'GMGN_BIGGEST_POOL');
+  }finally{globalThis.fetch=oldFetch}
+});
+
+test('default AP route falls back to whale pair after biggest-pool quote failure and pins fallback for probe 2',async()=>{
+  const f=setup(()=>({ok:false,error:'unexpected injected quote'}));
+  f.r.apPaperDependencies=undefined;
+  const oldFetch=globalThis.fetch, requests=[];
+  globalThis.fetch=async(input)=>{
+    const url=String(input); requests.push(url);
+    if(url.includes('/api/v1/token_info/sol/'))
+      return {status:200,json:async()=>({code:0,data:{biggest_pool_address:'ProviderBiggestPool'}})};
+    const params=new URL(url,'https://local.invalid').searchParams;
+    const pair=params.get('pair_address');
+    if(pair==='ProviderBiggestPool')
+      return {status:200,json:async()=>({code:40000404,msg:'little pool hit (v2)'})};
+    return {status:200,json:async()=>({code:0,data:{amount_in_usd:5,amount_out_usd:5,token_in_price:100,exchange:'test',
+      quote:{inAmount:params.get('in_amount'),outAmount:'500000000000',inDecimals:9,outDecimals:6}}})};
+  };
+  f.r.page={isClosed:()=>false,evaluate:(fn,args)=>fn(args)};
+  try{
+    await f.r.executeApPaperAction(...f.action);
+    assert.equal(requests.length,4,'one token-info lookup, biggest probe, whale fallback, pinned probe 2');
+    assert.match(requests[1],/pair_address=ProviderBiggestPool/);
+    assert.match(requests[2],/pair_address=FixturePair/);
+    assert.match(requests[3],/pair_address=FixturePair/);
+    assert.equal(f.s.openPositions[0].pairAddress,'FixturePair');
+    const audit=fs.readFileSync(path.join(f.r.dataDir,'ap-paper-quotes.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(audit.length,2);
+    assert.equal(audit[0].routePolicy,'BIGGEST_THEN_WHALE');
+    assert.equal(audit[0].selectedPoolSource,'WHALE_PAIR');
+    assert.equal(audit[0].candidateAttempts.length,2);
+    assert.equal(audit[0].candidateAttempts[0].error,'little pool hit (v2)');
+    assert.equal(audit[1].selectedPoolSource,'WHALE_PAIR');
   }finally{globalThis.fetch=oldFetch}
 });
 

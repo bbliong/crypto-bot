@@ -12,7 +12,7 @@ test('getBrowserBuySwapRoute can force the provider biggest_pool and returns the
   globalThis.fetch = (async (input: any) => {
     const url = String(input); urls.push(url);
     if (url.includes('/api/v1/token_info/sol/')) {
-      return { json: async () => ({ data: { token: { biggest_pool: 'ProviderBiggestPool' } } }) } as any;
+      return { status: 200, json: async () => ({ code: 0, data: { biggest_pool_address: 'ProviderBiggestPool' } }) } as any;
     }
     const params = new URL(url, 'https://local.invalid').searchParams;
     return { status: 200, json: async () => ({ code: 0, data: {
@@ -31,6 +31,52 @@ test('getBrowserBuySwapRoute can force the provider biggest_pool and returns the
   } finally { globalThis.fetch = oldFetch; }
 });
 
+test('getBrowserSellSwapRoute resolves flat biggest_pool_address when no pair is supplied', async () => {
+  const oldFetch = globalThis.fetch;
+  const urls: string[] = [];
+  globalThis.fetch = (async (input: any) => {
+    const url = String(input); urls.push(url);
+    if (url.includes('/api/v1/token_info/sol/'))
+      return { status: 200, json: async () => ({ code: 0, data: { biggest_pool_address: 'ProviderBiggestPool' } }) } as any;
+    const params = new URL(url, 'https://local.invalid').searchParams;
+    return { status: 200, json: async () => ({ code: 0, data: { amount_in_usd: 5, amount_out_usd: 5,
+      quote: { inAmount: params.get('in_amount'), outAmount: '50000000', inDecimals: 6, outDecimals: 9 } } }) } as any;
+  }) as any;
+  try {
+    const page: any = { isClosed: () => false, evaluate: (fn: any, args: any) => fn(args) };
+    const result = await getBrowserSellSwapRoute(page, 'TestMint', DEFAULT_SWAP_WALLET, '1000000', 6, 20, 1);
+    assert.equal(result.ok, true);
+    assert.equal(urls.length, 2);
+    assert.match(urls[1], /pair_address=ProviderBiggestPool/);
+  } finally { globalThis.fetch = oldFetch; }
+});
+
+test('getBrowserBuySwapRoute reuses a fresh pool resolution for the same page and mint', async () => {
+  const oldFetch = globalThis.fetch;
+  let tokenInfoCalls = 0, routeCalls = 0;
+  globalThis.fetch = (async (input: any) => {
+    const url = String(input);
+    if (url.includes('/api/v1/token_info/sol/')) {
+      tokenInfoCalls++;
+      return { status: 200, json: async () => ({ code: 0, data: { biggest_pool_address: 'CachedPool' } }) } as any;
+    }
+    routeCalls++;
+    const params = new URL(url, 'https://local.invalid').searchParams;
+    return { status: 200, json: async () => ({ code: 0, data: { amount_in_usd: 5, amount_out_usd: 5,
+      quote: { inAmount: params.get('in_amount'), outAmount: '1000000', inDecimals: 9, outDecimals: 6 } } }) } as any;
+  }) as any;
+  try {
+    const page: any = { isClosed: () => false, evaluate: (fn: any, args: any) => fn(args) };
+    const quote = () => getBrowserBuySwapRoute(page, 'CacheMint', DEFAULT_SWAP_WALLET, 5, 100, 15, 1,
+      undefined, 0, undefined, undefined, true);
+    const first = await quote(), second = await quote();
+    assert.equal(first.ok, true);
+    assert.equal(second.ok, true);
+    assert.equal(tokenInfoCalls, 1);
+    assert.equal(routeCalls, 2);
+  } finally { globalThis.fetch = oldFetch; }
+});
+
 test('getBrowserDualSellSwapRoute calls swap twice with interval and calculates price delta', async () => {
   const callTimes: number[] = [];
   let callCount = 0;
@@ -39,6 +85,7 @@ test('getBrowserDualSellSwapRoute calls swap twice with interval and calculates 
   const mockPage: any = {
     isClosed: () => false,
     evaluate: async (fn: any, args: any) => {
+      if (typeof args === 'string') return { status: 200, code: 0, address: 'TestPool' };
       callCount++;
       callTimes.push(Date.now());
       // Return simulated quote

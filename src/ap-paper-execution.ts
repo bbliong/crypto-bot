@@ -1,7 +1,7 @@
 import type { MultiScenarioDryRunEngine } from './multi-scenario-dryrun-engine.js';
 import { matchesApTicket, type ApQuoteTicket } from './ap-paper-accounting.js';
 
-export interface ApPaperRequest { lane:string; mint:string; stakeUsd:number; baseUnits?:string; decimals?:number; pairAddress?:string; sourcePairAddress?:string; solUsd:number }
+export interface ApPaperRequest { lane:string; mint:string; stakeUsd:number; baseUnits?:string; decimals?:number; pairAddress?:string; sourcePairAddress?:string; selectedPoolSource?:string; solUsd:number }
 export interface ApPaperDependencies {
   buy:(request:ApPaperRequest)=>Promise<any>; sell:(request:ApPaperRequest)=>Promise<any>;
   audit:(event:any)=>void; sleep:(ms:number)=>Promise<void>;
@@ -62,8 +62,11 @@ export async function executeApPaperQuote(engine:MultiScenarioDryRunEngine, tick
         if(p.ap?.pending) p.ap.pending.pairAddress=route.resolvedPairAddress;
         engine.saveState();
       }
+      if(ticket.side==='BUY' && typeof route?.selectedPoolSource==='string') req.selectedPoolSource=route.selectedPoolSource;
       const valid=validApRoute(route,req,ticket.side);
-      deps.audit({type:'AP_PAPER_QUOTE',ticket:sourceTicket,request:req,routePolicy:ticket.side==='BUY'?'BIGGEST_POOL':'POSITION_POOL',
+      deps.audit({type:'AP_PAPER_QUOTE',ticket:sourceTicket,request:req,routePolicy:ticket.side==='BUY'?'BIGGEST_THEN_WHALE':'POSITION_POOL',
+        selectedPoolSource:route?.selectedPoolSource||req.selectedPoolSource||null,
+        candidateAttempts:route?.candidateAttempts||undefined,
         selectedPairAddress:route?.resolvedPairAddress||req.pairAddress||null,probe,selected:valid&&probe===probes,
         quote:route?.routeData?.quote||null,error:error||route?.error||(!valid?'MALFORMED_QUOTE':undefined)});
       if(!valid) throw Error(error||route?.error||'MALFORMED_QUOTE');

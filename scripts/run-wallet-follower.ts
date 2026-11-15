@@ -11,7 +11,7 @@ import { WalletFollowerLane, type WalletTradeSignal } from '../src/wallet-follow
 import { SmartDipFollowerLane } from '../src/smart-dip-follower-lane.js';
 import { MultiScenarioDryRunEngine } from '../src/multi-scenario-dryrun-engine.js';
 import { isAp, type ApQuoteTicket } from '../src/ap-paper-accounting.js';
-import { executeApPaperQuote, apBrowserSellQuote, type ApPaperDependencies } from '../src/ap-paper-execution.js';
+import { executeApPaperQuote, apBrowserSellQuote, type ApPaperDependencies, type ApPaperRequest } from '../src/ap-paper-execution.js';
 import { ApExitMonitor, AP_MONITOR_DEFAULTS } from '../src/ap-exit-monitor.js';
 import { SingleDevWalletWatcher } from '../src/dev-wallet-watcher.js';
 import { getBrowserBuySwapRoute, getBrowserSellSwapRoute, DEFAULT_SWAP_WALLET } from '../src/browser-swap-route.js';
@@ -1701,10 +1701,29 @@ export class WalletFollowerRunner {
    */
   private apDependencies(actionId?: string | null,scenarioId?:string,signal?:WalletTradeSignal,
     side?:'BUY'|'SELL',reason?:string): ApPaperDependencies {
+    const quoteBuy = async (request:ApPaperRequest) => {
+      const call = (pairAddress?:string, forceBiggestPool=false) => getBrowserBuySwapRoute(this.page!,request.mint,
+        DEFAULT_SWAP_WALLET,request.stakeUsd,request.solUsd,15,1,pairAddress,0,undefined,undefined,forceBiggestPool);
+      const attempt = (poolSource:string,pairAddress:string|null,result:any) => ({poolSource,pairAddress,ok:!!result?.ok,error:result?.error||null});
+      if (request.pairAddress) {
+        const pinned=await call(request.pairAddress,false);
+        const source=request.selectedPoolSource||'PINNED_POOL';
+        return {...pinned,selectedPoolSource:pinned.ok?source:null,candidateAttempts:[attempt(source,request.pairAddress,pinned)]};
+      }
+      const biggest=await call(undefined,true);
+      const attempts=[attempt('GMGN_BIGGEST_POOL',biggest?.resolvedPairAddress||null,biggest)];
+      if (biggest.ok || ['PAGE_CLOSED','ABORT_TARGET_ALREADY_ENTERED'].includes(biggest.error||''))
+        return {...biggest,selectedPoolSource:biggest.ok?'GMGN_BIGGEST_POOL':null,candidateAttempts:attempts};
+      const whalePair=request.sourcePairAddress;
+      if (!whalePair || whalePair===biggest.resolvedPairAddress)
+        return {...biggest,selectedPoolSource:null,candidateAttempts:attempts};
+      const whale=await call(whalePair,false);
+      attempts.push(attempt('WHALE_PAIR',whalePair,whale));
+      return {...whale,selectedPoolSource:whale.ok?'WHALE_PAIR':null,candidateAttempts:attempts};
+    };
     const base = this.apPaperDependencies || {
-      // AP entry ignores the whale's pair once and resolves token_info.biggest_pool; later probes pin that pair.
-      buy:request=>getBrowserBuySwapRoute(this.page!,request.mint,DEFAULT_SWAP_WALLET,request.stakeUsd,
-        request.solUsd,15,1,request.pairAddress,0,undefined,undefined,!request.pairAddress),
+      // Prefer GMGN's provider-designated pool; quote the whale's observed pair once as explicit fallback.
+      buy:quoteBuy,
       sell:request=>apBrowserSellQuote(this.page,request),
       sleep:ms=>new Promise(resolve=>setTimeout(resolve,ms)),
       audit:event=>appendFileSync(path.join(this.dataDir,'ap-paper-quotes.jsonl'),JSON.stringify(event)+'\n','utf8'),
