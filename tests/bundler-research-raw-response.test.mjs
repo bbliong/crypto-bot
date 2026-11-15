@@ -61,8 +61,8 @@ test('focused research poller continues past 300 samples and rotates when whale 
   const originalSetInterval = globalThis.setInterval;
   const originalClearInterval = globalThis.clearInterval;
   const timers = [];
-  globalThis.setInterval = (fn) => {
-    const timer = {fn, cleared: false, unref() {}};
+  globalThis.setInterval = (fn, delay) => {
+    const timer = {fn, delay, cleared: false, unref() {}};
     timers.push(timer);
     return timer;
   };
@@ -72,6 +72,7 @@ test('focused research poller continues past 300 samples and rotates when whale 
     engine.setResearchFocus('mint_a', 'A');
     await new Promise(resolve => setImmediate(resolve));
     const timerA = timers[0];
+    assert.equal(timerA.delay, 5000, 'focused token-stat poll cadence is five seconds');
     const stateA = engine.bundlerResearchTrackers.get('mint_a');
     stateA.sampleCount = 300;
     await timerA.fn();
@@ -84,6 +85,43 @@ test('focused research poller continues past 300 samples and rotates when whale 
     assert.equal(engine.bundlerResearchTrackers.has('mint_b'), true);
   } finally {
     for (const timer of timers) if (!timer.cleared) globalThis.clearInterval(timer);
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('focused research poller backs off after missing stats and resumes after cooldown', async () => {
+  const scratch = process.env.TMPDIR || os.tmpdir();
+  const dir = fs.mkdtempSync(path.join(scratch, 'bundler-backoff-'));
+  const engine = new MultiScenarioDryRunEngine(dir);
+  let now = 1_000_000;
+  let calls = 0;
+  const originalNow = Date.now;
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  const timers = [];
+  Date.now = () => now;
+  globalThis.setInterval = (fn, delay) => {
+    const timer = {fn, delay, cleared: false, unref() {}};
+    timers.push(timer);
+    return timer;
+  };
+  globalThis.clearInterval = timer => { timer.cleared = true; };
+  engine.queryGmgnTokenStatRaw = async () => { calls++; return null; };
+
+  try {
+    engine.setResearchFocus('mint_backoff', 'BACKOFF');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(calls, 1);
+    await timers[0].fn();
+    assert.equal(calls, 1, 'skip requests during the first failure cooldown');
+    now += 10_000;
+    await timers[0].fn();
+    assert.equal(calls, 2, 'resume polling after the cooldown');
+  } finally {
+    engine.stopResearchFocus();
+    Date.now = originalNow;
     globalThis.setInterval = originalSetInterval;
     globalThis.clearInterval = originalClearInterval;
     fs.rmSync(dir, {recursive: true, force: true});

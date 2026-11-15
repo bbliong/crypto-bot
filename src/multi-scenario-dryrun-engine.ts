@@ -452,25 +452,37 @@ export class MultiScenarioDryRunEngine {
       firstSeenAt,
       prevBundlerPct: null as number | null,
       active: true,
+      failureCount: 0,
+      nextPollAt: 0,
     };
 
     console.log(`\n=========================================================`);
-    console.log(`🔬 [BUNDLER 2S RESEARCH TRACKER STARTED]`);
+    console.log(`🔬 [BUNDLER 5S RESEARCH TRACKER STARTED]`);
     console.log(`   Token        : ${symbol} [${mint.slice(0, 8)}...]`);
-    console.log(`   Target       : Polling /api/v1/token_stat/sol/ setiap 2 detik selama mint ini menjadi fokus whale`);
+    console.log(`   Target       : Polling /api/v1/token_stat/sol/ setiap 5 detik selama mint ini menjadi fokus whale`);
     console.log(`   Tujuan       : Memantau detik demi detik kapan Bundler cluster muncul!`);
     console.log(`=========================================================\n`);
 
     const poll = async () => {
       if (!trackerState.active || this.focusedResearchMint !== mint) return;
-      trackerState.sampleCount++;
       const now = Date.now();
+      if (now < trackerState.nextPollAt) return;
+      trackerState.sampleCount++;
       const ageSec = Math.round((now - trackerState.firstSeenAt) / 1000);
 
       // Poller berjalan sampai fokus whale pindah ke mint baru.
 
       const data = await this.queryGmgnTokenStatRaw(mint);
-      if (!trackerState.active || this.focusedResearchMint !== mint || !data) return;
+      if (!trackerState.active || this.focusedResearchMint !== mint) return;
+      if (!data) {
+        trackerState.failureCount++;
+        const backoffMs = Math.min(5 * 60_000, 5000 * (2 ** trackerState.failureCount));
+        trackerState.nextPollAt = Date.now() + backoffMs;
+        console.warn(`[BUNDLER RESEARCH BACKOFF] ${symbol} ${mint.slice(0, 8)}... token_stat tidak tersedia; retry setelah ${Math.round(backoffMs / 1000)}s (gagal #${trackerState.failureCount})`);
+        return;
+      }
+      trackerState.failureCount = 0;
+      trackerState.nextPollAt = 0;
 
       const bundlerRaw = data.top_bundler_trader_percentage;
       const bundlerPct = bundlerRaw !== undefined && bundlerRaw !== null ? Number(bundlerRaw) * 100 : 0;
@@ -519,14 +531,14 @@ export class MultiScenarioDryRunEngine {
         console.log(`📉 [BUNDLER TURUN! #${trackerState.sampleCount} | +${ageSec}s] ${symbol}: ${prev?.toFixed(2)}% -> ${bundlerPct.toFixed(2)}% (${delta.toFixed(2)}%) | Holders: ${holders}`);
       } else {
         if (trackerState.sampleCount % 5 === 1) {
-          console.log(`📊 [BUNDLER 2S RESEARCH #${trackerState.sampleCount} | +${ageSec}s] ${symbol.padEnd(8)} | Bundler: ${bundlerPct.toFixed(2)}% (STABIL) | Holders: ${holders} | Snipers: ${snipers.toFixed(1)}% | Dev: ${creator.toFixed(1)}%`);
+          console.log(`📊 [BUNDLER 5S RESEARCH #${trackerState.sampleCount} | +${ageSec}s] ${symbol.padEnd(8)} | Bundler: ${bundlerPct.toFixed(2)}% (STABIL) | Holders: ${holders} | Snipers: ${snipers.toFixed(1)}% | Dev: ${creator.toFixed(1)}%`);
         }
       }
     };
 
-    // Eksekusi segera detik ke-0, lalu pasang interval 2.000 ms
+    // Eksekusi segera saat fokus ditetapkan, lalu polling setiap 5.000 ms selama fokus aktif
     poll().catch(() => {});
-    trackerState.timer = setInterval(poll, 2000);
+    trackerState.timer = setInterval(poll, 5000);
     if (typeof trackerState.timer?.unref === 'function') {
       trackerState.timer.unref();
     }
