@@ -1,7 +1,7 @@
 import type { MultiScenarioDryRunEngine } from './multi-scenario-dryrun-engine.js';
 import { matchesApTicket, type ApQuoteTicket } from './ap-paper-accounting.js';
 
-export interface ApPaperRequest { lane:string; mint:string; stakeUsd:number; baseUnits?:string; decimals?:number; pairAddress?:string; solUsd:number }
+export interface ApPaperRequest { lane:string; mint:string; stakeUsd:number; baseUnits?:string; decimals?:number; pairAddress?:string; sourcePairAddress?:string; solUsd:number }
 export interface ApPaperDependencies {
   buy:(request:ApPaperRequest)=>Promise<any>; sell:(request:ApPaperRequest)=>Promise<any>;
   audit:(event:any)=>void; sleep:(ms:number)=>Promise<void>;
@@ -44,8 +44,9 @@ export async function executeApPaperQuote(engine:MultiScenarioDryRunEngine, tick
   reason:string, solUsd:number, deps:ApPaperDependencies):Promise<void> {
   const s=engine.getScenarioById(ticket.lane), p=s.openPositions.find(p=>p.mint===ticket.mint);
   if(!p || !matchesApTicket(s,p,ticket)) return;
+  const sourceTicket={...ticket};
   const req:ApPaperRequest={lane:s.id,mint:p.mint,stakeUsd,baseUnits:ticket.baseUnits,decimals:ticket.decimals,
-    pairAddress:ticket.pairAddress,solUsd};
+    pairAddress:ticket.side==='BUY'?undefined:ticket.pairAddress,sourcePairAddress:ticket.pairAddress,solUsd};
   try {
     let selected:any;
     const probes=ticket.side==='BUY'?2:1;
@@ -54,8 +55,16 @@ export async function executeApPaperQuote(engine:MultiScenarioDryRunEngine, tick
       let route:any, error:string|undefined;
       try { route=await boundedApQuote(()=>ticket.side==='BUY'?deps.buy(req):deps.sell(req)); }
       catch(e) { error=String(e); }
+      if(ticket.side==='BUY' && typeof route?.resolvedPairAddress==='string' && route.resolvedPairAddress) {
+        req.pairAddress=route.resolvedPairAddress;
+        p.pairAddress=route.resolvedPairAddress;
+        ticket.pairAddress=route.resolvedPairAddress;
+        if(p.ap?.pending) p.ap.pending.pairAddress=route.resolvedPairAddress;
+        engine.saveState();
+      }
       const valid=validApRoute(route,req,ticket.side);
-      deps.audit({type:'AP_PAPER_QUOTE',ticket,request:req,probe,selected:valid&&probe===probes,
+      deps.audit({type:'AP_PAPER_QUOTE',ticket:sourceTicket,request:req,routePolicy:ticket.side==='BUY'?'BIGGEST_POOL':'POSITION_POOL',
+        selectedPairAddress:route?.resolvedPairAddress||req.pairAddress||null,probe,selected:valid&&probe===probes,
         quote:route?.routeData?.quote||null,error:error||route?.error||(!valid?'MALFORMED_QUOTE':undefined)});
       if(!valid) throw Error(error||route?.error||'MALFORMED_QUOTE');
       selected=route.routeData.quote;

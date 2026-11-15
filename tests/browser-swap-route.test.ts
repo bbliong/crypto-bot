@@ -6,6 +6,31 @@ import { mkdtempSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+test('getBrowserBuySwapRoute can force the provider biggest_pool and returns the resolved pool', async () => {
+  const oldFetch = globalThis.fetch;
+  const urls: string[] = [];
+  globalThis.fetch = (async (input: any) => {
+    const url = String(input); urls.push(url);
+    if (url.includes('/api/v1/token_info/sol/')) {
+      return { json: async () => ({ data: { token: { biggest_pool: 'ProviderBiggestPool' } } }) } as any;
+    }
+    const params = new URL(url, 'https://local.invalid').searchParams;
+    return { status: 200, json: async () => ({ code: 0, data: {
+      amount_in_usd: 5, amount_out_usd: 5, token_out_price: 1, exchange: 'test',
+      quote: { inAmount: params.get('in_amount'), outAmount: '1000000', inDecimals: 9, outDecimals: 6 }
+    } }) } as any;
+  }) as any;
+  try {
+    const page: any = { isClosed: () => false, evaluate: (fn: any, args: any) => fn(args) };
+    const result = await getBrowserBuySwapRoute(page, 'TestMint', DEFAULT_SWAP_WALLET, 5, 100, 15, 1,
+      undefined, 0, undefined, undefined, true);
+    assert.equal(result.ok, true);
+    assert.equal(result.resolvedPairAddress, 'ProviderBiggestPool');
+    assert.equal(urls.length, 2);
+    assert.match(urls[1], /pair_address=ProviderBiggestPool/);
+  } finally { globalThis.fetch = oldFetch; }
+});
+
 test('getBrowserDualSellSwapRoute calls swap twice with interval and calculates price delta', async () => {
   const callTimes: number[] = [];
   let callCount = 0;

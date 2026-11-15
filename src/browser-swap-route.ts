@@ -7,6 +7,7 @@ export interface SwapRouteResult {
   ok: boolean;
   error?: string | null;
   routeData?: any;
+  resolvedPairAddress?: string | null;
   quote?: {
     inAmount: string | null;
     outAmount: string | null;
@@ -39,7 +40,8 @@ export async function getBrowserBuySwapRoute(
   pairAddress?: string,
   retryDelayMs: number = 1000,
   abortIfTargetEntered?: () => boolean,
-  maxPriceUsd?: number
+  maxPriceUsd?: number,
+  forceBiggestPool: boolean = false
 ): Promise<SwapRouteResult> {
   // Hitung lamports berdasarkan stakeUsd / solPriceUsd
   const inputLamports = Math.floor((stakeUsd / (solPriceUsd > 0 ? solPriceUsd : 145.0)) * 1_000_000_000).toString();
@@ -62,9 +64,9 @@ export async function getBrowserBuySwapRoute(
 
     try {
       lastResult = await page.evaluate(
-        async ({ mint, fromAddress, inputLamports, curSlippage, SOL_MINT, pairAddress }) => {
-          let resolvedPair = pairAddress;
-          if (!resolvedPair) {
+        async ({ mint, fromAddress, inputLamports, curSlippage, SOL_MINT, pairAddress, forceBiggestPool }) => {
+          let resolvedPair = forceBiggestPool ? undefined : pairAddress;
+          if (forceBiggestPool || !resolvedPair) {
             try {
               const infoRes = await fetch(`/api/v1/token_info/sol/${mint}`);
               const infoJson = await infoRes.json();
@@ -72,6 +74,9 @@ export async function getBrowserBuySwapRoute(
                 resolvedPair = infoJson.data.token.biggest_pool;
               }
             } catch {}
+          }
+          if (forceBiggestPool && !resolvedPair) {
+            return { status: 424, latencyMs: 0, ok: false, error: 'BIGGEST_POOL_UNAVAILABLE', resolvedPairAddress: null };
           }
 
           const params = new URLSearchParams({
@@ -111,6 +116,7 @@ export async function getBrowserBuySwapRoute(
                 status: res.status,
                 latencyMs: latency,
                 ok: true,
+                resolvedPairAddress: resolvedPair ?? null,
                 routeData: data,
                 quote: {
                   inAmount: q.inAmount ?? null,
@@ -132,6 +138,7 @@ export async function getBrowserBuySwapRoute(
               ok: false,
               error: body?.msg || body?.message || `HTTP_${res.status}`,
               routeData: body?.data ?? null,
+              resolvedPairAddress: resolvedPair ?? null,
             };
           } catch (e: any) {
             return {
@@ -139,10 +146,11 @@ export async function getBrowserBuySwapRoute(
               latencyMs: Math.round(performance.now() - t0),
               ok: false,
               error: e?.message || 'NETWORK_FETCH_ERROR',
+              resolvedPairAddress: resolvedPair ?? null,
             };
           }
         },
-        { mint, fromAddress, inputLamports, curSlippage, SOL_MINT, pairAddress }
+        { mint, fromAddress, inputLamports, curSlippage, SOL_MINT, pairAddress, forceBiggestPool }
       );
 
       if (lastResult.ok) {
@@ -275,6 +283,7 @@ export async function getBrowserSellSwapRoute(
               ok: false,
               error: body?.msg || body?.message || `HTTP_${res.status}`,
               routeData: body?.data ?? null,
+              resolvedPairAddress: resolvedPair ?? null,
             };
           } catch (e: any) {
             return {
@@ -282,6 +291,7 @@ export async function getBrowserSellSwapRoute(
               latencyMs: Math.round(performance.now() - t0),
               ok: false,
               error: e?.message || 'NETWORK_FETCH_ERROR',
+              resolvedPairAddress: resolvedPair ?? null,
             };
           }
         },

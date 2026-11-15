@@ -12,8 +12,8 @@ function setup(second) {
   const e=new MultiScenarioDryRunEngine(dir), s=e.scenarios.s14, calls=[], audit=[];
   const r=Object.create(WalletFollowerRunner.prototype);
   r.multiDryRunEngine=e; r.dataDir=dir; r.solPriceUsd=100;
-  r.apPaperDependencies={buy:async (req)=>{calls.push(req); return calls.length===1 ?
-    {ok:true,routeData:{quote:{inAmount:'50000000',outAmount:'500000000000',outDecimals:6}}}:second();},
+  r.apPaperDependencies={buy:async (req)=>{calls.push({...req}); return calls.length===1 ?
+    {ok:true,resolvedPairAddress:'BiggestPool',routeData:{quote:{inAmount:'50000000',outAmount:'500000000000',outDecimals:6}}}:second();},
     sell:async()=>{throw Error('unexpected sell')},sleep:async()=>{},audit:x=>audit.push(x)};
   let action;
   e.onTradeAction=(...a)=>{action=a};
@@ -30,7 +30,38 @@ test('actual runner paper path quotes reserved $5 twice, selects and audits prob
   assert.deepEqual(f.audit.map(x=>x.probe),[1,2]);
   assert.equal(f.audit[1].selected,true);
   assert.equal(f.audit[1].quote.outAmount,'500000000000');
+  assert.equal(f.calls[0].pairAddress,undefined,'first route lookup must resolve biggest_pool, not whale pair');
+  assert.equal(f.calls[0].sourcePairAddress,'FixturePair');
+  assert.equal(f.calls[1].pairAddress,'BiggestPool','second probe must stay on the selected biggest pool');
+  assert.equal(f.s.openPositions[0].pairAddress,'BiggestPool','paper position must retain the actual quote pool for exits');
+  assert.equal(f.audit[1].selectedPairAddress,'BiggestPool');
 });
+
+test('default runner AP path resolves biggest_pool instead of whale pair and pins it for both probes',async()=>{
+  const f=setup(()=>({ok:false,error:'unexpected third quote'}));
+  f.r.apPaperDependencies=undefined;
+  const oldFetch=globalThis.fetch, urls=[];
+  globalThis.fetch=async(input)=>{
+    const url=String(input); urls.push(url);
+    if(url.includes('/api/v1/token_info/sol/'))
+      return {json:async()=>({data:{token:{biggest_pool:'ProviderBiggestPool'}}})};
+    const params=new URL(url,'https://local.invalid').searchParams;
+    return {status:200,json:async()=>({code:0,data:{amount_in_usd:5,amount_out_usd:5,token_in_price:100,exchange:'test',
+      quote:{inAmount:params.get('in_amount'),outAmount:'500000000000',inDecimals:9,outDecimals:6}}})};
+  };
+  f.r.page={isClosed:()=>false,evaluate:(fn,args)=>fn(args)};
+  try{
+    await f.r.executeApPaperAction(...f.action);
+    assert.equal(urls.length,3,'one token-info lookup plus two route probes');
+    assert.match(urls[1],/pair_address=ProviderBiggestPool/);
+    assert.match(urls[2],/pair_address=ProviderBiggestPool/);
+    assert.equal(f.s.openPositions[0].pairAddress,'ProviderBiggestPool');
+    const audit=fs.readFileSync(path.join(f.r.dataDir,'ap-paper-quotes.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(audit[0].routePolicy,'BIGGEST_POOL');
+    assert.equal(audit[0].selectedPairAddress,'ProviderBiggestPool');
+  }finally{globalThis.fetch=oldFetch}
+});
+
 for(const [name,second] of [['throw',()=>{throw Error('offline throw')}],['malformed',()=>({ok:true,routeData:{}})],
   ['numeric amount loses raw precision',()=>({ok:true,routeData:{quote:{inAmount:'50000000',outAmount:500000000000,outDecimals:6}}})],
   ['no route',()=>({ok:false,error:'NO_ROUTE'})]]) {

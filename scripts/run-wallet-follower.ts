@@ -1702,8 +1702,9 @@ export class WalletFollowerRunner {
   private apDependencies(actionId?: string | null,scenarioId?:string,signal?:WalletTradeSignal,
     side?:'BUY'|'SELL',reason?:string): ApPaperDependencies {
     const base = this.apPaperDependencies || {
+      // AP entry ignores the whale's pair once and resolves token_info.biggest_pool; later probes pin that pair.
       buy:request=>getBrowserBuySwapRoute(this.page!,request.mint,DEFAULT_SWAP_WALLET,request.stakeUsd,
-        request.solUsd,15,1,request.pairAddress,0),
+        request.solUsd,15,1,request.pairAddress,0,undefined,undefined,!request.pairAddress),
       sell:request=>apBrowserSellQuote(this.page,request),
       sleep:ms=>new Promise(resolve=>setTimeout(resolve,ms)),
       audit:event=>appendFileSync(path.join(this.dataDir,'ap-paper-quotes.jsonl'),JSON.stringify(event)+'\n','utf8'),
