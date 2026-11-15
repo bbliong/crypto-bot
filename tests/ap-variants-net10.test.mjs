@@ -30,9 +30,9 @@ for(const [key,method,map,name] of families){
  });
  test(`${name}: bundler below 5 / unknown rejected, exactly 5 inherits entry independently from cash0 control`,()=>{
   const f=setup(),{e,sig,calls}=f;e.scenarios[key].availableCash=0;
-  for(const bad of [4.999,null,undefined,NaN,Infinity,-Infinity])e[method](sig.mint,bad,.00001);
+  for(const bad of [4.999,null,undefined,NaN,Infinity,-Infinity])e[method](sig.mint,bad,.00001,true);
   assert.equal(calls.length,0);
-  e[method](sig.mint,5,.00001);
+  e[method](sig.mint,5,.00001,true);
   assert.equal(calls.length,1);assert.equal(calls[0][1],e.scenarios[key+'_net10'].id);
   assert.equal(calls[0][3].stakeUsd,5);
  });

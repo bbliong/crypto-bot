@@ -141,3 +141,41 @@ test('5% TP variants exit at net +5% while 10% TP variants exit at net +10%', as
     assert.equal(s.closedTrades[0].exitReason,`NET_TP_${l.tp}%_FULL`);
   }
 });
+
+test('focused bundler poll updates and triggers all three AP base lanes', async () => {
+  const {e,calls}=setup();
+  const signal=initSignal('mint_base_ap_fanout',250);
+  e.handleTargetBuy(signal,true);
+  e.queryGmgnTokenStatRaw=async()=>({top_bundler_trader_percentage:0.0625});
+  e.startBundlerResearchTracker=MultiScenarioDryRunEngine.prototype.startBundlerResearchTracker.bind(e);
+  e.startBundlerResearchTracker(signal.mint,signal.symbol);
+  const timer=e.bundlerResearchTrackers.get(signal.mint)?.timer;
+  try {
+    await new Promise(resolve=>setTimeout(resolve,0));
+    for(const l of [
+      {key:'s14',map:'s14Trackers'},
+      {key:'s14_alpha',map:'s14AlphaTrackers'},
+      {key:'s14_beta',map:'s14BetaTrackers'},
+    ]){
+      const tracker=e[l.map].get(signal.mint);
+      assert.equal(tracker.bundlerPct,6.25,`${l.key} must receive the polled rate`);
+      assert.equal(e.scenarios[l.key].openPositions.length,1,`${l.key} should enter when the bundler gate passes`);
+      assert.equal(calls.filter(call=>call[1]===e.scenarios[l.key].id).length,1,`${l.key} must issue one paper BUY`);
+    }
+  } finally {
+    if(timer)clearInterval(timer);
+  }
+});
+
+test('AP paper lane still opens using configured stake when cash is already negative', () => {
+  const {e,calls}=setup();
+  const signal=initSignal('mint_negative_ap_cash',250);
+  e.observeApNet10Buy(signal,true);
+  const scenario=e.scenarios.s14_net5;
+  scenario.availableCash=-0.01;
+  e.evaluateS14BundlerEntry(signal.mint,6.25,.00001,'s14_net5');
+  assert.equal(scenario.openPositions.length,1);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0][3].stakeUsd,5);
+  assert.ok(scenario.availableCash < -0.01,'paper cash is allowed to continue below zero');
+});

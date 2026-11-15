@@ -420,12 +420,11 @@ export class MultiScenarioDryRunEngine {
   }
 
   /**
-   * Apply each research poll to its matching paper-only variant lane.
-   * The base S14 evaluators default to the original Net10 lanes, so polling
-   * must pass the exact lane key for the added Net5/G45/3m variants.
+   * Apply each research poll to every AP base and variant lane.
+   * Pass the exact lane key so each lane's own tracker and grace gate are used.
    */
   public applyApVariantBundlerRate(mint: string, bundlerPct: number, currentPrice?: number): void {
-    for (const lane of AP_LANES.filter(item => item.net10)) {
+    for (const lane of AP_LANES) {
       if (lane.parentKey === 's14') {
         this.evaluateS14BundlerEntry(mint, bundlerPct, currentPrice, lane.key);
       } else if (lane.parentKey === 's14_alpha') {
@@ -3289,28 +3288,9 @@ export class MultiScenarioDryRunEngine {
         return;
       }
 
-      // Cek ketersediaan kas di pool (wajib cukup stake + fee $0.025)
-      if (scenario.availableCash < 0.05 + REAL_SWAP_FEE_USD) {
-        scenario.recentEvents.unshift({
-          id: `ev_${now}_${Math.random().toString(36).slice(2, 6)}`,
-          timestamp: now,
-          timeWib,
-          scenarioId: scenario.id,
-          action: 'SKIP',
-          symbol: signal.symbol,
-          mint: signal.mint,
-          priceUsd: pIn,
-          availableCashAfter: scenario.availableCash,
-          investedCashAfter: scenario.investedCash,
-          reason: 'CASH_EXHAUSTED (Sisa kas < $0.05 + fee)',
-        });
-        if (scenario.recentEvents.length > 50) scenario.recentEvents.pop();
-        return;
-      }
-
+      // AP paper scenarios may continue past their virtual bankroll; negative cash is intentional.
       const desiredStake = rules.getStake(targetUsd);
-      const maxAffordableStake = Math.max(0, scenario.availableCash - REAL_SWAP_FEE_USD);
-      const actualStake = Math.min(maxAffordableStake, Math.min(rules.maxTokenExposure, desiredStake));
+      const actualStake = Math.min(rules.maxTokenExposure, desiredStake);
       if (actualStake < 0.05) return;
 
       if (isAp(scenario.id)) {
