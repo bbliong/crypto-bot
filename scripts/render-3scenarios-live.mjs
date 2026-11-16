@@ -85,6 +85,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const s14 = data.s14 || { name: 'Skenario 14: Bundler-Confirmed Runner (Wave Rider)', description: 'Saldo Awal $5.00. Modal $5.00/entry. Standby saat Detik 0 (menghindari rugpull kilat & shakeout trap). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif buyback/ping-pong. Begitu terkonfirmasi runner: BUY $5.00. Take Profit Bertahap: Jual 50% di +50% gain (amankan modal), sisa 50% moonbag ditahan hingga +100% atau Whale Dump. Stop Loss -20% dari entry (sebelum TP 1). Whale consecutive sells hanya hitung order signifikan >= 3 SOL atau holding < 50% (anti-shakeout). Giant Dump >= 15 SOL exit 100%.', availableCash: 5.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const s14_alpha = data.s14_alpha || { name: 'Skenario 14-Alpha: Bundler Runner + 60s Grace Period (Anti-Rugpull 100%)', description: 'Saldo Awal $5.00. Modal $5.00/entry. Grace Period Umur Token >= 60 detik (kebal total rugpull kilat Dev). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif buyback/ping-pong. Begitu terkonfirmasi runner: BUY $5.00. Take Profit Bertahap: Jual 50% di +50% gain (amankan modal), sisa 50% moonbag ditahan hingga +100% atau Whale Dump. Stop Loss -20% dari entry (sebelum TP 1). Anti-shakeout sell >= 3 SOL. Giant Dump >= 15 SOL exit 100%.', availableCash: 5.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const s14_beta = data.s14_beta || { name: 'Skenario 14-Beta (S15): Bundler Runner + 60s Grace + Whale Hoarding Trap Defense', description: 'Saldo Awal $5.00. Modal $5.00/entry. Grace Period Umur Token >= 60 detik (kebal total rugpull kilat Dev). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif buyback/ping-pong. Begitu terkonfirmasi runner: BUY $5.00. Take Profit Bertahap: Jual 50% di +50% gain (amankan modal), sisa 50% moonbag ditahan hingga +100% atau Whale Dump. Whale Hoarding Trap Defense: Jika pasca-buy bag Whale membengkak >= +25% dari saldo awal entry atau > 8.0% supply (> 80M token) akibat menelan barang sendiri -> LANGSUNG FULL EXIT 100% SEKETIKA (amankan cuan sebelum Dev drain LP). Stop Loss -20% dari entry.', availableCash: 5.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_golden = data.ap_golden || { name: '🏆 AP-GOLDEN: Zero-Rug High-Velocity Scalper (Active Production)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +4.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
 
   function renderScenarioCard(s, color, scId = 'sce4') {
     const paperOnly=scId.endsWith('_net10');
@@ -987,29 +988,40 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       `}
     </div>
 
-    <div class="scenarios-grid">
-      ${renderScenarioCard(s14, '#e11d48', 'sce14')}
-      ${renderScenarioCard(s14_alpha, '#6366f1', 'sce14_alpha')}
-      ${renderScenarioCard(s14_beta, '#0ea5e9', 'sce14_beta')}
-      ${[
-        ['s14_net10','AP1-10%','#fb7185'],
-        ['s14_alpha_net10','AP2-10%','#a5b4fc'],
-        ['s14_beta_net10','AP3-10%','#38bdf8'],
-        ['s14_net5','AP1-5%','#fb7185'],
-        ['s14_alpha_net5','AP2-5%','#a5b4fc'],
-        ['s14_beta_net5','AP3-5%','#38bdf8'],
-        ['s14_g45_net10','AP1-45s-10%','#fb7185'],
-        ['s14_alpha_g45_net10','AP2-45s-10%','#a5b4fc'],
-        ['s14_beta_g45_net10','AP3-45s-10%','#38bdf8'],
-        ['s14_3m_net10','AP1-3m-10%','#fb7185'],
-        ['s14_alpha_3m_net10','AP2-3m-10%','#a5b4fc'],
-        ['s14_beta_3m_net10','AP3-3m-10%','#38bdf8'],
-      ].map(([key,defName,color])=>{
-        const s=data[key]||{name:defName,description:'PAPER ONLY · NOT INITIALIZED — menunggu engine additive state',
-          initialCash:40,availableCash:40,investedCash:0,realizedPnl:0,wins:0,losses:0,totalTrades:0,openPositions:[],closedTrades:[],recentEvents:[]};
-        return renderScenarioCard({...s,name:s.name||defName},color,'sce'+key.slice(1));
-      }).join('')}
+    <!-- 🏆 1 SINGLE ACTIVE PRODUCTION LANE: AP-GOLDEN -->
+    <div style="margin-bottom: 24px;">
+      ${renderScenarioCard(ap_golden, '#eab308', 'sce_golden')}
     </div>
+
+    <!-- 📦 ARSIP SKENARIO LAMA (INACTIVE / DECOMMISSIONED) -->
+    <details style="background: rgba(30, 41, 59, 0.6); border: 1px solid #334155; border-radius: 10px; padding: 14px 18px; margin-top: 16px;">
+      <summary style="cursor: pointer; font-size: 0.92rem; font-weight: 700; color: #94a3b8; outline: none; user-select: none;">
+        📦 Arsip Skenario Lama (Legacy AP1-AP3 & Varian - Inactive) &bull; Klik untuk membuka riwayat
+      </summary>
+      <div class="scenarios-grid" style="margin-top: 18px;">
+        ${renderScenarioCard(s14, '#e11d48', 'sce14')}
+        ${renderScenarioCard(s14_alpha, '#6366f1', 'sce14_alpha')}
+        ${renderScenarioCard(s14_beta, '#0ea5e9', 'sce14_beta')}
+        ${[
+          ['s14_net10','AP1-10%','#fb7185'],
+          ['s14_alpha_net10','AP2-10%','#a5b4fc'],
+          ['s14_beta_net10','AP3-10%','#38bdf8'],
+          ['s14_net5','AP1-5%','#fb7185'],
+          ['s14_alpha_net5','AP2-5%','#a5b4fc'],
+          ['s14_beta_net5','AP3-5%','#38bdf8'],
+          ['s14_g45_net10','AP1-45s-10%','#fb7185'],
+          ['s14_alpha_g45_net10','AP2-45s-10%','#a5b4fc'],
+          ['s14_beta_g45_net10','AP3-45s-10%','#38bdf8'],
+          ['s14_3m_net10','AP1-3m-10%','#fb7185'],
+          ['s14_alpha_3m_net10','AP2-3m-10%','#a5b4fc'],
+          ['s14_beta_3m_net10','AP3-3m-10%','#38bdf8'],
+        ].map(([key,defName,color])=>{
+          const s=data[key]||{name:defName,description:'PAPER ONLY · ARCHIVED LEGACY COHORT',
+            initialCash:40,availableCash:40,investedCash:0,realizedPnl:0,wins:0,losses:0,totalTrades:0,openPositions:[],closedTrades:[],recentEvents:[]};
+          return renderScenarioCard({...s,name:s.name||defName},color,'sce'+key.slice(1));
+        }).join('')}
+      </div>
+    </details>
 
     <footer style="text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 24px;">
       cr.bbliong.io/add-fol/3scenarios &bull; Live 3-Way Parallel Engine (AP1, AP2, AP3) &bull; Auto-Refresh setiap 5s

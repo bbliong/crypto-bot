@@ -725,8 +725,8 @@ export const handleFollowerDashboardRequest = (req, res) => {
     return;
   }
 
-  // Dedicated Live Multi-Scenario Dry-Run Dashboard (/3scenarios, /4scenarios, /scenarios)
-  if (pathname.includes('/3scenarios') || pathname.includes('/4scenarios') || pathname.includes('/scenarios')) {
+  // Dedicated Live Multi-Scenario Dry-Run Dashboard (/3scenarios, /4scenarios, /scenarios, /golden)
+  if (pathname.includes('/3scenarios') || pathname.includes('/4scenarios') || pathname.includes('/scenarios') || pathname.includes('/golden')) {
     const html = render3ScenariosLiveHtml({dataDir:process.env.FOLLOWER_DASHBOARD_DATA_DIR||join(ROOT,'data')});
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(html);

@@ -5,7 +5,7 @@ import { WalletTradeSignal } from './wallet-follower-lane.js';
 import { readFollowerLiveConfig } from './follower-live-store.js';
 import { getScenarioStakeUsd } from './autobuy-scenario-guard.js';
 import { getSolanaRpcUrl } from '../scripts/solana-rpc-config.mjs';
-import {AP_LANES,resolveApLane,isNet10,freshApNet10,type ApLaneKey} from './ap-lanes.js';
+import {AP_LANES,ACTIVE_AP_LANES,resolveApLane,isNet10,freshApNet10,type ApLaneKey} from './ap-lanes.js';
 import { isAp, reserveApBuy, settleApBuy, beginApExit, settleApSell, failApExit, abortApBuy, type ApAccounting, type ApQuoteTicket } from './ap-paper-accounting.js';
 
 // Rata-rata fee riil per swap: on-chain gas ($0.0105) + priority/tip ($0.0100) + DEX swap fee ($0.0045) = $0.025 USD
@@ -290,7 +290,7 @@ export class MultiScenarioDryRunEngine {
   public onTradeAction?: ScenarioTradeActionCallback;
   public browserPage: any = null;
   public bundlerResolver?: (mint: string) => Promise<number | null>;
-  private bundlerResearchTrackers: Map<string, { timer: any; sampleCount: number; firstSeenAt: number; prevBundlerPct: number | null; active: boolean }> = new Map();
+  private bundlerResearchTrackers: Map<string, { timer: any; sampleCount: number; firstSeenAt: number; prevBundlerPct: number | null; active: boolean; failureCount?: number; nextPollAt?: number; holdersHistory?: Array<{ holders: number; timestamp: number }> }> = new Map();
   private focusedResearchMint: string | null = null;
 
   public setResearchFocus(mint: string, symbol: string): void {
@@ -423,9 +423,21 @@ export class MultiScenarioDryRunEngine {
    * Apply each research poll to every AP base and variant lane.
    * Pass the exact lane key so each lane's own tracker and grace gate are used.
    */
-  public applyApVariantBundlerRate(mint: string, bundlerPct: number, currentPrice?: number): void {
-    for (const lane of AP_LANES) {
-      if (lane.parentKey === 's14') {
+  /**
+   * Apply each research poll to every active AP lane.
+   * Passes holders and holdersHistory for real-time Zero-Rug verification.
+   */
+  public applyApVariantBundlerRate(
+    mint: string,
+    bundlerPct: number,
+    currentPrice?: number,
+    holders?: number,
+    holdersHistory?: Array<{ holders: number; timestamp: number }>
+  ): void {
+    for (const lane of ACTIVE_AP_LANES) {
+      if (lane.key === 'ap_golden') {
+        this.evaluateApGoldenEntry(mint, bundlerPct, currentPrice, lane.key, holders, holdersHistory);
+      } else if (lane.parentKey === 's14') {
         this.evaluateS14BundlerEntry(mint, bundlerPct, currentPrice, lane.key);
       } else if (lane.parentKey === 's14_alpha') {
         this.evaluateS14AlphaBundlerEntry(mint, bundlerPct, currentPrice, lane.key);
@@ -453,6 +465,7 @@ export class MultiScenarioDryRunEngine {
       active: true,
       failureCount: 0,
       nextPollAt: 0,
+      holdersHistory: [] as Array<{ holders: number; timestamp: number }>,
     };
 
     console.log(`\n=========================================================`);
@@ -489,6 +502,10 @@ export class MultiScenarioDryRunEngine {
       const snipers = Number(data.top70_sniper_hold_rate || 0) * 100;
       const creator = Number(data.creator_hold_rate || 0) * 100;
 
+      // Track holder history in memory (max 20 samples = ~60-100s)
+      trackerState.holdersHistory.push({ holders, timestamp: now });
+      if (trackerState.holdersHistory.length > 20) trackerState.holdersHistory.shift();
+
       const prev = trackerState.prevBundlerPct;
       const delta = prev !== null ? (bundlerPct - prev) : 0;
       let status: 'STABLE' | 'INCREASED' | 'DECREASED' = 'STABLE';
@@ -520,8 +537,8 @@ export class MultiScenarioDryRunEngine {
         fs.appendFileSync(timeseriesPath, JSON.stringify(entry) + '\n', 'utf8');
       } catch {}
 
-      // Fan out to every Net5/Net10 variant using its exact lane key.
-      this.applyApVariantBundlerRate(mint, bundlerPct);
+      // Fan out to active AP lanes passing holders and history
+      this.applyApVariantBundlerRate(mint, bundlerPct, undefined, holders, trackerState.holdersHistory);
 
       // Log ke console
       if (status === 'INCREASED') {
@@ -575,6 +592,8 @@ export class MultiScenarioDryRunEngine {
     s14_3m_net10: ScenarioState;
     s14_alpha_3m_net10: ScenarioState;
     s14_beta_3m_net10: ScenarioState;
+    ap_golden?: ScenarioState;
+    [key: string]: ScenarioState | undefined;
   };
 
   constructor(dataDir?: string) {
@@ -1060,9 +1079,14 @@ export class MultiScenarioDryRunEngine {
 
   public saveState(): void {
     try {
-      for(const l of AP_LANES) this.scenarios[l.key].apTrackers=Object.fromEntries(l.net10?this.net10Trackers[l.key]:
-        l.key==='s14'?this.s14Trackers:l.key==='s14_alpha'?this.s14AlphaTrackers:this.s14BetaTrackers);
+      for(const l of AP_LANES) {
+        if (this.scenarios[l.key]) {
+          this.scenarios[l.key]!.apTrackers=Object.fromEntries(l.net10?(this.net10Trackers[l.key]||new Map()):
+            l.key==='s14'?this.s14Trackers:l.key==='s14_alpha'?this.s14AlphaTrackers:this.s14BetaTrackers);
+        }
+      }
       for (const s of Object.values(this.scenarios)) {
+        if (!s) continue;
         s.investedCash = isAp(s.id) ? s.openPositions.reduce((acc,p)=>acc+p.costBasisUsd,0) : Number(s.openPositions.reduce((acc, p) => acc + p.costBasisUsd, 0).toFixed(2));
         s.unrealizedPnl = Number(s.openPositions.reduce((acc, p) => acc + p.unrealizedPnlUsd, 0).toFixed(2));
         s.totalPortfolioValue = Number((s.availableCash + s.investedCash + s.unrealizedPnl).toFixed(2));
@@ -1081,13 +1105,15 @@ export class MultiScenarioDryRunEngine {
   }
 
   /**
-   * Tangani aktivitas Target BUY secara simultan di skenario s4, s6, dan s7
+   * Tangani aktivitas Target BUY secara simultan di skenario AP aktif
    */
   public observeApNet10Buy(signal:WalletTradeSignal,isGroundZero:boolean):void {
     const targetUsd=signal.usdAmount>0?signal.usdAmount:signal.solAmount*100;
     const now=signal.timestamp?signal.timestamp*1000:Date.now();
-    for(const lane of AP_LANES.filter(l=>l.net10)) {
-      const map=this.net10Trackers[lane.key];let t=map.get(signal.mint);
+    for(const lane of ACTIVE_AP_LANES.filter(l=>l.net10)) {
+      const map=this.net10Trackers[lane.key];
+      if (!map) continue;
+      let t=map.get(signal.mint);
       if(!t && signal.isFirstBuy === true) {
         t={mint:signal.mint,symbol:signal.symbol,pairAddress:signal.pairAddress,exchange:signal.exchange,
           whaleWallet:(signal as any).ad||'',whaleFirstBuyAt:now,whaleFirstBuyUsd:targetUsd,
@@ -1101,7 +1127,8 @@ export class MultiScenarioDryRunEngine {
         t.whalePeakHolding=Math.max(t.whalePeakHolding,signal.remainingHolding);
         if(lane.parentKey==='s14_beta') this.checkS14BetaWhaleHoardingTrap(signal.mint,signal.remainingHolding,signal.priceUsd,now,formatWibDate(now),true);
         if(!t.hasEntered&&t.bundlerPct>=5) {
-          if(lane.parentKey==='s14')this.evaluateS14BundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
+          if(lane.key==='ap_golden')this.evaluateApGoldenEntry(signal.mint,t.bundlerPct,signal.priceUsd,lane.key);
+          else if(lane.parentKey==='s14')this.evaluateS14BundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
           else if(lane.parentKey==='s14_alpha')this.evaluateS14AlphaBundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
           else this.evaluateS14BetaBundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
         }
@@ -1113,17 +1140,20 @@ export class MultiScenarioDryRunEngine {
   private observeApNet10Sell(signal:WalletTradeSignal):void {
     const usd=signal.usdAmount>0?signal.usdAmount:signal.solAmount*100;
     const now=signal.timestamp?signal.timestamp*1000:Date.now();
-    for(const lane of AP_LANES.filter(l=>l.net10)) {
-      const t=this.net10Trackers[lane.key].get(signal.mint);if(!t) continue;
+    for(const lane of ACTIVE_AP_LANES.filter(l=>l.net10)) {
+      const map = this.net10Trackers[lane.key];
+      if (!map) continue;
+      const t=map.get(signal.mint);if(!t) continue;
       t.whaleRemainingHolding=signal.remainingHolding;t.whaleSellsCount++;
       if(signal.remainingHolding<=0||signal.remainingHolding<t.whalePeakHolding*.05)t.hasEverDumpedAll=true;
       if(signal.solAmount>=3||usd>=250||signal.remainingHolding<t.whalePeakHolding*.5)t.consecutiveWhaleSells++;
       const giant=signal.solAmount>=15||usd>=1300;
       if(lane.parentKey!=='s14'&&t.status==='OBSERVING_BUNDLER'&&giant)t.status='TERMINATED';
-      if(t.status==='ACTIVE_RIDING'&&(t.consecutiveWhaleSells>=3||giant||(now-t.whaleFirstBuyAt)>=240000)) {
-        const s=this.scenarios[lane.key],idx=s.openPositions.findIndex(p=>p.mint===signal.mint);
-        if(idx>=0)this.executeScenarioExit(s,idx,signal.priceUsd,now,formatWibDate(now),
-          t.consecutiveWhaleSells>=3?'WHALE_3_CONSECUTIVE_SELLS':giant?'WHALE_GIANT_SELL':'MAX_AGE_4M_TIMEOUT');
+      const timeoutMs = (lane.timeoutSec || 60) * 1000;
+      if(t.status==='ACTIVE_RIDING'&&(t.consecutiveWhaleSells>=3||giant||(now-t.whaleFirstBuyAt)>=timeoutMs)) {
+        const s=this.scenarios[lane.key],idx=s?.openPositions.findIndex(p=>p.mint===signal.mint);
+        if(s && idx!==undefined && idx>=0)this.executeScenarioExit(s,idx,signal.priceUsd,now,formatWibDate(now),
+          t.consecutiveWhaleSells>=3?'WHALE_3_CONSECUTIVE_SELLS':giant?'WHALE_GIANT_SELL':`MAX_AGE_${lane.timeoutSec||60}S_TIMEOUT`);
         t.status='EXITED_WHALE_DUMP';t.lastExitAt=now;
       }
     }
@@ -2270,6 +2300,141 @@ export class MultiScenarioDryRunEngine {
     if (createdPos) {
       createdPos.pairAddress = tracker.pairAddress || '';
       createdPos.entryCount = 1;
+    }
+
+    this.saveState();
+  }
+
+  /**
+   * 🏆 Evaluasi Entry Skenario AP-GOLDEN: Zero-Rug High-Velocity Scalper
+   * Aturan Baku:
+   * 1. Bundler Rate >= 5.0%
+   * 2. Holders Safe Window (40 <= holders <= 200)
+   * 3. Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5 wallet dalam 30s terakhir)
+   * 4. Whale Status: Aktif (>= 1 buy, sisa >= 40% bag)
+   * 5. Grace Period 0s (Masuk instan saat sinyal valid)
+   */
+  public evaluateApGoldenEntry(
+    mint: string,
+    bundlerPct: number,
+    currentPrice?: number,
+    targetKey: ApLaneKey = 'ap_golden',
+    holders?: number,
+    holdersHistory?: Array<{ holders: number; timestamp: number }>
+  ): void {
+    const laneKey: ApLaneKey = 'ap_golden';
+    const lane = AP_LANES.find(l => l.key === laneKey);
+    const scenario = this.scenarios[laneKey];
+    if (!scenario || !lane) return;
+
+    const tracker = this.net10Trackers[laneKey]?.get(mint);
+    if (tracker && tracker.targetBuySignal?.isFirstBuy !== true) {
+      tracker.status = 'TERMINATED';
+      tracker.hasEntered = false;
+      this.saveState();
+      return;
+    }
+
+    if (scenario.closedTrades.some(t => t.mint === mint) || scenario.openPositions.some(p => p.mint === mint)) {
+      return;
+    }
+
+    if (!tracker || tracker.hasEntered || tracker.status !== 'OBSERVING_BUNDLER') return;
+
+    // 1. Syarat Bundler Rate >= 5.0%
+    if (!Number.isFinite(bundlerPct) || bundlerPct < 5.0) return;
+
+    // 2. Syarat Holders Safe Window (40 <= holders <= 200)
+    if (holders !== undefined && holders > 0) {
+      if (holders < 40 || holders > 200) {
+        console.log(`🛡️ [AP-GOLDEN SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Holders ${holders} di luar zona aman (40-200). REJECT_HOLDERS_WINDOW.`);
+        return;
+      }
+    }
+
+    // 3. Syarat Anti-Shedding Guard (Penyusutan wallet sindikat >= 20% & >= 5 wallet dalam 10 sample terakhir / 30s)
+    if (holdersHistory && holdersHistory.length >= 2) {
+      const window = holdersHistory.slice(-10);
+      for (let i = 1; i < window.length; i++) {
+        const prevH = window[i - 1].holders;
+        const currH = window[i].holders;
+        if (prevH >= 15 && (prevH - currH) >= 5 && (prevH - currH) / prevH >= 0.20) {
+          console.log(`🚨 [AP-GOLDEN SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Terdeteksi penyusutan wallet sindikat (${prevH} -> ${currH}, drop ${(((prevH - currH)/prevH)*100).toFixed(1)}%). REJECT_HOLDER_SHEDDING.`);
+          return;
+        }
+      }
+    }
+
+    // 4. Syarat Whale masih aktif (tidak kabur / abandon)
+    const peak = tracker.whalePeakHolding || 1;
+    const remRatio = tracker.whaleRemainingHolding / peak;
+    if (remRatio < 0.40) {
+      console.log(`[AP-GOLDEN SKIP] Token ${tracker.symbol}: Whale sudah buang muatan (${(remRatio * 100).toFixed(1)}% < 40%). Lewati.`);
+      tracker.status = 'TERMINATED';
+      return;
+    }
+
+    // 5. Syarat Whale memiliki aktivitas perdagangan (bukan 0 aktivitas)
+    const isWhaleActive = tracker.whaleBuysCount >= 1;
+    if (!isWhaleActive) return;
+
+    // TERKONFIRMASI RUNNER! Eksekusi BUY AP-GOLDEN:
+    tracker.hasEntered = true;
+    tracker.status = 'ACTIVE_RIDING';
+    tracker.bundlerPct = bundlerPct;
+
+    const now = Date.now();
+    const timeWib = formatWibDate(now);
+    const stakeUsd = 5.0;
+
+    const entryPrice = (currentPrice && currentPrice > 0)
+      ? currentPrice
+      : (this.lastObservedPrices.get(mint) || tracker.peakPriceUsd || 0.000038);
+
+    tracker.peakPriceUsd = entryPrice;
+
+    const buySignal: WalletTradeSignal = {
+      ...(tracker.targetBuySignal || {}),
+      action: 'buy',
+      mint: tracker.mint,
+      symbol: tracker.symbol,
+      tokenName: tracker.symbol,
+      tokenAmount: 0,
+      remainingHolding: tracker.whaleRemainingHolding,
+      solAmount: tracker.whaleFirstBuySol,
+      usdAmount: tracker.whaleFirstBuyUsd,
+      priceUsd: entryPrice,
+      txHash: `ap_golden_entry_${now}`,
+      timestamp: Math.floor(now / 1000),
+      isOpenOrClose: true,
+      isFirstBuy: false,
+      pairAddress: tracker.pairAddress,
+      exchange: tracker.exchange
+    };
+
+    console.log(`\n=========================================================`);
+    console.log(`🏆 [AP-GOLDEN: ZERO-RUG SCALPER ENTRY!]`);
+    console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
+    console.log(`   Bundler Rate : ${bundlerPct.toFixed(2)}% (>= 5.0% Terkonfirmasi)`);
+    console.log(`   Holders      : ${holders ?? 'N/A'} (Aman 40-200, Anti-Shedding Passed)`);
+    console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
+    console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
+    console.log(`   Target Exit  : Net TP +4.0% | Hard Timeout 60s | SL -15%`);
+    console.log(`=========================================================\n`);
+
+    this.processScenarioBuy(scenario, buySignal, false, tracker.whaleFirstBuyUsd, now, timeWib, {
+      maxTokenExposure: stakeUsd,
+      getStake: () => stakeUsd,
+      disallowAccumulation: true,
+      allowReEntryCycle: true,
+      cycleIndex: 1
+    });
+
+    const createdPos = scenario.openPositions.find(p => p.mint === mint);
+    if (createdPos) {
+      createdPos.pairAddress = tracker.pairAddress || '';
+      createdPos.entryCount = 1;
+      createdPos.peakPriceUsd = entryPrice;
     }
 
     this.saveState();
@@ -4866,9 +5031,9 @@ export class MultiScenarioDryRunEngine {
       ticket.mint!==p.mint || ticket.positionId!==p.ap.positionId || ticket.revision!==p.ap.revision ||
       ticket.baseUnits!==p.ap.baseUnits || ticket.tokens!==p.tokens || ticket.pairAddress!==p.pairAddress) return;
     // Single experimental delta: FULL SELL from this exact fresh liquidation quote, net of both fee legs.
-    const targetNet=(lane.tpNetPct||10)/100;
+    const targetNet=(lane.tpNetPct||4)/100;
     if(gross>=p.ap.cashOutlayUsd*(1+targetNet)+REAL_SWAP_FEE_USD) {
-      const reason=`NET_TP_${lane.tpNetPct||10}%_FULL`;
+      const reason=`NET_TP_${lane.tpNetPct||4}%_FULL`;
       p.ap.pending=ticket; p.ap.exitReason=reason; p.ap.exitBaseUnits=ticket.baseUnits;p.ap.status='EXIT_PENDING';
       this.syncRealSellExecution(s.id,p.mint,price,gross,reason,ticket);
     }
@@ -4879,18 +5044,20 @@ export class MultiScenarioDryRunEngine {
     const idx=s.openPositions.indexOf(p); if(idx<0) return;
     const gain=(price-p.avgEntryPriceUsd)/p.avgEntryPriceUsd*100, now=Date.now();
     const lane=resolveApLane(s.id)!;
-    const beta=lane.parentKey==='s14_beta',alpha=lane.parentKey==='s14_alpha';
-    const tracker=(lane.isVariant?this.net10Trackers[lane.key]:beta?this.s14BetaTrackers:alpha?this.s14AlphaTrackers:this.s14Trackers)?.get(p.mint);
+    const beta=lane?.parentKey==='s14_beta',alpha=lane?.parentKey==='s14_alpha';
+    const tracker=(lane?.isVariant?this.net10Trackers[lane.key]:beta?this.s14BetaTrackers:alpha?this.s14AlphaTrackers:this.s14Trackers)?.get(p.mint);
     const prefix=beta?'S14_BETA_':alpha?'S14_ALPHA_':'S14_';
     p.lastPriceUsd=price; p.peakPriceUsd=Math.max(p.peakPriceUsd||0,price);
     if(beta && tracker && this.checkS14BetaWhaleHoardingTrap(p.mint,tracker.whaleRemainingHolding,price,now,formatWibDate(now),lane.key)) return;
-    if(now - p.openedAt >= 240000) {
-      this.executeScenarioExit(s,idx,price,now,formatWibDate(now),'MAX_AGE_4M_TIMEOUT');
+    const timeoutMs = (lane?.timeoutSec || 60) * 1000;
+    if(now - p.openedAt >= timeoutMs) {
+      this.executeScenarioExit(s,idx,price,now,formatWibDate(now),`MAX_AGE_${lane?.timeoutSec||60}S_TIMEOUT`);
       return;
     }
-    if(!lane.isVariant&&gain>=50&&!p.stage1Exited) this.executeScenarioPartial50Exit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_1_TP_50%`);
-    if(!lane.isVariant&&gain>=100&&p.stage1Exited) this.executeScenarioExit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_2_TP_100%`);
-    if(gain<=-20&&!p.stage1Exited) this.executeScenarioExit(s,idx,price,now,formatWibDate(now),'STOP_LOSS_20%_ENTRY');
+    if(!lane?.isVariant&&gain>=50&&!p.stage1Exited) this.executeScenarioPartial50Exit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_1_TP_50%`);
+    if(!lane?.isVariant&&gain>=100&&p.stage1Exited) this.executeScenarioExit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_2_TP_100%`);
+    const slPct = lane?.stopLossPct || -15;
+    if(gain<=slPct&&!p.stage1Exited) this.executeScenarioExit(s,idx,price,now,formatWibDate(now),`STOP_LOSS_${Math.abs(slPct)}%_ENTRY`);
   }
 
   public updatePriceTick(mint: string, priceUsd: number): void {
@@ -5441,17 +5608,19 @@ export class MultiScenarioDryRunEngine {
     for (const scenario of Object.values(this.scenarios)) {
       for (let i = scenario.openPositions.length - 1; i >= 0; i--) {
         const pos = scenario.openPositions[i];
-        if (now - pos.openedAt >= maxAgeMs) {
+        const lane = resolveApLane(scenario.id);
+        const effectiveMaxAgeMs = isAp(scenario.id) ? (lane?.timeoutSec || 60) * 1000 : maxAgeMs;
+        if (now - pos.openedAt >= effectiveMaxAgeMs) {
           // Jika AP dan belum ada exitReason yang dipicu, request exit AMM terlebih dahulu
           if (isAp(scenario.id) && !pos.ap?.exitReason && pos.ap?.status !== 'EXIT_UNAVAILABLE') {
-            this.executeScenarioExit(scenario, i, pos.lastPriceUsd, now, formatWibDate(now), 'MAX_AGE_4M_TIMEOUT');
+            this.executeScenarioExit(scenario, i, pos.lastPriceUsd, now, formatWibDate(now), `MAX_AGE_${lane?.timeoutSec||60}S_TIMEOUT`);
             changed = true;
             continue;
           }
 
-          // Jika AP tapi likuiditas kolam kering (EXIT_UNAVAILABLE / little pool) atau sudah lewat 4.5m (> 270s) mencoba exit:
+          // Jika AP tapi likuiditas kolam kering (EXIT_UNAVAILABLE / little pool) atau sudah lewat batas mencoba exit:
           // Langsung bersihkan (write-off / administrative exit) agar tidak menggantung selamanya!
-          const isDeadPool = isAp(scenario.id) && (pos.ap?.status === 'EXIT_UNAVAILABLE' || (pos.ap?.lastError && pos.ap.lastError.includes('little pool')) || (now - pos.openedAt >= maxAgeMs + 30000));
+          const isDeadPool = isAp(scenario.id) && (pos.ap?.status === 'EXIT_UNAVAILABLE' || (pos.ap?.lastError && pos.ap.lastError.includes('little pool')) || (now - pos.openedAt >= effectiveMaxAgeMs + 30000));
 
           if (!isAp(scenario.id) || isDeadPool) {
             const timeWib = formatWibDate(now);
@@ -5467,8 +5636,8 @@ export class MultiScenarioDryRunEngine {
             scenario.investedCash = Math.max(0, Number((scenario.investedCash - pos.costBasisUsd).toFixed(2)));
 
             const reason = (pos.ap?.lastError && pos.ap.lastError.includes('little pool'))
-              ? `MAX_AGE_4M_TIMEOUT (Kolam Kering / Rugpull)`
-              : `MAX_AGE_4M_TIMEOUT (> ${maxAgeMinutes}m Auto Exit)`;
+              ? `MAX_AGE_${lane?.timeoutSec||60}S_TIMEOUT (Kolam Kering / Rugpull)`
+              : `MAX_AGE_${lane?.timeoutSec||60}S_TIMEOUT Auto Exit`;
 
             scenario.recentEvents.unshift({
               id: `ev_${now}_${Math.random().toString(36).slice(2, 6)}`,
