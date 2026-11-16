@@ -231,21 +231,63 @@ export const SCENARIO_META = {
   sce_golden: {
     id: 'sce_golden',
     canonicalKey: 'ap_golden',
-    name: '🏆 AP-GOLDEN: Zero-Rug Scalper',
-    shortName: 'AP-GOLDEN',
+    name: '🏆 AP-GOLDEN 4% (Baseline Safe)',
+    shortName: 'AP-GOLDEN 4%',
     description: 'Zero-Rug High-Velocity Scalper (Holders 40-200, Anti-Shedding, Bundler >= 5.0%, Net TP +4% Full Exit, Hard Timeout 60s, SL -15%).',
     ruleBadge: 'Holders 40-200 · Anti-Shedding · TP +4% · Timeout 60s',
     color: '#fbbf24',
     ledgerFilter: (id, type) => {
       const s = (id || '') + ' ' + (type || '');
-      return s.includes('GOLDEN') || s.includes('ZERO_RUG') || s.includes('SCENARIO_AP_GOLDEN');
+      return (s.includes('GOLDEN') || s.includes('ZERO_RUG') || s.includes('SCENARIO_AP_GOLDEN')) && !s.includes('GOLDEN_6') && !s.includes('GOLDEN_8') && !s.includes('GOLDEN_10');
+    }
+  },
+  sce_golden_6: {
+    id: 'sce_golden_6',
+    canonicalKey: 'ap_golden_6',
+    name: '🥈 AP-GOLDEN 6% (Conservative Boost)',
+    shortName: 'AP-GOLDEN 6%',
+    description: 'Zero-Rug Scalper Variant (Holders 40-200, Anti-Shedding, Bundler >= 5.0%, Net TP +6% Full Exit, Hard Timeout 60s, SL -15%).',
+    ruleBadge: 'Holders 40-200 · Anti-Shedding · TP +6% · Timeout 60s',
+    color: '#38bdf8',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('GOLDEN_6') || s.includes('SCENARIO_AP_GOLDEN_6');
+    }
+  },
+  sce_golden_8: {
+    id: 'sce_golden_8',
+    canonicalKey: 'ap_golden_8',
+    name: '🚀 AP-GOLDEN 8% (Sweet Spot Profit)',
+    shortName: 'AP-GOLDEN 8%',
+    description: 'Zero-Rug Scalper Variant (Holders 40-200, Anti-Shedding, Bundler >= 5.0%, Net TP +8% Full Exit, Hard Timeout 60s, SL -15%).',
+    ruleBadge: 'Holders 40-200 · Anti-Shedding · TP +8% · Timeout 60s',
+    color: '#10b981',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('GOLDEN_8') || s.includes('SCENARIO_AP_GOLDEN_8');
+    }
+  },
+  sce_golden_10: {
+    id: 'sce_golden_10',
+    canonicalKey: 'ap_golden_10',
+    name: '⚡ AP-GOLDEN 10% (Aggressive Target)',
+    shortName: 'AP-GOLDEN 10%',
+    description: 'Zero-Rug Scalper Variant (Holders 40-200, Anti-Shedding, Bundler >= 5.0%, Net TP +10% Full Exit, Hard Timeout 60s, SL -15%).',
+    ruleBadge: 'Holders 40-200 · Anti-Shedding · TP +10% · Timeout 60s',
+    color: '#a855f7',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('GOLDEN_10') || s.includes('SCENARIO_AP_GOLDEN_10');
     }
   }
 };
 
 // Exact AP registry takes precedence over ALL legacy substring/digit routing.
 const AP_IDENTITIES=[
-  ['ap_golden','SCENARIO_AP_GOLDEN','AP-GOLDEN',['golden','ap_golden','ap-golden','zero_rug','scalp4','ap_scalp','sce_golden']],
+  ['ap_golden','SCENARIO_AP_GOLDEN','AP-GOLDEN 4%',['golden','ap_golden','ap-golden','zero_rug','scalp4','ap_scalp','sce_golden','golden_4']],
+  ['ap_golden_6','SCENARIO_AP_GOLDEN_6','AP-GOLDEN 6%',['golden6','ap_golden_6','ap-golden-6','golden_6','scalp6','sce_golden_6']],
+  ['ap_golden_8','SCENARIO_AP_GOLDEN_8','AP-GOLDEN 8%',['golden8','ap_golden_8','ap-golden-8','golden_8','scalp8','sce_golden_8']],
+  ['ap_golden_10','SCENARIO_AP_GOLDEN_10','AP-GOLDEN 10%',['golden10','ap_golden_10','ap-golden-10','golden_10','scalp10','sce_golden_10']],
   ['s14','SCENARIO_14_BUNDLER_RUNNER','AP1',['ap1','s14','sce14','scenario_14']],
   ['s14_alpha','SCENARIO_14_ALPHA_60S_GRACE','AP2',['ap2','s14_alpha','sce14_alpha','scenario_14_alpha']],
   ['s14_beta','SCENARIO_14_BETA_HOARDING_DEFENSE','AP3',['ap3','s15','sce15','s14_beta','sce14_beta','scenario_14_beta']],
@@ -267,19 +309,22 @@ export function exactApScenarioId(raw){
   const row=AP_IDENTITIES.find(([key,id,label,aliases])=>[key,id.toLowerCase(),label.toLowerCase(),...aliases].includes(value));
   if(!row) return null;
   if(row[0] === 'ap_golden') return 'sce_golden';
+  if(row[0].startsWith('ap_golden_')) return 'sce_' + row[0].replace('ap_', '');
   return 'sce'+row[0].slice(1);
 }
 for(const [key,id,label] of AP_IDENTITIES){
-  const route=key === 'ap_golden' ? 'sce_golden' : 'sce'+key.slice(1);
-  const isVariant=key.includes('_net')||key.includes('_g45')||key.includes('_3m');
-  const baseKey=key.startsWith('s14_alpha')?'s14_alpha':key.startsWith('s14_beta')?'s14_beta':key==='ap_golden'?'ap_golden':'s14';
+  const route=key === 'ap_golden' ? 'sce_golden' : key.startsWith('ap_golden_') ? 'sce_' + key.replace('ap_', '') : 'sce'+key.slice(1);
+  const isVariant=key.includes('_net')||key.includes('_g45')||key.includes('_3m')||key.startsWith('ap_golden_');
+  const baseKey=key.startsWith('s14_alpha')?'s14_alpha':key.startsWith('s14_beta')?'s14_beta':key.startsWith('ap_golden')?'ap_golden':'s14';
   const baseRoute=baseKey === 'ap_golden' ? 'sce_golden' : 'sce'+baseKey.slice(1);
-  if(isVariant) SCENARIO_META[route]={...SCENARIO_META[baseRoute],id:route,canonicalKey:key,name:label,shortName:label,
-    description:`PAPER ONLY · ${label} variant. Unmatched legacy capital cohort — not fair performance A/B.`,
+  if(isVariant && !SCENARIO_META[route]) SCENARIO_META[route]={...SCENARIO_META[baseRoute],id:route,canonicalKey:key,name:label,shortName:label,
+    description:`PAPER ONLY · ${label} variant.`,
     ruleBadge:`PAPER ONLY | ${label} | accounting v2`,ledgerFilter:(candidate)=>candidate===id};
   else if(SCENARIO_META[route]) {
     const filter=SCENARIO_META[route].ledgerFilter;
-    SCENARIO_META[route].ledgerFilter=(candidate,type)=>!/(?:NET|G45|3M|AP[123]-)/i.test(String(candidate)+' '+String(type))&&filter(candidate,type);
+    if (!key.startsWith('ap_golden')) {
+      SCENARIO_META[route].ledgerFilter=(candidate,type)=>!/(?:NET|G45|3M|AP[123]-)/i.test(String(candidate)+' '+String(type))&&filter(candidate,type);
+    }
   }
 }
 

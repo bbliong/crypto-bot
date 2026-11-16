@@ -36,7 +36,11 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   let activeScenario = String(autobuyConfig.autobuyScenario || (isAutoBuyEnabled ? 'BOTH' : 'OFF')).toUpperCase();
   if (!isAutoBuyEnabled && activeScenario !== 'DRY_RUN') activeScenario = 'OFF';
 
-  const isGoldenReal = activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN' || activeScenario === 'BOTH';
+  const isGoldenReal = activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN' || activeScenario === 'GOLDEN_6' || activeScenario === 'GOLDEN_8' || activeScenario === 'GOLDEN_10' || activeScenario === 'BOTH';
+  const isGolden4Real = activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN' || activeScenario === 'BOTH';
+  const isGolden6Real = activeScenario === 'GOLDEN_6';
+  const isGolden8Real = activeScenario === 'GOLDEN_8';
+  const isGolden10Real = activeScenario === 'GOLDEN_10';
   const isS4Real = activeScenario === 'S4' || activeScenario === 'BOTH';
   const isS5Real = activeScenario === 'S5' || activeScenario === 'BOTH';
   const isS6Real = activeScenario === 'S6' || activeScenario === 'BOTH';
@@ -87,22 +91,32 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const s14 = data.s14 || { name: 'Skenario 14: Bundler-Confirmed Runner (Wave Rider)', description: 'Saldo Awal $5.00. Modal $5.00/entry. Standby saat Detik 0 (menghindari rugpull kilat & shakeout trap). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif buyback/ping-pong. Begitu terkonfirmasi runner: BUY $5.00. Take Profit Bertahap: Jual 50% di +50% gain (amankan modal), sisa 50% moonbag ditahan hingga +100% atau Whale Dump. Stop Loss -20% dari entry (sebelum TP 1). Whale consecutive sells hanya hitung order signifikan >= 3 SOL atau holding < 50% (anti-shakeout). Giant Dump >= 15 SOL exit 100%.', availableCash: 5.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const s14_alpha = data.s14_alpha || { name: 'Skenario 14-Alpha: Bundler Runner + 60s Grace Period (Anti-Rugpull 100%)', description: 'Saldo Awal $5.00. Modal $5.00/entry. Grace Period Umur Token >= 60 detik (kebal total rugpull kilat Dev). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif buyback/ping-pong. Begitu terkonfirmasi runner: BUY $5.00. Take Profit Bertahap: Jual 50% di +50% gain (amankan modal), sisa 50% moonbag ditahan hingga +100% atau Whale Dump. Stop Loss -20% dari entry (sebelum TP 1). Anti-shakeout sell >= 3 SOL. Giant Dump >= 15 SOL exit 100%.', availableCash: 5.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const s14_beta = data.s14_beta || { name: 'Skenario 14-Beta (S15): Bundler Runner + 60s Grace + Whale Hoarding Trap Defense', description: 'Saldo Awal $5.00. Modal $5.00/entry. Grace Period Umur Token >= 60 detik (kebal total rugpull kilat Dev). Menunggu konfirmasi on-chain Bundler Rate >= 5.0% dan Whale terbukti aktif buyback/ping-pong. Begitu terkonfirmasi runner: BUY $5.00. Take Profit Bertahap: Jual 50% di +50% gain (amankan modal), sisa 50% moonbag ditahan hingga +100% atau Whale Dump. Whale Hoarding Trap Defense: Jika pasca-buy bag Whale membengkak >= +25% dari saldo awal entry atau > 8.0% supply (> 80M token) akibat menelan barang sendiri -> LANGSUNG FULL EXIT 100% SEKETIKA (amankan cuan sebelum Dev drain LP). Stop Loss -20% dari entry.', availableCash: 5.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
-  const ap_golden = data.ap_golden || { name: '🏆 AP-GOLDEN: Zero-Rug High-Velocity Scalper (Active Production)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +4.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_golden = data.ap_golden || { name: '🏆 AP-GOLDEN 4% (Baseline Safe)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +4.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_golden_6 = data.ap_golden_6 || { name: '🥈 AP-GOLDEN 6% (Conservative Boost)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +6.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_golden_8 = data.ap_golden_8 || { name: '🚀 AP-GOLDEN 8% (Sweet Spot Profit)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +8.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_golden_10 = data.ap_golden_10 || { name: '⚡ AP-GOLDEN 10% (Aggressive Target)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +10.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const realByCard = {
+    sce_golden: isGolden4Real,
+    sce_golden_6: isGolden6Real,
+    sce_golden_8: isGolden8Real,
+    sce_golden_10: isGolden10Real,
+    sce4: isS4Real, sce5: isS5Real, sce6: isS6Real, sce7: isS7Real,
+    sce8: isS8Real, sce9: isS9Real, sce9_5: isS95Real, sce10: isS10Real,
+    sce13: isS13Real, sce13_5: isS135Real, sce14: isS14Real,
+    sce14_alpha: isS14AlphaReal, sce14_beta: isS15Real
+  };
 
   function renderScenarioCard(s, color, scId = 'sce4') {
     const paperOnly=scId.endsWith('_net10');
     const net10StakeFields={sce14_net10:'stakeUsdAP1Net10',sce14_alpha_net10:'stakeUsdAP2Net10',sce14_beta_net10:'stakeUsdAP3Net10'};
     const net10StakeField=net10StakeFields[scId];
     const net10Stake=Number(net10StakeField?autobuyConfig[net10StakeField]:0)||5.0;
-    const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const isPnlPositive = s.realizedPnl >= 0;
     const pnlSign = isPnlPositive ? '+' : '';
     const pnlClass = isPnlPositive ? 'val-emerald' : 'val-rose';
     const winRate = s.totalTrades > 0 ? ((s.wins / s.totalTrades) * 100).toFixed(1) : '0';
-    const realByCard = { sce_golden: isGoldenReal, sce4: isS4Real, sce5: isS5Real, sce6: isS6Real, sce7: isS7Real,
-      sce8: isS8Real, sce9: isS9Real, sce9_5: isS95Real, sce10: isS10Real,
-      sce13: isS13Real, sce13_5: isS135Real, sce14: isS14Real,
-      sce14_alpha: isS14AlphaReal, sce14_beta: isS15Real };
     const isRealActive = realByCard[scId] || false;
 
     return `
@@ -138,22 +152,22 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         </div>
 
         <!-- Stake Configuration Section -->
-        ${scId === 'sce_golden' ? `
-          <div class="stake-card-section" style="border-left: 3px solid #fbbf24;">
+        ${scId.startsWith('sce_golden') ? `
+          <div class="stake-card-section" style="border-left: 3px solid ${color};">
             <div class="stake-section-header">
-              <span class="stake-section-title">⚙️ Konfigurasi Modal AP-GOLDEN (Zero-Rug Scalper)</span>
+              <span class="stake-section-title">⚙️ Konfigurasi Modal ${esc(s.name.split('(')[0].trim())}</span>
               <span class="stake-current-val">Stake: $${goldenStake.toFixed(2)}</span>
             </div>
             <div class="stake-form-grid-1" style="margin-top: 6px;">
               <div>
-                <label class="stake-sublabel">Modal Entry AP-GOLDEN:</label>
+                <label class="stake-sublabel">Modal Entry per Trade (Zero-Rug Rule):</label>
                 <div class="stake-input-wrap">
                   <span class="currency-prefix">$</span>
                   <input type="number" id="goldenStakeInput" value="${goldenStake.toFixed(2)}" step="0.05" min="0.05" max="1000" placeholder="5.00">
                 </div>
               </div>
             </div>
-            <button onclick="saveGoldenStake()" class="btn-stake-save" style="margin-top: 6px; width: 100%; background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; font-weight: 800;">💾 Simpan Modal AP-GOLDEN ($${goldenStake.toFixed(2)})</button>
+            <button onclick="saveGoldenStake()" class="btn-stake-save" style="margin-top: 6px; width: 100%; background: linear-gradient(135deg, ${color}, #d97706); color: #000; font-weight: 800;">💾 Simpan Modal AP-GOLDEN ($${goldenStake.toFixed(2)})</button>
           </div>
         ` : (scId === 'sce4' ? `
           <div class="stake-card-section">
@@ -817,6 +831,36 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       border-color: #fbbf24;
     }
 
+    .scenario-radio-card.active-golden-6 {
+      border-color: rgba(56, 189, 248, 0.7);
+      background: rgba(56, 189, 248, 0.12);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+    }
+    .scenario-radio-card.active-golden-6 input[type="radio"]:checked {
+      background-color: #38bdf8;
+      border-color: #38bdf8;
+    }
+
+    .scenario-radio-card.active-golden-8 {
+      border-color: rgba(16, 185, 129, 0.7);
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.2);
+    }
+    .scenario-radio-card.active-golden-8 input[type="radio"]:checked {
+      background-color: #10b981;
+      border-color: #10b981;
+    }
+
+    .scenario-radio-card.active-golden-10 {
+      border-color: rgba(168, 85, 247, 0.7);
+      background: rgba(168, 85, 247, 0.12);
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.2);
+    }
+    .scenario-radio-card.active-golden-10 input[type="radio"]:checked {
+      background-color: #a855f7;
+      border-color: #a855f7;
+    }
+
     .radio-text {
       display: flex;
       flex-direction: column;
@@ -871,12 +915,12 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         ${activeScenario === 'OFF'
           ? '⚪ <strong>Nonaktif:</strong> Bot idle, tidak ada pemantauan swap.'
           : (activeScenario === 'DRY_RUN'
-              ? '⚪ <strong>Semuanya Dry Run Realistis:</strong> Menjalankan simulasi aturan AP-GOLDEN secara realistis dengan dua kali pengecekan rute AMM DEX nyata untuk mengukur slippage riil tanpa memotong saldo SOL.'
-              : '🏆 <strong>Real Auto-Buy Aktif (AP-GOLDEN):</strong> Order NYATA disubmit ke GMGN & blockchain Solana HANYA saat trigger AP-GOLDEN terpenuhi (Holders 40-200, Anti-Shedding Guard, Bundler ≥ 5%, Whale bag retention ≥ 40%, Exit: Net TP +4% Full Exit, Hard Timeout 60s, SL -15%).')}
+              ? '⚪ <strong>Semuanya Dry Run Realistis:</strong> Menjalankan simulasi 4 varian AP-GOLDEN (+4%, +6%, +8%, +10%) secara realistis dengan verifikasi rute AMM DEX nyata untuk membandingkan performa tanpa memotong saldo SOL.'
+              : `🏆 <strong>Real Auto-Buy Aktif (${activeScenario}):</strong> Order NYATA disubmit ke GMGN & blockchain Solana HANYA saat trigger AP-GOLDEN terpenuhi (Holders 40-200, Anti-Shedding Guard, Bundler ≥ 5%, Hard Timeout 60s, SL -15%).`)}
       </div>
 
       <!-- Radio Buttons Selection -->
-      <div class="scenario-radio-grid">
+      <div class="scenario-radio-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
         <label class="scenario-radio-card ${activeScenario === 'OFF' ? 'active-off' : ''}">
           <input type="radio" name="autobuyScenarioRadio" value="OFF" ${activeScenario === 'OFF' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
           <div class="radio-text">
@@ -888,16 +932,32 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         <label class="scenario-radio-card ${activeScenario === 'DRY_RUN' ? 'active-dryrun' : ''}">
           <input type="radio" name="autobuyScenarioRadio" value="DRY_RUN" ${activeScenario === 'DRY_RUN' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
           <div class="radio-text">
-            <span class="radio-main" style="color: #38bdf8;">⚪ Dry Run Realistis</span>
-            <span class="radio-hint">Simulasi Slippage Riil AP-GOLDEN</span>
+            <span class="radio-main" style="color: #38bdf8;">⚪ Dry Run (4 Lane)</span>
+            <span class="radio-hint">Simulasi Bersama 4 Target TP</span>
           </div>
         </label>
 
         <label class="scenario-radio-card ${(activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN') ? 'active-golden' : ''}">
           <input type="radio" name="autobuyScenarioRadio" value="GOLDEN" ${(activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN') ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
           <div class="radio-text">
-            <span class="radio-main" style="color: #fbbf24;">🏆 Real Auto-Buy (AP-GOLDEN)</span>
-            <span class="radio-hint">Eksekusi Nyata On-Chain ($${goldenStake.toFixed(2)})</span>
+            <span class="radio-main" style="color: #fbbf24;">🏆 Real TP +4%</span>
+            <span class="radio-hint">Baseline Safe ($${goldenStake.toFixed(2)})</span>
+          </div>
+        </label>
+
+        <label class="scenario-radio-card ${activeScenario === 'GOLDEN_6' ? 'active-golden-6' : ''}">
+          <input type="radio" name="autobuyScenarioRadio" value="GOLDEN_6" ${activeScenario === 'GOLDEN_6' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+          <div class="radio-text">
+            <span class="radio-main" style="color: #38bdf8;">🥈 Real TP +6%</span>
+            <span class="radio-hint">Conservative Boost ($${goldenStake.toFixed(2)})</span>
+          </div>
+        </label>
+
+        <label class="scenario-radio-card ${activeScenario === 'GOLDEN_8' ? 'active-golden-8' : ''}">
+          <input type="radio" name="autobuyScenarioRadio" value="GOLDEN_8" ${activeScenario === 'GOLDEN_8' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+          <div class="radio-text">
+            <span class="radio-main" style="color: #10b981;">🚀 Real TP +8%</span>
+            <span class="radio-hint">Sweet Spot Profit ($${goldenStake.toFixed(2)})</span>
           </div>
         </label>
       </div>
@@ -953,9 +1013,73 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       `}
     </div>
 
-    <!-- 🏆 1 SINGLE ACTIVE PRODUCTION LANE: AP-GOLDEN -->
-    <div style="margin-bottom: 24px;">
+    <!-- 📊 MULTI-LANE COMPARISON LEADERBOARD (A/B/C/D LIVE TEST) -->
+    <div style="background:#0f172a; border:1px solid #1e293b; border-radius:12px; padding:16px 20px; margin-bottom:24px; box-shadow:0 4px 16px rgba(0,0,0,0.25);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:8px;">
+        <div style="font-size:0.95rem; font-weight:800; display:flex; align-items:center; gap:8px;">
+          <span>📊 KOMPARASI MULTI-LANE TARGET NET TP (A/B/C/D LIVE TEST)</span>
+        </div>
+        <div style="font-size:0.75rem; color:#94a3b8;">
+          Aturan Masuk Identik 100% · Hanya Target Net TP yang Berbeda
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="pos-table" style="font-size:0.82rem; text-align:left;">
+          <thead>
+            <tr style="border-bottom:1px solid #334155; color:#94a3b8;">
+              <th style="padding:8px 10px;">Lane Strategi</th>
+              <th style="padding:8px 10px;">Target Net TP</th>
+              <th style="padding:8px 10px;">Win Rate</th>
+              <th style="padding:8px 10px;">Win / Loss</th>
+              <th style="padding:8px 10px;">Realized PnL</th>
+              <th style="padding:8px 10px;">Posisi Aktif</th>
+              <th style="padding:8px 10px;">Kas Bebas</th>
+              <th style="padding:8px 10px;">Status Mode</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${[
+              { scId: 'sce_golden', title: 'AP-GOLDEN 4%', data: ap_golden, color: '#fbbf24', targetTp: '+4.0%', badge: 'BASELINE SAFE', icon: '🏆' },
+              { scId: 'sce_golden_6', title: 'AP-GOLDEN 6%', data: ap_golden_6, color: '#38bdf8', targetTp: '+6.0%', badge: 'CONSERVATIVE BOOST', icon: '🥈' },
+              { scId: 'sce_golden_8', title: 'AP-GOLDEN 8%', data: ap_golden_8, color: '#10b981', targetTp: '+8.0%', badge: 'SWEET SPOT PROFIT', icon: '🚀' },
+              { scId: 'sce_golden_10', title: 'AP-GOLDEN 10%', data: ap_golden_10, color: '#a855f7', targetTp: '+10.0%', badge: 'AGGRESSIVE TARGET', icon: '⚡' }
+            ].map(l => {
+              const s = l.data;
+              const wr = s.totalTrades > 0 ? ((s.wins / s.totalTrades) * 100).toFixed(1) : '0.0';
+              const pnlSign = s.realizedPnl >= 0 ? '+' : '';
+              const pnlClass = s.realizedPnl >= 0 ? 'val-emerald' : 'val-rose';
+              const isReal = realByCard[l.scId];
+              return `
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                  <td style="padding:8px 10px; font-weight:700; color:${l.color};">
+                    ${l.icon} ${esc(l.title)}
+                    <span style="font-size:0.65rem; background:rgba(255,255,255,0.06); color:#cbd5e1; padding:2px 6px; border-radius:4px; margin-left:4px;">${l.badge}</span>
+                  </td>
+                  <td style="padding:8px 10px; font-weight:800; color:#f8fafc;">${l.targetTp}</td>
+                  <td style="padding:8px 10px; font-weight:700; color:${parseFloat(wr)>=90?'#10b981':'#f59e0b'};">${wr}%</td>
+                  <td style="padding:8px 10px;">${s.wins}W / ${s.losses}L (${s.totalTrades})</td>
+                  <td style="padding:8px 10px; font-weight:800;" class="${pnlClass}">${pnlSign}$${s.realizedPnl.toFixed(2)}</td>
+                  <td style="padding:8px 10px;">${s.openPositions.length} Posisi</td>
+                  <td style="padding:8px 10px; color:${l.color};">$${s.availableCash.toFixed(2)}</td>
+                  <td style="padding:8px 10px;">
+                    <span style="font-size:0.68rem; padding:2px 8px; border-radius:4px; font-weight:800; ${isReal ? 'background:rgba(16,185,129,0.2); color:#10b981; border:1px solid rgba(16,185,129,0.4);' : (isDryRun ? 'background:rgba(56,189,248,0.2); color:#38bdf8; border:1px solid rgba(56,189,248,0.5);' : 'background:rgba(148,163,184,0.15); color:#94a3b8; border:1px solid #334155;')}">
+                      ${isReal ? '⚡ REAL BUY' : (isDryRun ? '⚪ DRY RUN' : '⚪ PAPER')}
+                    </span>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 🏆 4 AP-GOLDEN COMPARISON DETAIL CARDS -->
+    <div style="display: flex; flex-direction: column; gap: 24px; margin-bottom: 24px;">
       ${renderScenarioCard(ap_golden, '#fbbf24', 'sce_golden')}
+      ${renderScenarioCard(ap_golden_6, '#38bdf8', 'sce_golden_6')}
+      ${renderScenarioCard(ap_golden_8, '#10b981', 'sce_golden_8')}
+      ${renderScenarioCard(ap_golden_10, '#a855f7', 'sce_golden_10')}
     </div>
 
     <footer style="text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 24px;">

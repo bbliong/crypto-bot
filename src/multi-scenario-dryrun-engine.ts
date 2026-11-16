@@ -435,7 +435,7 @@ export class MultiScenarioDryRunEngine {
     holdersHistory?: Array<{ holders: number; timestamp: number }>
   ): void {
     for (const lane of ACTIVE_AP_LANES) {
-      if (lane.key === 'ap_golden') {
+      if (lane.parentKey === 'ap_golden' || lane.key.startsWith('ap_golden')) {
         this.evaluateApGoldenEntry(mint, bundlerPct, currentPrice, lane.key, holders, holdersHistory);
       } else if (lane.parentKey === 's14') {
         this.evaluateS14BundlerEntry(mint, bundlerPct, currentPrice, lane.key);
@@ -1127,7 +1127,7 @@ export class MultiScenarioDryRunEngine {
         t.whalePeakHolding=Math.max(t.whalePeakHolding,signal.remainingHolding);
         if(lane.parentKey==='s14_beta') this.checkS14BetaWhaleHoardingTrap(signal.mint,signal.remainingHolding,signal.priceUsd,now,formatWibDate(now),true);
         if(!t.hasEntered&&t.bundlerPct>=5) {
-          if(lane.key==='ap_golden')this.evaluateApGoldenEntry(signal.mint,t.bundlerPct,signal.priceUsd,lane.key);
+          if(lane.parentKey==='ap_golden'||lane.key.startsWith('ap_golden'))this.evaluateApGoldenEntry(signal.mint,t.bundlerPct,signal.priceUsd,lane.key);
           else if(lane.parentKey==='s14')this.evaluateS14BundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
           else if(lane.parentKey==='s14_alpha')this.evaluateS14AlphaBundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
           else this.evaluateS14BetaBundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
@@ -2322,7 +2322,7 @@ export class MultiScenarioDryRunEngine {
     holders?: number,
     holdersHistory?: Array<{ holders: number; timestamp: number }>
   ): void {
-    const laneKey: ApLaneKey = 'ap_golden';
+    const laneKey: ApLaneKey = targetKey;
     const lane = AP_LANES.find(l => l.key === laneKey);
     const scenario = this.scenarios[laneKey];
     if (!scenario || !lane) return;
@@ -2404,7 +2404,7 @@ export class MultiScenarioDryRunEngine {
       solAmount: tracker.whaleFirstBuySol,
       usdAmount: tracker.whaleFirstBuyUsd,
       priceUsd: entryPrice,
-      txHash: `ap_golden_entry_${now}`,
+      txHash: `${laneKey}_entry_${now}`,
       timestamp: Math.floor(now / 1000),
       isOpenOrClose: true,
       isFirstBuy: false,
@@ -2413,13 +2413,13 @@ export class MultiScenarioDryRunEngine {
     };
 
     console.log(`\n=========================================================`);
-    console.log(`🏆 [AP-GOLDEN: ZERO-RUG SCALPER ENTRY!]`);
+    console.log(`🏆 [${lane.label} ENTRY!]`);
     console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
     console.log(`   Bundler Rate : ${bundlerPct.toFixed(2)}% (>= 5.0% Terkonfirmasi)`);
     console.log(`   Holders      : ${holders ?? 'N/A'} (Aman 40-200, Anti-Shedding Passed)`);
     console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
     console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
-    console.log(`   Target Exit  : Net TP +4.0% | Hard Timeout 60s | SL -15%`);
+    console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}%`);
     console.log(`=========================================================\n`);
 
     this.processScenarioBuy(scenario, buySignal, false, tracker.whaleFirstBuyUsd, now, timeWib, {

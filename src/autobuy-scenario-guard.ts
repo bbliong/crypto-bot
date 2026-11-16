@@ -168,6 +168,9 @@ function partMatchesEngine(part: string, scenarioId: string): boolean {
   if (p === 'GOLDEN' || p === 'AP_GOLDEN' || p === 'SCENARIO_AP_GOLDEN' || p === 'ZERO_RUG') {
     return isGoldenEngine(scenarioId);
   }
+  if (p === 'GOLDEN_6') return scenarioId.toUpperCase().includes('GOLDEN_6');
+  if (p === 'GOLDEN_8') return scenarioId.toUpperCase().includes('GOLDEN_8');
+  if (p === 'GOLDEN_10') return scenarioId.toUpperCase().includes('GOLDEN_10');
 
   // ── S14 / AP group (checked BEFORE S4/S5 to avoid '4'/'5' substring collisions)
   // S14_BETA_1 / S14_BETA alias for S15 / AP3 → must precede S14_ALPHA / AP2 and S14 / AP1 checks
@@ -258,7 +261,10 @@ export function canonicalizeAutobuyScenario(raw: string): string | null {
   const sc = String(raw).toUpperCase().trim();
 
   if (['OFF', 'DRY_RUN', 'BOTH', 'ALL'].includes(sc)) return sc;
-  if (['GOLDEN', 'AP_GOLDEN', 'SCENARIO_AP_GOLDEN', 'ZERO_RUG'].includes(sc)) return 'GOLDEN';
+  if (['GOLDEN', 'AP_GOLDEN', 'SCENARIO_AP_GOLDEN', 'ZERO_RUG', 'GOLDEN_4', 'AP_GOLDEN_4'].includes(sc)) return 'GOLDEN';
+  if (['GOLDEN_6', 'AP_GOLDEN_6', 'SCENARIO_AP_GOLDEN_6'].includes(sc)) return 'GOLDEN_6';
+  if (['GOLDEN_8', 'AP_GOLDEN_8', 'SCENARIO_AP_GOLDEN_8'].includes(sc)) return 'GOLDEN_8';
+  if (['GOLDEN_10', 'AP_GOLDEN_10', 'SCENARIO_AP_GOLDEN_10'].includes(sc)) return 'GOLDEN_10';
   if (['S4', 'SCE4', 'SCENARIO_4'].includes(sc)) return 'S4';
   if (['S5', 'SCE5', 'SCENARIO_5'].includes(sc)) return 'S5';
   if (['S6', 'SCE6', 'SCENARIO_6'].includes(sc)) return 'S6';

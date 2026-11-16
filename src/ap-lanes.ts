@@ -16,11 +16,11 @@ export interface ApLaneDef {
 }
 
 export const AP_LANES = [
-  // 🏆 1 SINGLE ACTIVE PRODUCTION LANE: AP-GOLDEN (Zero-Rug Scalper)
+  // 🏆 4 ACTIVE AP-GOLDEN LANES FOR DIRECT NET TP COMPARISON:
   {
     key: 'ap_golden',
     id: 'SCENARIO_AP_GOLDEN',
-    label: 'AP-GOLDEN (Zero-Rug Scalper)',
+    label: 'AP-GOLDEN 4% (Baseline Safe)',
     parentKey: 'ap_golden',
     net10: true,
     isVariant: true,
@@ -29,7 +29,49 @@ export const AP_LANES = [
     timeoutSec: 60,
     stopLossPct: -15,
     active: true,
-    aliases: ['golden', 'ap_golden', 'ap-golden', 'zero_rug', 'scalp4', 'ap_scalp', 'ap1']
+    aliases: ['golden', 'ap_golden', 'ap-golden', 'zero_rug', 'scalp4', 'ap_scalp', 'ap1', 'ap_golden_4', 'golden4', 'sce_golden']
+  },
+  {
+    key: 'ap_golden_6',
+    id: 'SCENARIO_AP_GOLDEN_6',
+    label: 'AP-GOLDEN 6% (Conservative Boost)',
+    parentKey: 'ap_golden',
+    net10: true,
+    isVariant: true,
+    tpNetPct: 6,
+    gracePeriodSec: 0,
+    timeoutSec: 60,
+    stopLossPct: -15,
+    active: true,
+    aliases: ['golden6', 'ap_golden_6', 'ap-golden-6', 'golden_6', 'scalp6', 'sce_golden_6']
+  },
+  {
+    key: 'ap_golden_8',
+    id: 'SCENARIO_AP_GOLDEN_8',
+    label: 'AP-GOLDEN 8% (Sweet Spot Profit)',
+    parentKey: 'ap_golden',
+    net10: true,
+    isVariant: true,
+    tpNetPct: 8,
+    gracePeriodSec: 0,
+    timeoutSec: 60,
+    stopLossPct: -15,
+    active: true,
+    aliases: ['golden8', 'ap_golden_8', 'ap-golden-8', 'golden_8', 'scalp8', 'sce_golden_8']
+  },
+  {
+    key: 'ap_golden_10',
+    id: 'SCENARIO_AP_GOLDEN_10',
+    label: 'AP-GOLDEN 10% (Aggressive Target)',
+    parentKey: 'ap_golden',
+    net10: true,
+    isVariant: true,
+    tpNetPct: 10,
+    gracePeriodSec: 0,
+    timeoutSec: 60,
+    stopLossPct: -15,
+    active: true,
+    aliases: ['golden10', 'ap_golden_10', 'ap-golden-10', 'golden_10', 'scalp10', 'sce_golden_10']
   },
 
   // --- ARCHIVED / LEGACY LANES (Inactive - Preserved for Offline Audits & Rollback) ---
@@ -60,7 +102,7 @@ export function resolveApLane(raw: string) {
 
 export const isNet10 = (raw: string) => {
   const lane = resolveApLane(raw);
-  return Boolean(lane && lane.net10 && lane.key !== 'ap_golden');
+  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden');
 };
 export const isApVariant = (raw: string) => resolveApLane(raw)?.isVariant === true;
 
