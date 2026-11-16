@@ -148,6 +148,12 @@ function isS15Engine(scenarioId: string): boolean {
   return u === 'SCENARIO_14_BETA_HOARDING_DEFENSE' || u.startsWith('SCENARIO_14_BETA');
 }
 
+/** AP-GOLDEN (Zero-Rug Scalper) */
+function isGoldenEngine(scenarioId: string): boolean {
+  const u = scenarioId.toUpperCase();
+  return u === 'SCENARIO_AP_GOLDEN' || u === 'AP_GOLDEN' || u.includes('GOLDEN') || u.includes('ZERO_RUG');
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Part → engine matcher
 // ─────────────────────────────────────────────────────────────────────────────
@@ -157,6 +163,11 @@ function partMatchesEngine(part: string, scenarioId: string): boolean {
 
   // ── OFF / DRY_RUN are handled before calling this ────────────────────────
   if (p === 'BOTH' || p === 'ALL') return true;
+
+  // ── AP-GOLDEN (single primary production scalper)
+  if (p === 'GOLDEN' || p === 'AP_GOLDEN' || p === 'SCENARIO_AP_GOLDEN' || p === 'ZERO_RUG') {
+    return isGoldenEngine(scenarioId);
+  }
 
   // ── S14 / AP group (checked BEFORE S4/S5 to avoid '4'/'5' substring collisions)
   // S14_BETA_1 / S14_BETA alias for S15 / AP3 → must precede S14_ALPHA / AP2 and S14 / AP1 checks
@@ -247,6 +258,7 @@ export function canonicalizeAutobuyScenario(raw: string): string | null {
   const sc = String(raw).toUpperCase().trim();
 
   if (['OFF', 'DRY_RUN', 'BOTH', 'ALL'].includes(sc)) return sc;
+  if (['GOLDEN', 'AP_GOLDEN', 'SCENARIO_AP_GOLDEN', 'ZERO_RUG'].includes(sc)) return 'GOLDEN';
   if (['S4', 'SCE4', 'SCENARIO_4'].includes(sc)) return 'S4';
   if (['S5', 'SCE5', 'SCENARIO_5'].includes(sc)) return 'S5';
   if (['S6', 'SCE6', 'SCENARIO_6'].includes(sc)) return 'S6';
@@ -294,6 +306,7 @@ export function getScenarioStakeUsd(
     for (const value of values) { const n = Number(value); if (Number.isFinite(n) && n >= 0.05 && n <= 1000) return n; }
     return 5;
   };
+  if (isGoldenEngine(u)) return positive(config.stakeUsdGolden, config.stakeUsdAPGolden, config.stakeUsdAP1, 5);
   if (isS14Engine(u)) return positive(config.stakeUsdAP1, config.stakeUsdS14);
   if (isS14AlphaEngine(u)) return positive(config.stakeUsdAP2, config.stakeUsdS14Alpha);
   if (isS15Engine(u)) return positive(config.stakeUsdAP3, config.stakeUsdS15, config.stakeUsdS14Beta);

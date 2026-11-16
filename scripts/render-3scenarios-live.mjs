@@ -36,6 +36,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   let activeScenario = String(autobuyConfig.autobuyScenario || (isAutoBuyEnabled ? 'BOTH' : 'OFF')).toUpperCase();
   if (!isAutoBuyEnabled && activeScenario !== 'DRY_RUN') activeScenario = 'OFF';
 
+  const isGoldenReal = activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN' || activeScenario === 'BOTH';
   const isS4Real = activeScenario === 'S4' || activeScenario === 'BOTH';
   const isS5Real = activeScenario === 'S5' || activeScenario === 'BOTH';
   const isS6Real = activeScenario === 'S6' || activeScenario === 'BOTH';
@@ -66,6 +67,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const s14Stake = Number(autobuyConfig.stakeUsdS14) || 5.0;
   const s14AlphaStake = Number(autobuyConfig.stakeUsdS14Alpha) || 5.0;
   const s15Stake = Number(autobuyConfig.stakeUsdS15) || Number(autobuyConfig.stakeUsdS14Beta) || 5.0;
+  const goldenStake = Number(autobuyConfig.stakeUsdGolden) || Number(autobuyConfig.stakeUsdAPGolden) || 5.0;
 
   const s4 = data.s4 || { name: `Skenario 4: 2-Lapis Shakeout Trap (Hold 8s & Dump on Buyback)`, description: `Saldo Awal $5.00. Modal $${s4Stake.toFixed(2)}. Jika target sell <= 3s (shakeout): tahan hingga 8 detik. Begitu target buyback: LANGSUNG SELL 100% dump ke likuiditas target. Jika tidak buyback dlm 8s -> Safety Exit.`, availableCash: 5.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const s5 = data.s5 || { name: `Skenario 5: Anti-Shakeout Runner (TP +25% | Hold >= 12s | Time-Stop 35s)`, description: 'Saldo Awal $5.00. Modal $1.00. Abaikan goyangan dump target di 12 detik pertama (Anti-Shakeout). Auto Take-Profit +25%, Time-Stop 35s, atau ikuti sell target jika dump pasca detik 12.', availableCash: 5.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
@@ -97,7 +99,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
     const pnlSign = isPnlPositive ? '+' : '';
     const pnlClass = isPnlPositive ? 'val-emerald' : 'val-rose';
     const winRate = s.totalTrades > 0 ? ((s.wins / s.totalTrades) * 100).toFixed(1) : '0';
-    const realByCard = { sce4: isS4Real, sce5: isS5Real, sce6: isS6Real, sce7: isS7Real,
+    const realByCard = { sce_golden: isGoldenReal, sce4: isS4Real, sce5: isS5Real, sce6: isS6Real, sce7: isS7Real,
       sce8: isS8Real, sce9: isS9Real, sce9_5: isS95Real, sce10: isS10Real,
       sce13: isS13Real, sce13_5: isS135Real, sce14: isS14Real,
       sce14_alpha: isS14AlphaReal, sce14_beta: isS15Real };
@@ -136,7 +138,24 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         </div>
 
         <!-- Stake Configuration Section -->
-        ${scId === 'sce4' ? `
+        ${scId === 'sce_golden' ? `
+          <div class="stake-card-section" style="border-left: 3px solid #fbbf24;">
+            <div class="stake-section-header">
+              <span class="stake-section-title">⚙️ Konfigurasi Modal AP-GOLDEN (Zero-Rug Scalper)</span>
+              <span class="stake-current-val">Stake: $${goldenStake.toFixed(2)}</span>
+            </div>
+            <div class="stake-form-grid-1" style="margin-top: 6px;">
+              <div>
+                <label class="stake-sublabel">Modal Entry AP-GOLDEN:</label>
+                <div class="stake-input-wrap">
+                  <span class="currency-prefix">$</span>
+                  <input type="number" id="goldenStakeInput" value="${goldenStake.toFixed(2)}" step="0.05" min="0.05" max="1000" placeholder="5.00">
+                </div>
+              </div>
+            </div>
+            <button onclick="saveGoldenStake()" class="btn-stake-save" style="margin-top: 6px; width: 100%; background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; font-weight: 800;">💾 Simpan Modal AP-GOLDEN ($${goldenStake.toFixed(2)})</button>
+          </div>
+        ` : (scId === 'sce4' ? `
           <div class="stake-card-section">
             <div class="stake-section-header">
               <span class="stake-section-title">⚙️ Konfigurasi Modal Buy (1 Input)</span>
@@ -327,7 +346,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
             </div>
             <button onclick="saveS15Stake()" class="btn-stake-save" style="margin-top: 6px; width: 100%;">💾 Simpan Modal AP3 (S15 / S14-Beta)</button>
           </div>
-        ` : ``))))))))))}
+        ` : ``)))))))))))}
 
         <!-- Open Positions -->
         <div class="sub-section">
@@ -788,6 +807,16 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       background: #f59e0b;
     }
 
+    .scenario-radio-card.active-golden {
+      border-color: rgba(251, 191, 36, 0.7);
+      background: rgba(251, 191, 36, 0.12);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.2);
+    }
+    .scenario-radio-card.active-golden input[type="radio"]:checked {
+      background-color: #fbbf24;
+      border-color: #fbbf24;
+    }
+
     .scenario-radio-card.active-s14 {
       border-color: rgba(225,29,72,0.5);
       background: rgba(225,29,72,0.07);
@@ -877,13 +906,15 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
           ? '⚪ <strong>Nonaktif:</strong> Bot idle, tidak ada pemantauan swap.'
           : (activeScenario === 'DRY_RUN'
               ? '⚪ <strong>Semuanya Dry Run (Simulasi Swap Ganda):</strong> Mekanisme persis seperti buy asli! Hit batch_order diganti hit swap ke-2 untuk simulasi slippage riil. PnL dihitung murni dari harga swap DEX nyata tanpa memotong saldo SOL.'
-              : (activeScenario === 'AP1' || activeScenario === 'S14'
-                  ? '🔴 <strong>AP1 Saja (S14):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP1 terpenuhi (Bundler Runner: Buy saat Bundler ≥ 5%).'
-                  : (activeScenario === 'AP2' || activeScenario === 'S14_ALPHA'
-                      ? '🟣 <strong>AP2 Saja (S14-Alpha):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP2 terpenuhi (Bundler Runner + 60s Grace Period).'
-                      : (activeScenario === 'AP3' || activeScenario === 'S15' || activeScenario === 'S14_BETA'
-                          ? '🔷 <strong>AP3 Saja (S15 / S14-Beta):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP3 terpenuhi (Bundler Runner + 60s Grace + Whale Hoarding Defense).'
-                          : '🟢 <strong>Semua AP1, AP2, AP3 Aktif:</strong> Order NYATA disubmit ke GMGN & blockchain saat trigger masing-masing terpenuhi.'))))}
+              : (activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN'
+                  ? '🏆 <strong>AP-GOLDEN (Zero-Rug Scalper):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP-GOLDEN terpenuhi (Holders 40-200, Anti-Shedding Guard, Bundler ≥ 5%, Whale bag retention ≥ 40%, Exit: Net TP +4% Full Exit, Hard Timeout 60s, SL -15%).'
+                  : (activeScenario === 'AP1' || activeScenario === 'S14'
+                      ? '🔴 <strong>AP1 Saja (S14):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP1 terpenuhi (Bundler Runner: Buy saat Bundler ≥ 5%).'
+                      : (activeScenario === 'AP2' || activeScenario === 'S14_ALPHA'
+                          ? '🟣 <strong>AP2 Saja (S14-Alpha):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP2 terpenuhi (Bundler Runner + 60s Grace Period).'
+                          : (activeScenario === 'AP3' || activeScenario === 'S15' || activeScenario === 'S14_BETA'
+                              ? '🔷 <strong>AP3 Saja (S15 / S14-Beta):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP3 terpenuhi (Bundler Runner + 60s Grace + Whale Hoarding Defense).'
+                              : '🟢 <strong>Semua Skenario Aktif:</strong> Order NYATA disubmit ke GMGN & blockchain saat trigger masing-masing terpenuhi.')))))}
       </div>
 
       <!-- Radio Buttons Selection -->
@@ -901,6 +932,14 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
           <div class="radio-text">
             <span class="radio-main" style="color: #38bdf8;">⚪ Semuanya Dry Run</span>
             <span class="radio-hint">Simulasi Swap Ganda (Slippage Riil)</span>
+          </div>
+        </label>
+
+        <label class="scenario-radio-card ${(activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN') ? 'active-golden' : ''}">
+          <input type="radio" name="autobuyScenarioRadio" value="GOLDEN" ${(activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN') ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+          <div class="radio-text">
+            <span class="radio-main" style="color: #fbbf24;">🏆 AP-GOLDEN (Zero-Rug)</span>
+            <span class="radio-hint">Produksi: TP +4% · Timeout 60s · SL -15%</span>
           </div>
         </label>
 
@@ -1168,6 +1207,17 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         return;
       }
       sendStakeUpdate({ [field]: val }, 'Modal paper net TP 10% berhasil disimpan: $' + val.toFixed(2));
+    }
+
+    function saveGoldenStake() {
+      const input = document.getElementById('goldenStakeInput');
+      if (!input) return;
+      const val = parseFloat(input.value);
+      if (!Number.isFinite(val) || val < 0.05) {
+        alert('Modal AP-GOLDEN minimal $0.05!');
+        return;
+      }
+      sendStakeUpdate({ stakeUsdGolden: val }, 'Modal AP-GOLDEN berhasil disimpan: $' + val.toFixed(2));
     }
 
     function saveS14Stake() {

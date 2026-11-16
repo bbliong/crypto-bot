@@ -58,7 +58,10 @@ export function resolveApLane(raw: string) {
   return AP_LANES.find(l => l.id.toLowerCase() === id || (l.aliases as readonly string[]).includes(id) || l.key.toLowerCase() === id);
 }
 
-export const isNet10 = (raw: string) => resolveApLane(raw)?.net10 === true;
+export const isNet10 = (raw: string) => {
+  const lane = resolveApLane(raw);
+  return Boolean(lane && lane.net10 && lane.key !== 'ap_golden');
+};
 export const isApVariant = (raw: string) => resolveApLane(raw)?.isVariant === true;
 
 export function freshApNet10(key: ApLaneKey): ScenarioState {

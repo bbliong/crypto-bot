@@ -227,11 +227,25 @@ export const SCENARIO_META = {
       const s = (id || '') + ' ' + (type || '');
       return s.includes('SCENARIO_14_BETA') || s.includes('14_BETA') || s.includes('AP3') || s.includes('S15');
     }
+  },
+  sce_golden: {
+    id: 'sce_golden',
+    canonicalKey: 'ap_golden',
+    name: '🏆 AP-GOLDEN: Zero-Rug Scalper',
+    shortName: 'AP-GOLDEN',
+    description: 'Zero-Rug High-Velocity Scalper (Holders 40-200, Anti-Shedding, Bundler >= 5.0%, Net TP +4% Full Exit, Hard Timeout 60s, SL -15%).',
+    ruleBadge: 'Holders 40-200 · Anti-Shedding · TP +4% · Timeout 60s',
+    color: '#fbbf24',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('GOLDEN') || s.includes('ZERO_RUG') || s.includes('SCENARIO_AP_GOLDEN');
+    }
   }
 };
 
 // Exact AP registry takes precedence over ALL legacy substring/digit routing.
 const AP_IDENTITIES=[
+  ['ap_golden','SCENARIO_AP_GOLDEN','AP-GOLDEN',['golden','ap_golden','ap-golden','zero_rug','scalp4','ap_scalp','sce_golden']],
   ['s14','SCENARIO_14_BUNDLER_RUNNER','AP1',['ap1','s14','sce14','scenario_14']],
   ['s14_alpha','SCENARIO_14_ALPHA_60S_GRACE','AP2',['ap2','s14_alpha','sce14_alpha','scenario_14_alpha']],
   ['s14_beta','SCENARIO_14_BETA_HOARDING_DEFENSE','AP3',['ap3','s15','sce15','s14_beta','sce14_beta','scenario_14_beta']],
@@ -251,17 +265,19 @@ const AP_IDENTITIES=[
 export function exactApScenarioId(raw){
   const value=String(raw||'').toLowerCase().trim();
   const row=AP_IDENTITIES.find(([key,id,label,aliases])=>[key,id.toLowerCase(),label.toLowerCase(),...aliases].includes(value));
-  return row?'sce'+row[0].slice(1):null;
+  if(!row) return null;
+  if(row[0] === 'ap_golden') return 'sce_golden';
+  return 'sce'+row[0].slice(1);
 }
 for(const [key,id,label] of AP_IDENTITIES){
-  const route='sce'+key.slice(1);
+  const route=key === 'ap_golden' ? 'sce_golden' : 'sce'+key.slice(1);
   const isVariant=key.includes('_net')||key.includes('_g45')||key.includes('_3m');
-  const baseKey=key.startsWith('s14_alpha')?'s14_alpha':key.startsWith('s14_beta')?'s14_beta':'s14';
-  const baseRoute='sce'+baseKey.slice(1);
+  const baseKey=key.startsWith('s14_alpha')?'s14_alpha':key.startsWith('s14_beta')?'s14_beta':key==='ap_golden'?'ap_golden':'s14';
+  const baseRoute=baseKey === 'ap_golden' ? 'sce_golden' : 'sce'+baseKey.slice(1);
   if(isVariant) SCENARIO_META[route]={...SCENARIO_META[baseRoute],id:route,canonicalKey:key,name:label,shortName:label,
     description:`PAPER ONLY · ${label} variant. Unmatched legacy capital cohort — not fair performance A/B.`,
     ruleBadge:`PAPER ONLY | ${label} | accounting v2`,ledgerFilter:(candidate)=>candidate===id};
-  else {
+  else if(SCENARIO_META[route]) {
     const filter=SCENARIO_META[route].ledgerFilter;
     SCENARIO_META[route].ledgerFilter=(candidate,type)=>!/(?:NET|G45|3M|AP[123]-)/i.test(String(candidate)+' '+String(type))&&filter(candidate,type);
   }

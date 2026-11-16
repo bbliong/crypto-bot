@@ -190,7 +190,7 @@ export const handleFollowerDashboardRequest = (req, res) => {
           quotaResetAt: 0,
         });
 
-        for (const key of ['stakeUsdS14', 'stakeUsdS14Alpha', 'stakeUsdS14Beta', 'stakeUsdS15', 'stakeUsdAP1Net10', 'stakeUsdAP2Net10', 'stakeUsdAP3Net10']) {
+        for (const key of ['stakeUsdS14', 'stakeUsdS14Alpha', 'stakeUsdS14Beta', 'stakeUsdS15', 'stakeUsdAP1Net10', 'stakeUsdAP2Net10', 'stakeUsdAP3Net10', 'stakeUsdGolden', 'stakeUsdAPGolden']) {
           if (patch[key] !== undefined) {
             const n = Number(patch[key]);
             if (!Number.isFinite(n) || n < 0.05 || n > 1000) throw new Error(`Invalid ${key}`);
@@ -208,6 +208,7 @@ export const handleFollowerDashboardRequest = (req, res) => {
           // S14 group listed before S4/S5 so numeric substring checks are impossible.
           const KNOWN = new Set([
             'OFF', 'DRY_RUN', 'BOTH', 'ALL',
+            'GOLDEN', 'AP_GOLDEN', 'SCENARIO_AP_GOLDEN', 'ZERO_RUG',
             'AP1', 'AP2', 'AP3',
             'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10',
             'S13', 'S13_ALPHA', 'S13_BETA', 'S13_ALPHA_1', 'S13_BETA_1', 'S13_CENTAUR',
@@ -308,6 +309,14 @@ export const handleFollowerDashboardRequest = (req, res) => {
             updated.stakeUsdS15 = val;
             updated.stakeUsdS14Beta = val;
             updated.stakeUsdAP3 = val;
+          }
+        }
+
+        if (patch.stakeUsdGolden !== undefined || patch.stakeUsdAPGolden !== undefined) {
+          const val = Number(patch.stakeUsdGolden ?? patch.stakeUsdAPGolden);
+          if (Number.isFinite(val) && val >= 0.05 && val <= 1000) {
+            updated.stakeUsdGolden = val;
+            updated.stakeUsdAPGolden = val;
           }
         }
 

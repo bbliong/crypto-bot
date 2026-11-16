@@ -41,6 +41,8 @@ export interface FollowerLiveConfig {
   stakeUsdAP1Net10?: number;
   stakeUsdAP2Net10?: number;
   stakeUsdAP3Net10?: number;
+  stakeUsdGolden?: number;
+  stakeUsdAPGolden?: number;
   maxBuysQuota: number;
   maxActiveRealPositions: number;
   buySlippagePercent: number;
@@ -220,6 +222,7 @@ export function saveFollowerLiveConfig(
     // S13 group ALPHA/BETA checked with explicit prefix, not generic includes.
     const KNOWN_SCENARIOS = new Set([
       'OFF', 'DRY_RUN', 'BOTH', 'ALL',
+      'GOLDEN', 'AP_GOLDEN', 'SCENARIO_AP_GOLDEN', 'ZERO_RUG',
       'AP1', 'AP2', 'AP3',
       'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10',
       'S13', 'S13_ALPHA', 'S13_BETA', 'S13_ALPHA_1', 'S13_BETA_1', 'S13_CENTAUR',
@@ -303,6 +306,12 @@ export function saveFollowerLiveConfig(
     updated.stakeUsdS15 = v;
     updated.stakeUsdS14Beta = v;
     updated.stakeUsdAP3 = v;
+  }
+  // AP-GOLDEN Zero-Rug Scalper stake bounds
+  if (patch.stakeUsdGolden !== undefined || patch.stakeUsdAPGolden !== undefined || updated.stakeUsdGolden === undefined) {
+    const v = Math.max(0.05, Math.min(1000, Number(patch.stakeUsdGolden !== undefined ? patch.stakeUsdGolden : (patch.stakeUsdAPGolden !== undefined ? patch.stakeUsdAPGolden : updated.stakeUsdGolden)) || 5.0));
+    updated.stakeUsdGolden = v;
+    updated.stakeUsdAPGolden = v;
   }
   // S15 and S14-Beta name the same strategy. Explicit S15 wins if both supplied.
   if (patch.stakeUsdS15 !== undefined || patch.stakeUsdS14Beta !== undefined) {
