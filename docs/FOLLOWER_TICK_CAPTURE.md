@@ -1,6 +1,6 @@
 # add-fol/3scenarios — passive GMGN tick capture + decision evidence (Phase A/B)
 
-Recorder ini menempel pada handler CDP follower yang sudah ada (`scripts/run-wallet-follower.ts`), bukan pada Feed Hub. Tidak ada WebSocket, API, service, atau order tambahan. Default **OFF**. Menyalakan fitur ini **bukan** mengaktifkan/mematikan auto-buy: kontrol real trading tetap konfigurasi follower tersendiri. Saat capture diaktifkan, startup dapat me-reload tab GMGN satu kali jika socket aktif belum teridentifikasi oleh CDP, supaya koneksi baru tercatat dari awal. Jangan restart worker live hanya untuk mencoba recorder tanpa audit konfigurasi dan izin operasional.
+Recorder ini menempel pada handler CDP follower yang sudah ada (`scripts/run-wallet-follower.ts`), bukan pada Feed Hub. Tidak ada WebSocket, API, service, atau order tambahan. Default **OFF**. Menyalakan fitur ini **bukan** mengaktifkan/mematikan auto-buy: kontrol real trading tetap konfigurasi follower tersendiri. Saat capture diaktifkan, startup dapat me-reload tab GMGN satu kali jika socket aktif belum teridentifikasi oleh CDP, supaya koneksi baru tercatat dari awal. Jika setelah reload socket tetap tidak terdeteksi, lifecycle mencatat `capture_socket_rebind_failed` dan sesi ditandai memiliki coverage gap. Jangan restart worker live hanya untuk mencoba recorder tanpa audit konfigurasi dan izin operasional.
 
 ## Mengaktifkan pada peluncuran yang sudah disetujui
 

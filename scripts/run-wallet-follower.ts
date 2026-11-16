@@ -498,6 +498,14 @@ export class WalletFollowerRunner {
         console.log(`[FOLLOWER] Memastikan reload tab untuk mengikat hook WebSocket GMGN...`);
         await this.page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
         await this.page.waitForTimeout(3000);
+        if (this.tickRecorder) {
+          if (this.gmgnSocketIds.size > 0) {
+            this.captureLifecycle('capture_socket_rebound',{connectionId:this.captureConnectionId});
+          } else {
+            this.tickRecorder.coverageGap('gmgn_socket_unobserved_after_rebind');
+            this.captureLifecycle('capture_socket_rebind_failed');
+          }
+        }
       }
 
       console.log(`[FOLLOWER] CDP & WebSocket GMGN berhasil terhubung! Menunggu trade sinyal...`);
