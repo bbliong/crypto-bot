@@ -407,7 +407,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AP1/AP2/AP3 + PAPER net TP10 | cr.bbliong.io</title>
+  <title>🏆 AP-GOLDEN (Zero-Rug Scalper) | cr.bbliong.io</title>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -817,37 +817,6 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       border-color: #fbbf24;
     }
 
-    .scenario-radio-card.active-s14 {
-      border-color: rgba(225,29,72,0.5);
-      background: rgba(225,29,72,0.07);
-    }
-    .scenario-radio-card.active-s14 input[type="radio"]:checked {
-      background-color: #e11d48;
-    }
-    .scenario-radio-card.active-s14-alpha {
-      border-color: rgba(99,102,241,0.5);
-      background: rgba(99,102,241,0.07);
-    }
-    .scenario-radio-card.active-s14-alpha input[type="radio"]:checked {
-      background-color: #6366f1;
-    }
-    .scenario-radio-card.active-s15 {
-      border-color: rgba(14,165,233,0.5);
-      background: rgba(14,165,233,0.07);
-    }
-    .scenario-radio-card.active-s15 input[type="radio"]:checked {
-      background-color: #0ea5e9;
-    }
-    .scenario-radio-card.active-both {
-      border-color: #10b981;
-      background: rgba(16, 185, 129, 0.12);
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
-    }
-    .scenario-radio-card.active-both input[type="radio"]:checked {
-      border-color: #10b981;
-      background: #10b981;
-    }
-
     .radio-text {
       display: flex;
       flex-direction: column;
@@ -871,19 +840,16 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         <div>
           <h1>
             <span class="live-dot"></span>
-            Enam Lane AP · Kontrol + PAPER Net TP10
+            🏆 AP-GOLDEN · Zero-Rug High-Velocity Scalper
           </h1>
           <div class="header-subtitle">
-            Unmatched legacy capital cohort — not fair performance A/B. Kontrol tidak di-topup/reset; varian PAPER mulai $5 baru. Bundler wajib finite >=5%; entry/safety asli tetap.
+            Satu-satunya Aturan Produksi Aktif: Holders 40-200 · Anti-Shedding Guard (Penyusutan ≥20% & ≥5w di-reject) · Bundler ≥ 5.0% · Net TP +4% Full Exit · Hard Timeout 60s · Stop Loss -15%
           </div>
         </div>
       </div>
       <div class="nav-group">
         <a href="/add-fol" class="nav-btn">⚡ Live Dashboard</a>
-        <a href="/add-fol/3scenarios" class="nav-btn active">📡 Live Radar AP1/AP2/AP3</a>
-        <a href="/add-fol/3scenarios/sce14" class="nav-btn" style="color:#e11d48; border-color:rgba(225,29,72,0.4);">🔴 Detail AP1 (S14)</a>
-        <a href="/add-fol/3scenarios/sce14_alpha" class="nav-btn" style="color:#6366f1; border-color:rgba(99,102,241,0.4);">🟣 Detail AP2 (Alpha)</a>
-        <a href="/add-fol/3scenarios/sce14_beta" class="nav-btn" style="color:#0ea5e9; border-color:rgba(14,165,233,0.4);">🔷 Detail AP3 (Beta/S15)</a>
+        <a href="/add-fol/golden" class="nav-btn active">🏆 Live Radar AP-GOLDEN</a>
       </div>
     </header>
 
@@ -893,7 +859,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         <div class="autobuy-title">
           <span>⚡ REAL AUTO-BUY & DRY-RUN CONTROLLER</span>
           <span class="status-pill status-${activeScenario.toLowerCase()}">
-            ${activeScenario === 'OFF' ? '⚪ NONAKTIF (OFF)' : activeScenario === 'DRY_RUN' ? '⚪ SEMUANYA DRY RUN REALISTIS' : ['ALL', 'BOTH'].includes(activeScenario) ? '🟢 SEMUA REAL AUTO-BUY AKTIF' : '🟢 ' + activeScenario.replace(/_/g, '-') + ' REAL AUTO-BUY AKTIF'}
+            ${activeScenario === 'OFF' ? '⚪ NONAKTIF (OFF)' : activeScenario === 'DRY_RUN' ? '⚪ DRY RUN REALISTIS' : '🟢 AP-GOLDEN REAL AUTO-BUY AKTIF'}
           </span>
         </div>
         <div style="font-size: 0.78rem; color: #94a3b8;">
@@ -905,16 +871,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         ${activeScenario === 'OFF'
           ? '⚪ <strong>Nonaktif:</strong> Bot idle, tidak ada pemantauan swap.'
           : (activeScenario === 'DRY_RUN'
-              ? '⚪ <strong>Semuanya Dry Run (Simulasi Swap Ganda):</strong> Mekanisme persis seperti buy asli! Hit batch_order diganti hit swap ke-2 untuk simulasi slippage riil. PnL dihitung murni dari harga swap DEX nyata tanpa memotong saldo SOL.'
-              : (activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN'
-                  ? '🏆 <strong>AP-GOLDEN (Zero-Rug Scalper):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP-GOLDEN terpenuhi (Holders 40-200, Anti-Shedding Guard, Bundler ≥ 5%, Whale bag retention ≥ 40%, Exit: Net TP +4% Full Exit, Hard Timeout 60s, SL -15%).'
-                  : (activeScenario === 'AP1' || activeScenario === 'S14'
-                      ? '🔴 <strong>AP1 Saja (S14):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP1 terpenuhi (Bundler Runner: Buy saat Bundler ≥ 5%).'
-                      : (activeScenario === 'AP2' || activeScenario === 'S14_ALPHA'
-                          ? '🟣 <strong>AP2 Saja (S14-Alpha):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP2 terpenuhi (Bundler Runner + 60s Grace Period).'
-                          : (activeScenario === 'AP3' || activeScenario === 'S15' || activeScenario === 'S14_BETA'
-                              ? '🔷 <strong>AP3 Saja (S15 / S14-Beta):</strong> Order NYATA disubmit ke GMGN & blockchain HANYA saat trigger AP3 terpenuhi (Bundler Runner + 60s Grace + Whale Hoarding Defense).'
-                              : '🟢 <strong>Semua Skenario Aktif:</strong> Order NYATA disubmit ke GMGN & blockchain saat trigger masing-masing terpenuhi.')))))}
+              ? '⚪ <strong>Semuanya Dry Run Realistis:</strong> Menjalankan simulasi aturan AP-GOLDEN secara realistis dengan dua kali pengecekan rute AMM DEX nyata untuk mengukur slippage riil tanpa memotong saldo SOL.'
+              : '🏆 <strong>Real Auto-Buy Aktif (AP-GOLDEN):</strong> Order NYATA disubmit ke GMGN & blockchain Solana HANYA saat trigger AP-GOLDEN terpenuhi (Holders 40-200, Anti-Shedding Guard, Bundler ≥ 5%, Whale bag retention ≥ 40%, Exit: Net TP +4% Full Exit, Hard Timeout 60s, SL -15%).')}
       </div>
 
       <!-- Radio Buttons Selection -->
@@ -930,48 +888,16 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         <label class="scenario-radio-card ${activeScenario === 'DRY_RUN' ? 'active-dryrun' : ''}">
           <input type="radio" name="autobuyScenarioRadio" value="DRY_RUN" ${activeScenario === 'DRY_RUN' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
           <div class="radio-text">
-            <span class="radio-main" style="color: #38bdf8;">⚪ Semuanya Dry Run</span>
-            <span class="radio-hint">Simulasi Swap Ganda (Slippage Riil)</span>
+            <span class="radio-main" style="color: #38bdf8;">⚪ Dry Run Realistis</span>
+            <span class="radio-hint">Simulasi Slippage Riil AP-GOLDEN</span>
           </div>
         </label>
 
         <label class="scenario-radio-card ${(activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN') ? 'active-golden' : ''}">
           <input type="radio" name="autobuyScenarioRadio" value="GOLDEN" ${(activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN') ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
           <div class="radio-text">
-            <span class="radio-main" style="color: #fbbf24;">🏆 AP-GOLDEN (Zero-Rug)</span>
-            <span class="radio-hint">Produksi: TP +4% · Timeout 60s · SL -15%</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${(activeScenario === 'AP1' || activeScenario === 'S14') ? 'active-s14' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="S14" ${(activeScenario === 'AP1' || activeScenario === 'S14') ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #e11d48;">🔴 AP1 (S14)</span>
-            <span class="radio-hint">Bundler Runner: Buy saat Bundler ≥ 5%</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${(activeScenario === 'AP2' || activeScenario === 'S14_ALPHA') ? 'active-s14-alpha' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="S14_ALPHA" ${(activeScenario === 'AP2' || activeScenario === 'S14_ALPHA') ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #6366f1;">🟣 AP2 (S14-Alpha)</span>
-            <span class="radio-hint">Bundler Runner + 60s Grace Period</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${(activeScenario === 'AP3' || activeScenario === 'S15' || activeScenario === 'S14_BETA') ? 'active-s15' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="S15" ${(activeScenario === 'AP3' || activeScenario === 'S15' || activeScenario === 'S14_BETA') ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #0ea5e9;">🔷 AP3 (S15 / S14-Beta)</span>
-            <span class="radio-hint">Bundler + 60s Grace + Hoarding Defense</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${activeScenario === 'BOTH' ? 'active-both' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="BOTH" ${activeScenario === 'BOTH' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #10b981;">🟢 Semua Skenario</span>
-            <span class="radio-hint">Semua Real Order</span>
+            <span class="radio-main" style="color: #fbbf24;">🏆 Real Auto-Buy (AP-GOLDEN)</span>
+            <span class="radio-hint">Eksekusi Nyata On-Chain ($${goldenStake.toFixed(2)})</span>
           </div>
         </label>
       </div>
@@ -1029,41 +955,11 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
 
     <!-- 🏆 1 SINGLE ACTIVE PRODUCTION LANE: AP-GOLDEN -->
     <div style="margin-bottom: 24px;">
-      ${renderScenarioCard(ap_golden, '#eab308', 'sce_golden')}
+      ${renderScenarioCard(ap_golden, '#fbbf24', 'sce_golden')}
     </div>
 
-    <!-- 📦 ARSIP SKENARIO LAMA (INACTIVE / DECOMMISSIONED) -->
-    <details style="background: rgba(30, 41, 59, 0.6); border: 1px solid #334155; border-radius: 10px; padding: 14px 18px; margin-top: 16px;">
-      <summary style="cursor: pointer; font-size: 0.92rem; font-weight: 700; color: #94a3b8; outline: none; user-select: none;">
-        📦 Arsip Skenario Lama (Legacy AP1-AP3 & Varian - Inactive) &bull; Klik untuk membuka riwayat
-      </summary>
-      <div class="scenarios-grid" style="margin-top: 18px;">
-        ${renderScenarioCard(s14, '#e11d48', 'sce14')}
-        ${renderScenarioCard(s14_alpha, '#6366f1', 'sce14_alpha')}
-        ${renderScenarioCard(s14_beta, '#0ea5e9', 'sce14_beta')}
-        ${[
-          ['s14_net10','AP1-10%','#fb7185'],
-          ['s14_alpha_net10','AP2-10%','#a5b4fc'],
-          ['s14_beta_net10','AP3-10%','#38bdf8'],
-          ['s14_net5','AP1-5%','#fb7185'],
-          ['s14_alpha_net5','AP2-5%','#a5b4fc'],
-          ['s14_beta_net5','AP3-5%','#38bdf8'],
-          ['s14_g45_net10','AP1-45s-10%','#fb7185'],
-          ['s14_alpha_g45_net10','AP2-45s-10%','#a5b4fc'],
-          ['s14_beta_g45_net10','AP3-45s-10%','#38bdf8'],
-          ['s14_3m_net10','AP1-3m-10%','#fb7185'],
-          ['s14_alpha_3m_net10','AP2-3m-10%','#a5b4fc'],
-          ['s14_beta_3m_net10','AP3-3m-10%','#38bdf8'],
-        ].map(([key,defName,color])=>{
-          const s=data[key]||{name:defName,description:'PAPER ONLY · ARCHIVED LEGACY COHORT',
-            initialCash:40,availableCash:40,investedCash:0,realizedPnl:0,wins:0,losses:0,totalTrades:0,openPositions:[],closedTrades:[],recentEvents:[]};
-          return renderScenarioCard({...s,name:s.name||defName},color,'sce'+key.slice(1));
-        }).join('')}
-      </div>
-    </details>
-
     <footer style="text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 24px;">
-      cr.bbliong.io/add-fol/3scenarios &bull; Live 3-Way Parallel Engine (AP1, AP2, AP3) &bull; Auto-Refresh setiap 5s
+      cr.bbliong.io/add-fol/golden &bull; AP-GOLDEN Zero-Rug Scalper &bull; Auto-Refresh setiap 5s
     </footer>
   </div>
 
@@ -1198,17 +1094,6 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       }, 'Modal S10 berhasil disimpan: $' + val.toFixed(2));
     }
 
-    function saveApNet10Stake(field, inputId) {
-      const input = document.getElementById(inputId);
-      if (!input || !['stakeUsdAP1Net10','stakeUsdAP2Net10','stakeUsdAP3Net10'].includes(field)) return;
-      const val = parseFloat(input.value);
-      if (!Number.isFinite(val) || val < 0.05 || val > 1000) {
-        alert('Modal paper AP net 10% harus $0.05–$1,000!');
-        return;
-      }
-      sendStakeUpdate({ [field]: val }, 'Modal paper net TP 10% berhasil disimpan: $' + val.toFixed(2));
-    }
-
     function saveGoldenStake() {
       const input = document.getElementById('goldenStakeInput');
       if (!input) return;
@@ -1218,39 +1103,6 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         return;
       }
       sendStakeUpdate({ stakeUsdGolden: val }, 'Modal AP-GOLDEN berhasil disimpan: $' + val.toFixed(2));
-    }
-
-    function saveS14Stake() {
-      const input = document.getElementById('s14StakeInput');
-      if (!input) return;
-      const val = parseFloat(input.value);
-      if (!Number.isFinite(val) || val < 0.05) {
-        alert('Modal S14 minimal $0.05!');
-        return;
-      }
-      sendStakeUpdate({ stakeUsdS14: val }, 'Modal S14 berhasil disimpan: $' + val.toFixed(2));
-    }
-
-    function saveS14AlphaStake() {
-      const input = document.getElementById('s14AlphaStakeInput');
-      if (!input) return;
-      const val = parseFloat(input.value);
-      if (!Number.isFinite(val) || val < 0.05) {
-        alert('Modal S14-Alpha minimal $0.05!');
-        return;
-      }
-      sendStakeUpdate({ stakeUsdS14Alpha: val }, 'Modal S14-Alpha berhasil disimpan: $' + val.toFixed(2));
-    }
-
-    function saveS15Stake() {
-      const input = document.getElementById('s15StakeInput');
-      if (!input) return;
-      const val = parseFloat(input.value);
-      if (!Number.isFinite(val) || val < 0.05) {
-        alert('Modal S15 minimal $0.05!');
-        return;
-      }
-      sendStakeUpdate({ stakeUsdS15: val, stakeUsdS14Beta: val }, 'Modal S15 berhasil disimpan: $' + val.toFixed(2));
     }
 
     function sendStakeUpdate(payload, successMsg) {
