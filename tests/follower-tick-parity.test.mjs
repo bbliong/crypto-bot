@@ -167,26 +167,27 @@ test('unidentified CDP socket is excluded and marks coverage gap once',async()=>
  assert.deepEqual(gaps.map(x=>x[0]),['socket_origin_unverified']);
 });
 
-test('new GMGN socket invalidates prior subscription flags so healthcheck can resubscribe',async()=>{
+test('GMGN socket replacement automatically restores prior desired subscriptions',async()=>{
  const runner=Object.create(WalletFollowerRunner.prototype);
- runner.gmgnSocketIds=new Set();runner.otherSocketIds=new Set();runner.unknownCaptureSocketIds=new Set();runner.subscribedTokens=new Set(['mint']);
+ runner.gmgnSocketIds=new Set();runner.otherSocketIds=new Set();runner.unknownCaptureSocketIds=new Set();
+ runner.subscribedTokens=new Set(['mint']);runner.desiredSubscriptionMints=new Set(['mint']);runner.captureConnectionId='old';
  const gaps=[],events=[],sent=[];runner.tickRecorder={coverageGap:(...args)=>gaps.push(args),lifecycle:e=>events.push(e)};
  runner.handleIncomingWsFrame=async()=>{};
- const cdp=new EventEmitter();runner.attachCapturedSocketFrames(cdp);
- cdp.emit('Network.webSocketCreated',{requestId:'fresh',url:'wss://ws.gmgn.ai/ws'});
- assert.equal(gaps.length,1);
- assert.equal(gaps[0][0],'socket_replaced');
- assert.equal(gaps[0][1].activeSubscriptionCount,1);
- assert.equal(runner.subscribedTokens.has('mint'),false);
- assert.equal(events.some(e=>e.event==='subscriptions_invalidated'),true);
  runner.page={evaluate:async(fn,mint)=>{
   const previous=globalThis.window;
   globalThis.window={__gmgnWs:{readyState:1,send:payload=>sent.push(JSON.parse(payload))}};
   try{return fn(mint);}finally{globalThis.window=previous;}
  }};
- await runner.ensureTokenSubscribed('mint');
- assert.deepEqual(sent.map(x=>x.channel),['token_activity','token_stat']);
+ const cdp=new EventEmitter();runner.attachCapturedSocketFrames(cdp);
+ cdp.emit('Network.webSocketCreated',{requestId:'fresh',url:'wss://ws.gmgn.ai/ws'});
+ await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(gaps.length,1);
+ assert.equal(gaps[0][0],'socket_replaced');
+ assert.equal(gaps[0][1].activeSubscriptionCount,1);
  assert.equal(runner.subscribedTokens.has('mint'),true);
+ assert.equal(runner.desiredSubscriptionMints.has('mint'),true);
+ assert.equal(events.some(e=>e.event==='subscriptions_invalidated'),true);
+ assert.deepEqual(sent.map(x=>x.channel),['token_activity','token_stat']);
 });
 
 test('unsubscribe lifecycle reports not-ready rather than sent',async()=>{

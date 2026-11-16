@@ -140,6 +140,7 @@ export class WalletFollowerRunner {
   private gmgnSocketIds = new Set<string>();
   private otherSocketIds = new Set<string>();
   private unknownCaptureSocketIds = new Set<string>();
+  private desiredSubscriptionMints = new Set<string>();
 
   private captureLifecycle(event: string, detail: Record<string, unknown> = {}): void {
     try { this.tickRecorder?.lifecycle({event,at:Date.now(),...detail}); } catch {}
@@ -155,6 +156,7 @@ export class WalletFollowerRunner {
     this.otherSocketIds.clear();
     this.unknownCaptureSocketIds ??= new Set<string>();
     this.unknownCaptureSocketIds.clear();
+    this.desiredSubscriptionMints ??= new Set<string>();
     this.captureConnectionId='unknown';
     cdp.on('Network.webSocketCreated', ({requestId,url}) => {
       this.unknownCaptureSocketIds.delete(requestId);
@@ -168,6 +170,7 @@ export class WalletFollowerRunner {
           this.gmgnSocketIds.add(requestId);
           this.captureConnectionId=requestId;
           this.captureLifecycle('socket_created',{connectionId:requestId});
+          if (this.desiredSubscriptionMints.size > 0) void this.restoreDesiredSubscriptions(requestId);
         } else this.otherSocketIds.add(requestId);
       } catch { this.otherSocketIds.add(requestId); }
     });
@@ -192,6 +195,45 @@ export class WalletFollowerRunner {
       }
       void this.handleIncomingWsFrame(response.payloadData,requestId,identified);
     });
+  }
+
+  private async installGmgnWebSocketHook(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+      const OrigWS = window.WebSocket;
+      (window as any).__allSockets = (window as any).__allSockets || [];
+      window.WebSocket = function (...args: any[]) {
+        const ws = new OrigWS(...(args as [any, any]));
+        (window as any).__allSockets.push(ws);
+        if (args[0] && String(args[0]).includes('ws.gmgn.ai')) {
+          (window as any).__gmgnWs = ws;
+        }
+        return ws;
+      } as any;
+      window.WebSocket.prototype = OrigWS.prototype;
+    });
+  }
+
+  private async restoreDesiredSubscriptions(connectionId: string): Promise<void> {
+    const deadline=Date.now()+5000;
+    let ready=false;
+    while(Date.now()<deadline) {
+      if (this.captureConnectionId!==connectionId || !this.page) return;
+      ready=await this.page.evaluate(() => (window as any).__gmgnWs?.readyState===1).catch(() => false);
+      if (ready) break;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    if (!ready) {
+      this.tickRecorder?.coverageGap('subscription_restore_timeout',{desiredSubscriptionCount:this.desiredSubscriptionMints.size,connectionId});
+      this.captureLifecycle('subscription_restore_not_ready',{connectionId,desiredSubscriptionCount:this.desiredSubscriptionMints.size});
+      return;
+    }
+    const mints=[...this.desiredSubscriptionMints];
+    this.captureLifecycle('subscription_restore_started',{connectionId,desiredSubscriptionCount:mints.length});
+    for (const mint of mints) {
+      if (this.captureConnectionId!==connectionId) return;
+      if (this.desiredSubscriptionMints.has(mint)) await this.ensureTokenSubscribed(mint);
+    }
+    this.captureLifecycle('subscription_restore_completed',{connectionId,desiredSubscriptionCount:mints.length,subscribedCount:this.subscribedTokens.size});
   }
 
   private async refreshSolPrice(): Promise<void> {
@@ -436,26 +478,13 @@ export class WalletFollowerRunner {
         fetch('/api/v1/user/info', { credentials: 'include' }).catch(() => {});
       }).catch(() => {});
 
-      // Ensure initScript is active for intercepting native WebSocket
-      await this.page.addInitScript(() => {
-        const OrigWS = window.WebSocket;
-        (window as any).__allSockets = (window as any).__allSockets || [];
-        window.WebSocket = function (...args: any[]) {
-          const ws = new OrigWS(...(args as [any, any]));
-          (window as any).__allSockets.push(ws);
-          if (args[0] && String(args[0]).includes('ws.gmgn.ai')) {
-            (window as any).__gmgnWs = ws;
-          }
-          return ws;
-        } as any;
-        window.WebSocket.prototype = OrigWS.prototype;
-      });
+      // Install the socket hook before a navigation can create a GMGN socket.
+      await this.installGmgnWebSocketHook(this.page);
 
       // Hubungkan CDP Session untuk memantau network frames
       this.cdp = await ctx.newCDPSession(this.page);
-      await this.cdp.send('Network.enable');
-
       this.attachCapturedSocketFrames(this.cdp);
+      await this.cdp.send('Network.enable');
 
       // Cek apakah socket __gmgnWs sudah tersambung
       const wsReady = await this.page.evaluate(() => {
@@ -463,7 +492,9 @@ export class WalletFollowerRunner {
         return ws && ws.readyState === 1;
       });
 
-      if (!wsReady) {
+      const captureSocketUnobserved=Boolean(this.tickRecorder && this.gmgnSocketIds.size===0);
+      if (!wsReady || captureSocketUnobserved) {
+        this.captureLifecycle('capture_socket_rebind_requested',{reason:wsReady ? 'socket_created_not_observed' : 'socket_not_ready'});
         console.log(`[FOLLOWER] Memastikan reload tab untuk mengikat hook WebSocket GMGN...`);
         await this.page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
         await this.page.waitForTimeout(3000);
@@ -494,10 +525,11 @@ export class WalletFollowerRunner {
           });
           for (const tick of ticks) {
             this.tickRecorder.record(tick);
-            const key=`${tick.channel}:${tick.mint}`;
+            const connectionId=requestId ?? this.captureConnectionId;
+            const key=`${connectionId}:${tick.channel}:${tick.mint}`;
             if (!this.captureFirstTicks.has(key)) {
               this.captureFirstTicks.add(key);
-              this.captureLifecycle('first_tick_received',{channel:tick.channel,mint:tick.mint,receiveSequence:sequence});
+              this.captureLifecycle('first_tick_received',{channel:tick.channel,mint:tick.mint,connectionId,receiveSequence:sequence});
             }
           }
         } catch (err) { console.warn('[FOLLOWER-TICK-RECORDER] capture failed:',String(err)); }
@@ -1326,7 +1358,10 @@ export class WalletFollowerRunner {
   }
 
   private async ensureTokenSubscribed(mint: string): Promise<void> {
-    if (!mint || this.subscribedTokens.has(mint) || !this.page) return;
+    if (!mint) return;
+    this.desiredSubscriptionMints ??= new Set<string>();
+    this.desiredSubscriptionMints.add(mint);
+    if (this.subscribedTokens.has(mint) || !this.page) return;
 
     try {
       this.captureLifecycle('subscribe_requested',{mint});
@@ -1370,7 +1405,10 @@ export class WalletFollowerRunner {
   }
 
   private async unsubscribeToken(mint: string): Promise<void> {
-    if (!mint || !this.subscribedTokens.has(mint) || !this.page) return;
+    if (!mint) return;
+    this.desiredSubscriptionMints ??= new Set<string>();
+    this.desiredSubscriptionMints.delete(mint);
+    if (!this.subscribedTokens.has(mint) || !this.page) return;
 
     try {
       this.subscribedTokens.delete(mint);
@@ -1501,10 +1539,12 @@ export class WalletFollowerRunner {
           if (ctx) this.page = await ctx.newPage();
         }
         if (this.page) {
-          await this.page.goto(WALLET_PAGE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+          await this.cdp?.detach().catch(() => {});
+          await this.installGmgnWebSocketHook(this.page);
           this.cdp = await this.page.context().newCDPSession(this.page);
-          await this.cdp.send('Network.enable');
           this.attachCapturedSocketFrames(this.cdp);
+          await this.cdp.send('Network.enable');
+          await this.page.goto(WALLET_PAGE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
           this.captureLifecycle('cdp_reconnected');
           this.markSubscriptionCoverageGap('cdp_reconnected');
           this.devWatcher.setBrowserPage(this.page);
