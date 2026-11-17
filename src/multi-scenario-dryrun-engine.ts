@@ -628,7 +628,12 @@ export class MultiScenarioDryRunEngine {
     // Additive loading: never seed clone cash/history from a legacy control.
     if(fs.existsSync(this.filePath)) { try {
       const saved=JSON.parse(fs.readFileSync(this.filePath,'utf8'));
-      for(const l of AP_LANES.filter(l=>l.net10)) if(saved[l.key]) this.scenarios[l.key]=saved[l.key];
+      for(const l of AP_LANES.filter(l=>l.net10)) {
+        if(saved[l.key]) {
+          this.scenarios[l.key]=saved[l.key];
+          this.scenarios[l.key].description = freshApNet10(l.key).description;
+        }
+      }
     } catch {} }
     // One-time paper capital migration: raise all AP lanes to $40
     // without deleting settled history or disturbing open positions.
