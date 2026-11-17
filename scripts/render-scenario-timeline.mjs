@@ -421,21 +421,26 @@ export async function renderScenarioTimelineHtml({ scenarioId = 'sce4', tokenQue
       </div>
       <div class="nav-group">
         <a href="/add-fol" class="nav-btn">⚡ Live Dashboard</a>
-        <a href="/add-fol/3scenarios" class="nav-btn">📡 Multi-Skenario</a>
-        <a href="/add-fol/3scenarios/sce4?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce4' ? 'active' : ''}">🔍 S4 (Single)</a>
-        <a href="/add-fol/3scenarios/sce5?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce5' ? 'active' : ''}">🌊 S5 (Runner)</a>
-        <a href="/add-fol/3scenarios/sce6?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce6' ? 'active' : ''}">🚀 S6 (Split TP)</a>
-        <a href="/add-fol/3scenarios/sce7?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce7' ? 'active' : ''}">⏱️ S7 (Time-Stop)</a>
-        <a href="/add-fol/3scenarios/sce8?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce8' ? 'active' : ''}">⚡ S8 (Front-Run)</a>
-        <a href="/add-fol/3scenarios/sce9?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce9' ? 'active' : ''}">🔄 S9 (2-Way Sync)</a>
-        <a href="/add-fol/3scenarios/sce9_5?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce9_5' ? 'active' : ''}">🌙 S9.5 (Moonbag)</a>
-        <a href="/add-fol/3scenarios/sce10?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce10' ? 'active' : ''}">🌊 S10 (Runner)</a>
-        <a href="/add-fol/3scenarios/sce13?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce13' ? 'active' : ''}">🏓 S13 (PingPong)</a>
-        <a href="/add-fol/3scenarios/sce13_5?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce13_5' ? 'active' : ''}">⚡ S13.5 (Adaptive)</a>
-        <a href="/add-fol/3scenarios/sce13_alpha?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce13_alpha' ? 'active' : ''}">🛡️ S13-Alpha (Gate)</a>
-        <a href="/add-fol/3scenarios/sce13_beta?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce13_beta' ? 'active' : ''}">⚡ S13-Beta (Instant)</a>
-        <a href="/add-fol/3scenarios/sce13_alpha_1?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce13_alpha_1' ? 'active' : ''}">🌊 S13-Alpha-1 (Rider)</a>
-        <a href="/add-fol/3scenarios/sce13_beta_1?token=${encodeURIComponent(activeToken.symbol || '')}" class="nav-btn ${scId === 'sce13_beta_1' ? 'active' : ''}">🚀 S13-Beta-1 (Rider)</a>
+        <a href="/add-fol/golden" class="nav-btn">🏆 Radar AP-GOLDEN</a>
+        <a href="/add-fol/3scenarios/sce_pattern15s_30" class="nav-btn ${scId.includes('pattern15s') ? 'active' : ''}" style="${scId.includes('pattern15s') ? 'background:#06b6d4; color:#000; font-weight:800;' : 'color:#06b6d4;'}">💎 AP-PATTERN15S</a>
+        <a href="/add-fol/3scenarios/sce_golden_rules_30" class="nav-btn ${scId.includes('golden_rules') ? 'active' : ''}" style="${scId.includes('golden_rules') ? 'background:#f59e0b; color:#000; font-weight:800;' : 'color:#f59e0b;'}">👑 AP-GOLDEN-RULES</a>
+        <a href="/add-fol/3scenarios/sce_lategen_30" class="nav-btn ${scId.includes('lategen_30') ? 'active' : ''}" style="${scId.includes('lategen_30') ? 'background:#ec4899; color:#000; font-weight:800;' : 'color:#ec4899;'}">🎯 AP-LATEGEN 30%</a>
+        <a href="/add-fol/3scenarios/sce_lategen_moon_100" class="nav-btn ${scId.includes('moon') ? 'active' : ''}" style="${scId.includes('moon') ? 'background:#a855f7; color:#000; font-weight:800;' : 'color:#a855f7;'}">🌕 AP-LATEGEN-MOON 100%</a>
+      </div>
+      <div class="nav-group" style="margin-top: 8px; font-size: 0.75rem; opacity: 0.85;">
+        <span style="color:#64748b; font-size:0.75rem; display:flex; align-items:center; margin-right:4px;">Legacy:</span>
+        <a href="/add-fol/3scenarios/sce4" class="nav-btn ${scId === 'sce4' ? 'active' : ''}">S4</a>
+        <a href="/add-fol/3scenarios/sce5" class="nav-btn ${scId === 'sce5' ? 'active' : ''}">S5</a>
+        <a href="/add-fol/3scenarios/sce6" class="nav-btn ${scId === 'sce6' ? 'active' : ''}">S6</a>
+        <a href="/add-fol/3scenarios/sce7" class="nav-btn ${scId === 'sce7' ? 'active' : ''}">S7</a>
+        <a href="/add-fol/3scenarios/sce8" class="nav-btn ${scId === 'sce8' ? 'active' : ''}">S8</a>
+        <a href="/add-fol/3scenarios/sce9" class="nav-btn ${scId === 'sce9' ? 'active' : ''}">S9</a>
+        <a href="/add-fol/3scenarios/sce9_5" class="nav-btn ${scId === 'sce9_5' ? 'active' : ''}">S9.5</a>
+        <a href="/add-fol/3scenarios/sce10" class="nav-btn ${scId === 'sce10' ? 'active' : ''}">S10</a>
+        <a href="/add-fol/3scenarios/sce13" class="nav-btn ${scId === 'sce13' ? 'active' : ''}">S13</a>
+        <a href="/add-fol/3scenarios/sce13_5" class="nav-btn ${scId === 'sce13_5' ? 'active' : ''}">S13.5</a>
+        <a href="/add-fol/3scenarios/sce13_alpha" class="nav-btn ${scId === 'sce13_alpha' ? 'active' : ''}">S13-Alpha</a>
+        <a href="/add-fol/3scenarios/sce13_beta" class="nav-btn ${scId === 'sce13_beta' ? 'active' : ''}">S13-Beta</a>
       </div>
     </header>
 
@@ -451,10 +456,11 @@ export async function renderScenarioTimelineHtml({ scenarioId = 'sce4', tokenQue
       </div>
       <div class="token-chips">
         ${tokensList.map(t => {
-          const isActive = t.symbol.toUpperCase() === (activeToken.symbol || '').toUpperCase();
+          const isActive = (t.mint && t.mint === activeToken.mint) || (t.symbol.toUpperCase() === (activeToken.symbol || '').toUpperCase());
           const badgeClass = t.status === 'CLOSED' ? (t.realizedPnlUsd >= 0 ? 'badge-profit' : 'badge-loss') : (t.status === 'OPEN' ? 'badge-open' : 'badge-sim');
+          const tokenArg = encodeURIComponent(t.mint || t.symbol);
           return `
-            <a href="/add-fol/3scenarios/${scId}?token=${encodeURIComponent(t.symbol)}" class="token-chip ${isActive ? 'active' : ''}">
+            <a href="/add-fol/3scenarios/${scId}?token=${tokenArg}" class="token-chip ${isActive ? 'active' : ''}">
               <span>${t.symbol}</span>
               <span class="chip-badge ${badgeClass}">${t.status}</span>
               <span style="font-size:0.68rem; color:#64748b;">${t.timeAgoMinutes > 0 ? `${t.timeAgoMinutes}m ago` : 'just now'}</span>

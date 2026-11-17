@@ -457,10 +457,19 @@ export const handleFollowerDashboardRequest = (req, res) => {
   let apRoute=null;
   try { apRoute=apPath?exactApScenarioId(decodeURIComponent(apPath[1])):null; } catch {}
   if(apRoute && req.method==='GET') {
-    renderApPaperTimelineHtml(apRoute,{tokenQuery:url.searchParams.get('token')||'',
-      dataDir:process.env.FOLLOWER_DASHBOARD_DATA_DIR||join(ROOT,'data')}).then(html=>{
-        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);
-      }).catch(error=>{res.writeHead(500,{'Content-Type':'text/plain'});res.end(String(error))});
+    (async () => {
+      try {
+        const { renderScenarioTimelineHtml } = await import('./render-scenario-timeline.mjs');
+        const token = url.searchParams.get('token') || '';
+        const html = await renderScenarioTimelineHtml({ scenarioId: apRoute || apPath[1], tokenQuery: token });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(html);
+      } catch (err) {
+        console.error('[TIMELINE-RENDER-ERR]', err);
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end(String(err));
+      }
+    })();
     return;
   }
   if (pathname.includes('/3scenarios/sce4') || pathname.includes('/4scenarios/sce4') || pathname.includes('/scenarios/sce4')) {

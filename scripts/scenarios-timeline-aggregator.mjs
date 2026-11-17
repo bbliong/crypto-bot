@@ -403,9 +403,30 @@ async function apTimeline(meta,query,dir){
   const token=tokensList.find(t=>t.mint===query)||tokensList.find(t=>t.symbol===query)||tokensList[0];
   if(!token)return {scenarioId:meta.id,scenarioMeta:meta,token:{symbol:'NONE',mint:'',status:'NOT_FOUND'},tokensList,summary:null,steps:[]};
   const p=(s.openPositions||[]).find(p=>p.mint===token.mint),t=(s.closedTrades||[]).find(t=>t.mint===token.mint);
-  const steps=(s.recentEvents||[]).filter(e=>e.mint===token.mint).map(e=>({id:e.id,type:e.action,category:'PAPER',title:e.action,
-    timestampMs:e.timestamp,timeWib:formatWib(e.timestamp),timeShort:formatWibTimeOnly(e.timestamp),description:e.reason,
-    metrics:[],request:null,response:e}));
+  const steps=(s.recentEvents||[]).filter(e=>e.mint===token.mint).map(e=>{
+    const metrics = [];
+    if (e.priceUsd) metrics.push({ label: 'Harga Spot', val: `$${Number(e.priceUsd).toFixed(8)}`, color: '#38bdf8' });
+    if (e.tokens) metrics.push({ label: 'Jumlah Token', val: Number(e.tokens).toLocaleString('en-US', { maximumFractionDigits: 2 }) });
+    if (e.usdReceived !== undefined && e.usdReceived !== null && e.action === 'SELL') metrics.push({ label: 'Dana Bersih', val: `$${Number(e.usdReceived).toFixed(2)}`, color: '#10b981' });
+    if (e.pnlUsd !== undefined && e.pnlUsd !== null && e.action === 'SELL') metrics.push({ label: 'PnL', val: `${e.pnlUsd >= 0 ? '+' : ''}$${Number(e.pnlUsd).toFixed(2)}`, color: e.pnlUsd >= 0 ? '#10b981' : '#f43f5e' });
+    if (e.availableCashAfter) metrics.push({ label: 'Kas Sisa', val: `$${Number(e.availableCashAfter).toFixed(2)}` });
+    const isSell = e.action.includes('SELL');
+    const isBuy = e.action.includes('BUY');
+    return {
+      id: e.id,
+      type: e.action,
+      category: isSell ? 'SELL' : (isBuy ? 'BUY' : 'PAPER'),
+      badgeColor: isSell ? '#10b981' : (isBuy ? '#38bdf8' : '#f59e0b'),
+      title: e.action,
+      timestampMs: e.timestamp,
+      timeWib: formatWib(e.timestamp),
+      timeShort: formatWibTimeOnly(e.timestamp),
+      description: e.reason || `${e.action} dicatat oleh engine`,
+      metrics,
+      request: null,
+      response: e
+    };
+  });
   const quotes=join(dir,'ap-paper-quotes.jsonl');
   if(existsSync(quotes)){
     const rl=readline.createInterface({input:createReadStream(quotes),crlfDelay:Infinity});
@@ -418,9 +439,13 @@ async function apTimeline(meta,query,dir){
   steps.sort((a,b)=>a.timestampMs-b.timestampMs);steps.forEach((s,i)=>s.stepNumber=i+1);
   const provenance=p?.ap?.provenance||t?.provenance||'legacy-unreconciled';
   return {scenarioId:meta.id,scenarioMeta:meta,token,tokensList,steps,summary:{symbol:token.symbol,mint:token.mint,
+    solscanMintUrl: `https://solscan.io/token/${token.mint}`,
+    openedAtWib: formatWib(t?.openedAt || p?.openedAt || token.firstSeenAt),
+    closedAtWib: t ? formatWib(t.closedAt) : (p ? '-' : '-'),
     scenarioName:meta.name,status:p?(p.ap?.status||'LEGACY_UNRECONCILED'):'CLOSED',
     accountingVersion:p?.ap?.version||t?.accountingVersion||null,provenance,feeModel:'PAPER_ESTIMATE_0.025_PER_LEG',
-    investedUsd:p?.costBasisUsd??t?.totalInvestedUsd??0,cashOutlayUsd:p?.ap?.cashOutlayUsd??t?.cashOutlayUsd??null,
+    investedUsd:p?.costBasisUsd??t?.totalInvestedUsd??(t?.cashOutlayUsd ? Math.round(t.cashOutlayUsd) : 5),
+    cashOutlayUsd:p?.ap?.cashOutlayUsd??t?.cashOutlayUsd??null,
     returnedUsd:p?.ap?.netReturnedUsd??t?.totalReturnedUsd??0,realizedPnlUsd:p?.realizedPnlUsd??t?.realizedPnlUsd??0,
     roiPct:t?.roiPct??0,exitReason:p?.ap?.exitReason||t?.exitReason||'',lastError:p?.ap?.lastError||null,
     lastFreshAt:p?.ap?.lastFreshAt||null,attempts:p?.ap?.attempts||0,historicalAlternativePnl:'UNKNOWN',
@@ -428,13 +453,8 @@ async function apTimeline(meta,query,dir){
 }
 const apEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export async function renderApPaperTimelineHtml(raw,options={}){
-  const data=await getScenarioTokenTimeline(raw,options.tokenQuery||'',options),meta=data.scenarioMeta;
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${apEscape(meta.shortName)} timeline</title></head><body style="background:#0f172a;color:#e2e8f0;font:16px system-ui;padding:24px">
-    <a href="/add-fol/3scenarios">Enam AP lanes</a><h1>${apEscape(meta.shortName)}</h1><p>${apEscape(meta.description)}</p>
-    <p>Accounting v2 quote-settled; legacy-unreconciled history unchanged. Unmatched legacy capital cohort — not fair performance A/B.</p>
-    <nav>${data.tokensList.map(t=>`<a style="color:#38bdf8;margin-right:12px" href="?token=${encodeURIComponent(t.mint)}">${apEscape(t.symbol)} · ${apEscape(t.mint)}</a>`).join('')}</nav>
-    <pre>${apEscape(JSON.stringify(data.summary,null,2))}</pre>${data.steps.map(s=>`<article><h3>${apEscape(s.timeWib)} · ${apEscape(s.title)}</h3><p>${apEscape(s.description)}</p><details><summary>Quote / intent evidence</summary><pre>${apEscape(JSON.stringify({request:s.request,response:s.response},null,2))}</pre></details></article>`).join('')}
-    </body></html>`;
+  const { renderScenarioTimelineHtml } = await import('./render-scenario-timeline.mjs');
+  return renderScenarioTimelineHtml({ scenarioId: raw, tokenQuery: options.tokenQuery || '' });
 }
 
 export function normalizeScenarioId(raw) {
