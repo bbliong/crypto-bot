@@ -55,6 +55,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const isS14AlphaReal = activeScenario === 'S14_ALPHA' || activeScenario === 'BOTH';
   const isS15Real = activeScenario === 'S15' || activeScenario === 'S14_BETA' || activeScenario === 'BOTH';
   const isLategenReal = activeScenario === 'LATEGEN' || activeScenario === 'AP_LATEGEN' || activeScenario === 'BOTH';
+  const isLategenMoonReal = activeScenario === 'LATEGEN_MOON' || activeScenario === 'AP_LATEGEN_MOON' || activeScenario === 'MOON100' || activeScenario === 'BOTH';
   const isGoldenRulesReal = activeScenario === 'GOLDEN_RULES' || activeScenario === 'AP_GOLDEN_RULES' || activeScenario === 'BOTH';
   const isPattern15sReal = activeScenario === 'PATTERN15S' || activeScenario === 'AP_PATTERN15S' || activeScenario === 'BOTH';
   const isDryRun = activeScenario === 'DRY_RUN';
@@ -99,6 +100,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const ap_golden_8 = data.ap_golden_8 || { name: '🚀 AP-GOLDEN 8% (Sweet Spot Profit)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +8.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_golden_10 = data.ap_golden_10 || { name: '⚡ AP-GOLDEN 10% (Aggressive Target)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +10.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_lategen_30 = data.ap_lategen_30 || { name: '🎯 AP-LATEGEN 30% (Gen 4-5 Runner Hunter)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_lategen_moon_100 = data.ap_lategen_moon_100 || { name: '🌕 AP-LATEGEN-MOON 100% (Gen 4-5 Moonshot Runner)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull. Exit: Net TP +100.0% (2x) Moonshot, Hard Timeout 600s (10m), Stop Loss -20% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_golden_rules_30 = data.ap_golden_rules_30 || { name: '👑 AP-GOLDEN-RULES 30% (Strict Combo Runner Hunter)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: Gen >= 4, Grace Window 15s, Early Surge >= +5%, FOMO Cap <= +65%, Whale Retain >= 35%. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_pattern15s_30 = data.ap_pattern15s_30 || { name: '💎 AP-PATTERN15S 30% (Whale Conviction & 15s Pattern Hunter)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: Universal All-Gen (Gen >= 1 Aktif Dini Hari & Siang), First Buy Whale >= 10 SOL ($1000+), Grace Window 15s, Early Surge +5% s/d +54% (Anti-Dump Cap), Whale Retain >= 70% Conviction. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
 
@@ -109,6 +111,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
     sce_golden_8: isGolden8Real,
     sce_golden_10: isGolden10Real,
     sce_lategen_30: isLategenReal,
+    sce_lategen_moon_100: isLategenMoonReal,
     sce_golden_rules_30: isGoldenRulesReal,
     sce_pattern15s_30: isPattern15sReal,
     sce4: isS4Real, sce5: isS5Real, sce6: isS6Real, sce7: isS7Real,
@@ -900,6 +903,16 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       border-color: #ec4899;
     }
 
+    .scenario-radio-card.active-lategen-moon {
+      border-color: rgba(168, 85, 247, 0.7);
+      background: rgba(168, 85, 247, 0.12);
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.2);
+    }
+    .scenario-radio-card.active-lategen-moon input[type="radio"]:checked {
+      background-color: #a855f7;
+      border-color: #a855f7;
+    }
+
     .radio-text {
       display: flex;
       flex-direction: column;
@@ -923,10 +936,10 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         <div>
           <h1>
             <span class="live-dot"></span>
-            💎 AP-RUNNER · 3 Active High-Conviction Scenarios
+            💎 AP-RUNNER · 4 Active High-Conviction Scenarios
           </h1>
           <div class="header-subtitle">
-            3 Skenario Produksi Aktif: AP-PATTERN15S (Whale Conviction ≥10 SOL & Retain ≥70%) · AP-GOLDEN-RULES (Combo Strict 15s) · AP-LATEGEN (Gen 4-5 Runner Hunter) · Target Net TP +30.0% · Timeout 180s · SL -15%
+            4 Skenario Produksi Aktif: AP-PATTERN15S (Whale Conviction ≥10 SOL & Retain ≥70%) · AP-GOLDEN-RULES (Combo Strict 15s) · AP-LATEGEN 30% (Gen 4-5 Runner Hunter) · AP-LATEGEN-MOON 100% (Gen 4-5 Moonshot 2x) · Target Net TP +30.0% / +100.0% · SL -15% / -20%
           </div>
         </div>
       </div>
@@ -954,8 +967,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         ${activeScenario === 'OFF'
           ? '⚪ <strong>Nonaktif:</strong> Bot idle, tidak ada pemantauan swap.'
           : (activeScenario === 'DRY_RUN'
-              ? '⚪ <strong>Semuanya Dry Run Realistis:</strong> Menjalankan simulasi 3 skenario Runner Hunter (AP-PATTERN15S, AP-GOLDEN-RULES, AP-LATEGEN) secara realistis dengan verifikasi rute AMM DEX nyata untuk membandingkan performa tanpa memotong saldo SOL.'
-              : `💎 <strong>Real Auto-Buy Aktif (${activeScenario}):</strong> Order NYATA disubmit ke GMGN & blockchain Solana HANYA saat trigger skenario terpilih terpenuhi (Net TP +30%, Timeout 180s, SL -15%).`)}
+              ? '⚪ <strong>Semuanya Dry Run Realistis:</strong> Menjalankan simulasi 4 skenario Runner Hunter (AP-PATTERN15S, AP-GOLDEN-RULES, AP-LATEGEN 30%, AP-LATEGEN-MOON 100%) secara realistis dengan verifikasi rute AMM DEX nyata untuk membandingkan performa tanpa memotong saldo SOL.'
+              : `💎 <strong>Real Auto-Buy Aktif (${activeScenario}):</strong> Order NYATA disubmit ke GMGN & blockchain Solana HANYA saat trigger skenario terpilih terpenuhi.`)}
       </div>
 
       <!-- Radio Buttons Selection -->
@@ -971,8 +984,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         <label class="scenario-radio-card ${activeScenario === 'DRY_RUN' ? 'active-dryrun' : ''}">
           <input type="radio" name="autobuyScenarioRadio" value="DRY_RUN" ${activeScenario === 'DRY_RUN' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
           <div class="radio-text">
-            <span class="radio-main" style="color: #38bdf8;">⚪ Dry Run (3 Runner)</span>
-            <span class="radio-hint">Simulasi 3 Skenario +30%</span>
+            <span class="radio-main" style="color: #38bdf8;">⚪ Dry Run (4 Runner)</span>
+            <span class="radio-hint">Simulasi 4 Skenario (+30% & +100%)</span>
           </div>
         </label>
 
@@ -997,6 +1010,14 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
           <div class="radio-text">
             <span class="radio-main" style="color: #ec4899;">🎯 Real LATEGEN</span>
             <span class="radio-hint">Gen 4-5 Sweet Spot +30% ($${goldenStake.toFixed(2)})</span>
+          </div>
+        </label>
+
+        <label class="scenario-radio-card ${activeScenario === 'LATEGEN_MOON' ? 'active-lategen-moon' : ''}">
+          <input type="radio" name="autobuyScenarioRadio" value="LATEGEN_MOON" ${activeScenario === 'LATEGEN_MOON' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+          <div class="radio-text">
+            <span class="radio-main" style="color: #a855f7;">🌕 Real LATEGEN MOON</span>
+            <span class="radio-hint">Gen 4-5 Moonshot +100% ($${goldenStake.toFixed(2)})</span>
           </div>
         </label>
       </div>
@@ -1080,7 +1101,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
             ${[
               { scId: 'sce_pattern15s_30', title: 'AP-PATTERN15S 30%', data: ap_pattern15s_30, color: '#06b6d4', targetTp: '+30.0%', badge: 'ALL-GEN CONVICTION 15S', icon: '💎' },
               { scId: 'sce_golden_rules_30', title: 'AP-GOLDEN-RULES 30%', data: ap_golden_rules_30, color: '#f59e0b', targetTp: '+30.0%', badge: 'STRICT COMBO 15S', icon: '👑' },
-              { scId: 'sce_lategen_30', title: 'AP-LATEGEN 30%', data: ap_lategen_30, color: '#ec4899', targetTp: '+30.0%', badge: 'GEN 4-5 SWEET SPOT', icon: '🎯' }
+              { scId: 'sce_lategen_30', title: 'AP-LATEGEN 30%', data: ap_lategen_30, color: '#ec4899', targetTp: '+30.0%', badge: 'GEN 4-5 SWEET SPOT', icon: '🎯' },
+              { scId: 'sce_lategen_moon_100', title: 'AP-LATEGEN-MOON 100%', data: ap_lategen_moon_100, color: '#a855f7', targetTp: '+100.0%', badge: 'GEN 4-5 MOONSHOT 2X', icon: '🌕' }
             ].map(l => {
               const s = l.data;
               const wr = s.totalTrades > 0 ? ((s.wins / s.totalTrades) * 100).toFixed(1) : '0.0';
@@ -1112,15 +1134,16 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       </div>
     </div>
 
-    <!-- 🏆 3 ACTIVE RUNNER SCENARIOS: PATTERN15S + GOLDEN-RULES + LATEGEN -->
+    <!-- 🏆 4 ACTIVE RUNNER SCENARIOS: PATTERN15S + GOLDEN-RULES + LATEGEN + LATEGEN-MOON -->
     <div style="display: flex; flex-direction: column; gap: 24px; margin-bottom: 24px;">
       ${renderScenarioCard(ap_pattern15s_30, '#06b6d4', 'sce_pattern15s_30')}
       ${renderScenarioCard(ap_golden_rules_30, '#f59e0b', 'sce_golden_rules_30')}
       ${renderScenarioCard(ap_lategen_30, '#ec4899', 'sce_lategen_30')}
+      ${renderScenarioCard(ap_lategen_moon_100, '#a855f7', 'sce_lategen_moon_100')}
     </div>
 
     <footer style="text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 24px;">
-      cr.bbliong.io/add-fol/golden &bull; AP-RUNNER Multi-Scenario Hunter (Pattern 15s &bull; Golden Rules &bull; LateGen) &bull; Auto-Refresh setiap 5s
+      cr.bbliong.io/add-fol/golden &bull; AP-RUNNER Multi-Scenario Hunter (Pattern 15s &bull; Golden Rules &bull; LateGen 30% &bull; LateGen Moon 100%) &bull; Auto-Refresh setiap 5s
     </footer>
   </div>
 

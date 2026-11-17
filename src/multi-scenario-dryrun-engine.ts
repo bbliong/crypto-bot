@@ -613,6 +613,7 @@ export class MultiScenarioDryRunEngine {
     ap_lategen_30?: ScenarioState;
     ap_golden_rules_30?: ScenarioState;
     ap_pattern15s_30?: ScenarioState;
+    ap_lategen_moon_100?: ScenarioState;
     [key: string]: ScenarioState | undefined;
   };
 
@@ -1180,13 +1181,13 @@ export class MultiScenarioDryRunEngine {
           const currentGen = this.tokenGenerations.get(normSym)?.generation || 1;
           t.generation = currentGen;
           if (currentGen === 4 || currentGen === 5) {
-            console.log(`\n⏳ [AP-LATEGEN GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} Sweet Spot!): Memulai observasi konfirmasi 25s...`);
+            console.log(`\n⏳ [${lane.label} GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} Sweet Spot!): Memulai observasi konfirmasi 25s...`);
             t.status = 'PENDING_GRACE_WINDOW';
             const graceTimer = setTimeout(() => {
               this.evaluateApLateGenEntry(signal.mint, lane.key as any);
             }, 25000);
             if (typeof graceTimer?.unref === 'function') graceTimer.unref();
-            this.apLateGenTimers.set(signal.mint, graceTimer);
+            this.apLateGenTimers.set(`${lane.key}:${signal.mint}`, graceTimer);
           } else {
             console.log(`🛡️ [AP-LATEGEN SKIP] Token ${signal.symbol} adalah Gen ${currentGen} (Hanya masuk di Gen 4 & Gen 5). SKIP.`);
             t.status = 'TERMINATED';
@@ -2616,9 +2617,10 @@ export class MultiScenarioDryRunEngine {
     targetKey: ApLaneKey = 'ap_lategen_30',
     currentPrice?: number
   ): void {
-    const timer = this.apLateGenTimers.get(mint);
+    const timer = this.apLateGenTimers.get(`${targetKey}:${mint}`) || this.apLateGenTimers.get(mint);
     if (timer) {
       clearTimeout(timer);
+      this.apLateGenTimers.delete(`${targetKey}:${mint}`);
       this.apLateGenTimers.delete(mint);
     }
 
@@ -5709,7 +5711,7 @@ export class MultiScenarioDryRunEngine {
       this.executeScenarioExit(s,idx,price,now,formatWibDate(now),`MAX_AGE_${lane?.timeoutSec||60}S_TIMEOUT`);
       return;
     }
-    if(lane?.isVariant && gain >= (lane.tpNetPct || 4)) {
+    if(lane?.isVariant && gain >= (lane.tpNetPct || 4) - 0.001) {
       this.executeScenarioExit(s, idx, price, now, formatWibDate(now), `NET_TP_${lane.tpNetPct || 4}%_FULL`);
       return;
     }

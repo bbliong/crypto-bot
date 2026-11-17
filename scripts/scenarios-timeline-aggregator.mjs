@@ -290,7 +290,20 @@ export const SCENARIO_META = {
     color: '#ec4899',
     ledgerFilter: (id, type) => {
       const s = (id || '') + ' ' + (type || '');
-      return s.includes('LATEGEN') || s.includes('SCENARIO_AP_LATEGEN_30');
+      return (s.includes('LATEGEN') || s.includes('SCENARIO_AP_LATEGEN_30')) && !s.includes('MOON');
+    }
+  },
+  sce_lategen_moon_100: {
+    id: 'sce_lategen_moon_100',
+    canonicalKey: 'ap_lategen_moon_100',
+    name: '🌕 AP-LATEGEN-MOON 100% (Gen 4-5 Moonshot Runner)',
+    shortName: 'AP-LATEGEN-MOON 100%',
+    description: 'HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull, Moonshot Ride 600s, Net TP +100% (2x), SL -20% (3 distinct ticks).',
+    ruleBadge: 'Gen 4-5 · Grace 25s · Moonshot TP +100% · Timeout 600s',
+    color: '#a855f7',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('LATEGEN_MOON') || s.includes('SCENARIO_AP_LATEGEN_MOON') || s.includes('MOON_100');
     }
   },
   sce_golden_rules_30: {
@@ -328,6 +341,7 @@ const AP_IDENTITIES=[
   ['ap_golden_8','SCENARIO_AP_GOLDEN_8','AP-GOLDEN 8%',['golden8','ap_golden_8','ap-golden-8','golden_8','scalp8','sce_golden_8']],
   ['ap_golden_10','SCENARIO_AP_GOLDEN_10','AP-GOLDEN 10%',['golden10','ap_golden_10','ap-golden-10','golden_10','scalp10','sce_golden_10']],
   ['ap_lategen_30','SCENARIO_AP_LATEGEN_30','AP-LATEGEN 30%',['lategen','ap_lategen','gen45','sce_lategen','lategen30','ap_lategen_30','late_gen','sce_lategen_30']],
+  ['ap_lategen_moon_100','SCENARIO_AP_LATEGEN_MOON_100','AP-LATEGEN-MOON 100%',['lategen_moon','ap_lategen_moon','lategen100','ap_lategen_moon_100','moon100','sce_lategen_moon','sce_lategen_100','sce_lategen_moon_100']],
   ['ap_golden_rules_30','SCENARIO_AP_GOLDEN_RULES_30','AP-GOLDEN-RULES 30%',['golden_rules','ap_golden_rules','strict30','ap_strict_30','goldenrules','sce_golden_rules','ap_golden_rules_30','sce_golden_rules_30']],
   ['ap_pattern15s_30','SCENARIO_AP_PATTERN15S_30','AP-PATTERN15S 30%',['pattern15s','ap_pattern15s','conviction30','ap_conviction_30','pattern30','sce_pattern15s','ap_pattern15s_30','sce_pattern15s_30']],
   ['s14','SCENARIO_14_BUNDLER_RUNNER','AP1',['ap1','s14','sce14','scenario_14']],
