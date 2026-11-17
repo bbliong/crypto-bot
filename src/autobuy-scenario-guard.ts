@@ -267,6 +267,7 @@ export function canonicalizeAutobuyScenario(raw: string): string | null {
   if (['GOLDEN_10', 'AP_GOLDEN_10', 'SCENARIO_AP_GOLDEN_10'].includes(sc)) return 'GOLDEN_10';
   if (['LATEGEN', 'AP_LATEGEN', 'SCENARIO_AP_LATEGEN_30', 'LATEGEN_30', 'GEN45'].includes(sc)) return 'LATEGEN';
   if (['GOLDEN_RULES', 'AP_GOLDEN_RULES', 'SCENARIO_AP_GOLDEN_RULES_30', 'GOLDEN_RULES_30', 'STRICT30', 'AP_STRICT_30'].includes(sc)) return 'GOLDEN_RULES';
+  if (['PATTERN15S', 'AP_PATTERN15S', 'SCENARIO_AP_PATTERN15S_30', 'PATTERN15S_30', 'CONVICTION30', 'AP_CONVICTION_30'].includes(sc)) return 'PATTERN15S';
   if (['S4', 'SCE4', 'SCENARIO_4'].includes(sc)) return 'S4';
   if (['S5', 'SCE5', 'SCENARIO_5'].includes(sc)) return 'S5';
   if (['S6', 'SCE6', 'SCENARIO_6'].includes(sc)) return 'S6';

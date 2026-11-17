@@ -113,6 +113,23 @@ export const AP_LANES = [
     aliases: ['golden_rules', 'ap_golden_rules', 'strict30', 'ap_strict_30', 'goldenrules', 'sce_golden_rules', 'ap_golden_rules_30']
   },
 
+  // 💎 SCENARIO AP-PATTERN15S: Whale Conviction & 15s Micro-Pattern Hunter (+30% Net TP, Grace 15s)
+  {
+    key: 'ap_pattern15s_30',
+    id: 'SCENARIO_AP_PATTERN15S_30',
+    label: 'AP-PATTERN15S 30% (Whale Conviction & 15s Pattern Hunter)',
+    parentKey: 'ap_pattern15s',
+    net10: true,
+    isVariant: true,
+    tpNetPct: 30,
+    gracePeriodSec: 15,
+    timeoutSec: 180,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['pattern15s', 'ap_pattern15s', 'conviction30', 'ap_conviction_30', 'pattern30', 'sce_pattern15s', 'ap_pattern15s_30']
+  },
+
   // --- ARCHIVED / LEGACY LANES (Inactive - Preserved for Offline Audits & Rollback) ---
   {key:'s14',id:'SCENARIO_14_BUNDLER_RUNNER',label:'AP1 (Legacy)',parentKey:'s14',net10:false,isVariant:false,tpNetPct:0,gracePeriodSec:0,timeoutSec:240,stopLossPct:-20,active:false,aliases:['legacy_s14','s14']},
   {key:'s14_alpha',id:'SCENARIO_14_ALPHA_60S_GRACE',label:'AP2 (Legacy)',parentKey:'s14_alpha',net10:false,isVariant:false,tpNetPct:0,gracePeriodSec:60,timeoutSec:240,stopLossPct:-20,active:false,aliases:['legacy_s14_alpha','s14_alpha']},
@@ -141,7 +158,7 @@ export function resolveApLane(raw: string) {
 
 export const isNet10 = (raw: string) => {
   const lane = resolveApLane(raw);
-  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen' && lane.parentKey !== 'ap_golden_rules');
+  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen' && lane.parentKey !== 'ap_golden_rules' && lane.parentKey !== 'ap_pattern15s');
 };
 export const isApVariant = (raw: string) => resolveApLane(raw)?.isVariant === true;
 
@@ -150,7 +167,9 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   if (!lane) throw Error('INVALID_VARIANT_LANE: ' + key);
   const tpDesc = `Full liquidation Net TP +${lane.tpNetPct}%`;
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
-  const filterDesc = lane.parentKey === 'ap_golden_rules'
+  const filterDesc = lane.parentKey === 'ap_pattern15s'
+    ? `Gen >= 4 + Whale Min 10 SOL + Whale Retain >= 70% + Grace 15s + Surge 5-65% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    : lane.parentKey === 'ap_golden_rules'
     ? `Gen >= 4 + Grace 15s + Early Surge >= +5% + FOMO Cap <= +65% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.parentKey === 'ap_lategen'
     ? `Hanya Gen 4 & Gen 5 + Grace Window 25s Anti-Rug + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
