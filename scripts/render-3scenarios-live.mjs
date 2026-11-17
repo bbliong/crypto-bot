@@ -880,6 +880,26 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       border-color: #06b6d4;
     }
 
+    .scenario-radio-card.active-golden-rules {
+      border-color: rgba(245, 158, 11, 0.7);
+      background: rgba(245, 158, 11, 0.12);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.2);
+    }
+    .scenario-radio-card.active-golden-rules input[type="radio"]:checked {
+      background-color: #f59e0b;
+      border-color: #f59e0b;
+    }
+
+    .scenario-radio-card.active-lategen {
+      border-color: rgba(236, 72, 153, 0.7);
+      background: rgba(236, 72, 153, 0.12);
+      box-shadow: 0 0 16px rgba(236, 72, 153, 0.2);
+    }
+    .scenario-radio-card.active-lategen input[type="radio"]:checked {
+      background-color: #ec4899;
+      border-color: #ec4899;
+    }
+
     .radio-text {
       display: flex;
       flex-direction: column;
@@ -903,10 +923,10 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         <div>
           <h1>
             <span class="live-dot"></span>
-            🏆 AP-GOLDEN · Zero-Rug High-Velocity Scalper
+            💎 AP-RUNNER · 3 Active High-Conviction Scenarios
           </h1>
           <div class="header-subtitle">
-            Satu-satunya Aturan Produksi Aktif: Holders 40-200 · Anti-Shedding Guard (Penyusutan ≥20% & ≥5w di-reject) · Bundler ≥ 5.0% · Net TP +4% Full Exit · Hard Timeout 60s · Stop Loss -15%
+            3 Skenario Produksi Aktif: AP-PATTERN15S (Whale Conviction ≥10 SOL & Retain ≥70%) · AP-GOLDEN-RULES (Combo Strict 15s) · AP-LATEGEN (Gen 4-5 Runner Hunter) · Target Net TP +30.0% · Timeout 180s · SL -15%
           </div>
         </div>
       </div>
@@ -934,8 +954,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         ${activeScenario === 'OFF'
           ? '⚪ <strong>Nonaktif:</strong> Bot idle, tidak ada pemantauan swap.'
           : (activeScenario === 'DRY_RUN'
-              ? '⚪ <strong>Semuanya Dry Run Realistis:</strong> Menjalankan simulasi 4 varian AP-GOLDEN (+4%, +6%, +8%, +10%) secara realistis dengan verifikasi rute AMM DEX nyata untuk membandingkan performa tanpa memotong saldo SOL.'
-              : `🏆 <strong>Real Auto-Buy Aktif (${activeScenario}):</strong> Order NYATA disubmit ke GMGN & blockchain Solana HANYA saat trigger AP-GOLDEN terpenuhi (Holders 40-200, Anti-Shedding Guard, Bundler ≥ 5%, Hard Timeout 60s, SL -15%).`)}
+              ? '⚪ <strong>Semuanya Dry Run Realistis:</strong> Menjalankan simulasi 3 skenario Runner Hunter (AP-PATTERN15S, AP-GOLDEN-RULES, AP-LATEGEN) secara realistis dengan verifikasi rute AMM DEX nyata untuk membandingkan performa tanpa memotong saldo SOL.'
+              : `💎 <strong>Real Auto-Buy Aktif (${activeScenario}):</strong> Order NYATA disubmit ke GMGN & blockchain Solana HANYA saat trigger skenario terpilih terpenuhi (Net TP +30%, Timeout 180s, SL -15%).`)}
       </div>
 
       <!-- Radio Buttons Selection -->
@@ -951,40 +971,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         <label class="scenario-radio-card ${activeScenario === 'DRY_RUN' ? 'active-dryrun' : ''}">
           <input type="radio" name="autobuyScenarioRadio" value="DRY_RUN" ${activeScenario === 'DRY_RUN' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
           <div class="radio-text">
-            <span class="radio-main" style="color: #38bdf8;">⚪ Dry Run (4 Lane)</span>
-            <span class="radio-hint">Simulasi Bersama 4 Target TP</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${(activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN') ? 'active-golden' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="GOLDEN" ${(activeScenario === 'GOLDEN' || activeScenario === 'AP_GOLDEN') ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #fbbf24;">🏆 Real TP +4%</span>
-            <span class="radio-hint">Baseline Safe ($${goldenStake.toFixed(2)})</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${activeScenario === 'GOLDEN_6' ? 'active-golden-6' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="GOLDEN_6" ${activeScenario === 'GOLDEN_6' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #38bdf8;">🥈 Real TP +6%</span>
-            <span class="radio-hint">Conservative Boost ($${goldenStake.toFixed(2)})</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${activeScenario === 'GOLDEN_8' ? 'active-golden-8' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="GOLDEN_8" ${activeScenario === 'GOLDEN_8' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #10b981;">🚀 Real TP +8%</span>
-            <span class="radio-hint">Sweet Spot Profit ($${goldenStake.toFixed(2)})</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${activeScenario === 'GOLDEN_10' ? 'active-golden-10' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="GOLDEN_10" ${activeScenario === 'GOLDEN_10' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #a855f7;">⚡ Real TP +10%</span>
-            <span class="radio-hint">Aggressive Target ($${goldenStake.toFixed(2)})</span>
+            <span class="radio-main" style="color: #38bdf8;">⚪ Dry Run (3 Runner)</span>
+            <span class="radio-hint">Simulasi 3 Skenario +30%</span>
           </div>
         </label>
 
@@ -993,6 +981,22 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
           <div class="radio-text">
             <span class="radio-main" style="color: #06b6d4;">💎 Real PATTERN 15S</span>
             <span class="radio-hint">Whale Conviction +30% ($${goldenStake.toFixed(2)})</span>
+          </div>
+        </label>
+
+        <label class="scenario-radio-card ${activeScenario === 'GOLDEN_RULES' ? 'active-golden-rules' : ''}">
+          <input type="radio" name="autobuyScenarioRadio" value="GOLDEN_RULES" ${activeScenario === 'GOLDEN_RULES' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+          <div class="radio-text">
+            <span class="radio-main" style="color: #f59e0b;">👑 Real GOLDEN-RULES</span>
+            <span class="radio-hint">Strict Combo +30% ($${goldenStake.toFixed(2)})</span>
+          </div>
+        </label>
+
+        <label class="scenario-radio-card ${activeScenario === 'LATEGEN' ? 'active-lategen' : ''}">
+          <input type="radio" name="autobuyScenarioRadio" value="LATEGEN" ${activeScenario === 'LATEGEN' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+          <div class="radio-text">
+            <span class="radio-main" style="color: #ec4899;">🎯 Real LATEGEN</span>
+            <span class="radio-hint">Gen 4-5 Sweet Spot +30% ($${goldenStake.toFixed(2)})</span>
           </div>
         </label>
       </div>
@@ -1048,14 +1052,14 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       `}
     </div>
 
-    <!-- 📊 MULTI-LANE COMPARISON LEADERBOARD (A/B/C/D LIVE TEST) -->
+    <!-- 📊 3 RUNNER HUNTER COMPARISON LEADERBOARD (NET TP +30%) -->
     <div style="background:#0f172a; border:1px solid #1e293b; border-radius:12px; padding:16px 20px; margin-bottom:24px; box-shadow:0 4px 16px rgba(0,0,0,0.25);">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:8px;">
         <div style="font-size:0.95rem; font-weight:800; display:flex; align-items:center; gap:8px;">
-          <span>📊 KOMPARASI MULTI-LANE TARGET NET TP (A/B/C/D LIVE TEST)</span>
+          <span>📊 KOMPARASI 3 SKENARIO RUNNER HUNTER (NET TP +30%)</span>
         </div>
         <div style="font-size:0.75rem; color:#94a3b8;">
-          Aturan Masuk Identik 100% · Hanya Target Net TP yang Berbeda
+          AP-PATTERN15S (Whale Conviction) · AP-GOLDEN-RULES (Combo Strict) · AP-LATEGEN (Gen 4-5 Runner)
         </div>
       </div>
       <div style="overflow-x:auto;">
@@ -1076,11 +1080,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
             ${[
               { scId: 'sce_pattern15s_30', title: 'AP-PATTERN15S 30%', data: ap_pattern15s_30, color: '#06b6d4', targetTp: '+30.0%', badge: 'WHALE CONVICTION 15S', icon: '💎' },
               { scId: 'sce_golden_rules_30', title: 'AP-GOLDEN-RULES 30%', data: ap_golden_rules_30, color: '#f59e0b', targetTp: '+30.0%', badge: 'STRICT COMBO 15S', icon: '👑' },
-              { scId: 'sce_lategen_30', title: 'AP-LATEGEN 30%', data: ap_lategen_30, color: '#ec4899', targetTp: '+30.0%', badge: 'GEN 4-5 SWEET SPOT', icon: '🎯' },
-              { scId: 'sce_golden', title: 'AP-GOLDEN 4%', data: ap_golden, color: '#fbbf24', targetTp: '+4.0%', badge: 'BASELINE SAFE', icon: '🏆' },
-              { scId: 'sce_golden_6', title: 'AP-GOLDEN 6%', data: ap_golden_6, color: '#38bdf8', targetTp: '+6.0%', badge: 'CONSERVATIVE BOOST', icon: '🥈' },
-              { scId: 'sce_golden_8', title: 'AP-GOLDEN 8%', data: ap_golden_8, color: '#10b981', targetTp: '+8.0%', badge: 'SWEET SPOT PROFIT', icon: '🚀' },
-              { scId: 'sce_golden_10', title: 'AP-GOLDEN 10%', data: ap_golden_10, color: '#a855f7', targetTp: '+10.0%', badge: 'AGGRESSIVE TARGET', icon: '⚡' }
+              { scId: 'sce_lategen_30', title: 'AP-LATEGEN 30%', data: ap_lategen_30, color: '#ec4899', targetTp: '+30.0%', badge: 'GEN 4-5 SWEET SPOT', icon: '🎯' }
             ].map(l => {
               const s = l.data;
               const wr = s.totalTrades > 0 ? ((s.wins / s.totalTrades) * 100).toFixed(1) : '0.0';
@@ -1112,19 +1112,15 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       </div>
     </div>
 
-    <!-- 🏆 AP COMPARISON DETAIL CARDS: PATTERN15S + GOLDEN-RULES + LATEGEN + 4 AP-GOLDEN -->
+    <!-- 🏆 3 ACTIVE RUNNER SCENARIOS: PATTERN15S + GOLDEN-RULES + LATEGEN -->
     <div style="display: flex; flex-direction: column; gap: 24px; margin-bottom: 24px;">
       ${renderScenarioCard(ap_pattern15s_30, '#06b6d4', 'sce_pattern15s_30')}
       ${renderScenarioCard(ap_golden_rules_30, '#f59e0b', 'sce_golden_rules_30')}
       ${renderScenarioCard(ap_lategen_30, '#ec4899', 'sce_lategen_30')}
-      ${renderScenarioCard(ap_golden, '#fbbf24', 'sce_golden')}
-      ${renderScenarioCard(ap_golden_6, '#38bdf8', 'sce_golden_6')}
-      ${renderScenarioCard(ap_golden_8, '#10b981', 'sce_golden_8')}
-      ${renderScenarioCard(ap_golden_10, '#a855f7', 'sce_golden_10')}
     </div>
 
     <footer style="text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 24px;">
-      cr.bbliong.io/add-fol/golden &bull; AP-GOLDEN Zero-Rug Scalper &bull; Auto-Refresh setiap 5s
+      cr.bbliong.io/add-fol/golden &bull; AP-RUNNER Multi-Scenario Hunter (Pattern 15s &bull; Golden Rules &bull; LateGen) &bull; Auto-Refresh setiap 5s
     </footer>
   </div>
 

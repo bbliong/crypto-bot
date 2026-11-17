@@ -17,7 +17,7 @@ export interface ApLaneDef {
 }
 
 export const AP_LANES = [
-  // 🏆 4 ACTIVE AP-GOLDEN LANES FOR DIRECT NET TP COMPARISON:
+  // --- AP-GOLDEN SCALPER LANES (Deactivated / Inactive) ---
   {
     key: 'ap_golden',
     id: 'SCENARIO_AP_GOLDEN',
@@ -30,7 +30,7 @@ export const AP_LANES = [
     timeoutSec: 60,
     stopLossPct: -15,
     slMinTicks: 3,
-    active: true,
+    active: false,
     aliases: ['golden', 'ap_golden', 'ap-golden', 'zero_rug', 'scalp4', 'ap_scalp', 'ap1', 'ap_golden_4', 'golden4', 'sce_golden']
   },
   {
@@ -45,7 +45,7 @@ export const AP_LANES = [
     timeoutSec: 60,
     stopLossPct: -15,
     slMinTicks: 3,
-    active: true,
+    active: false,
     aliases: ['golden6', 'ap_golden_6', 'ap-golden-6', 'golden_6', 'scalp6', 'sce_golden_6']
   },
   {
@@ -60,7 +60,7 @@ export const AP_LANES = [
     timeoutSec: 60,
     stopLossPct: -15,
     slMinTicks: 3,
-    active: true,
+    active: false,
     aliases: ['golden8', 'ap_golden_8', 'ap-golden-8', 'golden_8', 'scalp8', 'sce_golden_8']
   },
   {
@@ -75,7 +75,7 @@ export const AP_LANES = [
     timeoutSec: 60,
     stopLossPct: -15,
     slMinTicks: 3,
-    active: true,
+    active: false,
     aliases: ['golden10', 'ap_golden_10', 'ap-golden-10', 'golden_10', 'scalp10', 'sce_golden_10']
   },
 
