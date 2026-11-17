@@ -74,6 +74,22 @@ export const AP_LANES = [
     aliases: ['golden10', 'ap_golden_10', 'ap-golden-10', 'golden_10', 'scalp10', 'sce_golden_10']
   },
 
+  // 🎯 SCENARIO AP-LATEGEN: Gen 4 & Gen 5 Runner Hunter (+30% Net TP, Grace 25s)
+  {
+    key: 'ap_lategen_30',
+    id: 'SCENARIO_AP_LATEGEN_30',
+    label: 'AP-LATEGEN 30% (Gen 4 & 5 Runner Hunter)',
+    parentKey: 'ap_lategen',
+    net10: true,
+    isVariant: true,
+    tpNetPct: 30,
+    gracePeriodSec: 25,
+    timeoutSec: 180,
+    stopLossPct: -15,
+    active: true,
+    aliases: ['lategen', 'ap_lategen', 'gen45', 'sce_lategen', 'lategen30', 'ap_lategen_30', 'late_gen']
+  },
+
   // --- ARCHIVED / LEGACY LANES (Inactive - Preserved for Offline Audits & Rollback) ---
   {key:'s14',id:'SCENARIO_14_BUNDLER_RUNNER',label:'AP1 (Legacy)',parentKey:'s14',net10:false,isVariant:false,tpNetPct:0,gracePeriodSec:0,timeoutSec:240,stopLossPct:-20,active:false,aliases:['legacy_s14','s14']},
   {key:'s14_alpha',id:'SCENARIO_14_ALPHA_60S_GRACE',label:'AP2 (Legacy)',parentKey:'s14_alpha',net10:false,isVariant:false,tpNetPct:0,gracePeriodSec:60,timeoutSec:240,stopLossPct:-20,active:false,aliases:['legacy_s14_alpha','s14_alpha']},
@@ -102,7 +118,7 @@ export function resolveApLane(raw: string) {
 
 export const isNet10 = (raw: string) => {
   const lane = resolveApLane(raw);
-  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden');
+  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen');
 };
 export const isApVariant = (raw: string) => resolveApLane(raw)?.isVariant === true;
 
@@ -111,7 +127,9 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   if (!lane) throw Error('INVALID_VARIANT_LANE: ' + key);
   const tpDesc = `Full liquidation Net TP +${lane.tpNetPct}%`;
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
-  const filterDesc = lane.active ? 'Holders 40-200 + Anti-Shedding Guard' : 'Legacy Settings';
+  const filterDesc = lane.parentKey === 'ap_lategen'
+    ? 'Hanya Gen 4 & Gen 5 + Grace Window 25s Anti-Rug'
+    : lane.active ? 'Holders 40-200 + Anti-Shedding Guard' : 'Legacy Settings';
   return {
     id: lane.id,
     name: lane.label,

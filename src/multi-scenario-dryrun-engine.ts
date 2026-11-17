@@ -84,8 +84,11 @@ export interface ScenarioLogEvent {
 
 export interface TokenGenerationInfo {
   firstSeenAt: number;
+  lastSeenAt?: number;
   generation: number; // 1 = Pool pertama, 2 = Re-deploy pool kedua, dst
   lastMint: string;
+  mints?: string[];
+  knownDumps?: number;
 }
 
 export interface Gen2CycleState {
@@ -217,11 +220,13 @@ export interface S14BundlerRunnerState {
   consecutiveWhaleSells: number;
   hasEntered: boolean;
   hasEverDumpedAll?: boolean;
-  status: 'OBSERVING_BUNDLER' | 'ACTIVE_RIDING' | 'EXITED_TRAILING_STOP' | 'EXITED_WHALE_DUMP' | 'EXITED_PROFIT' | 'EXITED_WHALE_HOARDING' | 'TERMINATED';
+  status: 'OBSERVING_BUNDLER' | 'ACTIVE_RIDING' | 'EXITED_TRAILING_STOP' | 'EXITED_WHALE_DUMP' | 'EXITED_PROFIT' | 'EXITED_WHALE_HOARDING' | 'TERMINATED' | 'PENDING_GRACE_WINDOW';
   bundlerPct: number;
   peakPriceUsd: number;
   lastExitAt: number;
   targetBuySignal?: WalletTradeSignal;
+  graceTimer?: any;
+  generation?: number;
 }
 
 export type ScenarioTradeActionCallback = (
@@ -283,6 +288,7 @@ export class MultiScenarioDryRunEngine {
   private s14Trackers: Map<string, S14BundlerRunnerState> = new Map();
   private s14AlphaTrackers: Map<string, S14BundlerRunnerState> = new Map();
   private s14BetaTrackers: Map<string, S14BundlerRunnerState> = new Map();
+  private apLateGenTimers: Map<string, any> = new Map();
   private net10Trackers: Record<string,Map<string,S14BundlerRunnerState>> = {};
   private whaleDumpedAllMints: Set<string> = new Set();
   private lastObservedPrices: Map<string, number> = new Map();
@@ -437,6 +443,10 @@ export class MultiScenarioDryRunEngine {
     for (const lane of ACTIVE_AP_LANES) {
       if (lane.parentKey === 'ap_golden' || lane.key.startsWith('ap_golden')) {
         this.evaluateApGoldenEntry(mint, bundlerPct, currentPrice, lane.key, holders, holdersHistory);
+      } else if (lane.parentKey === 'ap_lategen' || lane.key.startsWith('ap_lategen')) {
+        if (currentPrice && currentPrice > 0) {
+          this.lastObservedPrices.set(mint, currentPrice);
+        }
       } else if (lane.parentKey === 's14') {
         this.evaluateS14BundlerEntry(mint, bundlerPct, currentPrice, lane.key);
       } else if (lane.parentKey === 's14_alpha') {
@@ -593,6 +603,7 @@ export class MultiScenarioDryRunEngine {
     s14_alpha_3m_net10: ScenarioState;
     s14_beta_3m_net10: ScenarioState;
     ap_golden?: ScenarioState;
+    ap_lategen_30?: ScenarioState;
     [key: string]: ScenarioState | undefined;
   };
 
@@ -1122,11 +1133,30 @@ export class MultiScenarioDryRunEngine {
           whaleBuysCount:1,whaleSellsCount:0,consecutiveWhaleSells:0,hasEntered:false,status:'OBSERVING_BUNDLER',
           bundlerPct:0,peakPriceUsd:signal.priceUsd,lastExitAt:0,targetBuySignal:signal};
         map.set(signal.mint,t);
-      }else if(t && (t.status==='OBSERVING_BUNDLER'||t.status==='ACTIVE_RIDING')) {
+
+        // Khusus AP-LATEGEN: Filter ketat Gen 4 & Gen 5 + Grace Window 25 Detik
+        if (lane.parentKey === 'ap_lategen') {
+          const normSym = (signal.symbol || '').toUpperCase().trim();
+          const currentGen = this.tokenGenerations.get(normSym)?.generation || 1;
+          t.generation = currentGen;
+          if (currentGen === 4 || currentGen === 5) {
+            console.log(`\n⏳ [AP-LATEGEN GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} Sweet Spot!): Memulai observasi konfirmasi 25s...`);
+            t.status = 'PENDING_GRACE_WINDOW';
+            const graceTimer = setTimeout(() => {
+              this.evaluateApLateGenEntry(signal.mint, lane.key as any);
+            }, 25000);
+            if (typeof graceTimer?.unref === 'function') graceTimer.unref();
+            this.apLateGenTimers.set(signal.mint, graceTimer);
+          } else {
+            console.log(`🛡️ [AP-LATEGEN SKIP] Token ${signal.symbol} adalah Gen ${currentGen} (Hanya masuk di Gen 4 & Gen 5). SKIP.`);
+            t.status = 'TERMINATED';
+          }
+        }
+      }else if(t && (t.status==='OBSERVING_BUNDLER'||t.status==='ACTIVE_RIDING'||t.status==='PENDING_GRACE_WINDOW')) {
         t.whaleBuysCount++;t.consecutiveWhaleSells=0;t.whaleRemainingHolding=signal.remainingHolding;
         t.whalePeakHolding=Math.max(t.whalePeakHolding,signal.remainingHolding);
         if(lane.parentKey==='s14_beta') this.checkS14BetaWhaleHoardingTrap(signal.mint,signal.remainingHolding,signal.priceUsd,now,formatWibDate(now),true);
-        if(!t.hasEntered&&t.bundlerPct>=5) {
+        if(!t.hasEntered&&lane.parentKey!=='ap_lategen'&&t.bundlerPct>=5) {
           if(lane.parentKey==='ap_golden'||lane.key.startsWith('ap_golden'))this.evaluateApGoldenEntry(signal.mint,t.bundlerPct,signal.priceUsd,lane.key);
           else if(lane.parentKey==='s14')this.evaluateS14BundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
           else if(lane.parentKey==='s14_alpha')this.evaluateS14AlphaBundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
@@ -1159,6 +1189,54 @@ export class MultiScenarioDryRunEngine {
     }
   }
 
+  private updateTokenGeneration(symbol: string, mint: string, now: number): number {
+    const normSym = (symbol || '').toUpperCase().trim();
+    if (!normSym) return 1;
+    let gen = 1;
+    const existingGen = this.tokenGenerations.get(normSym);
+    const MAX_GEN_GAP_MS = 90 * 60 * 1000; // 90 menit jeda toleransi antar generasi koin yang sama
+
+    if (existingGen) {
+      if (existingGen.lastMint !== mint && (now - (existingGen.lastSeenAt || existingGen.firstSeenAt) <= MAX_GEN_GAP_MS)) {
+        gen = existingGen.generation + 1;
+        existingGen.generation = gen;
+        existingGen.lastSeenAt = now;
+        existingGen.lastMint = mint;
+        if (!existingGen.mints) existingGen.mints = [existingGen.lastMint];
+        existingGen.mints.push(mint);
+        existingGen.knownDumps = (existingGen.knownDumps || 0) + 1;
+      } else if (existingGen.lastMint === mint) {
+        gen = existingGen.generation;
+        existingGen.lastSeenAt = now;
+      } else {
+        gen = 1;
+        this.tokenGenerations.set(normSym, {
+          firstSeenAt: now,
+          lastSeenAt: now,
+          generation: 1,
+          lastMint: mint,
+          mints: [mint],
+          knownDumps: 0
+        });
+      }
+    } else {
+      this.tokenGenerations.set(normSym, {
+        firstSeenAt: now,
+        lastSeenAt: now,
+        generation: 1,
+        lastMint: mint,
+        mints: [mint],
+        knownDumps: 0
+      });
+    }
+
+    if (existingGen && existingGen.lastMint !== mint) {
+      console.log(`🏷️ [TOKEN GEN TRACKER] Symbol: ${normSym} | Mint Baru: ${mint.slice(0, 8)}... | GENERASI: ${gen} (Total Pool: ${this.tokenGenerations.get(normSym)?.mints?.length || 1})`);
+    }
+
+    return gen;
+  }
+
   public handleTargetBuy(
     signal: WalletTradeSignal,
     isGroundZero: boolean
@@ -1166,6 +1244,7 @@ export class MultiScenarioDryRunEngine {
     const now = signal.timestamp ? signal.timestamp * 1000 : Date.now();
     const timeWib = formatWibDate(now);
     const targetUsd = signal.usdAmount > 0 ? signal.usdAmount : (signal.solAmount * 100);
+    this.updateTokenGeneration(signal.symbol, signal.mint, now);
     this.observeApNet10Buy(signal,isGroundZero);
 
     // Baca konfigurasi stake dinamis (default: semua skenario $1.00)
@@ -1226,25 +1305,7 @@ export class MultiScenarioDryRunEngine {
     // 2. Skenario 6 & 7 (Re-Deploy Sniper / Time-Stop: Pool 1 Dinamis, Pool 2 Dinamis)
     // Cek generasi pool berdasarkan kemunculan ticker nama token
     const normSym = (signal.symbol || '').toUpperCase().trim();
-    let gen = 1;
-    const existingGen = this.tokenGenerations.get(normSym);
-    const TWENTY_MIN_MS = 20 * 60 * 1000;
-
-    if (existingGen) {
-      if (existingGen.lastMint !== signal.mint && (now - existingGen.firstSeenAt <= TWENTY_MIN_MS)) {
-        // Nama sama, Contract Address beda, dalam 20 menit -> Pool 2 (Re-Deploy!)
-        gen = existingGen.generation + 1;
-        this.tokenGenerations.set(normSym, { firstSeenAt: now, generation: gen, lastMint: signal.mint });
-      } else if (existingGen.lastMint === signal.mint) {
-        gen = existingGen.generation;
-      } else {
-        // Melewati 20 menit -> reset ke generasi 1
-        gen = 1;
-        this.tokenGenerations.set(normSym, { firstSeenAt: now, generation: 1, lastMint: signal.mint });
-      }
-    } else {
-      this.tokenGenerations.set(normSym, { firstSeenAt: now, generation: 1, lastMint: signal.mint });
-    }
+    const gen = this.tokenGenerations.get(normSym)?.generation || 1;
 
     // Aturan S6: Pool 1 stake dinamis, Pool 2+ stake dinamis
     const s6Stake = gen >= 2 ? s6Pool2 : s6Pool1;
@@ -2435,6 +2496,168 @@ export class MultiScenarioDryRunEngine {
       createdPos.pairAddress = tracker.pairAddress || '';
       createdPos.entryCount = 1;
       createdPos.peakPriceUsd = entryPrice;
+      if (entryPrice > 0 && createdPos.costBasisUsd > 0) {
+        createdPos.avgEntryPriceUsd = entryPrice;
+        if (!createdPos.tokens || createdPos.tokens <= 0) {
+          createdPos.tokens = createdPos.costBasisUsd / entryPrice;
+        }
+      }
+      if (createdPos.ap) {
+        createdPos.ap.status = 'OPEN_QUOTED';
+        if (!createdPos.ap.decimals) createdPos.ap.decimals = 6;
+        if (!createdPos.ap.baseUnits && createdPos.tokens > 0) {
+          createdPos.ap.baseUnits = Math.round(createdPos.tokens * 10 ** createdPos.ap.decimals).toString();
+        }
+      }
+    }
+
+    this.saveState();
+  }
+
+  /**
+   * 🎯 Evaluasi Entry Skenario AP-LATEGEN: Gen 4 & Gen 5 Sweet Spot Runner Hunter
+   * Aturan Baku:
+   * 1. HANYA Generasi 4 atau Generasi 5 (Dumps == 3 atau Dumps == 4)
+   * 2. Menghindari Detik 0 (Grace Window 25 detik)
+   * 3. Di detik ke-25: Token masih hidup (tidak dump > -45%) dan Whale/Dev belum dump (sisa >= 35%)
+   * 4. Exit: Net TP +30%, Timeout 180s, Stop Loss -15%
+   */
+  public evaluateApLateGenEntry(
+    mint: string,
+    targetKey: ApLaneKey = 'ap_lategen_30',
+    currentPrice?: number
+  ): void {
+    const timer = this.apLateGenTimers.get(mint);
+    if (timer) {
+      clearTimeout(timer);
+      this.apLateGenTimers.delete(mint);
+    }
+
+    const laneKey: ApLaneKey = targetKey;
+    const lane = AP_LANES.find(l => l.key === laneKey);
+    const scenario = this.scenarios[laneKey];
+    if (!scenario || !lane) return;
+
+    const tracker = this.net10Trackers[laneKey]?.get(mint);
+    if (!tracker || tracker.hasEntered) return;
+    if (tracker.status !== 'PENDING_GRACE_WINDOW') return;
+    if (tracker.targetBuySignal?.isFirstBuy !== true) {
+      tracker.status = 'TERMINATED';
+      tracker.hasEntered = false;
+      this.saveState();
+      return;
+    }
+
+    if (scenario.closedTrades.some(t => t.mint === mint) || scenario.openPositions.some(p => p.mint === mint)) {
+      return;
+    }
+
+    const normSym = (tracker.symbol || '').toUpperCase().trim();
+    const gen = this.tokenGenerations.get(normSym)?.generation || tracker.generation || 1;
+
+    // 1. Syarat Mutlak: HANYA Gen 4 atau Gen 5
+    if (gen !== 4 && gen !== 5) {
+      console.log(`🛡️ [AP-LATEGEN SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Bukan Gen 4 atau Gen 5 (Saat ini Gen ${gen}). REJECT_NON_TARGET_GEN.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 2. Syarat Whale/Dev tidak buang muatan / dump 100% di Grace Window 25s
+    if (tracker.hasEverDumpedAll) {
+      console.log(`🚨 [AP-LATEGEN REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale sudah dump 100% di Grace Window! Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    const peak = tracker.whalePeakHolding || 1;
+    const remRatio = tracker.whaleRemainingHolding / peak;
+    if (remRatio < 0.35) {
+      console.log(`🚨 [AP-LATEGEN REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale sudah buang muatan (${(remRatio * 100).toFixed(1)}% < 35%). Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 3. Syarat Harga Masih Stabil / Hidup (tidak anjlok > -45% dari harga pembukaan)
+    const firstPrice = tracker.targetBuySignal?.priceUsd || 0.000038;
+    const entryPrice = (currentPrice && currentPrice > 0)
+      ? currentPrice
+      : (this.lastObservedPrices.get(mint) || tracker.peakPriceUsd || firstPrice);
+
+    if (entryPrice <= 0 || (firstPrice > 0 && (entryPrice - firstPrice) / firstPrice < -0.45)) {
+      console.log(`🚨 [AP-LATEGEN REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga rontok > 45% di Grace Window ($${entryPrice} vs $${firstPrice}). Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 4. TERKONFIRMASI LOLOS GRACE WINDOW! Eksekusi BUY AP-LATEGEN:
+    tracker.hasEntered = true;
+    tracker.status = 'ACTIVE_RIDING';
+
+    const now = Date.now();
+    const timeWib = formatWibDate(now);
+    const stakeUsd = 5.0; // Paper modal per entry
+
+    tracker.peakPriceUsd = entryPrice;
+
+    const buySignal: WalletTradeSignal = {
+      ...(tracker.targetBuySignal || {}),
+      action: 'buy',
+      mint: tracker.mint,
+      symbol: tracker.symbol,
+      tokenName: tracker.symbol,
+      tokenAmount: 0,
+      remainingHolding: tracker.whaleRemainingHolding,
+      solAmount: tracker.whaleFirstBuySol,
+      usdAmount: tracker.whaleFirstBuyUsd,
+      priceUsd: entryPrice,
+      txHash: `${laneKey}_entry_${now}`,
+      timestamp: Math.floor(now / 1000),
+      isOpenOrClose: true,
+      isFirstBuy: false,
+      pairAddress: tracker.pairAddress,
+      exchange: tracker.exchange
+    };
+
+    console.log(`\n=========================================================`);
+    console.log(`🎯 [${lane.label} ENTRY!]`);
+    console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
+    console.log(`   Generasi     : GEN ${gen} (Terkonfirmasi Sweet Spot Gen 4-5!)`);
+    console.log(`   Grace Window : 25s Terpenuhi (Koin Masih Hidup & Stabil)`);
+    console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
+    console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
+    console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}%`);
+    console.log(`=========================================================\n`);
+
+    this.processScenarioBuy(scenario, buySignal, false, tracker.whaleFirstBuyUsd, now, timeWib, {
+      maxTokenExposure: stakeUsd,
+      getStake: () => stakeUsd,
+      disallowAccumulation: true,
+      allowReEntryCycle: true,
+      cycleIndex: 1
+    });
+
+    const createdPos = scenario.openPositions.find(p => p.mint === mint);
+    if (createdPos) {
+      createdPos.pairAddress = tracker.pairAddress || '';
+      createdPos.entryCount = 1;
+      createdPos.peakPriceUsd = entryPrice;
+      if (entryPrice > 0 && createdPos.costBasisUsd > 0) {
+        createdPos.avgEntryPriceUsd = entryPrice;
+        if (!createdPos.tokens || createdPos.tokens <= 0) {
+          createdPos.tokens = createdPos.costBasisUsd / entryPrice;
+        }
+      }
+      if (createdPos.ap) {
+        createdPos.ap.status = 'OPEN_QUOTED';
+        if (!createdPos.ap.decimals) createdPos.ap.decimals = 6;
+        if (!createdPos.ap.baseUnits && createdPos.tokens > 0) {
+          createdPos.ap.baseUnits = Math.round(createdPos.tokens * 10 ** createdPos.ap.decimals).toString();
+        }
+      }
     }
 
     this.saveState();
@@ -2594,6 +2817,15 @@ export class MultiScenarioDryRunEngine {
       createdPos.pairAddress = tracker.pairAddress || '';
       createdPos.entryCount = 1;
       createdPos.peakPriceUsd = entryPrice;
+      if (entryPrice > 0 && createdPos.costBasisUsd > 0) {
+        createdPos.avgEntryPriceUsd = entryPrice;
+        if (!createdPos.tokens || createdPos.tokens <= 0) {
+          createdPos.tokens = createdPos.costBasisUsd / entryPrice;
+        }
+      }
+      if (createdPos.ap) {
+        createdPos.ap.status = 'OPEN_QUOTED';
+      }
     }
 
     this.saveState();
@@ -2757,6 +2989,15 @@ export class MultiScenarioDryRunEngine {
       createdPos.pairAddress = tracker.pairAddress || '';
       createdPos.entryCount = 1;
       createdPos.peakPriceUsd = entryPrice;
+      if (entryPrice > 0 && createdPos.costBasisUsd > 0) {
+        createdPos.avgEntryPriceUsd = entryPrice;
+        if (!createdPos.tokens || createdPos.tokens <= 0) {
+          createdPos.tokens = createdPos.costBasisUsd / entryPrice;
+        }
+      }
+      if (createdPos.ap) {
+        createdPos.ap.status = 'OPEN_QUOTED';
+      }
     }
 
     this.saveState();
@@ -2948,6 +3189,15 @@ export class MultiScenarioDryRunEngine {
       createdPos.pairAddress = tracker.pairAddress || '';
       createdPos.entryCount = 1;
       createdPos.peakPriceUsd = entryPrice;
+      if (entryPrice > 0 && createdPos.costBasisUsd > 0) {
+        createdPos.avgEntryPriceUsd = entryPrice;
+        if (!createdPos.tokens || createdPos.tokens <= 0) {
+          createdPos.tokens = createdPos.costBasisUsd / entryPrice;
+        }
+      }
+      if (createdPos.ap) {
+        createdPos.ap.status = 'OPEN_QUOTED';
+      }
     }
 
     this.saveState();
@@ -5052,6 +5302,10 @@ export class MultiScenarioDryRunEngine {
     const timeoutMs = (lane?.timeoutSec || 60) * 1000;
     if(now - p.openedAt >= timeoutMs) {
       this.executeScenarioExit(s,idx,price,now,formatWibDate(now),`MAX_AGE_${lane?.timeoutSec||60}S_TIMEOUT`);
+      return;
+    }
+    if(lane?.isVariant && gain >= (lane.tpNetPct || 4)) {
+      this.executeScenarioExit(s, idx, price, now, formatWibDate(now), `NET_TP_${lane.tpNetPct || 4}%_FULL`);
       return;
     }
     if(!lane?.isVariant&&gain>=50&&!p.stage1Exited) this.executeScenarioPartial50Exit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_1_TP_50%`);
