@@ -1221,17 +1221,14 @@ export class MultiScenarioDryRunEngine {
           if (whaleSol < MIN_WHALE_SOL && whaleUsd < MIN_WHALE_USD) {
             console.log(`🛡️ [AP-PATTERN15S SKIP] Token ${signal.symbol}: Modal First Buy Whale terlalu kecil ($${whaleUsd.toFixed(1)} / ${whaleSol.toFixed(2)} SOL < 10 SOL). Skip umpan mini.`);
             t.status = 'TERMINATED';
-          } else if (currentGen >= 4) {
-            console.log(`\n⏳ [AP-PATTERN15S GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} Sweet Spot! Whale Conviction: ${whaleSol.toFixed(1)} SOL / $${whaleUsd.toFixed(0)}): Memulai observasi konfirmasi 15s...`);
+          } else {
+            console.log(`\n⏳ [AP-PATTERN15S GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} All-Gen Hunter! Whale Conviction: ${whaleSol.toFixed(1)} SOL / $${whaleUsd.toFixed(0)}): Memulai observasi konfirmasi 15s...`);
             t.status = 'PENDING_GRACE_WINDOW';
             const graceTimer = setTimeout(() => {
               this.evaluateApPattern15sEntry(signal.mint, lane.key as any);
             }, 15000);
             if (typeof graceTimer?.unref === 'function') graceTimer.unref();
             this.apPattern15sTimers.set(signal.mint, graceTimer);
-          } else {
-            console.log(`🛡️ [AP-PATTERN15S SKIP] Token ${signal.symbol} adalah Gen ${currentGen} (Hanya masuk di Gen >= 4). SKIP.`);
-            t.status = 'TERMINATED';
           }
         }
       }else if(t && (t.status==='OBSERVING_BUNDLER'||t.status==='ACTIVE_RIDING'||t.status==='PENDING_GRACE_WINDOW')) {
@@ -2934,15 +2931,7 @@ export class MultiScenarioDryRunEngine {
     const normSym = (tracker.symbol || '').toUpperCase().trim();
     const gen = this.tokenGenerations.get(normSym)?.generation || tracker.generation || 1;
 
-    // 1. Syarat Mutlak Generasi: HANYA Gen >= 4
-    if (gen < 4) {
-      console.log(`🛡️ [AP-PATTERN15S SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Bukan Gen >= 4 (Saat ini Gen ${gen}). REJECT_NON_TARGET_GEN.`);
-      tracker.status = 'TERMINATED';
-      this.saveState();
-      return;
-    }
-
-    // 2. Syarat Modal Awal Whale (Whale Conviction Min 10 SOL / $1,000)
+    // 1. Syarat Modal Awal Whale (Whale Conviction Min 10 SOL / $1,000 - All-Gen Mode Gen >= 1)
     const whaleSol = tracker.whaleFirstBuySol || 0;
     const whaleUsd = tracker.whaleFirstBuyUsd || 0;
     if (whaleSol < 10.0 && whaleUsd < 1000.0) {
@@ -3033,7 +3022,7 @@ export class MultiScenarioDryRunEngine {
     console.log(`\n=========================================================`);
     console.log(`💎 [${lane.label} ENTRY!]`);
     console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
-    console.log(`   Generasi     : GEN ${gen} (Terkonfirmasi Gen >= 4 Runner!)`);
+    console.log(`   Generasi     : GEN ${gen} (All-Gen Whale Conviction Runner!)`);
     console.log(`   Whale Modal  : ${whaleSol.toFixed(1)} SOL ($${whaleUsd.toFixed(0)}) >= 10 SOL`);
     console.log(`   Whale Retain : ${(remRatio * 100).toFixed(1)}% (Lolos Syarat >= 70% Conviction)`);
     console.log(`   Grace Window : 15s Terpenuhi (Ada Pembeli Lanjutan Aktif)`);
