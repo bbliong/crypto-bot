@@ -41,6 +41,10 @@ export interface ScenarioPosition {
   waitingBuybackSince?: number;
   peakGainPct?: number;
   peakPriceUsd?: number;
+  slBreachCount?: number;
+  slBreachedAt?: number;
+  lastSlBreachTickAt?: number;
+  lastSlBreachPriceUsd?: number;
 }
 
 export interface ScenarioTradeRecord {
@@ -2480,7 +2484,7 @@ export class MultiScenarioDryRunEngine {
     console.log(`   Holders      : ${holders ?? 'N/A'} (Aman 40-200, Anti-Shedding Passed)`);
     console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
     console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
-    console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}%`);
+    console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} distinct ticks confirm)`);
     console.log(`=========================================================\n`);
 
     this.processScenarioBuy(scenario, buySignal, false, tracker.whaleFirstBuyUsd, now, timeWib, {
@@ -2629,7 +2633,7 @@ export class MultiScenarioDryRunEngine {
     console.log(`   Grace Window : 25s Terpenuhi (Koin Masih Hidup & Stabil)`);
     console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
     console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
-    console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}%`);
+    console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} distinct ticks confirm)`);
     console.log(`=========================================================\n`);
 
     this.processScenarioBuy(scenario, buySignal, false, tracker.whaleFirstBuyUsd, now, timeWib, {
@@ -5311,7 +5315,31 @@ export class MultiScenarioDryRunEngine {
     if(!lane?.isVariant&&gain>=50&&!p.stage1Exited) this.executeScenarioPartial50Exit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_1_TP_50%`);
     if(!lane?.isVariant&&gain>=100&&p.stage1Exited) this.executeScenarioExit(s,idx,price,now,formatWibDate(now),`${prefix}STAGE_2_TP_100%`);
     const slPct = lane?.stopLossPct || -15;
-    if(gain<=slPct&&!p.stage1Exited) this.executeScenarioExit(s,idx,price,now,formatWibDate(now),`STOP_LOSS_${Math.abs(slPct)}%_ENTRY`);
+    const requiredTicks = lane?.slMinTicks || 3;
+    if (gain <= slPct && !p.stage1Exited) {
+      // Pastikan tick adalah distinct (berjarak minimal 500ms atau harga berbeda)
+      const lastTickAt = p.lastSlBreachTickAt || 0;
+      const lastPrice = p.lastSlBreachPriceUsd || 0;
+      const isDistinct = (now - lastTickAt >= 500) || (Math.abs(price - lastPrice) > 1e-12);
+
+      if (isDistinct) {
+        p.slBreachCount = (p.slBreachCount || 0) + 1;
+        p.slBreachedAt = p.slBreachedAt || now;
+        p.lastSlBreachTickAt = now;
+        p.lastSlBreachPriceUsd = price;
+        console.log(`[AP SL BREACH PENDING] ${p.symbol} (${s.id}) | Drop: ${gain.toFixed(1)}% <= ${slPct}% | Distinct Tick: ${p.slBreachCount}/${requiredTicks} @ $${price.toFixed(8)}`);
+      }
+
+      if ((p.slBreachCount || 0) >= requiredTicks) {
+        this.executeScenarioExit(s, idx, price, now, formatWibDate(now), `STOP_LOSS_${Math.abs(slPct)}%_ENTRY`);
+      }
+    } else if (gain > slPct && (p.slBreachCount || 0) > 0) {
+      console.log(`[AP SL CANCELLED / RECOVERED] ${p.symbol} (${s.id}) | Price recovered: ${gain >= 0 ? '+' : ''}${gain.toFixed(1)}% > ${slPct}% | Breach reset from ${p.slBreachCount} ticks to 0`);
+      p.slBreachCount = 0;
+      p.slBreachedAt = undefined;
+      p.lastSlBreachTickAt = undefined;
+      p.lastSlBreachPriceUsd = undefined;
+    }
   }
 
   public updatePriceTick(mint: string, priceUsd: number): void {

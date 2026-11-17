@@ -11,6 +11,7 @@ export interface ApLaneDef {
   gracePeriodSec: number;
   timeoutSec: number;
   stopLossPct: number;
+  slMinTicks?: number;
   active: boolean;
   aliases: readonly string[];
 }
@@ -28,6 +29,7 @@ export const AP_LANES = [
     gracePeriodSec: 0,
     timeoutSec: 60,
     stopLossPct: -15,
+    slMinTicks: 3,
     active: true,
     aliases: ['golden', 'ap_golden', 'ap-golden', 'zero_rug', 'scalp4', 'ap_scalp', 'ap1', 'ap_golden_4', 'golden4', 'sce_golden']
   },
@@ -42,6 +44,7 @@ export const AP_LANES = [
     gracePeriodSec: 0,
     timeoutSec: 60,
     stopLossPct: -15,
+    slMinTicks: 3,
     active: true,
     aliases: ['golden6', 'ap_golden_6', 'ap-golden-6', 'golden_6', 'scalp6', 'sce_golden_6']
   },
@@ -56,6 +59,7 @@ export const AP_LANES = [
     gracePeriodSec: 0,
     timeoutSec: 60,
     stopLossPct: -15,
+    slMinTicks: 3,
     active: true,
     aliases: ['golden8', 'ap_golden_8', 'ap-golden-8', 'golden_8', 'scalp8', 'sce_golden_8']
   },
@@ -70,6 +74,7 @@ export const AP_LANES = [
     gracePeriodSec: 0,
     timeoutSec: 60,
     stopLossPct: -15,
+    slMinTicks: 3,
     active: true,
     aliases: ['golden10', 'ap_golden_10', 'ap-golden-10', 'golden_10', 'scalp10', 'sce_golden_10']
   },
@@ -86,6 +91,7 @@ export const AP_LANES = [
     gracePeriodSec: 25,
     timeoutSec: 180,
     stopLossPct: -15,
+    slMinTicks: 3,
     active: true,
     aliases: ['lategen', 'ap_lategen', 'gen45', 'sce_lategen', 'lategen30', 'ap_lategen_30', 'late_gen']
   },
@@ -128,7 +134,7 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   const tpDesc = `Full liquidation Net TP +${lane.tpNetPct}%`;
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
   const filterDesc = lane.parentKey === 'ap_lategen'
-    ? 'Hanya Gen 4 & Gen 5 + Grace Window 25s Anti-Rug'
+    ? `Hanya Gen 4 & Gen 5 + Grace Window 25s Anti-Rug + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks confirm)`
     : lane.active ? 'Holders 40-200 + Anti-Shedding Guard' : 'Legacy Settings';
   return {
     id: lane.id,
