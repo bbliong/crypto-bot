@@ -54,6 +54,9 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const isS14Real = activeScenario === 'S14' || activeScenario === 'BOTH';
   const isS14AlphaReal = activeScenario === 'S14_ALPHA' || activeScenario === 'BOTH';
   const isS15Real = activeScenario === 'S15' || activeScenario === 'S14_BETA' || activeScenario === 'BOTH';
+  const isLategenReal = activeScenario === 'LATEGEN' || activeScenario === 'AP_LATEGEN' || activeScenario === 'BOTH';
+  const isGoldenRulesReal = activeScenario === 'GOLDEN_RULES' || activeScenario === 'AP_GOLDEN_RULES' || activeScenario === 'BOTH';
+  const isPattern15sReal = activeScenario === 'PATTERN15S' || activeScenario === 'AP_PATTERN15S' || activeScenario === 'BOTH';
   const isDryRun = activeScenario === 'DRY_RUN';
 
   const s4Stake = Number(autobuyConfig.stakeUsdS4) || 1.0;
@@ -95,7 +98,9 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const ap_golden_6 = data.ap_golden_6 || { name: '🥈 AP-GOLDEN 6% (Conservative Boost)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +6.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_golden_8 = data.ap_golden_8 || { name: '🚀 AP-GOLDEN 8% (Sweet Spot Profit)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +8.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_golden_10 = data.ap_golden_10 || { name: '⚡ AP-GOLDEN 10% (Aggressive Target)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku Zero-Rug: Holders 40-200, Anti-Shedding Guard (Penyusutan wallet >= 20% & >= 5w di-reject), Bundler >= 5.0%, Grace 0s. Exit: Net TP +10.0% Full Exit, Hard Timeout 60 Detik (Anti-Rug), Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
-  const ap_lategen_30 = data.ap_lategen_30 || { name: '🎯 AP-LATEGEN 30% (Gen 4-5 Runner Hunter)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_lategen_30 = data.ap_lategen_30 || { name: '🎯 AP-LATEGEN 30% (Gen 4-5 Runner Hunter)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_golden_rules_30 = data.ap_golden_rules_30 || { name: '👑 AP-GOLDEN-RULES 30% (Strict Combo Runner Hunter)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: Gen >= 4, Grace Window 15s, Early Surge >= +5%, FOMO Cap <= +65%, Whale Retain >= 35%. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_pattern15s_30 = data.ap_pattern15s_30 || { name: '💎 AP-PATTERN15S 30% (Whale Conviction & 15s Pattern Hunter)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: Gen >= 4 (24h Persisten), First Buy Whale >= 10 SOL ($1000+), Grace Window 15s, Early Surge +5% s/d +65%, Whale Retain >= 70% Conviction. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const realByCard = {
@@ -103,7 +108,9 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
     sce_golden_6: isGolden6Real,
     sce_golden_8: isGolden8Real,
     sce_golden_10: isGolden10Real,
-    sce_lategen_30: false,
+    sce_lategen_30: isLategenReal,
+    sce_golden_rules_30: isGoldenRulesReal,
+    sce_pattern15s_30: isPattern15sReal,
     sce4: isS4Real, sce5: isS5Real, sce6: isS6Real, sce7: isS7Real,
     sce8: isS8Real, sce9: isS9Real, sce9_5: isS95Real, sce10: isS10Real,
     sce13: isS13Real, sce13_5: isS135Real, sce14: isS14Real,
@@ -863,6 +870,16 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       border-color: #a855f7;
     }
 
+    .scenario-radio-card.active-pattern15s {
+      border-color: rgba(6, 182, 212, 0.7);
+      background: rgba(6, 182, 212, 0.12);
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.2);
+    }
+    .scenario-radio-card.active-pattern15s input[type="radio"]:checked {
+      background-color: #06b6d4;
+      border-color: #06b6d4;
+    }
+
     .radio-text {
       display: flex;
       flex-direction: column;
@@ -962,6 +979,22 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
             <span class="radio-hint">Sweet Spot Profit ($${goldenStake.toFixed(2)})</span>
           </div>
         </label>
+
+        <label class="scenario-radio-card ${activeScenario === 'GOLDEN_10' ? 'active-golden-10' : ''}">
+          <input type="radio" name="autobuyScenarioRadio" value="GOLDEN_10" ${activeScenario === 'GOLDEN_10' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+          <div class="radio-text">
+            <span class="radio-main" style="color: #a855f7;">⚡ Real TP +10%</span>
+            <span class="radio-hint">Aggressive Target ($${goldenStake.toFixed(2)})</span>
+          </div>
+        </label>
+
+        <label class="scenario-radio-card ${activeScenario === 'PATTERN15S' ? 'active-pattern15s' : ''}">
+          <input type="radio" name="autobuyScenarioRadio" value="PATTERN15S" ${activeScenario === 'PATTERN15S' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+          <div class="radio-text">
+            <span class="radio-main" style="color: #06b6d4;">💎 Real PATTERN 15S</span>
+            <span class="radio-hint">Whale Conviction +30% ($${goldenStake.toFixed(2)})</span>
+          </div>
+        </label>
       </div>
     </div>
 
@@ -1041,11 +1074,13 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
           </thead>
           <tbody>
             ${[
+              { scId: 'sce_pattern15s_30', title: 'AP-PATTERN15S 30%', data: ap_pattern15s_30, color: '#06b6d4', targetTp: '+30.0%', badge: 'WHALE CONVICTION 15S', icon: '💎' },
+              { scId: 'sce_golden_rules_30', title: 'AP-GOLDEN-RULES 30%', data: ap_golden_rules_30, color: '#f59e0b', targetTp: '+30.0%', badge: 'STRICT COMBO 15S', icon: '👑' },
+              { scId: 'sce_lategen_30', title: 'AP-LATEGEN 30%', data: ap_lategen_30, color: '#ec4899', targetTp: '+30.0%', badge: 'GEN 4-5 SWEET SPOT', icon: '🎯' },
               { scId: 'sce_golden', title: 'AP-GOLDEN 4%', data: ap_golden, color: '#fbbf24', targetTp: '+4.0%', badge: 'BASELINE SAFE', icon: '🏆' },
               { scId: 'sce_golden_6', title: 'AP-GOLDEN 6%', data: ap_golden_6, color: '#38bdf8', targetTp: '+6.0%', badge: 'CONSERVATIVE BOOST', icon: '🥈' },
               { scId: 'sce_golden_8', title: 'AP-GOLDEN 8%', data: ap_golden_8, color: '#10b981', targetTp: '+8.0%', badge: 'SWEET SPOT PROFIT', icon: '🚀' },
-              { scId: 'sce_golden_10', title: 'AP-GOLDEN 10%', data: ap_golden_10, color: '#a855f7', targetTp: '+10.0%', badge: 'AGGRESSIVE TARGET', icon: '⚡' },
-              { scId: 'sce_lategen_30', title: 'AP-LATEGEN 30%', data: ap_lategen_30, color: '#ec4899', targetTp: '+30.0%', badge: 'GEN 4-5 SWEET SPOT', icon: '🎯' }
+              { scId: 'sce_golden_10', title: 'AP-GOLDEN 10%', data: ap_golden_10, color: '#a855f7', targetTp: '+10.0%', badge: 'AGGRESSIVE TARGET', icon: '⚡' }
             ].map(l => {
               const s = l.data;
               const wr = s.totalTrades > 0 ? ((s.wins / s.totalTrades) * 100).toFixed(1) : '0.0';
@@ -1077,8 +1112,10 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       </div>
     </div>
 
-    <!-- 🏆 4 AP-GOLDEN COMPARISON DETAIL CARDS + 🎯 AP-LATEGEN CARD -->
+    <!-- 🏆 AP COMPARISON DETAIL CARDS: PATTERN15S + GOLDEN-RULES + LATEGEN + 4 AP-GOLDEN -->
     <div style="display: flex; flex-direction: column; gap: 24px; margin-bottom: 24px;">
+      ${renderScenarioCard(ap_pattern15s_30, '#06b6d4', 'sce_pattern15s_30')}
+      ${renderScenarioCard(ap_golden_rules_30, '#f59e0b', 'sce_golden_rules_30')}
       ${renderScenarioCard(ap_lategen_30, '#ec4899', 'sce_lategen_30')}
       ${renderScenarioCard(ap_golden, '#fbbf24', 'sce_golden')}
       ${renderScenarioCard(ap_golden_6, '#38bdf8', 'sce_golden_6')}

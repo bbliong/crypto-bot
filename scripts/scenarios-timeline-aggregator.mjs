@@ -279,6 +279,45 @@ export const SCENARIO_META = {
       const s = (id || '') + ' ' + (type || '');
       return s.includes('GOLDEN_10') || s.includes('SCENARIO_AP_GOLDEN_10');
     }
+  },
+  sce_lategen_30: {
+    id: 'sce_lategen_30',
+    canonicalKey: 'ap_lategen_30',
+    name: '🎯 AP-LATEGEN 30% (Gen 4-5 Runner Hunter)',
+    shortName: 'AP-LATEGEN 30%',
+    description: 'HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull, Net TP +30%, Timeout 180s, SL -15% (3 distinct ticks).',
+    ruleBadge: 'Gen 4-5 · Grace 25s · TP +30% · Timeout 180s',
+    color: '#ec4899',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('LATEGEN') || s.includes('SCENARIO_AP_LATEGEN_30');
+    }
+  },
+  sce_golden_rules_30: {
+    id: 'sce_golden_rules_30',
+    canonicalKey: 'ap_golden_rules_30',
+    name: '👑 AP-GOLDEN-RULES 30% (Strict Combo Runner Hunter)',
+    shortName: 'AP-GOLDEN-RULES 30%',
+    description: 'Gen >= 4, Grace Window 15s, Early Surge >= +5%, FOMO Cap <= +65%, Whale Retain >= 35%, Net TP +30%, Timeout 180s, SL -15% (3 distinct ticks).',
+    ruleBadge: 'Gen >= 4 · Grace 15s · Surge 5-65% · TP +30%',
+    color: '#f59e0b',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('GOLDEN_RULES') || s.includes('SCENARIO_AP_GOLDEN_RULES_30');
+    }
+  },
+  sce_pattern15s_30: {
+    id: 'sce_pattern15s_30',
+    canonicalKey: 'ap_pattern15s_30',
+    name: '💎 AP-PATTERN15S 30% (Whale Conviction & 15s Pattern Hunter)',
+    shortName: 'AP-PATTERN15S 30%',
+    description: 'Gen >= 4 (24h Persisten), Whale First Buy >= 10 SOL ($1000+), Grace Window 15s, Early Surge +5% s/d +65%, Whale Retain >= 70% Conviction, Net TP +30%, Timeout 180s, SL -15% (3 distinct ticks).',
+    ruleBadge: 'Whale Conviction >= 10 SOL · Retain >= 70% · 15s Pattern · TP +30%',
+    color: '#06b6d4',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('PATTERN15S') || s.includes('SCENARIO_AP_PATTERN15S_30');
+    }
   }
 };
 
@@ -288,6 +327,9 @@ const AP_IDENTITIES=[
   ['ap_golden_6','SCENARIO_AP_GOLDEN_6','AP-GOLDEN 6%',['golden6','ap_golden_6','ap-golden-6','golden_6','scalp6','sce_golden_6']],
   ['ap_golden_8','SCENARIO_AP_GOLDEN_8','AP-GOLDEN 8%',['golden8','ap_golden_8','ap-golden-8','golden_8','scalp8','sce_golden_8']],
   ['ap_golden_10','SCENARIO_AP_GOLDEN_10','AP-GOLDEN 10%',['golden10','ap_golden_10','ap-golden-10','golden_10','scalp10','sce_golden_10']],
+  ['ap_lategen_30','SCENARIO_AP_LATEGEN_30','AP-LATEGEN 30%',['lategen','ap_lategen','gen45','sce_lategen','lategen30','ap_lategen_30','late_gen','sce_lategen_30']],
+  ['ap_golden_rules_30','SCENARIO_AP_GOLDEN_RULES_30','AP-GOLDEN-RULES 30%',['golden_rules','ap_golden_rules','strict30','ap_strict_30','goldenrules','sce_golden_rules','ap_golden_rules_30','sce_golden_rules_30']],
+  ['ap_pattern15s_30','SCENARIO_AP_PATTERN15S_30','AP-PATTERN15S 30%',['pattern15s','ap_pattern15s','conviction30','ap_conviction_30','pattern30','sce_pattern15s','ap_pattern15s_30','sce_pattern15s_30']],
   ['s14','SCENARIO_14_BUNDLER_RUNNER','AP1',['ap1','s14','sce14','scenario_14']],
   ['s14_alpha','SCENARIO_14_ALPHA_60S_GRACE','AP2',['ap2','s14_alpha','sce14_alpha','scenario_14_alpha']],
   ['s14_beta','SCENARIO_14_BETA_HOARDING_DEFENSE','AP3',['ap3','s15','sce15','s14_beta','sce14_beta','scenario_14_beta']],
@@ -310,19 +352,20 @@ export function exactApScenarioId(raw){
   if(!row) return null;
   if(row[0] === 'ap_golden') return 'sce_golden';
   if(row[0].startsWith('ap_golden_')) return 'sce_' + row[0].replace('ap_', '');
+  if(row[0].startsWith('ap_')) return 'sce_' + row[0].replace('ap_', '');
   return 'sce'+row[0].slice(1);
 }
 for(const [key,id,label] of AP_IDENTITIES){
-  const route=key === 'ap_golden' ? 'sce_golden' : key.startsWith('ap_golden_') ? 'sce_' + key.replace('ap_', '') : 'sce'+key.slice(1);
-  const isVariant=key.includes('_net')||key.includes('_g45')||key.includes('_3m')||key.startsWith('ap_golden_');
-  const baseKey=key.startsWith('s14_alpha')?'s14_alpha':key.startsWith('s14_beta')?'s14_beta':key.startsWith('ap_golden')?'ap_golden':'s14';
-  const baseRoute=baseKey === 'ap_golden' ? 'sce_golden' : 'sce'+baseKey.slice(1);
+  const route=key === 'ap_golden' ? 'sce_golden' : key.startsWith('ap_golden_') ? 'sce_' + key.replace('ap_', '') : key.startsWith('ap_') ? 'sce_' + key.replace('ap_', '') : 'sce'+key.slice(1);
+  const isVariant=key.includes('_net')||key.includes('_g45')||key.includes('_3m')||key.startsWith('ap_');
+  const baseKey=key.startsWith('s14_alpha')?'s14_alpha':key.startsWith('s14_beta')?'s14_beta':key.startsWith('ap_golden')?'ap_golden':key.startsWith('ap_')?key:'s14';
+  const baseRoute=baseKey === 'ap_golden' ? 'sce_golden' : baseKey.startsWith('ap_') ? 'sce_' + baseKey.replace('ap_', '') : 'sce'+baseKey.slice(1);
   if(isVariant && !SCENARIO_META[route]) SCENARIO_META[route]={...SCENARIO_META[baseRoute],id:route,canonicalKey:key,name:label,shortName:label,
     description:`PAPER ONLY · ${label} variant.`,
     ruleBadge:`PAPER ONLY | ${label} | accounting v2`,ledgerFilter:(candidate)=>candidate===id};
   else if(SCENARIO_META[route]) {
     const filter=SCENARIO_META[route].ledgerFilter;
-    if (!key.startsWith('ap_golden')) {
+    if (!key.startsWith('ap_')) {
       SCENARIO_META[route].ledgerFilter=(candidate,type)=>!/(?:NET|G45|3M|AP[123]-)/i.test(String(candidate)+' '+String(type))&&filter(candidate,type);
     }
   }
