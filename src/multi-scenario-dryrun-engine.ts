@@ -1138,21 +1138,21 @@ export class MultiScenarioDryRunEngine {
           bundlerPct:0,peakPriceUsd:signal.priceUsd,lastExitAt:0,targetBuySignal:signal};
         map.set(signal.mint,t);
 
-        // Khusus AP-LATEGEN: Filter ketat Gen 4 & Gen 5 + Grace Window 25 Detik
+        // Khusus AP-LATEGEN: Filter Golden Rules (Gen >= 4 + Grace Window 15s + Early Surge >= 5% + FOMO Cap <= 65%)
         if (lane.parentKey === 'ap_lategen') {
           const normSym = (signal.symbol || '').toUpperCase().trim();
           const currentGen = this.tokenGenerations.get(normSym)?.generation || 1;
           t.generation = currentGen;
-          if (currentGen === 4 || currentGen === 5) {
-            console.log(`\n⏳ [AP-LATEGEN GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} Sweet Spot!): Memulai observasi konfirmasi 25s...`);
+          if (currentGen >= 4) {
+            console.log(`\n⏳ [AP-LATEGEN GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} Sweet Spot!): Memulai observasi konfirmasi 15s Golden Rules...`);
             t.status = 'PENDING_GRACE_WINDOW';
             const graceTimer = setTimeout(() => {
               this.evaluateApLateGenEntry(signal.mint, lane.key as any);
-            }, 25000);
+            }, 15000);
             if (typeof graceTimer?.unref === 'function') graceTimer.unref();
             this.apLateGenTimers.set(signal.mint, graceTimer);
           } else {
-            console.log(`🛡️ [AP-LATEGEN SKIP] Token ${signal.symbol} adalah Gen ${currentGen} (Hanya masuk di Gen 4 & Gen 5). SKIP.`);
+            console.log(`🛡️ [AP-LATEGEN SKIP] Token ${signal.symbol} adalah Gen ${currentGen} (Hanya masuk di Gen >= 4). SKIP.`);
             t.status = 'TERMINATED';
           }
         }
@@ -2559,17 +2559,17 @@ export class MultiScenarioDryRunEngine {
     const normSym = (tracker.symbol || '').toUpperCase().trim();
     const gen = this.tokenGenerations.get(normSym)?.generation || tracker.generation || 1;
 
-    // 1. Syarat Mutlak: HANYA Gen 4 atau Gen 5
-    if (gen !== 4 && gen !== 5) {
-      console.log(`🛡️ [AP-LATEGEN SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Bukan Gen 4 atau Gen 5 (Saat ini Gen ${gen}). REJECT_NON_TARGET_GEN.`);
+    // 1. Syarat Mutlak: HANYA Gen >= 4 (Sweet Spot Runners)
+    if (gen < 4) {
+      console.log(`🛡️ [AP-LATEGEN SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Bukan Gen >= 4 (Saat ini Gen ${gen}). REJECT_NON_TARGET_GEN.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
     }
 
-    // 2. Syarat Whale/Dev tidak buang muatan / dump 100% di Grace Window 25s
+    // 2. Syarat Whale/Dev tidak buang muatan / dump 100% di Grace Window 15s
     if (tracker.hasEverDumpedAll) {
-      console.log(`🚨 [AP-LATEGEN REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale sudah dump 100% di Grace Window! Terhindar dari Rugpull.`);
+      console.log(`🚨 [AP-LATEGEN REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale sudah dump 100% di Grace Window 15s! Terhindar dari Rugpull.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
@@ -2592,6 +2592,24 @@ export class MultiScenarioDryRunEngine {
 
     if (entryPrice <= 0 || (firstPrice > 0 && (entryPrice - firstPrice) / firstPrice < -0.45)) {
       console.log(`🚨 [AP-LATEGEN REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga rontok > 45% di Grace Window ($${entryPrice} vs $${firstPrice}). Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    const surgePct = firstPrice > 0 ? ((entryPrice - firstPrice) / firstPrice) * 100 : 0;
+
+    // Rule 2 & 3: Harus ada pergerakan pembeli baru & Early Surge >= +5%
+    if (surgePct < 5.0) {
+      console.log(`🚨 [AP-LATEGEN REJECT_STAGNANT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga masih FLAT / belum ada pembeli lanjutan (Gain: ${surgePct.toFixed(1)}% < +5%). Skip pool pasif.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // Rule 4 (Stop Rule 3): FOMO Cap <= +65% (Anti-Banting / Slippage Trap)
+    if (surgePct > 65.0) {
+      console.log(`🚨 [AP-LATEGEN REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +65% dari whale). Skip demi cegah banting.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
@@ -2629,8 +2647,9 @@ export class MultiScenarioDryRunEngine {
     console.log(`\n=========================================================`);
     console.log(`🎯 [${lane.label} ENTRY!]`);
     console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
-    console.log(`   Generasi     : GEN ${gen} (Terkonfirmasi Sweet Spot Gen 4-5!)`);
-    console.log(`   Grace Window : 25s Terpenuhi (Koin Masih Hidup & Stabil)`);
+    console.log(`   Generasi     : GEN ${gen} (Terkonfirmasi Gen >= 4 Runner!)`);
+    console.log(`   Grace Window : 15s Terpenuhi (Ada Pembeli Lanjutan Aktif)`);
+    console.log(`   Early Surge  : +${surgePct.toFixed(1)}% (Lolos Syarat >= +5% & <= +65% FOMO Cap)`);
     console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
     console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
     console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} distinct ticks confirm)`);

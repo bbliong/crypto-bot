@@ -79,16 +79,16 @@ export const AP_LANES = [
     aliases: ['golden10', 'ap_golden_10', 'ap-golden-10', 'golden_10', 'scalp10', 'sce_golden_10']
   },
 
-  // 🎯 SCENARIO AP-LATEGEN: Gen 4 & Gen 5 Runner Hunter (+30% Net TP, Grace 25s)
+  // 🎯 SCENARIO AP-LATEGEN: Gen >= 4 Runner Hunter (+30% Net TP, Grace 15s Golden Rules)
   {
     key: 'ap_lategen_30',
     id: 'SCENARIO_AP_LATEGEN_30',
-    label: 'AP-LATEGEN 30% (Gen 4 & 5 Runner Hunter)',
+    label: 'AP-LATEGEN 30% (Golden Rules Runner Hunter)',
     parentKey: 'ap_lategen',
     net10: true,
     isVariant: true,
     tpNetPct: 30,
-    gracePeriodSec: 25,
+    gracePeriodSec: 15,
     timeoutSec: 180,
     stopLossPct: -15,
     slMinTicks: 3,
@@ -134,7 +134,7 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   const tpDesc = `Full liquidation Net TP +${lane.tpNetPct}%`;
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
   const filterDesc = lane.parentKey === 'ap_lategen'
-    ? `Hanya Gen 4 & Gen 5 + Grace Window 25s Anti-Rug + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks confirm)`
+    ? `Gen >= 4 + Grace 15s + Surge >= +5% + FOMO Cap <= +65% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.active ? 'Holders 40-200 + Anti-Shedding Guard' : 'Legacy Settings';
   return {
     id: lane.id,
