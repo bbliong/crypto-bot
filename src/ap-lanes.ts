@@ -79,12 +79,29 @@ export const AP_LANES = [
     aliases: ['golden10', 'ap_golden_10', 'ap-golden-10', 'golden_10', 'scalp10', 'sce_golden_10']
   },
 
-  // 🎯 SCENARIO AP-LATEGEN: Gen >= 4 Runner Hunter (+30% Net TP, Grace 15s Golden Rules)
+  // 🎯 SCENARIO AP-LATEGEN: Gen 4 & Gen 5 Runner Hunter (+30% Net TP, Grace 25s)
   {
     key: 'ap_lategen_30',
     id: 'SCENARIO_AP_LATEGEN_30',
-    label: 'AP-LATEGEN 30% (Golden Rules Runner Hunter)',
+    label: 'AP-LATEGEN 30% (Gen 4 & 5 Runner Hunter)',
     parentKey: 'ap_lategen',
+    net10: true,
+    isVariant: true,
+    tpNetPct: 30,
+    gracePeriodSec: 25,
+    timeoutSec: 180,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['lategen', 'ap_lategen', 'gen45', 'sce_lategen', 'lategen30', 'ap_lategen_30', 'late_gen']
+  },
+
+  // 👑 SCENARIO AP-GOLDEN-RULES: Strict Combo Runner Hunter (+30% Net TP, Grace 15s Golden Rules)
+  {
+    key: 'ap_golden_rules_30',
+    id: 'SCENARIO_AP_GOLDEN_RULES_30',
+    label: 'AP-GOLDEN-RULES 30% (Strict Combo Runner Hunter)',
+    parentKey: 'ap_golden_rules',
     net10: true,
     isVariant: true,
     tpNetPct: 30,
@@ -93,7 +110,7 @@ export const AP_LANES = [
     stopLossPct: -15,
     slMinTicks: 3,
     active: true,
-    aliases: ['lategen', 'ap_lategen', 'gen45', 'sce_lategen', 'lategen30', 'ap_lategen_30', 'late_gen']
+    aliases: ['golden_rules', 'ap_golden_rules', 'strict30', 'ap_strict_30', 'goldenrules', 'sce_golden_rules', 'ap_golden_rules_30']
   },
 
   // --- ARCHIVED / LEGACY LANES (Inactive - Preserved for Offline Audits & Rollback) ---
@@ -124,7 +141,7 @@ export function resolveApLane(raw: string) {
 
 export const isNet10 = (raw: string) => {
   const lane = resolveApLane(raw);
-  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen');
+  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen' && lane.parentKey !== 'ap_golden_rules');
 };
 export const isApVariant = (raw: string) => resolveApLane(raw)?.isVariant === true;
 
@@ -133,8 +150,10 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   if (!lane) throw Error('INVALID_VARIANT_LANE: ' + key);
   const tpDesc = `Full liquidation Net TP +${lane.tpNetPct}%`;
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
-  const filterDesc = lane.parentKey === 'ap_lategen'
-    ? `Gen >= 4 + Grace 15s + Surge >= +5% + FOMO Cap <= +65% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+  const filterDesc = lane.parentKey === 'ap_golden_rules'
+    ? `Gen >= 4 + Grace 15s + Early Surge >= +5% + FOMO Cap <= +65% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    : lane.parentKey === 'ap_lategen'
+    ? `Hanya Gen 4 & Gen 5 + Grace Window 25s Anti-Rug + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.active ? 'Holders 40-200 + Anti-Shedding Guard' : 'Legacy Settings';
   return {
     id: lane.id,
