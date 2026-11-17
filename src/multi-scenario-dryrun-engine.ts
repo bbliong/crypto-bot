@@ -2895,7 +2895,7 @@ export class MultiScenarioDryRunEngine {
    * 2. Whale First Buy minimal 10 SOL atau $1,000 (menolak umpan transaksi mini seperti $12)
    * 3. Grace Window 15 detik (menunggu konfirmasi pembeli lanjutan)
    * 4. Whale Conviction: Whale menahan posisi >= 70% di 15 detik pertama (remRatio >= 0.70)
-   * 5. Early Surge: Lonjakan harga di 15s berada di rentang +5% s/d +65% (menolak pool flat 0% dan FOMO trap > 65%)
+   * 5. Early Surge: Lonjakan harga di 15s berada di rentang +5% s/d +54% (menolak pool flat 0% dan FOMO trap > 54% Anti-Dump Cap)
    * 6. Stop Loss -15% dengan 3 distinct ticks confirmation & TP Net +30%
    */
   public evaluateApPattern15sEntry(
@@ -2982,9 +2982,9 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
-    // Rule FOMO Cap: Anti-Banting / Slippage Trap <= +65%
-    if (surgePct > 65.0) {
-      console.log(`🚨 [AP-PATTERN15S REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +65% dari whale). Skip demi cegah banting.`);
+    // Rule FOMO Cap: Anti-Banting / Slippage Trap <= +54% (Batas Aman Terbukti Bebas Dump Pasca-15s)
+    if (surgePct > 54.0) {
+      console.log(`🚨 [AP-PATTERN15S REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +54% dari whale). Skip demi cegah banting / dump.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
@@ -3026,7 +3026,7 @@ export class MultiScenarioDryRunEngine {
     console.log(`   Whale Modal  : ${whaleSol.toFixed(1)} SOL ($${whaleUsd.toFixed(0)}) >= 10 SOL`);
     console.log(`   Whale Retain : ${(remRatio * 100).toFixed(1)}% (Lolos Syarat >= 70% Conviction)`);
     console.log(`   Grace Window : 15s Terpenuhi (Ada Pembeli Lanjutan Aktif)`);
-    console.log(`   Early Surge  : +${surgePct.toFixed(1)}% (Lolos Syarat >= +5% & <= +65% FOMO Cap)`);
+    console.log(`   Early Surge  : +${surgePct.toFixed(1)}% (Lolos Syarat >= +5% & <= +54% Anti-Dump Cap)`);
     console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
     console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
     console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} distinct ticks confirm)`);

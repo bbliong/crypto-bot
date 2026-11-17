@@ -311,7 +311,7 @@ export const SCENARIO_META = {
     canonicalKey: 'ap_pattern15s_30',
     name: '💎 AP-PATTERN15S 30% (Whale Conviction & 15s Pattern Hunter)',
     shortName: 'AP-PATTERN15S 30%',
-    description: 'Universal All-Gen (Gen >= 1 Aktif Dini Hari & Siang), Whale First Buy >= 10 SOL ($1000+), Grace Window 15s, Early Surge +5% s/d +65%, Whale Retain >= 70% Conviction, Net TP +30%, Timeout 180s, SL -15% (3 distinct ticks).',
+    description: 'Universal All-Gen (Gen >= 1 Aktif Dini Hari & Siang), Whale First Buy >= 10 SOL ($1000+), Grace Window 15s, Early Surge +5% s/d +54% (Anti-Dump Cap), Whale Retain >= 70% Conviction, Net TP +30%, Timeout 180s, SL -15% (3 distinct ticks).',
     ruleBadge: 'Whale Conviction >= 10 SOL · Retain >= 70% · All-Gen · TP +30%',
     color: '#06b6d4',
     ledgerFilter: (id, type) => {

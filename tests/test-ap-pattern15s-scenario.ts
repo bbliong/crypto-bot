@@ -134,7 +134,7 @@ engine.evaluateApPattern15sEntry(sigShedding.mint, 'ap_pattern15s_30', 0.000055)
 assert.strictEqual(trackerShed?.status, 'TERMINATED', 'Whale shedding must be TERMINATED');
 console.log('✅ Whale shedding < 70% rejected correctly.');
 
-// 5. Test Early Surge FOMO > +65%
+// 5. Test Early Surge Anti-Dump Cap > +54% (e.g. +60% like PS5/GTA)
 const sigFomo: WalletTradeSignal = {
   action: 'buy',
   mint: 'MintFomo4444444444444444444444444444444444444',
@@ -154,10 +154,10 @@ engine.handleTargetBuy(sigFomo, true);
 const trackerFomo = engine['net10Trackers']['ap_pattern15s_30']?.get(sigFomo.mint);
 trackerFomo.whalePeakHolding = 30000;
 trackerFomo.whaleRemainingHolding = 30000;
-// Price pumped +80% (above 65% FOMO cap)
-engine.evaluateApPattern15sEntry(sigFomo.mint, 'ap_pattern15s_30', 0.000018);
-assert.strictEqual(trackerFomo?.status, 'TERMINATED', 'Surge > 65% must be TERMINATED (Anti-FOMO cap)');
-console.log('✅ Early Surge > 65% rejected correctly (Anti-FOMO cap).');
+// Price pumped +60% (above 54% Anti-Dump cap)
+engine.evaluateApPattern15sEntry(sigFomo.mint, 'ap_pattern15s_30', 0.000016);
+assert.strictEqual(trackerFomo?.status, 'TERMINATED', 'Surge > 54% must be TERMINATED (Anti-Dump cap)');
+console.log('✅ Early Surge > 54% rejected correctly (Anti-Dump cap).');
 
 // Clean up test dir
 fs.rmSync(testDir, { recursive: true, force: true });

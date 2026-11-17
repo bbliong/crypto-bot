@@ -168,7 +168,7 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   const tpDesc = `Full liquidation Net TP +${lane.tpNetPct}%`;
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
   const filterDesc = lane.parentKey === 'ap_pattern15s'
-    ? `All-Gen (Gen >= 1) + Whale Min 10 SOL + Whale Retain >= 70% + Grace 15s + Surge 5-65% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    ? `All-Gen (Gen >= 1) + Whale Min 10 SOL + Whale Retain >= 70% + Grace 15s + Surge 5-54% (Anti-Dump) + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.parentKey === 'ap_golden_rules'
     ? `Gen >= 4 + Grace 15s + Early Surge >= +5% + FOMO Cap <= +65% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.parentKey === 'ap_lategen'
