@@ -189,9 +189,9 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
     : lane.parentKey === 'ap_golden_rules'
     ? `Gen >= 4 + Grace 15s + Early Surge >= +5% + FOMO Cap <= +54% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.key === 'ap_lategen_moon_100'
-    ? `Hanya Gen 4 & Gen 5 + Grace Window 25s + Moonshot Ride 600s + Net TP +100% (2x) + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    ? `Hanya Gen 4 & Gen 5 + Grace Window 25s + FOMO Cap <= +54% + Moonshot Ride 600s + Net TP +100% (2x) + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.parentKey === 'ap_lategen'
-    ? `Hanya Gen 4 & Gen 5 + Grace Window 25s Anti-Rug + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    ? `Hanya Gen 4 & Gen 5 + Grace Window 25s + FOMO Cap <= +54% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.active ? 'Holders 40-200 + Anti-Shedding Guard' : 'Legacy Settings';
   return {
     id: lane.id,

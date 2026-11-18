@@ -2684,6 +2684,16 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
+    const surgePct = firstPrice > 0 ? ((entryPrice - firstPrice) / firstPrice) * 100 : 0;
+
+    // Rule: FOMO Anti-Dump Cap <= +54% (Anti-Rugpull / Slippage Trap)
+    if (surgePct > 54.0) {
+      console.log(`🚨 [${lane.label} REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +54% dari whale). Skip demi cegah banting / rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
     // 4. TERKONFIRMASI LOLOS GRACE WINDOW! Eksekusi BUY AP-LATEGEN:
     tracker.hasEntered = true;
     tracker.status = 'ACTIVE_RIDING';

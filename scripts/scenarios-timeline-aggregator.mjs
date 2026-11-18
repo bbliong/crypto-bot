@@ -285,8 +285,8 @@ export const SCENARIO_META = {
     canonicalKey: 'ap_lategen_30',
     name: '🎯 AP-LATEGEN 30% (Gen 4-5 Runner Hunter)',
     shortName: 'AP-LATEGEN 30%',
-    description: 'HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull, Net TP +30%, Timeout 180s, SL -15% (3 distinct ticks).',
-    ruleBadge: 'Gen 4-5 · Grace 25s · TP +30% · Timeout 180s',
+    description: 'HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull, FOMO Cap <= +54%, Net TP +30%, Timeout 180s, SL -15% (3 distinct ticks).',
+    ruleBadge: 'Gen 4-5 · Grace 25s · Surge <= 54% · TP +30%',
     color: '#ec4899',
     ledgerFilter: (id, type) => {
       const s = (id || '') + ' ' + (type || '');
@@ -298,8 +298,8 @@ export const SCENARIO_META = {
     canonicalKey: 'ap_lategen_moon_100',
     name: '🌕 AP-LATEGEN-MOON 100% (Gen 4-5 Moonshot Runner)',
     shortName: 'AP-LATEGEN-MOON 100%',
-    description: 'HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull, Moonshot Ride 600s, Net TP +100% (2x), SL -20% (3 distinct ticks).',
-    ruleBadge: 'Gen 4-5 · Grace 25s · Moonshot TP +100% · Timeout 600s',
+    description: 'HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull, FOMO Cap <= +54%, Moonshot Ride 600s, Net TP +100% (2x), SL -20% (3 distinct ticks).',
+    ruleBadge: 'Gen 4-5 · Grace 25s · Surge <= 54% · Moonshot TP +100%',
     color: '#a855f7',
     ledgerFilter: (id, type) => {
       const s = (id || '') + ' ' + (type || '');
