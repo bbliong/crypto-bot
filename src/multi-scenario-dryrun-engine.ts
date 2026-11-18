@@ -1194,7 +1194,7 @@ export class MultiScenarioDryRunEngine {
           }
         }
 
-        // 2. 👑 Khusus AP-GOLDEN-RULES (Skenario Baru): Gen >= 4 + Grace 15s + Early Surge >= 5% + FOMO Cap <= 65%
+        // 2. 👑 Khusus AP-GOLDEN-RULES (Skenario Baru): Gen >= 4 + Grace 15s + Early Surge >= 5% + FOMO Cap <= 54%
         if (lane.parentKey === 'ap_golden_rules') {
           const normSym = (signal.symbol || '').toUpperCase().trim();
           const currentGen = this.tokenGenerations.get(normSym)?.generation || 1;
@@ -2793,7 +2793,7 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
-    // 3. Syarat Harga & Momentum Golden Rules (Surge >= +5% & FOMO Cap <= +65%)
+    // 3. Syarat Harga & Momentum Golden Rules (Surge >= +5% & FOMO Cap <= +54%)
     const firstPrice = tracker.targetBuySignal?.priceUsd || 0.000038;
     const entryPrice = (currentPrice && currentPrice > 0)
       ? currentPrice
@@ -2816,9 +2816,9 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
-    // Rule 4 (Stop Rule 3): FOMO Cap <= +65% (Anti-Banting / Slippage Trap)
-    if (surgePct > 65.0) {
-      console.log(`🚨 [AP-GOLDEN-RULES REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +65% dari whale). Skip demi cegah banting.`);
+    // Rule 4 (Stop Rule 3): FOMO Cap <= +54% (Anti-Banting / Slippage Trap)
+    if (surgePct > 54.0) {
+      console.log(`🚨 [AP-GOLDEN-RULES REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +54% dari whale). Skip demi cegah banting.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
@@ -2858,7 +2858,7 @@ export class MultiScenarioDryRunEngine {
     console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
     console.log(`   Generasi     : GEN ${gen} (Terkonfirmasi Gen >= 4 Runner!)`);
     console.log(`   Grace Window : 15s Terpenuhi (Ada Pembeli Lanjutan Aktif)`);
-    console.log(`   Early Surge  : +${surgePct.toFixed(1)}% (Lolos Syarat >= +5% & <= +65% FOMO Cap)`);
+    console.log(`   Early Surge  : +${surgePct.toFixed(1)}% (Lolos Syarat >= +5% & <= +54% FOMO Cap)`);
     console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
     console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
     console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} distinct ticks confirm)`);

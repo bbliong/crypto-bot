@@ -187,7 +187,7 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   const filterDesc = lane.parentKey === 'ap_pattern15s'
     ? `All-Gen (Gen >= 1) + Whale Min 10 SOL + Whale Retain >= 70% + Grace 15s + Surge 5-54% (Anti-Dump) + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.parentKey === 'ap_golden_rules'
-    ? `Gen >= 4 + Grace 15s + Early Surge >= +5% + FOMO Cap <= +65% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    ? `Gen >= 4 + Grace 15s + Early Surge >= +5% + FOMO Cap <= +54% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.key === 'ap_lategen_moon_100'
     ? `Hanya Gen 4 & Gen 5 + Grace Window 25s + Moonshot Ride 600s + Net TP +100% (2x) + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.parentKey === 'ap_lategen'

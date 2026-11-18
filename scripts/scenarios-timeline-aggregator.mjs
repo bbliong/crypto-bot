@@ -311,8 +311,8 @@ export const SCENARIO_META = {
     canonicalKey: 'ap_golden_rules_30',
     name: '👑 AP-GOLDEN-RULES 30% (Strict Combo Runner Hunter)',
     shortName: 'AP-GOLDEN-RULES 30%',
-    description: 'Gen >= 4, Grace Window 15s, Early Surge >= +5%, FOMO Cap <= +65%, Whale Retain >= 35%, Net TP +30%, Timeout 180s, SL -15% (3 distinct ticks).',
-    ruleBadge: 'Gen >= 4 · Grace 15s · Surge 5-65% · TP +30%',
+    description: 'Gen >= 4, Grace Window 15s, Early Surge >= +5%, FOMO Cap <= +54%, Whale Retain >= 35%, Net TP +30%, Timeout 180s, SL -15% (3 distinct ticks).',
+    ruleBadge: 'Gen >= 4 · Grace 15s · Surge 5-54% · TP +30%',
     color: '#f59e0b',
     ledgerFilter: (id, type) => {
       const s = (id || '') + ' ' + (type || '');
