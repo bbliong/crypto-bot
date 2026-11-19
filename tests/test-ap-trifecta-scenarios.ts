@@ -445,6 +445,299 @@ const trackerLowLiq = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sig
 assert.strictEqual(trackerLowLiq?.status, 'TERMINATED', 'Low liquidity pool (holders 12 < 15) harus TERMINATED');
 console.log('✅ Test Anti-Low Liquidity PASSED: Token dengan holders 12 (< 15) sukses ditolak!');
 
+// 11. Test SMART RAPID-FIRE EXCEPTION (Whale 50 SOL, Gap 71s < 180s, Inflow +35)
+console.log('\n--- Testing Smart Rapid-Fire Exception & Adaptive Inflow Cap ---');
+
+const sigRapidWhale: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'MintRapidWhale11111111111111111111111111111',
+  symbol: 'RAPID_RUNNER',
+  tokenName: 'RAPID_RUNNER',
+  tokenAmount: 200000,
+  solAmount: 50.0,
+  usdAmount: 3750,
+  remainingHolding: 200000,
+  priceUsd: 0.000040,
+  txHash: 'tx_rapid_whale',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('RAPID_RUNNER', {
+  generation: 4,
+  firstSeenAt: now - 71000,
+  lastSeenAt: now,
+  lastDeployAt: now,
+  lastGapSec: 71, // 🚨 Jeda 71 detik (FNDR Gen 4 style)
+  lastMint: sigRapidWhale.mint,
+  mints: [sigRapidWhale.mint]
+});
+
+engine.handleTargetBuy(sigRapidWhale, true);
+const trackerRapidWhale = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sigRapidWhale.mint);
+assert.strictEqual(trackerRapidWhale?.status, 'PENDING_GRACE_WINDOW', 'Whale masif 50 SOL harus diizinkan masuk Grace Window meski gap 71s');
+
+engine['bundlerResearchTrackers'].set(sigRapidWhale.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 20, timestamp: now },
+    { holders: 55, timestamp: now + 20000 } // Inflow = +35 (>= 15)
+  ]
+} as any);
+
+engine.evaluateApTrifectaEntry(sigRapidWhale.mint, 'ap_trifecta_lategen_30', 0.000050); // +25% surge
+assert.strictEqual(trackerRapidWhale?.status, 'ACTIVE_RIDING', 'Rapid-fire dengan Whale 50 SOL & Inflow +35 harus LOLOS ACTIVE_RIDING!');
+console.log('✅ Test Smart Rapid-Fire Exception PASSED: Token 50 SOL dengan gap 71s & inflow +35 sukses dieksekusi!');
+
+// 12. Test Rapid-Fire Exception Rejection when Inflow < 15
+const sigRapidWhaleLowInflow: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'MintRapidLowInflow1111111111111111111111111',
+  symbol: 'RAPID_LOW_INFLOW',
+  tokenName: 'RAPID_LOW_INFLOW',
+  tokenAmount: 200000,
+  solAmount: 50.0,
+  usdAmount: 3750,
+  remainingHolding: 200000,
+  priceUsd: 0.000040,
+  txHash: 'tx_rapid_low_inflow',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('RAPID_LOW_INFLOW', {
+  generation: 4,
+  firstSeenAt: now - 71000,
+  lastSeenAt: now,
+  lastDeployAt: now,
+  lastGapSec: 71,
+  lastMint: sigRapidWhaleLowInflow.mint,
+  mints: [sigRapidWhaleLowInflow.mint]
+});
+
+engine.handleTargetBuy(sigRapidWhaleLowInflow, true);
+engine['bundlerResearchTrackers'].set(sigRapidWhaleLowInflow.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 20, timestamp: now },
+    { holders: 28, timestamp: now + 20000 } // Inflow = +8 (< 15)
+  ]
+} as any);
+
+engine.evaluateApTrifectaEntry(sigRapidWhaleLowInflow.mint, 'ap_trifecta_lategen_30', 0.000050);
+const trackerRapidLow = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sigRapidWhaleLowInflow.mint);
+assert.strictEqual(trackerRapidLow?.status, 'TERMINATED', 'Rapid-fire dengan inflow < 15 harus DITOLAK!');
+console.log('✅ Test Rapid-Fire Rejection PASSED: Token dengan inflow rendah (+8 < +15) sukses ditolak!');
+
+// 13. Test ADAPTIVE INFLOW CAP (AllGen Mode):
+// Case A: Whale 50 SOL, HODL 100%, Inflow +50 (<= 75) -> HARUS LOLOS ENTRY
+const sigAdaptPass: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'MintAdaptPass111111111111111111111111111111',
+  symbol: 'ADAPT_PASS',
+  tokenName: 'ADAPT_PASS',
+  tokenAmount: 200000,
+  solAmount: 50.0,
+  usdAmount: 3750,
+  remainingHolding: 200000,
+  priceUsd: 0.000040,
+  txHash: 'tx_adapt_pass',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('ADAPT_PASS', {
+  generation: 1, // Gen 1 (AllGen)
+  firstSeenAt: now - 600000,
+  lastSeenAt: now,
+  lastDeployAt: now,
+  lastGapSec: 600,
+  lastMint: sigAdaptPass.mint,
+  mints: [sigAdaptPass.mint]
+});
+
+engine.handleTargetBuy(sigAdaptPass, true);
+engine['bundlerResearchTrackers'].set(sigAdaptPass.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 20, timestamp: now },
+    { holders: 70, timestamp: now + 20000 } // Inflow = +50 (> 25 but <= 75)
+  ]
+} as any);
+
+engine.evaluateApTrifectaEntry(sigAdaptPass.mint, 'ap_trifecta_allgen_30', 0.000050);
+const trackerAdaptPass = engine['net10Trackers']['ap_trifecta_allgen_30']?.get(sigAdaptPass.mint);
+assert.strictEqual(trackerAdaptPass?.status, 'ACTIVE_RIDING', 'Whale 50 SOL HODL dengan inflow +50 harus LOLOS di AllGen!');
+console.log('✅ Test Adaptive Inflow Cap PASSED: Whale 50 SOL HODL lolos dengan Inflow +50 (Cap 75).');
+
+// Case B: Whale 50 SOL, Inflow +50 TAPI Whale Dump 10% (remRatio 0.90 < 0.95 -> Exit Liquidity Trap!)
+const sigAdaptDump: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'MintAdaptDump111111111111111111111111111111',
+  symbol: 'ADAPT_DUMP',
+  tokenName: 'ADAPT_DUMP',
+  tokenAmount: 200000,
+  solAmount: 50.0,
+  usdAmount: 3750,
+  remainingHolding: 200000,
+  priceUsd: 0.000040,
+  txHash: 'tx_adapt_dump',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('ADAPT_DUMP', {
+  generation: 1,
+  firstSeenAt: now - 600000,
+  lastSeenAt: now,
+  lastDeployAt: now,
+  lastGapSec: 600,
+  lastMint: sigAdaptDump.mint,
+  mints: [sigAdaptDump.mint]
+});
+
+engine.handleTargetBuy(sigAdaptDump, true);
+const trackerAdaptDump = engine['net10Trackers']['ap_trifecta_allgen_30']?.get(sigAdaptDump.mint);
+if (trackerAdaptDump) {
+  trackerAdaptDump.whaleRemainingHolding = 180000; // 90% (< 95% threshold)
+}
+
+engine['bundlerResearchTrackers'].set(sigAdaptDump.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 20, timestamp: now },
+    { holders: 70, timestamp: now + 20000 } // Inflow = +50
+  ]
+} as any);
+
+engine.evaluateApTrifectaEntry(sigAdaptDump.mint, 'ap_trifecta_allgen_30', 0.000050);
+assert.strictEqual(trackerAdaptDump?.status, 'TERMINATED', 'Inflow +50 saat Whale dump 10% harus DITOLAK REJECT_EXIT_LIQUIDITY!');
+console.log('✅ Test Exit Liquidity Trap PASSED: Inflow +50 saat Whale jual 10% sukses ditolak!');
+
+// Case C: Whale 10 SOL (standar), Inflow +35 (> 25) di AllGen -> HARUS DITOLAK REJECT_OVERFLOW
+const sigStdOverflow: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'MintStdOverflow1111111111111111111111111111',
+  symbol: 'STD_OVERFLOW',
+  tokenName: 'STD_OVERFLOW',
+  tokenAmount: 50000,
+  solAmount: 10.0,
+  usdAmount: 800,
+  remainingHolding: 50000,
+  priceUsd: 0.000040,
+  txHash: 'tx_std_overflow',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('STD_OVERFLOW', {
+  generation: 1,
+  firstSeenAt: now - 600000,
+  lastSeenAt: now,
+  lastDeployAt: now,
+  lastGapSec: 600,
+  lastMint: sigStdOverflow.mint,
+  mints: [sigStdOverflow.mint]
+});
+
+engine.handleTargetBuy(sigStdOverflow, true);
+engine['bundlerResearchTrackers'].set(sigStdOverflow.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 20, timestamp: now },
+    { holders: 55, timestamp: now + 20000 } // Inflow = +35 (> 25 cap untuk modal standar)
+  ]
+} as any);
+
+engine.evaluateApTrifectaEntry(sigStdOverflow.mint, 'ap_trifecta_allgen_30', 0.000050);
+const trackerStdOverflow = engine['net10Trackers']['ap_trifecta_allgen_30']?.get(sigStdOverflow.mint);
+assert.strictEqual(trackerStdOverflow?.status, 'TERMINATED', 'Whale standar 10 SOL dengan inflow +35 harus DITOLAK!');
+console.log('✅ Test Standard Whale Overflow PASSED: Whale 10 SOL dengan inflow +35 (> 25) sukses ditolak!');
+
+// 14. Test SPARROW GEN 4 CASE (Whale 50 SOL, Surge +125.6%, Base Cap 54% -> Dynamic Cap 129% -> LOLOS!)
+const sigSparrowGen4: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'MintSparrowGen4444444444444444444444444444444',
+  symbol: 'SPARROW_GEN4',
+  tokenName: 'SPARROW_GEN4',
+  tokenAmount: 200000,
+  solAmount: 50.0,
+  usdAmount: 3750,
+  remainingHolding: 200000,
+  priceUsd: 0.000040,
+  txHash: 'tx_sparrow_gen4',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('SPARROW_GEN4', {
+  generation: 4,
+  firstSeenAt: now - 600000,
+  lastSeenAt: now,
+  lastDeployAt: now,
+  lastGapSec: 600,
+  lastMint: sigSparrowGen4.mint,
+  mints: [sigSparrowGen4.mint]
+});
+
+engine.handleTargetBuy(sigSparrowGen4, true);
+engine['bundlerResearchTrackers'].set(sigSparrowGen4.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 20, timestamp: now },
+    { holders: 74, timestamp: now + 20000 } // Inflow = +54 (Sparrow style)
+  ]
+} as any);
+
+// First price: 0.000040, Entry price: 0.00009024 (+125.6% surge)
+const entryPriceSparrow = 0.000040 * 2.256;
+engine.evaluateApTrifectaEntry(sigSparrowGen4.mint, 'ap_trifecta_lategen_30', entryPriceSparrow);
+const trackerSparrow = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sigSparrowGen4.mint);
+assert.strictEqual(trackerSparrow?.status, 'ACTIVE_RIDING', 'Sparrow Gen 4 dengan surge +125.6% harus LOLOS pada Cap 129%!');
+console.log('✅ Test Sparrow Gen 4 PASSED: Surge +125.6% & Inflow +54 lolos di bawah Dynamic Cap 129%!');
+
 // 11. Cleanup test dir
 fs.rmSync(testDir, { recursive: true, force: true });
 console.log('\n🎉 ALL AP-TRIFECTA & DYNAMIC FOMO CAP TESTS PASSED SUCCESSFULLY!');

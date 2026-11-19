@@ -1187,10 +1187,16 @@ export class MultiScenarioDryRunEngine {
         t.generation = currentGen;
 
         // 🚨 Anti-Rapid Fire Machinegun Filter: Jeda re-deploy antar pool < 180s (3 menit) adalah jebakan dev shotgun spam!
+        // Pengecualian Smart Rapid-Fire: Jika Whale Conviction Masif (>= 30 SOL / >= $2,400), izinkan observasi grace window
+        const isMassiveWhale = (signal.solAmount >= 30.0 || targetUsd >= 2400.0);
         if (currentGen > 1 && lastGapSec !== undefined && lastGapSec < 180) {
-          console.log(`🛡️ [${lane.label} REJECT_RAPID_FIRE_SPAM] Token ${signal.symbol} (GEN ${currentGen}): Jeda deploy dari gen sebelumnya terlalu singkat (${lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
-          t.status = 'TERMINATED';
-          continue;
+          if (!isMassiveWhale) {
+            console.log(`🛡️ [${lane.label} REJECT_RAPID_FIRE_SPAM] Token ${signal.symbol} (GEN ${currentGen}): Jeda deploy dari gen sebelumnya terlalu singkat (${lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
+            t.status = 'TERMINATED';
+            continue;
+          } else {
+            console.log(`⚡ [${lane.label} RAPID_FIRE_EXCEPTION] Token ${signal.symbol} (GEN ${currentGen}): Jeda deploy singkat (${lastGapSec}s < 180s) TAPI Whale Conviction Masif (${(signal.solAmount || targetUsd / 90).toFixed(1)} SOL / $${targetUsd.toFixed(0)}). Izinkan observasi Grace Window untuk validasi runner.`);
+          }
         }
 
         // 1. Khusus AP-LATEGEN (Skenario Asli): Filter Gen 4 & Gen 5 + Grace Window 25 Detik
@@ -2683,7 +2689,7 @@ export class MultiScenarioDryRunEngine {
     whaleRemainingHolding: number,
     whalePeakHolding: number,
     minRetention: number = 0.80,
-    baseCap: number = 50.0,
+    baseCap: number = 54.0,
     maxCap: number = 130.0
   ): { dynamicCap: number; isExpanded: boolean; reason: string } {
     const peak = whalePeakHolding || 1;
@@ -2760,9 +2766,12 @@ export class MultiScenarioDryRunEngine {
     const normSym = (tracker.symbol || '').toUpperCase().trim();
     const genInfo = this.tokenGenerations.get(normSym);
     const gen = genInfo?.generation || tracker.generation || 1;
+    const whaleSol = tracker.targetBuySignal?.solAmount || tracker.whaleFirstBuySol || 0;
+    const whaleUsd = tracker.whaleFirstBuyUsd || (tracker.targetBuySignal?.usdAmount || 0);
+    const isMassiveWhale = (whaleSol >= 30.0 || whaleUsd >= 2400.0);
 
     // 0. Anti-Rapid-Fire Machinegun Filter (Jeda re-deploy < 180s = shotgun lure)
-    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180 && !isMassiveWhale) {
       console.log(`🛡️ [${lane.label} REJECT_RAPID_FIRE_SPAM] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Jeda re-deploy terlalu singkat (${genInfo.lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
       tracker.status = 'TERMINATED';
       this.saveState();
@@ -2815,6 +2824,17 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
+    // Pengecualian Smart Rapid-Fire: Validasi lanjutan untuk jeda < 180s
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+      if (remRatio < 0.95 || inflow < 15) {
+        console.log(`🛡️ [${lane.label} REJECT_RAPID_FIRE_FAIL] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Rapid-fire exception gagal (Whale Rem: ${(remRatio * 100).toFixed(1)}% < 95% atau Inflow: +${inflow} < 15). Skip.`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+      console.log(`⚡ [${lane.label} RAPID_FIRE_RUNNER] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Rapid-fire re-deploy (${genInfo.lastGapSec}s) LOLOS konfirmasi masif! (Whale: ${whaleSol.toFixed(1)} SOL, Inflow: +${inflow}, HODL: ${(remRatio * 100).toFixed(1)}%).`);
+    }
+
     // 3. Syarat Harga Masih Stabil / Hidup (tidak anjlok > -45% dari harga pembukaan)
     const firstPrice = tracker.targetBuySignal?.priceUsd || 0.000038;
     const entryPrice = (currentPrice && currentPrice > 0)
@@ -2831,9 +2851,9 @@ export class MultiScenarioDryRunEngine {
     const surgePct = firstPrice > 0 ? ((entryPrice - firstPrice) / firstPrice) * 100 : 0;
 
     // Dynamic FOMO Cap: Proporsional terhadap First Buy SOL Whale (Base 54%, Max 130%)
-    const whaleSol = tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
+    const effectiveWhaleSol = whaleSol || tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
     const { dynamicCap, isExpanded, reason: capReason } = this.calculateDynamicFomoCap(
-      whaleSol,
+      effectiveWhaleSol,
       tracker.whaleRemainingHolding,
       tracker.whalePeakHolding,
       0.70,
@@ -2936,9 +2956,12 @@ export class MultiScenarioDryRunEngine {
     const normSym = (tracker.symbol || '').toUpperCase().trim();
     const genInfo = this.tokenGenerations.get(normSym);
     const gen = genInfo?.generation || tracker.generation || 1;
+    const whaleSol = tracker.targetBuySignal?.solAmount || tracker.whaleFirstBuySol || 0;
+    const whaleUsd = tracker.whaleFirstBuyUsd || (tracker.targetBuySignal?.usdAmount || 0);
+    const isMassiveWhale = (whaleSol >= 30.0 || whaleUsd >= 2400.0);
 
     // 0. Anti-Rapid-Fire Machinegun Filter (Jeda re-deploy < 180s = shotgun lure)
-    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180 && !isMassiveWhale) {
       console.log(`🛡️ [AP-GOLDEN-RULES REJECT_RAPID_FIRE_SPAM] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Jeda re-deploy terlalu singkat (${genInfo.lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
       tracker.status = 'TERMINATED';
       this.saveState();
@@ -2991,6 +3014,17 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
+    // Pengecualian Smart Rapid-Fire: Validasi lanjutan untuk jeda < 180s
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+      if (remRatio < 0.95 || inflow < 15) {
+        console.log(`🛡️ [AP-GOLDEN-RULES REJECT_RAPID_FIRE_FAIL] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Rapid-fire exception gagal (Whale Rem: ${(remRatio * 100).toFixed(1)}% < 95% atau Inflow: +${inflow} < 15). Skip.`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+      console.log(`⚡ [AP-GOLDEN-RULES RAPID_FIRE_RUNNER] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Rapid-fire re-deploy (${genInfo.lastGapSec}s) LOLOS konfirmasi masif! (Whale: ${whaleSol.toFixed(1)} SOL, Inflow: +${inflow}, HODL: ${(remRatio * 100).toFixed(1)}%).`);
+    }
+
     // 3. Syarat Harga & Momentum Golden Rules (Surge >= +5% & FOMO Cap <= +54%)
     const firstPrice = tracker.targetBuySignal?.priceUsd || 0.000038;
     const entryPrice = (currentPrice && currentPrice > 0)
@@ -3015,9 +3049,9 @@ export class MultiScenarioDryRunEngine {
     }
 
     // Rule 4 (Stop Rule 3): Dynamic FOMO Cap (Base 54%, Max 130% jika Whale SOL > 20 & HODL)
-    const whaleSol = tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
+    const effectiveWhaleSol = whaleSol || tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
     const { dynamicCap, isExpanded, reason: capReason } = this.calculateDynamicFomoCap(
-      whaleSol,
+      effectiveWhaleSol,
       tracker.whaleRemainingHolding,
       tracker.whalePeakHolding,
       0.80,
@@ -3150,9 +3184,12 @@ export class MultiScenarioDryRunEngine {
     const normSym = (tracker.symbol || '').toUpperCase().trim();
     const genInfo = this.tokenGenerations.get(normSym);
     const gen = genInfo?.generation || tracker.generation || 1;
+    const whaleSol = tracker.whaleFirstBuySol || (tracker.targetBuySignal?.solAmount || 0);
+    const whaleUsd = tracker.whaleFirstBuyUsd || (tracker.targetBuySignal?.usdAmount || 0);
+    const isMassiveWhale = (whaleSol >= 30.0 || whaleUsd >= 2400.0);
 
     // 0. Anti-Rapid-Fire Machinegun Filter (Jeda re-deploy < 180s = shotgun lure)
-    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180 && !isMassiveWhale) {
       console.log(`🛡️ [AP-PATTERN15S REJECT_RAPID_FIRE_SPAM] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Jeda re-deploy terlalu singkat (${genInfo.lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
       tracker.status = 'TERMINATED';
       this.saveState();
@@ -3160,8 +3197,6 @@ export class MultiScenarioDryRunEngine {
     }
 
     // 1. Syarat Modal Awal Whale (Whale Conviction Min 10 SOL / $1,000 - All-Gen Mode Gen >= 1)
-    const whaleSol = tracker.whaleFirstBuySol || 0;
-    const whaleUsd = tracker.whaleFirstBuyUsd || 0;
     if (whaleSol < 10.0 && whaleUsd < 1000.0) {
       console.log(`🛡️ [AP-PATTERN15S REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): First buy whale terlalu kecil ($${whaleUsd.toFixed(1)} / ${whaleSol.toFixed(2)} SOL < 10 SOL). REJECT_MINI_LURE.`);
       tracker.status = 'TERMINATED';
@@ -3206,6 +3241,17 @@ export class MultiScenarioDryRunEngine {
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
+    }
+
+    // Pengecualian Smart Rapid-Fire: Validasi lanjutan untuk jeda < 180s
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+      if (remRatio < 0.95 || inflow < 15) {
+        console.log(`🛡️ [AP-PATTERN15S REJECT_RAPID_FIRE_FAIL] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Rapid-fire exception gagal (Whale Rem: ${(remRatio * 100).toFixed(1)}% < 95% atau Inflow: +${inflow} < 15). Skip.`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+      console.log(`⚡ [AP-PATTERN15S RAPID_FIRE_RUNNER] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Rapid-fire re-deploy (${genInfo.lastGapSec}s) LOLOS konfirmasi masif! (Whale: ${whaleSol.toFixed(1)} SOL, Inflow: +${inflow}, HODL: ${(remRatio * 100).toFixed(1)}%).`);
     }
 
     // 5. Syarat Harga & Momentum (Early Surge >= +5% & FOMO Cap <= +65%)
@@ -3363,9 +3409,12 @@ export class MultiScenarioDryRunEngine {
     const normSym = (tracker.symbol || '').toUpperCase().trim();
     const genInfo = this.tokenGenerations.get(normSym);
     const gen = genInfo?.generation || tracker.generation || 1;
+    const whaleSol = tracker.targetBuySignal?.solAmount || tracker.whaleFirstBuySol || (tracker.whaleFirstBuyUsd ? tracker.whaleFirstBuyUsd / 75 : 0);
+    const whaleUsd = tracker.whaleFirstBuyUsd || (tracker.targetBuySignal?.usdAmount || 0);
+    const isMassiveWhale = (whaleSol >= 30.0 || whaleUsd >= 2400.0);
 
     // 0. Anti-Rapid-Fire Machinegun Filter (Jeda re-deploy < 180s = shotgun lure)
-    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180 && !isMassiveWhale) {
       console.log(`🛡️ [AP-TRIFECTA REJECT_RAPID_FIRE_SPAM] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Jeda re-deploy terlalu singkat (${genInfo.lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
       tracker.status = 'TERMINATED';
       this.saveState();
@@ -3422,8 +3471,19 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
-    // Inflow wajar check (Anti-Exit Liquidity Trap)
-    // Jika Inflow > 25 DAN whale sempat jualan sedikit (remRatio < 0.95), ini adalah exit liquidity!
+    // Pengecualian Smart Rapid-Fire: Validasi lanjutan untuk jeda < 180s
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+      if (remRatio < 0.95 || inflow < 15) {
+        console.log(`🛡️ [AP-TRIFECTA REJECT_RAPID_FIRE_FAIL] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Rapid-fire exception gagal (Whale Rem: ${(remRatio * 100).toFixed(1)}% < 95% atau Inflow: +${inflow} < 15). Skip.`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+      console.log(`⚡ [AP-TRIFECTA RAPID_FIRE_RUNNER] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Rapid-fire re-deploy (${genInfo.lastGapSec}s) LOLOS konfirmasi masif! (Whale: ${whaleSol.toFixed(1)} SOL, Inflow: +${inflow}, HODL: ${(remRatio * 100).toFixed(1)}%).`);
+    }
+
+    // Inflow wajar check (Anti-Exit Liquidity Trap & Adaptive Inflow Cap)
+    // 1. Jika Inflow > 25 DAN whale sempat jualan sedikit (remRatio < 0.95), ini adalah exit liquidity!
     if (inflow > 25 && remRatio < 0.95) {
       console.log(`🚨 [AP-TRIFECTA REJECT_EXIT_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Inflow masif (+${inflow} > +25) saat Whale jualan (${(remRatio * 100).toFixed(1)}%). Bahaya Exit Liquidity Trap!`);
       tracker.status = 'TERMINATED';
@@ -3431,9 +3491,21 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
-    // Khusus AllGen Mode: Inflow maksimal 25 untuk mencegah pump fomo liar
-    if (!isLateGenMode && inflow > 25) {
-      console.log(`🚨 [AP-TRIFECTA-ALLGEN REJECT_OVERFLOW] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Inflow (+${inflow} > +25) melebihi batas aman akumulasi organik.`);
+    // 2. Adaptive Inflow Cap:
+    // Jika Whale besar (>= 20 SOL / $1,500) dan 100% HODL (remRatio >= 0.95), izinkan inflow sampai +75.
+    // Jika Whale standar (< 20 SOL) di AllGen mode, inflow tetap dibatasi max 25.
+    const isWhaleHodlAndStrong = (remRatio >= 0.95) && (whaleSol >= 20.0 || whaleUsd >= 1500.0);
+    const maxInflow = isWhaleHodlAndStrong ? 75 : 25;
+
+    if (!isLateGenMode && inflow > maxInflow) {
+      console.log(`🚨 [AP-TRIFECTA-ALLGEN REJECT_OVERFLOW] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Inflow (+${inflow} > +${maxInflow}) melebihi batas aman akumulasi (Whale: ${whaleSol.toFixed(1)} SOL, HODL: ${(remRatio * 100).toFixed(1)}%).`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    if (inflow > 75) {
+      console.log(`🚨 [AP-TRIFECTA REJECT_OVERFLOW] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Inflow (+${inflow} > +75) melebihi batas aman akumulasi likuiditas.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
@@ -3473,14 +3545,14 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
-    // Dynamic FOMO Cap: Proporsional terhadap First Buy SOL Whale (Base 50%, Max 130% jika Whale SOL > 20 & HODL)
-    const whaleSol = tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
+    // Dynamic FOMO Cap: Proporsional terhadap First Buy SOL Whale (Base 54%, Max 130% jika Whale SOL > 20 & HODL)
+    const effectiveWhaleSol = whaleSol || tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
     const { dynamicCap, isExpanded, reason: capReason } = this.calculateDynamicFomoCap(
-      whaleSol,
+      effectiveWhaleSol,
       tracker.whaleRemainingHolding,
       tracker.whalePeakHolding,
       minRetention,
-      50.0,
+      54.0,
       130.0
     );
 
