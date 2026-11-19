@@ -135,6 +135,183 @@ console.log('✅ Test Confluence Entry PASSED: Posisi berhasil dibuka di kedua s
 console.log('   - LateGen Posisi:', sLateGen.openPositions[0].symbol, 'CostBasis:', sLateGen.openPositions[0].costBasisUsd);
 console.log('   - AllGen Posisi :', sAllGen.openPositions[0].symbol, 'CostBasis:', sAllGen.openPositions[0].costBasisUsd);
 
-// 7. Cleanup test dir
+// 7. Test DYNAMIC FOMO CAP (Whale Modal Besar vs Standar)
+console.log('\n--- Testing Dynamic FOMO Cap Scenarios ---');
+
+// Case A: 50 SOL Whale First Buy, Surge +100% (Cap mengembang ke 125% -> HARUS LOLOS ENTRY)
+const sig50Sol: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'Mint50SolWhale111111111111111111111111111111',
+  symbol: 'WHALE50_TEST',
+  tokenName: 'WHALE50_TEST',
+  tokenAmount: 200000,
+  solAmount: 50.0,
+  usdAmount: 3750,
+  remainingHolding: 200000,
+  priceUsd: 0.000040,
+  txHash: 'tx_50sol',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('WHALE50_TEST', {
+  generation: 4,
+  firstSeenAt: now,
+  lastSeenAt: now,
+  mints: [sig50Sol.mint]
+});
+
+engine.handleTargetBuy(sig50Sol, true);
+engine['bundlerResearchTrackers'].set(sig50Sol.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 15, timestamp: now },
+    { holders: 25, timestamp: now + 20000 } // Inflow = +10 (<= 25)
+  ]
+} as any);
+
+const entryPrice50Sol = 0.000080; // +100% surge dari firstPrice 0.000040
+engine.evaluateApTrifectaEntry(sig50Sol.mint, 'ap_trifecta_lategen_30', entryPrice50Sol);
+
+const tracker50Sol = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sig50Sol.mint);
+assert.strictEqual(tracker50Sol?.status, 'ACTIVE_RIDING', 'Whale 50 SOL dengan surge +100% harus LOLOS via Dynamic Cap (125%)');
+console.log('✅ Test Dynamic Cap 50 SOL PASSED: Surge +100% lolos (Cap: 125%).');
+
+// Case B: 15 SOL Whale First Buy, Surge +70% (Cap tetap 50% kaku -> HARUS DITOLAK REJECT_FOMO_CAP)
+const sig15Sol: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'Mint15SolWhale111111111111111111111111111111',
+  symbol: 'WHALE15_TEST',
+  tokenName: 'WHALE15_TEST',
+  tokenAmount: 50000,
+  solAmount: 15.0,
+  usdAmount: 1125,
+  remainingHolding: 50000,
+  priceUsd: 0.000040,
+  txHash: 'tx_15sol',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('WHALE15_TEST', {
+  generation: 4,
+  firstSeenAt: now,
+  lastSeenAt: now,
+  mints: [sig15Sol.mint]
+});
+
+engine.handleTargetBuy(sig15Sol, true);
+engine['bundlerResearchTrackers'].set(sig15Sol.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 15, timestamp: now },
+    { holders: 25, timestamp: now + 20000 }
+  ]
+} as any);
+
+const entryPrice15Sol = 0.000068; // +70% surge dari firstPrice 0.000040
+engine.evaluateApTrifectaEntry(sig15Sol.mint, 'ap_trifecta_lategen_30', entryPrice15Sol);
+
+const tracker15Sol = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sig15Sol.mint);
+assert.strictEqual(tracker15Sol?.status, 'TERMINATED', 'Whale 15 SOL dengan surge +70% harus DITOLAK (Cap tetap 50%)');
+console.log('✅ Test Dynamic Cap 15 SOL PASSED: Surge +70% ditolak pada Base Cap 50%.');
+
+// Case C: 50 SOL Whale First Buy, Surge +100%, TETAPI Whale Dump (remRatio < 0.70 -> HARUS DITOLAK)
+const sig50Dump: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'Mint50Dump111111111111111111111111111111111',
+  symbol: 'WHALE50_DUMP',
+  tokenName: 'WHALE50_DUMP',
+  tokenAmount: 200000,
+  solAmount: 50.0,
+  usdAmount: 3750,
+  remainingHolding: 200000,
+  priceUsd: 0.000040,
+  txHash: 'tx_50dump',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('WHALE50_DUMP', {
+  generation: 4,
+  firstSeenAt: now,
+  lastSeenAt: now,
+  mints: [sig50Dump.mint]
+});
+
+engine.handleTargetBuy(sig50Dump, true);
+const tracker50Dump = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sig50Dump.mint);
+if (tracker50Dump) {
+  // Simulasi whale jualan 60% muatannya
+  tracker50Dump.whaleRemainingHolding = 80000; // 80k / 200k = 40% < 70% min retention
+}
+
+engine.evaluateApTrifectaEntry(sig50Dump.mint, 'ap_trifecta_lategen_30', 0.000080);
+assert.strictEqual(tracker50Dump?.status, 'TERMINATED', 'Whale 50 SOL yang dump harus DITOLAK seketika (Zero Exit Guard)');
+console.log('✅ Test Whale Dump Guard PASSED: Whale 50 SOL buang muatan langsung ditolak.');
+
+// Case D: 50 SOL Whale First Buy, Surge +140% (Melebihi Max Ceiling 130% -> HARUS DITOLAK)
+const sig50Pucuk: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'Mint50Pucuk11111111111111111111111111111111',
+  symbol: 'WHALE50_PUCUK',
+  tokenName: 'WHALE50_PUCUK',
+  tokenAmount: 200000,
+  solAmount: 50.0,
+  usdAmount: 3750,
+  remainingHolding: 200000,
+  priceUsd: 0.000040,
+  txHash: 'tx_50pucuk',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('WHALE50_PUCUK', {
+  generation: 4,
+  firstSeenAt: now,
+  lastSeenAt: now,
+  mints: [sig50Pucuk.mint]
+});
+
+engine.handleTargetBuy(sig50Pucuk, true);
+engine['bundlerResearchTrackers'].set(sig50Pucuk.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 15, timestamp: now },
+    { holders: 25, timestamp: now + 20000 }
+  ]
+} as any);
+
+const entryPrice50Pucuk = 0.000098; // +145% surge (> 130% ceiling)
+engine.evaluateApTrifectaEntry(sig50Pucuk.mint, 'ap_trifecta_lategen_30', entryPrice50Pucuk);
+
+const tracker50Pucuk = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sig50Pucuk.mint);
+assert.strictEqual(tracker50Pucuk?.status, 'TERMINATED', 'Whale 50 SOL dengan surge +145% harus DITOLAK (> 130% Ceiling)');
+console.log('✅ Test Max Ceiling 130% PASSED: Surge +145% ditolak demi cegah pucuk ekstrem.');
+
+// 8. Cleanup test dir
 fs.rmSync(testDir, { recursive: true, force: true });
-console.log('\n🎉 ALL AP-TRIFECTA UNIT TESTS PASSED SUCCESSFULLY!');
+console.log('\n🎉 ALL AP-TRIFECTA & DYNAMIC FOMO CAP TESTS PASSED SUCCESSFULLY!');
+process.exit(0);

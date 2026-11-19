@@ -2638,6 +2638,50 @@ export class MultiScenarioDryRunEngine {
   }
 
   /**
+   * 🎯 Menghitung Dynamic FOMO Cap Adaptif berdasarkan ukuran First Buy SOL Whale.
+   * - Base Cap: 50% / 54% (untuk order standar <= 20 SOL).
+   * - Dynamic Expansion: Jika whaleSol > 20 SOL dan whale HODL (remRatio >= minRetention),
+   *   cap naik secara proporsional hingga max 130%.
+   * - Jika whale sudah buang muatan, cap seketika kembali ke base 50% / 54%.
+   */
+  public calculateDynamicFomoCap(
+    whaleSol: number,
+    whaleRemainingHolding: number,
+    whalePeakHolding: number,
+    minRetention: number = 0.80,
+    baseCap: number = 50.0,
+    maxCap: number = 130.0
+  ): { dynamicCap: number; isExpanded: boolean; reason: string } {
+    const peak = whalePeakHolding || 1;
+    const remRatio = whaleRemainingHolding / peak;
+
+    // Jika whale jual di atas toleransi retensi, JANGAN izinkan ekspansi cap
+    if (remRatio < minRetention) {
+      return {
+        dynamicCap: baseCap,
+        isExpanded: false,
+        reason: `Whale buang muatan (${(remRatio * 100).toFixed(1)}% < ${(minRetention * 100).toFixed(0)}%). Cap dikunci di Base ${baseCap}%`
+      };
+    }
+
+    if (whaleSol > 20) {
+      const expansion = (whaleSol - 20) * 2.5;
+      const dynamicCap = Math.min(maxCap, Number((baseCap + expansion).toFixed(1)));
+      return {
+        dynamicCap,
+        isExpanded: true,
+        reason: `Whale modal besar (${whaleSol.toFixed(1)} SOL). Dynamic Cap diekspansi: Base ${baseCap}% + ${expansion.toFixed(1)}% = ${dynamicCap.toFixed(1)}% (Max ${maxCap}%)`
+      };
+    }
+
+    return {
+      dynamicCap: baseCap,
+      isExpanded: false,
+      reason: `Whale modal standar (${whaleSol.toFixed(1)} SOL <= 20 SOL). Base Cap ${baseCap}%`
+    };
+  }
+
+  /**
    * 🎯 Evaluasi Entry Skenario AP-LATEGEN: Gen 4 & Gen 5 Sweet Spot Runner Hunter
    * Aturan Baku:
    * 1. HANYA Generasi 4 atau Generasi 5 (Dumps == 3 atau Dumps == 4)
@@ -2722,12 +2766,26 @@ export class MultiScenarioDryRunEngine {
 
     const surgePct = firstPrice > 0 ? ((entryPrice - firstPrice) / firstPrice) * 100 : 0;
 
-    // Rule: FOMO Anti-Dump Cap <= +54% (Anti-Rugpull / Slippage Trap)
-    if (surgePct > 54.0) {
-      console.log(`🚨 [${lane.label} REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +54% dari whale). Skip demi cegah banting / rugpull.`);
+    // Dynamic FOMO Cap: Proporsional terhadap First Buy SOL Whale (Base 54%, Max 130%)
+    const whaleSol = tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
+    const { dynamicCap, isExpanded, reason: capReason } = this.calculateDynamicFomoCap(
+      whaleSol,
+      tracker.whaleRemainingHolding,
+      tracker.whalePeakHolding,
+      0.70,
+      54.0,
+      130.0
+    );
+
+    if (surgePct > dynamicCap) {
+      console.log(`🚨 [${lane.label} REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +${dynamicCap.toFixed(1)}% dari whale). ${capReason}. Skip demi cegah banting / rugpull.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
+    }
+
+    if (isExpanded) {
+      console.log(`⚡ [${lane.label} DYNAMIC_CAP ACTIVE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): ${capReason}. Surge +${surgePct.toFixed(1)}% aman di bawah cap ${dynamicCap.toFixed(1)}%.`);
     }
 
     // 4. TERKONFIRMASI LOLOS GRACE WINDOW! Eksekusi BUY AP-LATEGEN:
@@ -2862,12 +2920,26 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
-    // Rule 4 (Stop Rule 3): FOMO Cap <= +54% (Anti-Banting / Slippage Trap)
-    if (surgePct > 54.0) {
-      console.log(`🚨 [AP-GOLDEN-RULES REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +54% dari whale). Skip demi cegah banting.`);
+    // Rule 4 (Stop Rule 3): Dynamic FOMO Cap (Base 54%, Max 130% jika Whale SOL > 20 & HODL)
+    const whaleSol = tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
+    const { dynamicCap, isExpanded, reason: capReason } = this.calculateDynamicFomoCap(
+      whaleSol,
+      tracker.whaleRemainingHolding,
+      tracker.whalePeakHolding,
+      0.80,
+      54.0,
+      130.0
+    );
+
+    if (surgePct > dynamicCap) {
+      console.log(`🚨 [AP-GOLDEN-RULES REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +${dynamicCap.toFixed(1)}% dari whale). ${capReason}. Skip demi cegah banting.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
+    }
+
+    if (isExpanded) {
+      console.log(`⚡ [AP-GOLDEN-RULES DYNAMIC_CAP ACTIVE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): ${capReason}. Surge +${surgePct.toFixed(1)}% aman di bawah cap ${dynamicCap.toFixed(1)}%.`);
     }
 
     // 4. TERKONFIRMASI LOLOS GRACE WINDOW! Eksekusi BUY AP-GOLDEN-RULES:
@@ -3035,12 +3107,26 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
-    // Rule FOMO Cap: Anti-Banting / Slippage Trap <= +54% (Batas Aman Terbukti Bebas Dump Pasca-15s)
-    if (surgePct > 54.0) {
-      console.log(`🚨 [AP-PATTERN15S REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +54% dari whale). Skip demi cegah banting / dump.`);
+    // Rule FOMO Cap: Dynamic FOMO Cap (Base 54%, Max 130% jika Whale SOL > 20 & HODL)
+    const effectiveWhaleSol = whaleSol || tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
+    const { dynamicCap, isExpanded, reason: capReason } = this.calculateDynamicFomoCap(
+      effectiveWhaleSol,
+      tracker.whaleRemainingHolding,
+      tracker.whalePeakHolding,
+      0.80,
+      54.0,
+      130.0
+    );
+
+    if (surgePct > dynamicCap) {
+      console.log(`🚨 [AP-PATTERN15S REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +${dynamicCap.toFixed(1)}% dari whale). ${capReason}. Skip demi cegah banting / dump.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
+    }
+
+    if (isExpanded) {
+      console.log(`⚡ [AP-PATTERN15S DYNAMIC_CAP ACTIVE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): ${capReason}. Surge +${surgePct.toFixed(1)}% aman di bawah cap ${dynamicCap.toFixed(1)}%.`);
     }
 
     // 6. TERKONFIRMASI LOLOS SELURUH POLA 15 DETIK! Eksekusi BUY AP-PATTERN15S:
@@ -3246,11 +3332,26 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
-    if (surgePct > 50.0) {
-      console.log(`🚨 [AP-TRIFECTA REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +50% dari whale). Skip demi cegah banting.`);
+    // Dynamic FOMO Cap: Proporsional terhadap First Buy SOL Whale (Base 50%, Max 130% jika Whale SOL > 20 & HODL)
+    const whaleSol = tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
+    const { dynamicCap, isExpanded, reason: capReason } = this.calculateDynamicFomoCap(
+      whaleSol,
+      tracker.whaleRemainingHolding,
+      tracker.whalePeakHolding,
+      minRetention,
+      50.0,
+      130.0
+    );
+
+    if (surgePct > dynamicCap) {
+      console.log(`🚨 [AP-TRIFECTA REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +${dynamicCap.toFixed(1)}% dari whale). ${capReason}. Skip demi cegah banting.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
+    }
+
+    if (isExpanded) {
+      console.log(`⚡ [AP-TRIFECTA DYNAMIC_CAP ACTIVE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): ${capReason}. Surge +${surgePct.toFixed(1)}% aman di bawah cap ${dynamicCap.toFixed(1)}%.`);
     }
 
     // 6. TERKONFIRMASI LOLOS TRIFECTA CONFLUENCE! EKSEKUSI BUY:
