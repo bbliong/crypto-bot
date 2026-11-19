@@ -147,6 +147,40 @@ export const AP_LANES = [
     aliases: ['pattern15s', 'ap_pattern15s', 'conviction30', 'ap_conviction_30', 'pattern30', 'sce_pattern15s', 'ap_pattern15s_30']
   },
 
+  // 🏆 SCENARIO AP-TRIFECTA-LATEGEN: Gen >= 4 Confluence (Whale Hold + Inflow <= 25 + Bundler >= 5%, Net TP +30%, Timeout 90s)
+  {
+    key: 'ap_trifecta_lategen_30',
+    id: 'SCENARIO_AP_TRIFECTA_LATEGEN_30',
+    label: 'AP-TRIFECTA-LATEGEN 30% (Gen >= 4 Confluence)',
+    parentKey: 'ap_trifecta_lategen',
+    net10: true,
+    isVariant: true,
+    tpNetPct: 30,
+    gracePeriodSec: 20,
+    timeoutSec: 90,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['trifecta_lategen', 'ap_trifecta_lategen', 'trifecta_late', 'ap_trifecta_lategen_30', 'trifecta45']
+  },
+
+  // 🌐 SCENARIO AP-TRIFECTA-ALLGEN: All-Gen Confluence (Whale 100% Hold + Inflow <= 25 + Bundler >= 5%, Net TP +30%, Timeout 90s)
+  {
+    key: 'ap_trifecta_allgen_30',
+    id: 'SCENARIO_AP_TRIFECTA_ALLGEN_30',
+    label: 'AP-TRIFECTA-ALLGEN 30% (All-Gen Trifecta Confluence)',
+    parentKey: 'ap_trifecta_allgen',
+    net10: true,
+    isVariant: true,
+    tpNetPct: 30,
+    gracePeriodSec: 20,
+    timeoutSec: 90,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['trifecta_allgen', 'ap_trifecta_allgen', 'trifecta_all', 'ap_trifecta_allgen_30', 'trifecta_all_gen']
+  },
+
   // --- ARCHIVED / LEGACY LANES (Inactive - Preserved for Offline Audits & Rollback) ---
   {key:'s14',id:'SCENARIO_14_BUNDLER_RUNNER',label:'AP1 (Legacy)',parentKey:'s14',net10:false,isVariant:false,tpNetPct:0,gracePeriodSec:0,timeoutSec:240,stopLossPct:-20,active:false,aliases:['legacy_s14','s14']},
   {key:'s14_alpha',id:'SCENARIO_14_ALPHA_60S_GRACE',label:'AP2 (Legacy)',parentKey:'s14_alpha',net10:false,isVariant:false,tpNetPct:0,gracePeriodSec:60,timeoutSec:240,stopLossPct:-20,active:false,aliases:['legacy_s14_alpha','s14_alpha']},
@@ -175,7 +209,7 @@ export function resolveApLane(raw: string) {
 
 export const isNet10 = (raw: string) => {
   const lane = resolveApLane(raw);
-  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen' && lane.parentKey !== 'ap_golden_rules' && lane.parentKey !== 'ap_pattern15s');
+  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen' && lane.parentKey !== 'ap_golden_rules' && lane.parentKey !== 'ap_pattern15s' && lane.parentKey !== 'ap_trifecta_lategen' && lane.parentKey !== 'ap_trifecta_allgen');
 };
 export const isApVariant = (raw: string) => resolveApLane(raw)?.isVariant === true;
 
@@ -184,7 +218,11 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   if (!lane) throw Error('INVALID_VARIANT_LANE: ' + key);
   const tpDesc = `Full liquidation Net TP +${lane.tpNetPct}%`;
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
-  const filterDesc = lane.parentKey === 'ap_pattern15s'
+  const filterDesc = lane.parentKey === 'ap_trifecta_lategen'
+    ? `Gen >= 4 + Whale Hold (Sell <= $150) + Inflow <= 25 + Bundler Confluence + Grace 20s + Timeout 90s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    : lane.parentKey === 'ap_trifecta_allgen'
+    ? `All-Gen (Gen >= 1) + Whale 100% Hold + Inflow <= 25 + Bundler Confluence + Grace 20s + Timeout 90s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    : lane.parentKey === 'ap_pattern15s'
     ? `All-Gen (Gen >= 1) + Whale Min 10 SOL + Whale Retain >= 70% + Grace 15s + Surge 5-54% (Anti-Dump) + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.parentKey === 'ap_golden_rules'
     ? `Gen >= 4 + Grace 15s + Early Surge >= +5% + FOMO Cap <= +54% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`

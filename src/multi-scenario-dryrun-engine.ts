@@ -295,6 +295,7 @@ export class MultiScenarioDryRunEngine {
   private apLateGenTimers: Map<string, any> = new Map();
   private apGoldenRulesTimers: Map<string, any> = new Map();
   private apPattern15sTimers: Map<string, any> = new Map();
+  private apTrifectaTimers: Map<string, any> = new Map();
   private tokenGenerationsFilePath: string;
   private net10Trackers: Record<string,Map<string,S14BundlerRunnerState>> = {};
   private whaleDumpedAllMints: Set<string> = new Set();
@@ -450,7 +451,7 @@ export class MultiScenarioDryRunEngine {
     for (const lane of ACTIVE_AP_LANES) {
       if (lane.parentKey === 'ap_golden' || lane.key.startsWith('ap_golden')) {
         this.evaluateApGoldenEntry(mint, bundlerPct, currentPrice, lane.key, holders, holdersHistory);
-      } else if (lane.parentKey === 'ap_lategen' || lane.parentKey === 'ap_golden_rules' || lane.parentKey === 'ap_pattern15s' || lane.key.startsWith('ap_lategen') || lane.key.startsWith('ap_golden_rules') || lane.key.startsWith('ap_pattern15s')) {
+      } else if (lane.parentKey === 'ap_lategen' || lane.parentKey === 'ap_golden_rules' || lane.parentKey === 'ap_pattern15s' || lane.parentKey === 'ap_trifecta_lategen' || lane.parentKey === 'ap_trifecta_allgen' || lane.key.startsWith('ap_lategen') || lane.key.startsWith('ap_golden_rules') || lane.key.startsWith('ap_pattern15s') || lane.key.startsWith('ap_trifecta')) {
         if (currentPrice && currentPrice > 0) {
           this.lastObservedPrices.set(mint, currentPrice);
         }
@@ -614,6 +615,8 @@ export class MultiScenarioDryRunEngine {
     ap_golden_rules_30?: ScenarioState;
     ap_pattern15s_30?: ScenarioState;
     ap_lategen_moon_100?: ScenarioState;
+    ap_trifecta_lategen_30?: ScenarioState;
+    ap_trifecta_allgen_30?: ScenarioState;
     [key: string]: ScenarioState | undefined;
   };
 
@@ -1237,11 +1240,44 @@ export class MultiScenarioDryRunEngine {
             this.apPattern15sTimers.set(signal.mint, graceTimer);
           }
         }
+
+        // 4. 🏆 Khusus AP-TRIFECTA-LATEGEN: Gen >= 4 + Grace 20s + Whale Hold + Inflow <= 25 + Bundler Confluence
+        if (lane.parentKey === 'ap_trifecta_lategen') {
+          const normSym = (signal.symbol || '').toUpperCase().trim();
+          const currentGen = this.tokenGenerations.get(normSym)?.generation || 1;
+          t.generation = currentGen;
+          if (currentGen >= 4) {
+            console.log(`\n⏳ [AP-TRIFECTA-LATEGEN GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} >= 4 Confluence!): Memulai observasi konfirmasi 20s...`);
+            t.status = 'PENDING_GRACE_WINDOW';
+            const graceTimer = setTimeout(() => {
+              this.evaluateApTrifectaEntry(signal.mint, lane.key as any);
+            }, 20000);
+            if (typeof graceTimer?.unref === 'function') graceTimer.unref();
+            this.apTrifectaTimers.set(`${lane.key}:${signal.mint}`, graceTimer);
+          } else {
+            console.log(`🛡️ [AP-TRIFECTA-LATEGEN SKIP] Token ${signal.symbol} adalah Gen ${currentGen} (Hanya masuk di Gen >= 4). SKIP.`);
+            t.status = 'TERMINATED';
+          }
+        }
+
+        // 5. 🌐 Khusus AP-TRIFECTA-ALLGEN: All-Gen (Gen >= 1) + Grace 20s + Whale 100% Hold + Inflow <= 25 + Bundler Confluence
+        if (lane.parentKey === 'ap_trifecta_allgen') {
+          const normSym = (signal.symbol || '').toUpperCase().trim();
+          const currentGen = this.tokenGenerations.get(normSym)?.generation || 1;
+          t.generation = currentGen;
+          console.log(`\n⏳ [AP-TRIFECTA-ALLGEN GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} All-Gen Confluence!): Memulai observasi konfirmasi 20s...`);
+          t.status = 'PENDING_GRACE_WINDOW';
+          const graceTimer = setTimeout(() => {
+            this.evaluateApTrifectaEntry(signal.mint, lane.key as any);
+          }, 20000);
+          if (typeof graceTimer?.unref === 'function') graceTimer.unref();
+          this.apTrifectaTimers.set(`${lane.key}:${signal.mint}`, graceTimer);
+        }
       }else if(t && (t.status==='OBSERVING_BUNDLER'||t.status==='ACTIVE_RIDING'||t.status==='PENDING_GRACE_WINDOW')) {
         t.whaleBuysCount++;t.consecutiveWhaleSells=0;t.whaleRemainingHolding=signal.remainingHolding;
         t.whalePeakHolding=Math.max(t.whalePeakHolding,signal.remainingHolding);
         if(lane.parentKey==='s14_beta') this.checkS14BetaWhaleHoardingTrap(signal.mint,signal.remainingHolding,signal.priceUsd,now,formatWibDate(now),true);
-        if(!t.hasEntered&&lane.parentKey!=='ap_lategen'&&lane.parentKey!=='ap_golden_rules'&&lane.parentKey!=='ap_pattern15s'&&t.bundlerPct>=5) {
+        if(!t.hasEntered&&lane.parentKey!=='ap_lategen'&&lane.parentKey!=='ap_golden_rules'&&lane.parentKey!=='ap_pattern15s'&&lane.parentKey!=='ap_trifecta_lategen'&&lane.parentKey!=='ap_trifecta_allgen'&&t.bundlerPct>=5) {
           if(lane.parentKey==='ap_golden'||lane.key.startsWith('ap_golden'))this.evaluateApGoldenEntry(signal.mint,t.bundlerPct,signal.priceUsd,lane.key);
           else if(lane.parentKey==='s14')this.evaluateS14BundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
           else if(lane.parentKey==='s14_alpha')this.evaluateS14AlphaBundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
@@ -3044,6 +3080,216 @@ export class MultiScenarioDryRunEngine {
     console.log(`   Whale Retain : ${(remRatio * 100).toFixed(1)}% (Lolos Syarat >= 70% Conviction)`);
     console.log(`   Grace Window : 15s Terpenuhi (Ada Pembeli Lanjutan Aktif)`);
     console.log(`   Early Surge  : +${surgePct.toFixed(1)}% (Lolos Syarat >= +5% & <= +54% Anti-Dump Cap)`);
+    console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
+    console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
+    console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} distinct ticks confirm)`);
+    console.log(`=========================================================\n`);
+
+    this.processScenarioBuy(scenario, buySignal, false, tracker.whaleFirstBuyUsd, now, timeWib, {
+      maxTokenExposure: stakeUsd,
+      getStake: () => stakeUsd,
+      disallowAccumulation: true,
+      allowReEntryCycle: true,
+      cycleIndex: 1
+    });
+
+    const createdPos = scenario.openPositions.find(p => p.mint === mint);
+    if (createdPos) {
+      createdPos.pairAddress = tracker.pairAddress || '';
+      createdPos.entryCount = 1;
+      createdPos.peakPriceUsd = entryPrice;
+      if (entryPrice > 0 && createdPos.costBasisUsd > 0) {
+        createdPos.avgEntryPriceUsd = entryPrice;
+        if (!createdPos.tokens || createdPos.tokens <= 0) {
+          createdPos.tokens = createdPos.costBasisUsd / entryPrice;
+        }
+      }
+      if (createdPos.ap) {
+        createdPos.ap.status = 'OPEN_QUOTED';
+        if (!createdPos.ap.decimals) createdPos.ap.decimals = 6;
+        if (!createdPos.ap.baseUnits && createdPos.tokens > 0) {
+          createdPos.ap.baseUnits = Math.round(createdPos.tokens * 10 ** createdPos.ap.decimals).toString();
+        }
+      }
+    }
+
+    this.saveState();
+  }
+
+  /**
+   * 🏆 Evaluasi Entry Skenario AP-TRIFECTA (LateGen & AllGen):
+   * Confluence 3 Pilar: Whale Holding Gate + Buyer Inflow Gate (<= 25) + Bundler Cluster Gate
+   */
+  public evaluateApTrifectaEntry(
+    mint: string,
+    targetKey: ApLaneKey = 'ap_trifecta_lategen_30',
+    currentPrice?: number
+  ): void {
+    const timer = this.apTrifectaTimers.get(`${targetKey}:${mint}`);
+    if (timer) {
+      clearTimeout(timer);
+      this.apTrifectaTimers.delete(`${targetKey}:${mint}`);
+    }
+
+    const laneKey: ApLaneKey = targetKey;
+    const lane = AP_LANES.find(l => l.key === laneKey);
+    const scenario = this.scenarios[laneKey];
+    if (!scenario || !lane) return;
+
+    const tracker = this.net10Trackers[laneKey]?.get(mint);
+    if (!tracker || tracker.hasEntered) return;
+    if (tracker.status !== 'PENDING_GRACE_WINDOW') return;
+    if (tracker.targetBuySignal?.isFirstBuy !== true) {
+      tracker.status = 'TERMINATED';
+      tracker.hasEntered = false;
+      this.saveState();
+      return;
+    }
+
+    if (scenario.closedTrades.some(t => t.mint === mint) || scenario.openPositions.some(p => p.mint === mint)) {
+      return;
+    }
+
+    const normSym = (tracker.symbol || '').toUpperCase().trim();
+    const gen = this.tokenGenerations.get(normSym)?.generation || tracker.generation || 1;
+
+    // 1. Gating Generasi
+    const isLateGenMode = (lane.parentKey === 'ap_trifecta_lategen');
+    if (isLateGenMode && gen < 4) {
+      console.log(`🛡️ [AP-TRIFECTA-LATEGEN SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Bukan Gen >= 4 (Saat ini Gen ${gen}). REJECT_NON_TARGET_GEN.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 2. Pilar 1: Whale Holding Gate (0-15s / 0-20s)
+    if (tracker.hasEverDumpedAll) {
+      console.log(`🚨 [AP-TRIFECTA REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale sudah dump 100% di Grace Window! Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    const peak = tracker.whalePeakHolding || 1;
+    const remRatio = tracker.whaleRemainingHolding / peak;
+    const minRetention = isLateGenMode ? 0.70 : (gen >= 4 ? 0.70 : 0.90);
+    if (remRatio < minRetention) {
+      console.log(`🚨 [AP-TRIFECTA REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale buang muatan (${(remRatio * 100).toFixed(1)}% < ${(minRetention * 100).toFixed(0)}% min retention). Terhindar dari Dump.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 3. Pilar 2: Unique Buyer Inflow Gate
+    const researchTracker = this.bundlerResearchTrackers.get(mint);
+    const holdersHistory = researchTracker?.holdersHistory || [];
+    const currentHolders = holdersHistory.length > 0 ? holdersHistory[holdersHistory.length - 1].holders : 0;
+    const initialHolders = holdersHistory.length > 0 ? holdersHistory[0].holders : currentHolders;
+    const inflow = currentHolders - initialHolders;
+
+    // Min holders check: hindari token benar-benar mati / 0 aktivitas
+    if (currentHolders > 0 && currentHolders < 15) {
+      console.log(`🚨 [AP-TRIFECTA REJECT_LOW_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Holders terlalu sedikit (${currentHolders} < 15). Skip token sepi.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // Inflow wajar check (Anti-Exit Liquidity Trap)
+    // Jika Inflow > 25 DAN whale sempat jualan sedikit (remRatio < 0.95), ini adalah exit liquidity!
+    if (inflow > 25 && remRatio < 0.95) {
+      console.log(`🚨 [AP-TRIFECTA REJECT_EXIT_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Inflow masif (+${inflow} > +25) saat Whale jualan (${(remRatio * 100).toFixed(1)}%). Bahaya Exit Liquidity Trap!`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // Khusus AllGen Mode: Inflow maksimal 25 untuk mencegah pump fomo liar
+    if (!isLateGenMode && inflow > 25) {
+      console.log(`🚨 [AP-TRIFECTA-ALLGEN REJECT_OVERFLOW] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Inflow (+${inflow} > +25) melebihi batas aman akumulasi organik.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 4. Pilar 3: Bundler Cluster Gate
+    const bundlerPct = researchTracker?.prevBundlerPct || tracker.bundlerPct || 0;
+    if (researchTracker && researchTracker.prevBundlerPct !== null) {
+      // Jika bundler sudah terdeteksi dan sedang drop, tolak
+      const delta = (researchTracker as any).deltaBundlerPct || 0;
+      if (delta < -0.5) {
+        console.log(`🚨 [AP-TRIFECTA REJECT_BUNDLER_DROP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Bundler sedang buang muatan (Delta: ${delta.toFixed(2)}%). REJECT.`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+    }
+
+    // 5. Pilar 4: Harga & Momentum (Early Surge >= +5% & FOMO Cap <= +50%)
+    const firstPrice = tracker.targetBuySignal?.priceUsd || 0.000038;
+    const entryPrice = (currentPrice && currentPrice > 0)
+      ? currentPrice
+      : (this.lastObservedPrices.get(mint) || tracker.peakPriceUsd || firstPrice);
+
+    if (entryPrice <= 0 || (firstPrice > 0 && (entryPrice - firstPrice) / firstPrice < -0.45)) {
+      console.log(`🚨 [AP-TRIFECTA REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga rontok > 45% di Grace Window ($${entryPrice} vs $${firstPrice}). Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    const surgePct = firstPrice > 0 ? ((entryPrice - firstPrice) / firstPrice) * 100 : 0;
+    if (surgePct < 5.0) {
+      console.log(`🚨 [AP-TRIFECTA REJECT_STAGNANT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga masih FLAT / belum ada pembeli lanjutan (Gain: ${surgePct.toFixed(1)}% < +5%). Skip pool pasif.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    if (surgePct > 50.0) {
+      console.log(`🚨 [AP-TRIFECTA REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +50% dari whale). Skip demi cegah banting.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 6. TERKONFIRMASI LOLOS TRIFECTA CONFLUENCE! EKSEKUSI BUY:
+    tracker.hasEntered = true;
+    tracker.status = 'ACTIVE_RIDING';
+
+    const now = Date.now();
+    const timeWib = formatWibDate(now);
+    const stakeUsd = 5.0; // Paper modal per entry
+
+    tracker.peakPriceUsd = entryPrice;
+
+    const buySignal: WalletTradeSignal = {
+      ...(tracker.targetBuySignal || {}),
+      action: 'buy',
+      mint: tracker.mint,
+      symbol: tracker.symbol,
+      tokenName: tracker.symbol,
+      tokenAmount: 0,
+      remainingHolding: tracker.whaleRemainingHolding,
+      solAmount: tracker.whaleFirstBuySol,
+      usdAmount: tracker.whaleFirstBuyUsd,
+      priceUsd: entryPrice,
+      txHash: `${laneKey}_entry_${now}`,
+      timestamp: Math.floor(now / 1000),
+      isOpenOrClose: true,
+      isFirstBuy: false,
+      pairAddress: tracker.pairAddress,
+      exchange: tracker.exchange
+    };
+
+    console.log(`\n=========================================================`);
+    console.log(`🏆 [${lane.label} ENTRY!]`);
+    console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
+    console.log(`   Generasi     : GEN ${gen}`);
+    console.log(`   Whale Retain : ${(remRatio * 100).toFixed(1)}% (Pilar 1 PASSED)`);
+    console.log(`   Buyer Inflow : +${inflow} holders (${initialHolders} -> ${currentHolders}) (Pilar 2 PASSED)`);
+    console.log(`   Bundler Pct  : ${bundlerPct.toFixed(2)}% (Pilar 3 PASSED)`);
+    console.log(`   Early Surge  : +${surgePct.toFixed(1)}% (Lolos Syarat >= +5% & <= +50% FOMO Cap)`);
     console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
     console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
     console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} distinct ticks confirm)`);
