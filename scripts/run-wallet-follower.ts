@@ -116,6 +116,9 @@ export class WalletFollowerRunner {
   private lastReadinessCheck = 0;
   private solPriceUsd = 101.5;
   private lastMtmLogAt = 0;
+  private lastWsFrameReceivedAt: number = Date.now();
+  private lastTabReloadAt: number = Date.now();
+  private lastScheduledReloadAt: number = Date.now();
   private processedTxHashes: Set<string> = new Set();
   private fastSellRetryInterval: NodeJS.Timeout | null = null;
   private timeStopInterval: NodeJS.Timeout | null = null;
@@ -188,6 +191,7 @@ export class WalletFollowerRunner {
       this.unknownCaptureSocketIds.delete(requestId);
     });
     cdp.on('Network.webSocketFrameReceived', ({requestId,response}) => {
+      this.lastWsFrameReceivedAt = Date.now();
       const identified=this.gmgnSocketIds.has(requestId);
       if (!identified && !this.otherSocketIds.has(requestId) && !this.unknownCaptureSocketIds.has(requestId) && this.tickRecorder) {
         this.unknownCaptureSocketIds.add(requestId);
@@ -521,6 +525,7 @@ export class WalletFollowerRunner {
   }
 
   private async handleIncomingWsFrame(payload: string, requestId: string | null = null, captureEligible = true): Promise<void> {
+    this.lastWsFrameReceivedAt = Date.now();
     if (!payload || !payload.startsWith('{')) return;
     try {
       const msg = JSON.parse(payload);
@@ -596,17 +601,22 @@ export class WalletFollowerRunner {
   }
 
   private async processWalletTradeItem(item: any): Promise<void> {
-    const action = item.e === 'buy' ? 'buy' : 'sell';
-    const mint = item.a;
+    const rawAction = String(item.e || item.action || item.event_type || '').toLowerCase();
+    const action = (rawAction === 'buy' || rawAction === 'new_holder') ? 'buy' : 'sell';
+    const mint = item.a || item.token_address;
     if (!mint) return;
 
-    const txHash = item.h || '';
+    const txHash = item.h || item.tx_hash || item.id || '';
     if (txHash && this.processedTxHashes.has(txHash)) {
       return; // Skip duplicate transaction event
     }
+    if (item.id && this.processedTxHashes.has(item.id)) {
+      return;
+    }
     if (txHash) {
       this.processedTxHashes.add(txHash);
-      if (this.processedTxHashes.size > 2000) {
+      if (item.id) this.processedTxHashes.add(item.id);
+      if (this.processedTxHashes.size > 3000) {
         const first = this.processedTxHashes.values().next().value;
         if (first) this.processedTxHashes.delete(first);
       }
@@ -1534,6 +1544,80 @@ export class WalletFollowerRunner {
     } catch {}
   }
 
+  private async reloadAndRebindTab(reason: string = 'watchdog_reload'): Promise<void> {
+    if (!this.page || this.page.isClosed()) return;
+    try {
+      this.lastTabReloadAt = Date.now();
+      console.log(`[WATCHDOG] 🔄 Memulai reload & rebind tab GMGN (${reason})...`);
+      await this.page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
+      await this.page.waitForTimeout(3000);
+
+      // Pastikan tab sub-menu 'Activity' terpilih
+      try {
+        await this.page.evaluate(() => {
+          const tabs = Array.from(document.querySelectorAll('[role="tab"], button')).filter(el => (el as HTMLElement).innerText?.trim() === 'Activity');
+          if (tabs.length > 0 && tabs[0].getAttribute('aria-selected') !== 'true') {
+            (tabs[0] as HTMLElement).click();
+          }
+        });
+      } catch {}
+
+      this.lastWsFrameReceivedAt = Date.now();
+      this.devWatcher.setBrowserPage(this.page);
+      console.log(`[WATCHDOG] ✅ Reload & rebind tab selesai.`);
+    } catch (err: any) {
+      console.error(`[WATCHDOG-ERR] Gagal reload & rebind: ${err?.message}`);
+    }
+  }
+
+  private async scrapeDomTableActivity(): Promise<any[]> {
+    if (!this.page || this.page.isClosed()) return [];
+    try {
+      const items = await this.page.evaluate(() => {
+        const rows = Array.from(document.querySelectorAll('table tbody tr')).slice(0, 5);
+        const results: any[] = [];
+        for (const tr of rows) {
+          const fiberKey = Object.keys(tr).find(k => k.startsWith('__reactFiber') || k.startsWith('__reactInternalInstance'));
+          if (!fiberKey) continue;
+          let fiber = (tr as any)[fiberKey];
+          let record: any = null;
+          while (fiber) {
+            if (fiber.memoizedProps && fiber.memoizedProps.record) {
+              record = fiber.memoizedProps.record;
+              break;
+            }
+            fiber = fiber.return;
+          }
+          if (record) {
+            results.push({
+              a: record.token_address || record.a,
+              m: record.wallet_address || record.m,
+              bs: record.base_symbol || record.bs || record.token?.symbol || 'UNKNOWN',
+              bn: record.base_name || record.bn || record.token?.name || '',
+              ba: record.token_amount || record.ba || '0',
+              b: record.b || '0',
+              qa: record.qa || '0',
+              au: record.cost_usd || record.au || '0',
+              pu: record.price_usd || record.pu || '0',
+              e: (record.event_type || record.e || 'buy').toLowerCase(),
+              h: record.tx_hash || record.h || '',
+              id: record.id || '',
+              si: record.si || '',
+              ooc: record.is_open_or_close ?? record.ooc ?? 0,
+              pa: record.pa || '',
+              ad: record.ad || '',
+              t: record.timestamp || record.t || Math.floor(Date.now() / 1000)
+            });
+          }
+        }
+        return results;
+      });
+      return items || [];
+    } catch {
+      return [];
+    }
+  }
+
   private async performHealthcheck(): Promise<void> {
     const now = Date.now();
     const openPositions = this.lane.getOpenPositions();
@@ -1561,6 +1645,41 @@ export class WalletFollowerRunner {
       } catch (err: any) {
         console.error(`[WATCHDOG-ERR] Gagal recover tab: ${err?.message}`);
       }
+    }
+
+    // PILAR 1: Liveness Watchdog (90s Inactivity Timeout)
+    const timeSinceLastWsFrame = now - this.lastWsFrameReceivedAt;
+    const canReloadTab = (now - this.lastTabReloadAt) > 60000;
+    if (timeSinceLastWsFrame > 90000 && canReloadTab) {
+      console.warn(`\n[WATCHDOG] ⚠️ WebSocket GMGN ZOMBIE / IDLE (tidak ada frame masuk selama ${Math.round(timeSinceLastWsFrame / 1000)}s). Melakukan auto-rebind & reload tab...`);
+      await this.reloadAndRebindTab('ws_zombie_timeout_90s');
+    }
+
+    // PILAR 2: Scheduled Soft-Refresh (Setiap 30 Menit saat Kas Kosong / 0 Posisi Terbuka)
+    const timeSinceLastScheduledReload = now - this.lastScheduledReloadAt;
+    const smartOpen = this.smartDipLane.getOpenPositions();
+    const multiOpenMints = typeof this.multiDryRunEngine.getAllOpenMints === 'function' ? this.multiDryRunEngine.getAllOpenMints() : [];
+    const hasAnyOpen = openPositions.length > 0 || smartOpen.length > 0 || multiOpenMints.length > 0;
+    if (timeSinceLastScheduledReload > 30 * 60 * 1000 && !hasAnyOpen && canReloadTab) {
+      console.log(`\n[WATCHDOG] 🔄 Scheduled Soft-Refresh 30 Menit (Kas Flat / 0 Posisi). Menyegarkan browser tab & WebSocket...`);
+      await this.reloadAndRebindTab('scheduled_30m_clean');
+      this.lastScheduledReloadAt = Date.now();
+    }
+
+    // PILAR 3: DOM Table Dual-Watch Scraper (Secondary Fail-Safe)
+    if (this.page && !this.page.isClosed()) {
+      try {
+        const domItems = await this.scrapeDomTableActivity();
+        if (Array.isArray(domItems) && domItems.length > 0) {
+          for (const item of domItems) {
+            const txKey = item.h || item.id || '';
+            if (txKey && !this.processedTxHashes.has(txKey)) {
+              console.log(`\n[DOM TABLE DUAL-WATCH] 🚨 Terdeteksi aktivitas whale dari DOM GMGN (Fallback Scraper)! Event: ${item.e?.toUpperCase()} ${item.bs} ($${Number(item.au).toFixed(2)}) | Tx: ${txKey.slice(0, 12)}...`);
+              await this.processWalletTradeItem(item);
+            }
+          }
+        }
+      } catch {}
     }
 
     if (now - this.lastMtmLogAt > 30000) {
