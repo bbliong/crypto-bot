@@ -89,8 +89,10 @@ export interface ScenarioLogEvent {
 export interface TokenGenerationInfo {
   firstSeenAt: number;
   lastSeenAt?: number;
+  lastDeployAt?: number; // Timestamp deploy generasi ini
+  lastGapSec?: number; // Jeda waktu (detik) dari deploy generasi sebelumnya
   generation: number; // 1 = Pool pertama, 2 = Re-deploy pool kedua, dst
-  lastMint: string;
+  lastMint?: string;
   mints?: string[];
   knownDumps?: number;
 }
@@ -1178,11 +1180,21 @@ export class MultiScenarioDryRunEngine {
           bundlerPct:0,peakPriceUsd:signal.priceUsd,lastExitAt:0,targetBuySignal:signal};
         map.set(signal.mint,t);
 
+        const normSym = (signal.symbol || '').toUpperCase().trim();
+        const genInfo = this.tokenGenerations.get(normSym);
+        const currentGen = genInfo?.generation || 1;
+        const lastGapSec = genInfo?.lastGapSec;
+        t.generation = currentGen;
+
+        // 🚨 Anti-Rapid Fire Machinegun Filter: Jeda re-deploy antar pool < 180s (3 menit) adalah jebakan dev shotgun spam!
+        if (currentGen > 1 && lastGapSec !== undefined && lastGapSec < 180) {
+          console.log(`🛡️ [${lane.label} REJECT_RAPID_FIRE_SPAM] Token ${signal.symbol} (GEN ${currentGen}): Jeda deploy dari gen sebelumnya terlalu singkat (${lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
+          t.status = 'TERMINATED';
+          continue;
+        }
+
         // 1. Khusus AP-LATEGEN (Skenario Asli): Filter Gen 4 & Gen 5 + Grace Window 25 Detik
         if (lane.parentKey === 'ap_lategen') {
-          const normSym = (signal.symbol || '').toUpperCase().trim();
-          const currentGen = this.tokenGenerations.get(normSym)?.generation || 1;
-          t.generation = currentGen;
           if (currentGen === 4 || currentGen === 5) {
             console.log(`\n⏳ [${lane.label} GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} Sweet Spot!): Memulai observasi konfirmasi 25s...`);
             t.status = 'PENDING_GRACE_WINDOW';
@@ -1318,22 +1330,31 @@ export class MultiScenarioDryRunEngine {
     const MAX_GEN_GAP_MS = 24 * 60 * 60 * 1000; // 24 jam jeda toleransi antar generasi koin yang sama
 
     if (existingGen) {
-      if (existingGen.lastMint !== mint && (now - (existingGen.lastSeenAt || existingGen.firstSeenAt) <= MAX_GEN_GAP_MS)) {
+      const existingLastMint = existingGen.lastMint || (existingGen as any).mint;
+      const isNewMint = existingLastMint ? existingLastMint !== mint : (!existingGen.mints || !existingGen.mints.includes(mint));
+      if (isNewMint && (now - (existingGen.lastSeenAt || existingGen.firstSeenAt) <= MAX_GEN_GAP_MS)) {
         gen = existingGen.generation + 1;
+        const prevDeployAt = existingGen.lastDeployAt || existingGen.lastSeenAt || existingGen.firstSeenAt;
+        const gapSec = Math.max(0, Math.floor((now - prevDeployAt) / 1000));
         existingGen.generation = gen;
+        existingGen.lastGapSec = gapSec;
+        existingGen.lastDeployAt = now;
         existingGen.lastSeenAt = now;
         existingGen.lastMint = mint;
-        if (!existingGen.mints) existingGen.mints = [existingGen.lastMint];
-        existingGen.mints.push(mint);
+        if (!existingGen.mints) existingGen.mints = [];
+        if (!existingGen.mints.includes(mint)) existingGen.mints.push(mint);
         existingGen.knownDumps = (existingGen.knownDumps || 0) + 1;
-      } else if (existingGen.lastMint === mint) {
+      } else if (!isNewMint) {
         gen = existingGen.generation;
         existingGen.lastSeenAt = now;
+        existingGen.lastMint = mint;
       } else {
         gen = 1;
         this.tokenGenerations.set(normSym, {
           firstSeenAt: now,
           lastSeenAt: now,
+          lastDeployAt: now,
+          lastGapSec: 0,
           generation: 1,
           lastMint: mint,
           mints: [mint],
@@ -1344,6 +1365,8 @@ export class MultiScenarioDryRunEngine {
       this.tokenGenerations.set(normSym, {
         firstSeenAt: now,
         lastSeenAt: now,
+        lastDeployAt: now,
+        lastGapSec: 0,
         generation: 1,
         lastMint: mint,
         mints: [mint],
@@ -1354,7 +1377,7 @@ export class MultiScenarioDryRunEngine {
     this.saveTokenGenerations();
 
     if (existingGen && existingGen.lastMint !== mint) {
-      console.log(`🏷️ [TOKEN GEN TRACKER] Symbol: ${normSym} | Mint Baru: ${mint.slice(0, 8)}... | GENERASI: ${gen} (Total Pool: ${this.tokenGenerations.get(normSym)?.mints?.length || 1})`);
+      console.log(`🏷️ [TOKEN GEN TRACKER] Symbol: ${normSym} | Mint Baru: ${mint.slice(0, 8)}... | GENERASI: ${gen} (Jeda dari Gen Sebelumnya: ${existingGen.lastGapSec ?? 0}s | Total Pool: ${this.tokenGenerations.get(normSym)?.mints?.length || 1})`);
     }
 
     return gen;
@@ -2525,6 +2548,17 @@ export class MultiScenarioDryRunEngine {
 
     if (!tracker || tracker.hasEntered || tracker.status !== 'OBSERVING_BUNDLER') return;
 
+    // 0. Anti-Rapid-Fire Machinegun Filter
+    const normSym = (tracker.symbol || '').toUpperCase().trim();
+    const genInfo = this.tokenGenerations.get(normSym);
+    const gen = genInfo?.generation || tracker.generation || 1;
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+      console.log(`🛡️ [AP-GOLDEN SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Jeda re-deploy terlalu singkat (${genInfo.lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
     // 1. Syarat Bundler Rate >= 5.0%
     if (!Number.isFinite(bundlerPct) || bundlerPct < 5.0) return;
 
@@ -2724,7 +2758,16 @@ export class MultiScenarioDryRunEngine {
     }
 
     const normSym = (tracker.symbol || '').toUpperCase().trim();
-    const gen = this.tokenGenerations.get(normSym)?.generation || tracker.generation || 1;
+    const genInfo = this.tokenGenerations.get(normSym);
+    const gen = genInfo?.generation || tracker.generation || 1;
+
+    // 0. Anti-Rapid-Fire Machinegun Filter (Jeda re-deploy < 180s = shotgun lure)
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+      console.log(`🛡️ [${lane.label} REJECT_RAPID_FIRE_SPAM] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Jeda re-deploy terlalu singkat (${genInfo.lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
 
     // 1. Syarat Mutlak AP-LATEGEN: HANYA Gen 4 atau Gen 5
     if (gen !== 4 && gen !== 5) {
@@ -2746,6 +2789,27 @@ export class MultiScenarioDryRunEngine {
     const remRatio = tracker.whaleRemainingHolding / peak;
     if (remRatio < 0.35) {
       console.log(`🚨 [AP-LATEGEN REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale sudah buang muatan (${(remRatio * 100).toFixed(1)}% < 35%). Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 2b. Inflow & Liquidity Check (Anti-Dead Pool)
+    const researchTracker = this.bundlerResearchTrackers.get(mint);
+    const holdersHistory = researchTracker?.holdersHistory || [];
+    const currentHolders = holdersHistory.length > 0 ? holdersHistory[holdersHistory.length - 1].holders : 0;
+    const initialHolders = holdersHistory.length > 0 ? holdersHistory[0].holders : currentHolders;
+    const inflow = currentHolders - initialHolders;
+
+    if (currentHolders > 0 && currentHolders < 15) {
+      console.log(`🚨 [${lane.label} REJECT_LOW_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Holders terlalu sedikit (${currentHolders} < 15). Skip token sepi.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    if (holdersHistory.length >= 2 && inflow < 5) {
+      console.log(`🚨 [${lane.label} REJECT_FROZEN_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Pertumbuhan pembeli mati kutu di Grace Window (Inflow: +${inflow} < +5). Skip dead pool.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
@@ -2870,7 +2934,16 @@ export class MultiScenarioDryRunEngine {
     }
 
     const normSym = (tracker.symbol || '').toUpperCase().trim();
-    const gen = this.tokenGenerations.get(normSym)?.generation || tracker.generation || 1;
+    const genInfo = this.tokenGenerations.get(normSym);
+    const gen = genInfo?.generation || tracker.generation || 1;
+
+    // 0. Anti-Rapid-Fire Machinegun Filter (Jeda re-deploy < 180s = shotgun lure)
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+      console.log(`🛡️ [AP-GOLDEN-RULES REJECT_RAPID_FIRE_SPAM] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Jeda re-deploy terlalu singkat (${genInfo.lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
 
     // 1. Syarat Mutlak Golden Rules: HANYA Gen >= 4
     if (gen < 4) {
@@ -2892,6 +2965,27 @@ export class MultiScenarioDryRunEngine {
     const remRatio = tracker.whaleRemainingHolding / peak;
     if (remRatio < 0.35) {
       console.log(`🚨 [AP-GOLDEN-RULES REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale sudah buang muatan (${(remRatio * 100).toFixed(1)}% < 35%). Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 2b. Inflow & Liquidity Check (Anti-Dead Pool)
+    const researchTracker = this.bundlerResearchTrackers.get(mint);
+    const holdersHistory = researchTracker?.holdersHistory || [];
+    const currentHolders = holdersHistory.length > 0 ? holdersHistory[holdersHistory.length - 1].holders : 0;
+    const initialHolders = holdersHistory.length > 0 ? holdersHistory[0].holders : currentHolders;
+    const inflow = currentHolders - initialHolders;
+
+    if (currentHolders > 0 && currentHolders < 15) {
+      console.log(`🚨 [AP-GOLDEN-RULES REJECT_LOW_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Holders terlalu sedikit (${currentHolders} < 15). Skip token sepi.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    if (holdersHistory.length >= 2 && inflow < 5) {
+      console.log(`🚨 [AP-GOLDEN-RULES REJECT_FROZEN_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Pertumbuhan pembeli mati kutu di Grace Window (Inflow: +${inflow} < +5). Skip dead pool.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
@@ -3054,13 +3148,43 @@ export class MultiScenarioDryRunEngine {
     }
 
     const normSym = (tracker.symbol || '').toUpperCase().trim();
-    const gen = this.tokenGenerations.get(normSym)?.generation || tracker.generation || 1;
+    const genInfo = this.tokenGenerations.get(normSym);
+    const gen = genInfo?.generation || tracker.generation || 1;
+
+    // 0. Anti-Rapid-Fire Machinegun Filter (Jeda re-deploy < 180s = shotgun lure)
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+      console.log(`🛡️ [AP-PATTERN15S REJECT_RAPID_FIRE_SPAM] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Jeda re-deploy terlalu singkat (${genInfo.lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
 
     // 1. Syarat Modal Awal Whale (Whale Conviction Min 10 SOL / $1,000 - All-Gen Mode Gen >= 1)
     const whaleSol = tracker.whaleFirstBuySol || 0;
     const whaleUsd = tracker.whaleFirstBuyUsd || 0;
     if (whaleSol < 10.0 && whaleUsd < 1000.0) {
       console.log(`🛡️ [AP-PATTERN15S REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): First buy whale terlalu kecil ($${whaleUsd.toFixed(1)} / ${whaleSol.toFixed(2)} SOL < 10 SOL). REJECT_MINI_LURE.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 2. Syarat Inflow & Liquidity Check (Anti-Dead Pool)
+    const researchTracker = this.bundlerResearchTrackers.get(mint);
+    const holdersHistory = researchTracker?.holdersHistory || [];
+    const currentHolders = holdersHistory.length > 0 ? holdersHistory[holdersHistory.length - 1].holders : 0;
+    const initialHolders = holdersHistory.length > 0 ? holdersHistory[0].holders : currentHolders;
+    const inflow = currentHolders - initialHolders;
+
+    if (currentHolders > 0 && currentHolders < 15) {
+      console.log(`🚨 [AP-PATTERN15S REJECT_LOW_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Holders terlalu sedikit (${currentHolders} < 15). Skip token sepi.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    if (holdersHistory.length >= 2 && inflow < 5) {
+      console.log(`🚨 [AP-PATTERN15S REJECT_FROZEN_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Pertumbuhan pembeli mati kutu di Grace Window (Inflow: +${inflow} < +5). Skip dead pool.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;
@@ -3237,7 +3361,16 @@ export class MultiScenarioDryRunEngine {
     }
 
     const normSym = (tracker.symbol || '').toUpperCase().trim();
-    const gen = this.tokenGenerations.get(normSym)?.generation || tracker.generation || 1;
+    const genInfo = this.tokenGenerations.get(normSym);
+    const gen = genInfo?.generation || tracker.generation || 1;
+
+    // 0. Anti-Rapid-Fire Machinegun Filter (Jeda re-deploy < 180s = shotgun lure)
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180) {
+      console.log(`🛡️ [AP-TRIFECTA REJECT_RAPID_FIRE_SPAM] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Jeda re-deploy terlalu singkat (${genInfo.lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
 
     // 1. Gating Generasi
     const isLateGenMode = (lane.parentKey === 'ap_trifecta_lategen');
@@ -3276,6 +3409,14 @@ export class MultiScenarioDryRunEngine {
     // Min holders check: hindari token benar-benar mati / 0 aktivitas
     if (currentHolders > 0 && currentHolders < 15) {
       console.log(`🚨 [AP-TRIFECTA REJECT_LOW_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Holders terlalu sedikit (${currentHolders} < 15). Skip token sepi.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // Min unique buyer cadence check: hindari dead pool / likuiditas beku di mana pembeli mati kutu
+    if (holdersHistory.length >= 2 && inflow < 5) {
+      console.log(`🚨 [AP-TRIFECTA REJECT_FROZEN_LIQUIDITY] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Pertumbuhan pembeli mati kutu di Grace Window (Inflow: +${inflow} < +5). Skip dead pool.`);
       tracker.status = 'TERMINATED';
       this.saveState();
       return;

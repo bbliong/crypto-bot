@@ -311,7 +311,141 @@ const tracker50Pucuk = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(si
 assert.strictEqual(tracker50Pucuk?.status, 'TERMINATED', 'Whale 50 SOL dengan surge +145% harus DITOLAK (> 130% Ceiling)');
 console.log('✅ Test Max Ceiling 130% PASSED: Surge +145% ditolak demi cegah pucuk ekstrem.');
 
-// 8. Cleanup test dir
+// 8. Test ANTI-RAPID-FIRE MACHINEGUN FILTER (Jeda re-deploy < 180s)
+console.log('\n--- Testing Anti-Rapid Fire & Dead Pool Safeguards ---');
+
+const sigRapidSpam: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'MintRapidSpam1111111111111111111111111111111',
+  symbol: 'RAPID_SPAM',
+  tokenName: 'RAPID_SPAM',
+  tokenAmount: 100000,
+  solAmount: 25.0,
+  usdAmount: 2000,
+  remainingHolding: 100000,
+  priceUsd: 0.000040,
+  txHash: 'tx_rapid_spam',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+// Set token generation state with rapid-fire gap: 60s (< 180s)
+engine['tokenGenerations'].set('RAPID_SPAM', {
+  generation: 4,
+  firstSeenAt: now - 60000,
+  lastSeenAt: now,
+  lastDeployAt: now,
+  lastGapSec: 60, // 🚨 Jeda hanya 60 detik!
+  lastMint: sigRapidSpam.mint,
+  mints: [sigRapidSpam.mint]
+});
+
+engine.handleTargetBuy(sigRapidSpam, true);
+const trackerLateGenRapid = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sigRapidSpam.mint);
+const trackerAllGenRapid = engine['net10Trackers']['ap_trifecta_allgen_30']?.get(sigRapidSpam.mint);
+
+assert.strictEqual(trackerLateGenRapid?.status, 'TERMINATED', 'Rapid-fire spam (gap 60s < 180s) harus TERMINATED di LateGen');
+assert.strictEqual(trackerAllGenRapid?.status, 'TERMINATED', 'Rapid-fire spam (gap 60s < 180s) harus TERMINATED di AllGen');
+console.log('✅ Test Anti-Rapid Fire PASSED: Token re-deploy dalam 60s (< 180s) sukses ditolak!');
+
+// 9. Test ANTI-FROZEN LIQUIDITY (Inflow < 5 dalam grace window)
+const sigFrozenPool: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'MintFrozenPool111111111111111111111111111111',
+  symbol: 'FROZEN_POOL',
+  tokenName: 'FROZEN_POOL',
+  tokenAmount: 100000,
+  solAmount: 25.0,
+  usdAmount: 2000,
+  remainingHolding: 100000,
+  priceUsd: 0.000040,
+  txHash: 'tx_frozen',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('FROZEN_POOL', {
+  generation: 4,
+  firstSeenAt: now - 600000,
+  lastSeenAt: now,
+  lastDeployAt: now,
+  lastGapSec: 600, // Jeda aman 10 menit
+  lastMint: sigFrozenPool.mint,
+  mints: [sigFrozenPool.mint]
+});
+
+engine.handleTargetBuy(sigFrozenPool, true);
+// Mock holders history: Inflow mati kutu (20 -> 22, delta +2 < +5)
+engine['bundlerResearchTrackers'].set(sigFrozenPool.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 20, timestamp: now },
+    { holders: 22, timestamp: now + 20000 } // Inflow = +2 (< 5)
+  ]
+} as any);
+
+engine.evaluateApTrifectaEntry(sigFrozenPool.mint, 'ap_trifecta_lategen_30', 0.000045);
+const trackerFrozen = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sigFrozenPool.mint);
+assert.strictEqual(trackerFrozen?.status, 'TERMINATED', 'Frozen pool (inflow +2 < +5) harus TERMINATED (REJECT_FROZEN_LIQUIDITY)');
+console.log('✅ Test Anti-Frozen Liquidity PASSED: Token dengan inflow mati kutu (+2 < +5) sukses ditolak!');
+
+// 10. Test ANTI-LOW LIQUIDITY (Holders < 15)
+const sigLowLiq: WalletTradeSignal = {
+  action: 'buy',
+  mint: 'MintLowLiq111111111111111111111111111111111',
+  symbol: 'LOW_LIQ',
+  tokenName: 'LOW_LIQ',
+  tokenAmount: 100000,
+  solAmount: 25.0,
+  usdAmount: 2000,
+  remainingHolding: 100000,
+  priceUsd: 0.000040,
+  txHash: 'tx_low_liq',
+  timestamp: Math.floor(now / 1000),
+  isFirstBuy: true,
+  isOpenOrClose: true
+};
+
+engine['tokenGenerations'].set('LOW_LIQ', {
+  generation: 4,
+  firstSeenAt: now - 600000,
+  lastSeenAt: now,
+  lastDeployAt: now,
+  lastGapSec: 600,
+  lastMint: sigLowLiq.mint,
+  mints: [sigLowLiq.mint]
+});
+
+engine.handleTargetBuy(sigLowLiq, true);
+// Mock holders history: Holders total < 15
+engine['bundlerResearchTrackers'].set(sigLowLiq.mint, {
+  timer: null,
+  sampleCount: 4,
+  firstSeenAt: now,
+  prevBundlerPct: 0.0,
+  active: true,
+  failureCount: 0,
+  nextPollAt: 0,
+  holdersHistory: [
+    { holders: 5, timestamp: now },
+    { holders: 12, timestamp: now + 20000 } // currentHolders = 12 (< 15)
+  ]
+} as any);
+
+engine.evaluateApTrifectaEntry(sigLowLiq.mint, 'ap_trifecta_lategen_30', 0.000045);
+const trackerLowLiq = engine['net10Trackers']['ap_trifecta_lategen_30']?.get(sigLowLiq.mint);
+assert.strictEqual(trackerLowLiq?.status, 'TERMINATED', 'Low liquidity pool (holders 12 < 15) harus TERMINATED');
+console.log('✅ Test Anti-Low Liquidity PASSED: Token dengan holders 12 (< 15) sukses ditolak!');
+
+// 11. Cleanup test dir
 fs.rmSync(testDir, { recursive: true, force: true });
 console.log('\n🎉 ALL AP-TRIFECTA & DYNAMIC FOMO CAP TESTS PASSED SUCCESSFULLY!');
 process.exit(0);

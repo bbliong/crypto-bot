@@ -141,8 +141,8 @@ const sigFomo: WalletTradeSignal = {
   symbol: 'FOMO_TOKEN',
   tokenName: 'FOMO_TOKEN',
   tokenAmount: 30000,
-  solAmount: 25,
-  usdAmount: 2000,
+  solAmount: 15, // Standard whale <= 20 SOL (Base Cap 54%)
+  usdAmount: 1200,
   remainingHolding: 30000,
   priceUsd: 0.000010,
   txHash: 'tx_fomo',

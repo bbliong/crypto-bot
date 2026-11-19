@@ -67,18 +67,20 @@ assert.ok(trackerGen1, 'Tracker must exist');
 assert.strictEqual(trackerGen1.status, 'TERMINATED', 'Gen 1 must be TERMINATED / SKIPPED');
 console.log('✅ Gen 1 rejected as expected.');
 
-// Gen 2 & 3: Mint2 & Mint3 -> Advance generation
-const sigGen2: WalletTradeSignal = { ...sigGen1, mint: 'MoonMint2222222222222222222222222222222222', txHash: 'tx_gen2' };
+// Gen 2 & 3: Mint2 & Mint3 -> Advance generation (jeda realistis 300s antar pool)
+const t0 = Math.floor(now / 1000);
+const sigGen2: WalletTradeSignal = { ...sigGen1, mint: 'MoonMint2222222222222222222222222222222222', txHash: 'tx_gen2', timestamp: t0 + 300 };
 engine.handleTargetBuy(sigGen2, true);
-const sigGen3: WalletTradeSignal = { ...sigGen1, mint: 'MoonMint3333333333333333333333333333333333', txHash: 'tx_gen3' };
+const sigGen3: WalletTradeSignal = { ...sigGen1, mint: 'MoonMint3333333333333333333333333333333333', txHash: 'tx_gen3', timestamp: t0 + 600 };
 engine.handleTargetBuy(sigGen3, true);
 
-// Gen 4: Mint4 -> Must be accepted into PENDING_GRACE_WINDOW
+// Gen 4: Mint4 -> Must be accepted into PENDING_GRACE_WINDOW (jeda 300s >= 180s)
 const sigGen4: WalletTradeSignal = {
   ...sigGen1,
   mint: 'MoonMint4444444444444444444444444444444444',
   priceUsd: 0.000040,
-  txHash: 'tx_gen4'
+  txHash: 'tx_gen4',
+  timestamp: t0 + 900
 };
 engine.handleTargetBuy(sigGen4, true);
 
