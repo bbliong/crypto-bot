@@ -1,4 +1,10 @@
-export type FollowerChannel = 'token_activity' | 'token_stat' | 'wallet_activity_info';
+export type FollowerChannel =
+  | 'token_activity'
+  | 'token_stat'
+  | 'wallet_activity_info'
+  | 'following_wallet_activity'
+  | 'wallet_trade_data'
+  | 'wallet_token_activity';
 export interface TickEnvelope {
   schemaVersion: 1;
   sessionId: string;

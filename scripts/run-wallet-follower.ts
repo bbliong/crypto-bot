@@ -397,9 +397,9 @@ export class WalletFollowerRunner {
       await new Promise(r => setTimeout(r, durationSeconds * 1000));
       await this.stop();
     } else {
-      // Loop heartbeat & healthcheck
+      // Loop heartbeat & healthcheck (dipercepat ke 2s agar DOM Table fail-safe scraper responsif)
       while (this.isRunning) {
-        await new Promise(r => setTimeout(r, 10000));
+        await new Promise(r => setTimeout(r, 2000));
         await this.performHealthcheck();
       }
     }
@@ -548,14 +548,21 @@ export class WalletFollowerRunner {
         } catch (err) { console.warn('[FOLLOWER-TICK-RECORDER] capture failed:',String(err)); }
       }
 
-      // 1. Tangkap aktivitas Buy / Sell dari target wallet
-      if (msg.channel === 'wallet_activity_info' && Array.isArray(msg.data)) {
+      // 1. Tangkap aktivitas Buy / Sell dari target wallet (dukung following_wallet_activity, wallet_trade_data, wallet_activity_info, wallet_token_activity)
+      const isWalletChannel = msg.channel === 'following_wallet_activity' ||
+        msg.channel === 'wallet_trade_data' ||
+        msg.channel === 'wallet_activity_info' ||
+        msg.channel === 'wallet_token_activity';
+
+      if (isWalletChannel && Array.isArray(msg.data)) {
         for (const item of msg.data) {
-          if (item.a) {
-            this.smartDipLane.recordTokenActivity(item.a);
+          const mint = item.a || item.token_address;
+          if (mint) {
+            this.smartDipLane.recordTokenActivity(mint);
           }
-          if (item.m === this.targetWallet || !item.m) {
-            console.log(`[GMGN WS RAW ITEM] Event: ${item.e} | Keys: ${Object.keys(item).join(',')} | Raw: ${JSON.stringify(item)}`);
+          const maker = item.m || item.maker || item.wallet;
+          if (maker === this.targetWallet || !maker) {
+            console.log(`[GMGN WS RAW ITEM] [${msg.channel}] Event: ${item.s || item.e || item.action} | Keys: ${Object.keys(item).join(',')} | Raw: ${JSON.stringify(item)}`);
             await this.processWalletTradeItem(item);
           }
         }
@@ -601,7 +608,7 @@ export class WalletFollowerRunner {
   }
 
   private async processWalletTradeItem(item: any): Promise<void> {
-    const rawAction = String(item.e || item.action || item.event_type || '').toLowerCase();
+    const rawAction = String(item.s || item.e || item.action || item.event_type || '').toLowerCase();
     const action = (rawAction === 'buy' || rawAction === 'new_holder') ? 'buy' : 'sell';
     const mint = item.a || item.token_address;
     if (!mint) return;
@@ -623,32 +630,38 @@ export class WalletFollowerRunner {
     }
 
     const isOpenOrClose = item.ooc === 1 || item.is_open_or_close === 1;
+    const tokenAmount = Number(item.ta || item.ba || 0);
+    const remainingHolding = Number(item.b ?? item.balance ?? 0);
+    const usdAmount = Number(item.au || item.cu || 0);
+    const priceUsd = Number(item.pu || item.p || 0);
+    const timestamp = Number(item.ts || item.t) || Math.floor(Date.now() / 1000);
+
     // Deteksi First Buy resmi dari payload GMGN (ooc = 1 pada event buy, atau hba = 0)
     const isFirstBuy = action === 'buy' && (
       item.ooc === 1 ||
       item.is_open_or_close === 1 ||
       item.event_type === 'new_holder' ||
-      (Number(item.hba || 0) === 0 && Number(item.b || 0) === Number(item.ba || 0))
+      (Number(item.hba || 0) === 0 && remainingHolding === tokenAmount && tokenAmount > 0)
     );
     const isSellAll = action === 'sell' && (
       item.ooc === 1 ||
       item.is_open_or_close === 1 ||
       item.event_type === 'sell_all' ||
-      Number(item.b || 0) <= 0
+      remainingHolding <= 0
     );
 
     const signal: WalletTradeSignal = {
       action,
       mint,
-      symbol: item.bs || 'UNKNOWN',
-      tokenName: item.bn || '',
-      tokenAmount: Number(item.ba) || 0,
-      remainingHolding: Number(item.b) || 0,
+      symbol: item.bs || item.symbol || 'UNKNOWN',
+      tokenName: item.bn || item.token_name || item.name || '',
+      tokenAmount,
+      remainingHolding,
       solAmount: Number(item.qa) || 0,
-      usdAmount: Number(item.au) || 0,
-      priceUsd: Number(item.pu) || 0,
+      usdAmount,
+      priceUsd,
       txHash,
-      timestamp: Number(item.t) || Math.floor(Date.now() / 1000),
+      timestamp,
       isOpenOrClose,
       isFirstBuy,
       pairAddress: item.pa || '',

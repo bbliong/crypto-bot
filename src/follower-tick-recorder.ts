@@ -15,8 +15,9 @@ export interface RecorderOptions {
 type QueueItem = { name: string; receivedAt: number; data: string; bytes: number };
 const names: Record<string,string> = {
   token_activity:'token-activity.jsonl', token_stat:'token-stat.jsonl',
-  wallet_activity_info:'wallet-activity.jsonl', lifecycle:'lifecycle.jsonl',
-  decisions:'decisions.jsonl',
+  wallet_activity_info:'wallet-activity.jsonl', following_wallet_activity:'wallet-activity.jsonl',
+  wallet_trade_data:'wallet-activity.jsonl', wallet_token_activity:'wallet-activity.jsonl',
+  lifecycle:'lifecycle.jsonl', decisions:'decisions.jsonl',
 };
 export class FollowerTickRecorder {
   private readonly dir: string;
