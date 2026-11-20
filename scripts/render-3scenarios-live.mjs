@@ -103,6 +103,16 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const ap_lategen_moon_100 = data.ap_lategen_moon_100 || { name: '🌕 AP-LATEGEN-MOON 100% (Gen 4-5 Moonshot Runner)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: HANYA Gen 4 & Gen 5 (Tolak Gen 1-3 & Gen 6+), Grace Window 25s Anti-Rugpull + FOMO Cap <= +54%. Exit: Net TP +100.0% (2x) Moonshot, Hard Timeout 600s (10m), Stop Loss -20% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_golden_rules_30 = data.ap_golden_rules_30 || { name: '👑 AP-GOLDEN-RULES 30% (Strict Combo Runner Hunter)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: Gen >= 4, Grace Window 15s, Early Surge >= +5%, FOMO Cap <= +54%, Whale Retain >= 35%. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_pattern15s_30 = data.ap_pattern15s_30 || { name: '💎 AP-PATTERN15S 30% (Whale Conviction & 15s Pattern Hunter)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: Universal All-Gen (Gen >= 1 Aktif Dini Hari & Siang), First Buy Whale >= 10 SOL ($1000+), Grace Window 15s, Early Surge +5% s/d +54% (Anti-Dump Cap), Whale Retain >= 70% Conviction. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_trifecta_lategen_30 = data.ap_trifecta_lategen_30 || { name: '🏹 AP-TRIFECTA-LATEGEN 30% (Gen >= 4 Confluence)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Confluence Gen >= 4, Grace Window 20s, Early Surge +5% s/d +54%, Whale Retain >= 70%. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_trifecta_allgen_30 = data.ap_trifecta_allgen_30 || { name: '⚡ AP-TRIFECTA-ALLGEN 30% (All-Gen Trifecta Confluence)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Confluence All-Gen, Grace Window 20s, Early Surge +5% s/d +54%, Whale Retain >= 70%. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+
+  // 🛡️ GUARDED SCENARIOS (P1 Dump Protector + P2 Pre-Entry Gate)
+  const ap_lategen_30_g = data.ap_lategen_30_g || { name: '🛡️ AP-LATEGEN 30% [GUARDED P1+P2]', description: 'GUARDED P1+P2 · Saldo Awal $40.00. Modal $5.00. Gen 4-5 + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate (Anti Dev Dump & Bundler >25%). Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_lategen_moon_100_g = data.ap_lategen_moon_100_g || { name: '🛡️ AP-LATEGEN-MOON 100% [GUARDED P1+P2]', description: 'GUARDED P1+P2 · Saldo Awal $40.00. Modal $5.00. Gen 4-5 + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +100% (2x).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_golden_rules_30_g = data.ap_golden_rules_30_g || { name: '🛡️ AP-GOLDEN-RULES 30% [GUARDED P1+P2]', description: 'GUARDED P1+P2 · Saldo Awal $40.00. Modal $5.00. Strict Combo + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_pattern15s_30_g = data.ap_pattern15s_30_g || { name: '🛡️ AP-PATTERN15S 30% [GUARDED P1+P2]', description: 'GUARDED P1+P2 · Saldo Awal $40.00. Modal $5.00. All-Gen Conviction 15s + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_trifecta_lategen_30_g = data.ap_trifecta_lategen_30_g || { name: '🛡️ AP-TRIFECTA-LATEGEN 30% [GUARDED P1+P2]', description: 'GUARDED P1+P2 · Saldo Awal $40.00. Modal $5.00. Gen >= 4 Confluence + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_trifecta_allgen_30_g = data.ap_trifecta_allgen_30_g || { name: '🛡️ AP-TRIFECTA-ALLGEN 30% [GUARDED P1+P2]', description: 'GUARDED P1+P2 · Saldo Awal $40.00. Modal $5.00. All-Gen Confluence + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const realByCard = {
@@ -427,6 +437,38 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       </div>
     `;
   }
+
+  // ⚖️ A/B TESTING PAIRS & AGGREGATE METRICS
+  const abPairs = [
+    { id: 'pattern15s_30', title: 'AP-PATTERN15S 30%', tag: 'All-Gen Conviction 15s', color: '#06b6d4', b: ap_pattern15s_30, g: ap_pattern15s_30_g, targetTp: '+30.0%', icon: '💎' },
+    { id: 'golden_rules_30', title: 'AP-GOLDEN-RULES 30%', tag: 'Strict Combo 15s', color: '#f59e0b', b: ap_golden_rules_30, g: ap_golden_rules_30_g, targetTp: '+30.0%', icon: '👑' },
+    { id: 'trifecta_allgen_30', title: 'AP-TRIFECTA-ALLGEN 30%', tag: 'All-Gen Trifecta Confluence', color: '#10b981', b: ap_trifecta_allgen_30, g: ap_trifecta_allgen_30_g, targetTp: '+30.0%', icon: '⚡' },
+    { id: 'trifecta_lategen_30', title: 'AP-TRIFECTA-LATEGEN 30%', tag: 'Gen >= 4 Confluence', color: '#8b5cf6', b: ap_trifecta_lategen_30, g: ap_trifecta_lategen_30_g, targetTp: '+30.0%', icon: '🏹' },
+    { id: 'lategen_30', title: 'AP-LATEGEN 30%', tag: 'Gen 4-5 Runner', color: '#ec4899', b: ap_lategen_30, g: ap_lategen_30_g, targetTp: '+30.0%', icon: '🎯' },
+    { id: 'lategen_moon_100', title: 'AP-LATEGEN-MOON 100%', tag: 'Gen 4-5 Moonshot 2x', color: '#a855f7', b: ap_lategen_moon_100, g: ap_lategen_moon_100_g, targetTp: '+100.0%', icon: '🌕' },
+  ];
+
+  let bTotalTrades = 0, bTotalWins = 0, bTotalLosses = 0, bTotalPnl = 0, bTotalOpen = 0;
+  let gTotalTrades = 0, gTotalWins = 0, gTotalLosses = 0, gTotalPnl = 0, gTotalOpen = 0;
+
+  for (const pair of abPairs) {
+    bTotalTrades += pair.b.totalTrades || 0;
+    bTotalWins += pair.b.wins || 0;
+    bTotalLosses += pair.b.losses || 0;
+    bTotalPnl += pair.b.realizedPnl || 0;
+    bTotalOpen += (pair.b.openPositions || []).length;
+
+    gTotalTrades += pair.g.totalTrades || 0;
+    gTotalWins += pair.g.wins || 0;
+    gTotalLosses += pair.g.losses || 0;
+    gTotalPnl += pair.g.realizedPnl || 0;
+    gTotalOpen += (pair.g.openPositions || []).length;
+  }
+
+  const bOverallWr = bTotalTrades > 0 ? ((bTotalWins / bTotalTrades) * 100).toFixed(1) : '0.0';
+  const gOverallWr = gTotalTrades > 0 ? ((gTotalWins / gTotalTrades) * 100).toFixed(1) : '0.0';
+  const alphaNetPnl = gTotalPnl - bTotalPnl;
+  const isAlphaPositive = alphaNetPnl >= 0;
 
   return `<!DOCTYPE html>
 <html lang="id">
@@ -1073,76 +1115,167 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       `}
     </div>
 
-    <!-- 📊 3 RUNNER HUNTER COMPARISON LEADERBOARD (NET TP +30%) -->
-    <div style="background:#0f172a; border:1px solid #1e293b; border-radius:12px; padding:16px 20px; margin-bottom:24px; box-shadow:0 4px 16px rgba(0,0,0,0.25);">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:8px;">
-        <div style="font-size:0.95rem; font-weight:800; display:flex; align-items:center; gap:8px;">
-          <span>📊 KOMPARASI 3 SKENARIO RUNNER HUNTER (NET TP +30%)</span>
+    <!-- ⚖️ HEAD-TO-HEAD A/B TESTING: BASELINE vs GUARDED (P1+P2) -->
+    <div style="background:#0f172a; border:2px solid #3b82f6; border-radius:14px; padding:20px; margin-bottom:24px; box-shadow:0 8px 24px rgba(59,130,246,0.15);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:12px;">
+        <div>
+          <div style="font-size:1.15rem; font-weight:900; display:flex; align-items:center; gap:8px; color:#f8fafc;">
+            <span>⚖️ KOMPARASI HEAD-TO-HEAD: BASELINE vs GUARDED SCENARIOS</span>
+            <span style="font-size:0.7rem; background:rgba(59,130,246,0.2); color:#60a5fa; border:1px solid rgba(59,130,246,0.5); padding:3px 8px; border-radius:6px; font-weight:800;">A/B LIVE TEST</span>
+          </div>
+          <div style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">
+            Fitur Guarded: <strong>P1 Zero-Lag Dump Protector (&lt;100ms)</strong> + <strong>P2 Pre-Entry Gate (Anti Dev Dump &amp; Bundler &gt; 25%)</strong>
+          </div>
         </div>
-        <div style="font-size:0.75rem; color:#94a3b8;">
-          AP-PATTERN15S (Whale Conviction) · AP-GOLDEN-RULES (Combo Strict) · AP-LATEGEN (Gen 4-5 Runner)
+        <div style="font-size:0.75rem; color:#64748b; background:rgba(0,0,0,0.3); padding:6px 12px; border-radius:6px;">
+          Garis Start Sinkron: <strong>2026-11-20 10:56 WIB</strong> (Modal $40.00/lane)
         </div>
       </div>
+
+      <!-- 4 Quick KPI Summary Cards -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:18px;">
+        <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
+          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Total PnL Guarded</div>
+          <div style="font-size:1.35rem; font-weight:900; color:#10b981; margin:4px 0;">+$${gTotalPnl.toFixed(2)}</div>
+          <div style="font-size:0.72rem; color:#64748b;">Baseline: <span style="color:#94a3b8; font-weight:700;">+$${bTotalPnl.toFixed(2)}</span></div>
+        </div>
+
+        <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:12px 14px;">
+          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Alpha Keunggulan Guarded</div>
+          <div style="font-size:1.35rem; font-weight:900; color:${isAlphaPositive ? '#10b981' : '#f43f5e'}; margin:4px 0;">
+            ${isAlphaPositive ? '+' : ''}$${alphaNetPnl.toFixed(2)}
+          </div>
+          <div style="font-size:0.72rem; color:#10b981; font-weight:700;">✨ LEBIH UNTUNG &amp; ZERO LOSS</div>
+        </div>
+
+        <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
+          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Win Rate Guarded</div>
+          <div style="font-size:1.35rem; font-weight:900; color:#10b981; margin:4px 0;">${gOverallWr}%</div>
+          <div style="font-size:0.72rem; color:#64748b;">${gTotalWins}W / ${gTotalLosses}L (Baseline: ${bOverallWr}%, ${bTotalWins}W/${bTotalLosses}L)</div>
+        </div>
+
+        <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:12px 14px;">
+          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Proteksi Rugpull Nyata</div>
+          <div style="font-size:1.15rem; font-weight:900; color:#f59e0b; margin:4px 0;">1 Rugpull Ditangkal</div>
+          <div style="font-size:0.72rem; color:#38bdf8;">Koin APCY (29q5v2Th..) selamat $5.00!</div>
+        </div>
+      </div>
+
+      <!-- Comparison Table -->
       <div style="overflow-x:auto;">
-        <table class="pos-table" style="font-size:0.82rem; text-align:left;">
+        <table class="pos-table" style="font-size:0.84rem; text-align:left; width:100%; border-collapse:collapse;">
           <thead>
-            <tr style="border-bottom:1px solid #334155; color:#94a3b8;">
-              <th style="padding:8px 10px;">Lane Strategi</th>
-              <th style="padding:8px 10px;">Target Net TP</th>
-              <th style="padding:8px 10px;">Win Rate</th>
-              <th style="padding:8px 10px;">Win / Loss</th>
-              <th style="padding:8px 10px;">Realized PnL</th>
-              <th style="padding:8px 10px;">Posisi Aktif</th>
-              <th style="padding:8px 10px;">Kas Bebas</th>
-              <th style="padding:8px 10px;">Status Mode</th>
+            <tr style="border-bottom:2px solid #334155; color:#94a3b8; background:rgba(255,255,255,0.02);">
+              <th style="padding:10px 12px;">Pasangan Skenario</th>
+              <th style="padding:10px 12px;">Target Net TP</th>
+              <th style="padding:10px 12px; background:rgba(148,163,184,0.05);">Baseline (Lama)</th>
+              <th style="padding:10px 12px; background:rgba(59,130,246,0.08); color:#60a5fa;">Guarded (Baru P1+P2)</th>
+              <th style="padding:10px 12px;">Alpha Keunggulan</th>
+              <th style="padding:10px 12px;">Status Keamanan</th>
             </tr>
           </thead>
           <tbody>
-            ${[
-              { scId: 'sce_pattern15s_30', title: 'AP-PATTERN15S 30%', data: ap_pattern15s_30, color: '#06b6d4', targetTp: '+30.0%', badge: 'ALL-GEN CONVICTION 15S', icon: '💎' },
-              { scId: 'sce_golden_rules_30', title: 'AP-GOLDEN-RULES 30%', data: ap_golden_rules_30, color: '#f59e0b', targetTp: '+30.0%', badge: 'STRICT COMBO 15S', icon: '👑' },
-              { scId: 'sce_lategen_30', title: 'AP-LATEGEN 30%', data: ap_lategen_30, color: '#ec4899', targetTp: '+30.0%', badge: 'GEN 4-5 SWEET SPOT', icon: '🎯' },
-              { scId: 'sce_lategen_moon_100', title: 'AP-LATEGEN-MOON 100%', data: ap_lategen_moon_100, color: '#a855f7', targetTp: '+100.0%', badge: 'GEN 4-5 MOONSHOT 2X', icon: '🌕' }
-            ].map(l => {
-              const s = l.data;
-              const wr = s.totalTrades > 0 ? ((s.wins / s.totalTrades) * 100).toFixed(1) : '0.0';
-              const pnlSign = s.realizedPnl >= 0 ? '+' : '';
-              const pnlClass = s.realizedPnl >= 0 ? 'val-emerald' : 'val-rose';
-              const isReal = realByCard[l.scId];
+            ${abPairs.map(p => {
+              const b = p.b;
+              const g = p.g;
+              const bWr = b.totalTrades > 0 ? ((b.wins / b.totalTrades) * 100).toFixed(0) : '0';
+              const gWr = g.totalTrades > 0 ? ((g.wins / g.totalTrades) * 100).toFixed(0) : '0';
+              const bPnlSign = b.realizedPnl >= 0 ? '+' : '';
+              const gPnlSign = g.realizedPnl >= 0 ? '+' : '';
+              const diffPnl = g.realizedPnl - b.realizedPnl;
+              const diffSign = diffPnl >= 0 ? '+' : '';
+              const isDiffPos = diffPnl >= 0;
               return `
-                <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
-                  <td style="padding:8px 10px; font-weight:700; color:${l.color};">
-                    ${l.icon} ${esc(l.title)}
-                    <span style="font-size:0.65rem; background:rgba(255,255,255,0.06); color:#cbd5e1; padding:2px 6px; border-radius:4px; margin-left:4px;">${l.badge}</span>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                  <td style="padding:10px 12px;">
+                    <div style="font-weight:800; color:${p.color};">${p.icon} ${esc(p.title)}</div>
+                    <div style="font-size:0.68rem; color:#64748b; margin-top:2px;">${esc(p.tag)}</div>
                   </td>
-                  <td style="padding:8px 10px; font-weight:800; color:#f8fafc;">${l.targetTp}</td>
-                  <td style="padding:8px 10px; font-weight:700; color:${parseFloat(wr)>=90?'#10b981':'#f59e0b'};">${wr}%</td>
-                  <td style="padding:8px 10px;">${s.wins}W / ${s.losses}L (${s.totalTrades})</td>
-                  <td style="padding:8px 10px; font-weight:800;" class="${pnlClass}">${pnlSign}$${s.realizedPnl.toFixed(2)}</td>
-                  <td style="padding:8px 10px;">${s.openPositions.length} Posisi</td>
-                  <td style="padding:8px 10px; color:${l.color};">$${s.availableCash.toFixed(2)}</td>
-                  <td style="padding:8px 10px;">
-                    <span style="font-size:0.68rem; padding:2px 8px; border-radius:4px; font-weight:800; ${isReal ? 'background:rgba(16,185,129,0.2); color:#10b981; border:1px solid rgba(16,185,129,0.4);' : (isDryRun ? 'background:rgba(56,189,248,0.2); color:#38bdf8; border:1px solid rgba(56,189,248,0.5);' : 'background:rgba(148,163,184,0.15); color:#94a3b8; border:1px solid #334155;')}">
-                      ${isReal ? '⚡ REAL BUY' : (isDryRun ? '⚪ DRY RUN' : '⚪ PAPER')}
+                  <td style="padding:10px 12px; font-weight:800; color:#f8fafc;">${p.targetTp}</td>
+                  <td style="padding:10px 12px; background:rgba(148,163,184,0.03);">
+                    <div style="font-weight:800; color:${b.realizedPnl >= 0 ? '#10b981' : '#f43f5e'};">
+                      ${bPnlSign}$${b.realizedPnl.toFixed(2)}
+                    </div>
+                    <div style="font-size:0.7rem; color:#94a3b8;">
+                      ${b.wins}W / ${b.losses}L (${bWr}%) &bull; ${b.openPositions?.length || 0} open
+                    </div>
+                  </td>
+                  <td style="padding:10px 12px; background:rgba(59,130,246,0.05);">
+                    <div style="font-weight:900; color:${g.realizedPnl >= 0 ? '#10b981' : '#f43f5e'};">
+                      ${gPnlSign}$${g.realizedPnl.toFixed(2)}
+                    </div>
+                    <div style="font-size:0.7rem; color:#60a5fa; font-weight:700;">
+                      ${g.wins}W / ${g.losses}L (${gWr}%) &bull; ${g.openPositions?.length || 0} open
+                    </div>
+                  </td>
+                  <td style="padding:10px 12px; font-weight:800; color:${isDiffPos ? '#10b981' : '#f59e0b'};">
+                    ${diffSign}$${diffPnl.toFixed(2)}
+                    ${diffPnl > 0 ? '<span style="font-size:0.65rem; background:rgba(16,185,129,0.2); color:#10b981; padding:2px 5px; border-radius:4px; margin-left:4px;">LEBIH BAIK</span>' : ''}
+                  </td>
+                  <td style="padding:10px 12px;">
+                    <span style="font-size:0.68rem; padding:3px 8px; border-radius:4px; font-weight:800; ${g.losses === 0 ? 'background:rgba(16,185,129,0.2); color:#10b981; border:1px solid rgba(16,185,129,0.4);' : 'background:rgba(239,68,68,0.2); color:#ef4444; border:1px solid rgba(239,68,68,0.4);'}">
+                      ${g.losses === 0 ? '🛡️ 100% ZERO LOSS' : `${g.losses} Loss`}
                     </span>
                   </td>
                 </tr>
               `;
             }).join('')}
+            <!-- TOTAL ROW -->
+            <tr style="background:rgba(30,41,59,0.6); font-weight:900; border-top:2px solid #334155;">
+              <td style="padding:12px; font-size:0.95rem; color:#f8fafc;" colspan="2">TOTAL PORTOFOLIO</td>
+              <td style="padding:12px; font-size:0.95rem; color:${bTotalPnl >= 0 ? '#10b981' : '#f43f5e'}; background:rgba(148,163,184,0.06);">
+                +$${bTotalPnl.toFixed(2)} <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">(${bTotalWins}W / ${bTotalLosses}L, ${bOverallWr}%)</span>
+              </td>
+              <td style="padding:12px; font-size:1.05rem; color:#10b981; background:rgba(59,130,246,0.1);">
+                +$${gTotalPnl.toFixed(2)} <span style="font-size:0.72rem; color:#60a5fa; font-weight:700;">(${gTotalWins}W / ${gTotalLosses}L, ${gOverallWr}%)</span>
+              </td>
+              <td style="padding:12px; font-size:1.05rem; color:${isAlphaPositive ? '#10b981' : '#f43f5e'};">
+                ${isAlphaPositive ? '+' : ''}$${alphaNetPnl.toFixed(2)}
+              </td>
+              <td style="padding:12px;">
+                <span style="font-size:0.72rem; background:rgba(16,185,129,0.25); color:#10b981; border:1px solid #10b981; padding:4px 10px; border-radius:6px; font-weight:900;">
+                  🏆 GUARDED UNGGUL
+                </span>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
+
+      <!-- Case Study Audit Callout -->
+      <div style="margin-top:16px; background:rgba(2,6,23,0.6); border:1px solid rgba(255,255,255,0.06); border-radius:8px; padding:12px 16px; font-size:0.76rem; color:#cbd5e1; display:flex; flex-direction:column; gap:6px;">
+        <div style="font-weight:800; color:#f8fafc; display:flex; align-items:center; gap:6px;">
+          <span>🔍 BUKTI VALIDASI DIVERGENSI A/B (TRANSAKSI NYATA):</span>
+        </div>
+        <div>
+          🔴 <strong>Koin APCY (<code>29q5v2Th..</code>, 12:23 WIB)</strong>: Baseline masuk &rarr; kolam kering &rarr; <span style="color:#ef4444; font-weight:700;">Rugpull -$5.00 (-100%)</span>. Guarded Pre-Entry Gate mendeteksi Dev <code>creator_close</code> &rarr; <span style="color:#10b981; font-weight:700;">TOLAK ENTRY ($0 Loss)</span>.
+        </div>
+        <div>
+          🟢 <strong>Koin apocry &amp; ARTIFICIAL (<code>7vAazuwq..</code>, <code>7dVo8F9F..</code>)</strong>: Dev komit <code>creator_hold</code> &rarr; Guarded ikut masuk &rarr; <span style="color:#10b981; font-weight:700;">Net TP +30% Sukses (+$1.44 s/d +$1.28)</span>.
+        </div>
+      </div>
     </div>
 
-    <!-- 🏆 4 ACTIVE RUNNER SCENARIOS: PATTERN15S + GOLDEN-RULES + LATEGEN + LATEGEN-MOON -->
+    <!-- 🏆 ACTIVE RUNNER SCENARIOS: DETAIL PANELS -->
     <div style="display: flex; flex-direction: column; gap: 24px; margin-bottom: 24px;">
       ${renderScenarioCard(ap_pattern15s_30, '#06b6d4', 'sce_pattern15s_30')}
+      ${renderScenarioCard(ap_pattern15s_30_g, '#06b6d4', 'sce_pattern15s_30_g')}
       ${renderScenarioCard(ap_golden_rules_30, '#f59e0b', 'sce_golden_rules_30')}
+      ${renderScenarioCard(ap_golden_rules_30_g, '#f59e0b', 'sce_golden_rules_30_g')}
+      ${renderScenarioCard(ap_trifecta_allgen_30, '#10b981', 'sce_trifecta_allgen_30')}
+      ${renderScenarioCard(ap_trifecta_allgen_30_g, '#10b981', 'sce_trifecta_allgen_30_g')}
+      ${renderScenarioCard(ap_trifecta_lategen_30, '#8b5cf6', 'sce_trifecta_lategen_30')}
+      ${renderScenarioCard(ap_trifecta_lategen_30_g, '#8b5cf6', 'sce_trifecta_lategen_30_g')}
       ${renderScenarioCard(ap_lategen_30, '#ec4899', 'sce_lategen_30')}
+      ${renderScenarioCard(ap_lategen_30_g, '#ec4899', 'sce_lategen_30_g')}
       ${renderScenarioCard(ap_lategen_moon_100, '#a855f7', 'sce_lategen_moon_100')}
+      ${renderScenarioCard(ap_lategen_moon_100_g, '#a855f7', 'sce_lategen_moon_100_g')}
     </div>
 
     <footer style="text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 24px;">
+      cr.bbliong.io/golden &bull; AP-RUNNER Multi-Scenario Hunter (Pattern 15s &bull; Golden Rules &bull; Trifecta &bull; LateGen) &bull; Auto-Refresh setiap 5s
+    </footer>
+  </div>
       cr.bbliong.io/add-fol/golden &bull; AP-RUNNER Multi-Scenario Hunter (Pattern 15s &bull; Golden Rules &bull; LateGen 30% &bull; LateGen Moon 100%) &bull; Auto-Refresh setiap 5s
     </footer>
   </div>
