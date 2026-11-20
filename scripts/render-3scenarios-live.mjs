@@ -58,6 +58,17 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const isLategenMoonReal = activeScenario === 'LATEGEN_MOON' || activeScenario === 'AP_LATEGEN_MOON' || activeScenario === 'MOON100' || activeScenario === 'BOTH';
   const isGoldenRulesReal = activeScenario === 'GOLDEN_RULES' || activeScenario === 'AP_GOLDEN_RULES' || activeScenario === 'BOTH';
   const isPattern15sReal = activeScenario === 'PATTERN15S' || activeScenario === 'AP_PATTERN15S' || activeScenario === 'BOTH';
+  const isTrifectaAllgenReal = activeScenario === 'TRIFECTA_ALLGEN' || activeScenario === 'AP_TRIFECTA_ALLGEN' || activeScenario === 'BOTH';
+  const isTrifectaLategenReal = activeScenario === 'TRIFECTA_LATEGEN' || activeScenario === 'AP_TRIFECTA_LATEGEN' || activeScenario === 'BOTH';
+
+  // 🛡️ Guarded flags
+  const isGuardedAllReal = activeScenario === 'GUARDED_ALL' || activeScenario === 'ALL_GUARDED' || activeScenario === 'GUARDED' || activeScenario === 'BOTH';
+  const isPattern15sGReal = isGuardedAllReal || activeScenario === 'PATTERN15S_G';
+  const isGoldenRulesGReal = isGuardedAllReal || activeScenario === 'GOLDEN_RULES_G';
+  const isTrifectaAllgenGReal = isGuardedAllReal || activeScenario === 'TRIFECTA_ALLGEN_G';
+  const isTrifectaLategenGReal = isGuardedAllReal || activeScenario === 'TRIFECTA_LATEGEN_G';
+  const isLategenGReal = isGuardedAllReal || activeScenario === 'LATEGEN_G';
+  const isLategenMoonGReal = isGuardedAllReal || activeScenario === 'LATEGEN_MOON_G';
   const isDryRun = activeScenario === 'DRY_RUN';
 
   const s4Stake = Number(autobuyConfig.stakeUsdS4) || 1.0;
@@ -124,6 +135,14 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
     sce_lategen_moon_100: isLategenMoonReal,
     sce_golden_rules_30: isGoldenRulesReal,
     sce_pattern15s_30: isPattern15sReal,
+    sce_trifecta_lategen_30: isTrifectaLategenReal,
+    sce_trifecta_allgen_30: isTrifectaAllgenReal,
+    sce_lategen_30_g: isLategenGReal,
+    sce_lategen_moon_100_g: isLategenMoonGReal,
+    sce_golden_rules_30_g: isGoldenRulesGReal,
+    sce_pattern15s_30_g: isPattern15sGReal,
+    sce_trifecta_lategen_30_g: isTrifectaLategenGReal,
+    sce_trifecta_allgen_30_g: isTrifectaAllgenGReal,
     sce4: isS4Real, sce5: isS5Real, sce6: isS6Real, sce7: isS7Real,
     sce8: isS8Real, sce9: isS9Real, sce9_5: isS95Real, sce10: isS10Real,
     sce13: isS13Real, sce13_5: isS135Real, sce14: isS14Real,
@@ -995,13 +1014,13 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
     <div class="autobuy-bar">
       <div class="autobuy-top">
         <div class="autobuy-title">
-          <span>⚡ REAL AUTO-BUY & DRY-RUN CONTROLLER</span>
-          <span class="status-pill status-${activeScenario.toLowerCase()}">
-            ${activeScenario === 'OFF' ? '⚪ NONAKTIF (OFF)' : activeScenario === 'DRY_RUN' ? '⚪ DRY RUN REALISTIS' : '🟢 AP-GOLDEN REAL AUTO-BUY AKTIF'}
+          <span>⚡ REAL AUTO-BUY &amp; DRY-RUN CONTROLLER</span>
+          <span class="status-pill" style="${activeScenario === 'OFF' ? 'background:#334155; color:#94a3b8;' : (activeScenario === 'DRY_RUN' ? 'background:rgba(56,189,248,0.2); color:#38bdf8; border:1px solid #38bdf8;' : (activeScenario.includes('GUARDED') || activeScenario.endsWith('_G') ? 'background:rgba(16,185,129,0.25); color:#10b981; border:1px solid #10b981; font-weight:900;' : 'background:rgba(245,158,11,0.25); color:#f59e0b; border:1px solid #f59e0b; font-weight:800;'))}">
+            ${activeScenario === 'OFF' ? '⚪ NONAKTIF (OFF)' : (activeScenario === 'DRY_RUN' ? '⚪ DRY RUN REALISTIS' : (activeScenario.includes('GUARDED') || activeScenario.endsWith('_G') ? `🛡️ REAL GUARDED AKTIF: ${activeScenario}` : `⚡ REAL AUTO-BUY AKTIF: ${activeScenario}`))}
           </span>
         </div>
         <div style="font-size: 0.78rem; color: #94a3b8;">
-          Pilih mode eksekusi: Dry-Run Realistis (simulasi swap ganda tanpa modal) atau Real Order ke GMGN & Solana
+          Pilih mode eksekusi: Dry-Run Realistis (simulasi swap nyata tanpa modal) atau Real Order ke GMGN &amp; Solana
         </div>
       </div>
 
@@ -1009,13 +1028,15 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         ${activeScenario === 'OFF'
           ? '⚪ <strong>Nonaktif:</strong> Bot idle, tidak ada pemantauan swap.'
           : (activeScenario === 'DRY_RUN'
-              ? '⚪ <strong>Semuanya Dry Run Realistis:</strong> Menjalankan simulasi 4 skenario Runner Hunter (AP-PATTERN15S, AP-GOLDEN-RULES, AP-LATEGEN 30%, AP-LATEGEN-MOON 100%) secara realistis dengan verifikasi rute AMM DEX nyata untuk membandingkan performa tanpa memotong saldo SOL.'
-              : `💎 <strong>Real Auto-Buy Aktif (${activeScenario}):</strong> Order NYATA disubmit ke GMGN & blockchain Solana HANYA saat trigger skenario terpilih terpenuhi.`)}
+              ? '⚪ <strong>Semuanya Dry Run Realistis:</strong> Menjalankan simulasi paralel 12 skenario (Baseline vs Guarded) secara realistis dengan kuotasi DEX AMM nyata untuk membandingkan performa tanpa memotong saldo SOL.'
+              : (activeScenario.includes('GUARDED') || activeScenario.endsWith('_G')
+                  ? `🛡️ <strong>Real Auto-Buy GUARDED Aktif (${activeScenario}):</strong> Order NYATA disubmit ke GMGN &amp; Solana HANYA jika lolos <strong>P2 Pre-Entry Gate (Dev creator_hold &amp; Bundler &le; 25%)</strong> dan diproteksi <strong>P1 Zero-Lag Dump Protector (&lt;100ms)</strong>!`
+                  : `⚠️ <strong>Real Auto-Buy BASELINE Aktif (${activeScenario}):</strong> Order NYATA disubmit tanpa filter dev gate (Berisiko terkena rugpull).`))}
       </div>
 
-      <!-- Radio Buttons Selection -->
-      <div class="scenario-radio-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
-        <label class="scenario-radio-card ${activeScenario === 'OFF' ? 'active-off' : ''}">
+      <!-- Mode Kontrol Utama (OFF & DRY RUN) -->
+      <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+        <label class="scenario-radio-card ${activeScenario === 'OFF' ? 'active-off' : ''}" style="flex:1; min-width:180px;">
           <input type="radio" name="autobuyScenarioRadio" value="OFF" ${activeScenario === 'OFF' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
           <div class="radio-text">
             <span class="radio-main">⚪ Nonaktif (OFF)</span>
@@ -1023,46 +1044,126 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
           </div>
         </label>
 
-        <label class="scenario-radio-card ${activeScenario === 'DRY_RUN' ? 'active-dryrun' : ''}">
+        <label class="scenario-radio-card ${activeScenario === 'DRY_RUN' ? 'active-dryrun' : ''}" style="flex:1; min-width:240px; border-color:${activeScenario === 'DRY_RUN' ? '#38bdf8' : '#334155'};">
           <input type="radio" name="autobuyScenarioRadio" value="DRY_RUN" ${activeScenario === 'DRY_RUN' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
           <div class="radio-text">
-            <span class="radio-main" style="color: #38bdf8;">⚪ Dry Run (4 Runner)</span>
-            <span class="radio-hint">Simulasi 4 Skenario (+30% & +100%)</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${activeScenario === 'PATTERN15S' ? 'active-pattern15s' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="PATTERN15S" ${activeScenario === 'PATTERN15S' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #06b6d4;">💎 Real PATTERN 15S</span>
-            <span class="radio-hint">Whale Conviction +30% ($${goldenStake.toFixed(2)})</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${activeScenario === 'GOLDEN_RULES' ? 'active-golden-rules' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="GOLDEN_RULES" ${activeScenario === 'GOLDEN_RULES' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #f59e0b;">👑 Real GOLDEN-RULES</span>
-            <span class="radio-hint">Strict Combo +30% ($${goldenStake.toFixed(2)})</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${activeScenario === 'LATEGEN' ? 'active-lategen' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="LATEGEN" ${activeScenario === 'LATEGEN' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #ec4899;">🎯 Real LATEGEN</span>
-            <span class="radio-hint">Gen 4-5 Sweet Spot +30% ($${goldenStake.toFixed(2)})</span>
-          </div>
-        </label>
-
-        <label class="scenario-radio-card ${activeScenario === 'LATEGEN_MOON' ? 'active-lategen-moon' : ''}">
-          <input type="radio" name="autobuyScenarioRadio" value="LATEGEN_MOON" ${activeScenario === 'LATEGEN_MOON' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
-          <div class="radio-text">
-            <span class="radio-main" style="color: #a855f7;">🌕 Real LATEGEN MOON</span>
-            <span class="radio-hint">Gen 4-5 Moonshot +100% ($${goldenStake.toFixed(2)})</span>
+            <span class="radio-main" style="color: #38bdf8;">⚪ Dry Run Realistis (A/B Test)</span>
+            <span class="radio-hint">Simulasi 12 Skenario (Baseline vs Guarded)</span>
           </div>
         </label>
       </div>
+
+      <!-- 🛡️ GRUP PILIHAN GUARDED (REKOMENDASI ZERO LOSS) -->
+      <div style="margin-bottom:14px; background:rgba(15,23,42,0.6); border:1px solid rgba(59,130,246,0.3); border-radius:10px; padding:12px;">
+        <div style="font-size:0.78rem; font-weight:800; color:#60a5fa; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+          <span>🛡️ MODE REAL AUTO-BUY GUARDED (DIREKOMENDASIKAN — ZERO LOSS &amp; ANTI-RUGPULL)</span>
+          <span style="font-size:0.65rem; background:rgba(16,185,129,0.2); color:#10b981; padding:2px 6px; border-radius:4px; font-weight:800;">PROTEKSI P1+P2</span>
+        </div>
+        <div class="scenario-radio-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <!-- GUARDED ALL (REKOMENDASI UTAMA) -->
+          <label class="scenario-radio-card ${activeScenario === 'GUARDED_ALL' ? 'active-guarded-all' : ''}" style="grid-column: 1 / -1; background:rgba(16,185,129,0.08); border-color:${activeScenario === 'GUARDED_ALL' ? '#10b981' : 'rgba(16,185,129,0.4)'};">
+            <input type="radio" name="autobuyScenarioRadio" value="GUARDED_ALL" ${activeScenario === 'GUARDED_ALL' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #10b981; font-weight:900;">🛡️ Real GUARDED ALL (SEMUA Skenario Guarded) ⭐</span>
+              <span class="radio-hint" style="color:#cbd5e1;">Otomatis beli koin yang lolos di Pattern15s, Trifecta, Golden-Rules, atau LateGen Guarded ($${goldenStake.toFixed(2)}/entry)</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'PATTERN15S_G' ? 'active-pattern15s' : ''}" style="border-color:${activeScenario === 'PATTERN15S_G' ? '#06b6d4' : '#1e293b'};">
+            <input type="radio" name="autobuyScenarioRadio" value="PATTERN15S_G" ${activeScenario === 'PATTERN15S_G' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #06b6d4;">💎 Real PATTERN15S (Guarded)</span>
+              <span class="radio-hint">Whale Conviction + Guarded P1+P2</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'TRIFECTA_ALLGEN_G' ? 'active-trifecta' : ''}" style="border-color:${activeScenario === 'TRIFECTA_ALLGEN_G' ? '#10b981' : '#1e293b'};">
+            <input type="radio" name="autobuyScenarioRadio" value="TRIFECTA_ALLGEN_G" ${activeScenario === 'TRIFECTA_ALLGEN_G' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #10b981;">⚡ Real TRIFECTA-ALLGEN (Guarded)</span>
+              <span class="radio-hint">All-Gen Confluence + Kebal Rugpull</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'GOLDEN_RULES_G' ? 'active-golden-rules' : ''}" style="border-color:${activeScenario === 'GOLDEN_RULES_G' ? '#f59e0b' : '#1e293b'};">
+            <input type="radio" name="autobuyScenarioRadio" value="GOLDEN_RULES_G" ${activeScenario === 'GOLDEN_RULES_G' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #f59e0b;">👑 Real GOLDEN-RULES (Guarded)</span>
+              <span class="radio-hint">Strict Combo 15s + Guarded P1+P2</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'TRIFECTA_LATEGEN_G' ? 'active-trifecta-late' : ''}" style="border-color:${activeScenario === 'TRIFECTA_LATEGEN_G' ? '#8b5cf6' : '#1e293b'};">
+            <input type="radio" name="autobuyScenarioRadio" value="TRIFECTA_LATEGEN_G" ${activeScenario === 'TRIFECTA_LATEGEN_G' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #8b5cf6;">🏹 Real TRIFECTA-LATE (Guarded)</span>
+              <span class="radio-hint">Gen &ge; 4 Confluence + Guarded P1+P2</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'LATEGEN_G' ? 'active-lategen' : ''}" style="border-color:${activeScenario === 'LATEGEN_G' ? '#ec4899' : '#1e293b'};">
+            <input type="radio" name="autobuyScenarioRadio" value="LATEGEN_G" ${activeScenario === 'LATEGEN_G' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #ec4899;">🎯 Real LATEGEN (Guarded)</span>
+              <span class="radio-hint">Gen 4-5 Sweet Spot + Guarded P1+P2</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'LATEGEN_MOON_G' ? 'active-lategen-moon' : ''}" style="border-color:${activeScenario === 'LATEGEN_MOON_G' ? '#a855f7' : '#1e293b'};">
+            <input type="radio" name="autobuyScenarioRadio" value="LATEGEN_MOON_G" ${activeScenario === 'LATEGEN_MOON_G' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #a855f7;">🌕 Real LATEGEN MOON (Guarded)</span>
+              <span class="radio-hint">Gen 4-5 Moonshot 2x + Guarded P1+P2</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- ⚠️ GRUP PILIHAN BASELINE (UNGUARDED) -->
+      <details style="font-size:0.75rem; color:#64748b; margin-top:6px;">
+        <summary style="cursor:pointer; color:#94a3b8; font-weight:700;">⚠️ Tampilkan Pilihan Baseline Lama (Unguarded - Tanpa Gate Keamanan)</summary>
+        <div class="scenario-radio-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top:8px;">
+          <label class="scenario-radio-card ${activeScenario === 'PATTERN15S' ? 'active-pattern15s' : ''}">
+            <input type="radio" name="autobuyScenarioRadio" value="PATTERN15S" ${activeScenario === 'PATTERN15S' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #94a3b8;">💎 Baseline PATTERN 15S</span>
+              <span class="radio-hint">Tanpa Dev Pre-Entry Gate</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'GOLDEN_RULES' ? 'active-golden-rules' : ''}">
+            <input type="radio" name="autobuyScenarioRadio" value="GOLDEN_RULES" ${activeScenario === 'GOLDEN_RULES' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #94a3b8;">👑 Baseline GOLDEN-RULES</span>
+              <span class="radio-hint">Tanpa Dev Pre-Entry Gate</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'TRIFECTA_ALLGEN' ? 'active-trifecta' : ''}">
+            <input type="radio" name="autobuyScenarioRadio" value="TRIFECTA_ALLGEN" ${activeScenario === 'TRIFECTA_ALLGEN' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #94a3b8;">⚡ Baseline TRIFECTA-ALLGEN</span>
+              <span class="radio-hint">Tanpa Dev Pre-Entry Gate</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'LATEGEN' ? 'active-lategen' : ''}">
+            <input type="radio" name="autobuyScenarioRadio" value="LATEGEN" ${activeScenario === 'LATEGEN' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #94a3b8;">🎯 Baseline LATEGEN</span>
+              <span class="radio-hint">Tanpa Dev Pre-Entry Gate</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'LATEGEN_MOON' ? 'active-lategen-moon' : ''}">
+            <input type="radio" name="autobuyScenarioRadio" value="LATEGEN_MOON" ${activeScenario === 'LATEGEN_MOON' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #94a3b8;">🌕 Baseline LATEGEN MOON</span>
+              <span class="radio-hint">Tanpa Dev Pre-Entry Gate</span>
+            </div>
+          </label>
+        </div>
+      </details>
     </div>
 
     <!-- 🎯 Active 1-Dev Radar Live Card -->

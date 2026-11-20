@@ -213,6 +213,10 @@ export const handleFollowerDashboardRequest = (req, res) => {
             'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10',
             'S13', 'S13_ALPHA', 'S13_BETA', 'S13_ALPHA_1', 'S13_BETA_1', 'S13_CENTAUR',
             'S14', 'S14_ALPHA', 'S14_BETA', 'S15',
+            // Runner Baseline
+            'PATTERN15S', 'GOLDEN_RULES', 'LATEGEN', 'LATEGEN_MOON', 'TRIFECTA_ALLGEN', 'TRIFECTA_LATEGEN',
+            // Guarded variants
+            'GUARDED_ALL', 'PATTERN15S_G', 'TRIFECTA_ALLGEN_G', 'GOLDEN_RULES_G', 'TRIFECTA_LATEGEN_G', 'LATEGEN_G', 'LATEGEN_MOON_G',
           ]);
           const isComposite = /[+,\s]/.test(sc) && sc.split(/[+,\s]+/).every(p => KNOWN.has(p.trim()));
           if (!(KNOWN.has(sc) || isComposite) || (isComposite && sc.split(/[+,\s]+/).some(p => ['OFF', 'DRY_RUN'].includes(p)))) throw new Error('Invalid autobuyScenario');

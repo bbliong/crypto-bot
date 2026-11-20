@@ -160,21 +160,50 @@ function isGoldenEngine(scenarioId: string): boolean {
 
 function partMatchesEngine(part: string, scenarioId: string): boolean {
   const p = part.trim().toUpperCase();
+  const scUpper = scenarioId.toUpperCase();
+  const isGuardedSc = scUpper.includes('GUARDED');
 
   // ── OFF / DRY_RUN are handled before calling this ────────────────────────
   if (p === 'BOTH' || p === 'ALL') return true;
+
+  // ── GUARDED GROUP (P1 Dump Protector + P2 Pre-Entry Gate) ─────────────────
+  if (p === 'GUARDED_ALL' || p === 'ALL_GUARDED' || p === 'GUARDED') {
+    return isGuardedSc;
+  }
+  if (p === 'PATTERN15S_G' || p === 'AP_PATTERN15S_G' || p === 'GUARDED_PATTERN15S') {
+    return isGuardedSc && scUpper.includes('PATTERN15S');
+  }
+  if (p === 'TRIFECTA_ALLGEN_G' || p === 'AP_TRIFECTA_ALLGEN_G' || p === 'GUARDED_TRIFECTA_ALLGEN') {
+    return isGuardedSc && scUpper.includes('TRIFECTA_ALLGEN');
+  }
+  if (p === 'GOLDEN_RULES_G' || p === 'AP_GOLDEN_RULES_G' || p === 'GUARDED_GOLDEN_RULES') {
+    return isGuardedSc && scUpper.includes('GOLDEN_RULES');
+  }
+  if (p === 'TRIFECTA_LATEGEN_G' || p === 'AP_TRIFECTA_LATEGEN_G' || p === 'GUARDED_TRIFECTA_LATEGEN') {
+    return isGuardedSc && scUpper.includes('TRIFECTA_LATEGEN');
+  }
+  if (p === 'LATEGEN_G' || p === 'AP_LATEGEN_G' || p === 'GUARDED_LATEGEN') {
+    return isGuardedSc && scUpper.includes('LATEGEN_30');
+  }
+  if (p === 'LATEGEN_MOON_G' || p === 'AP_LATEGEN_MOON_G' || p === 'GUARDED_LATEGEN_MOON' || p === 'MOON100_G') {
+    return isGuardedSc && scUpper.includes('LATEGEN_MOON');
+  }
 
   // ── AP-GOLDEN (single primary production scalper)
   if (p === 'GOLDEN' || p === 'AP_GOLDEN' || p === 'SCENARIO_AP_GOLDEN' || p === 'ZERO_RUG') {
     return isGoldenEngine(scenarioId);
   }
-  if (p === 'GOLDEN_6') return scenarioId.toUpperCase().includes('GOLDEN_6');
-  if (p === 'GOLDEN_8') return scenarioId.toUpperCase().includes('GOLDEN_8');
-  if (p === 'GOLDEN_10') return scenarioId.toUpperCase().includes('GOLDEN_10');
-  if (p === 'LATEGEN' || p === 'AP_LATEGEN' || p === 'LATEGEN_30') return scenarioId.toUpperCase().includes('LATEGEN_30');
-  if (p === 'LATEGEN_MOON' || p === 'AP_LATEGEN_MOON' || p === 'MOON100' || p === 'LATEGEN_100') return scenarioId.toUpperCase().includes('LATEGEN_MOON');
-  if (p === 'GOLDEN_RULES' || p === 'AP_GOLDEN_RULES' || p === 'STRICT30') return scenarioId.toUpperCase().includes('GOLDEN_RULES');
-  if (p === 'PATTERN15S' || p === 'AP_PATTERN15S' || p === 'CONVICTION30') return scenarioId.toUpperCase().includes('PATTERN15S');
+  if (p === 'GOLDEN_6') return scUpper.includes('GOLDEN_6');
+  if (p === 'GOLDEN_8') return scUpper.includes('GOLDEN_8');
+  if (p === 'GOLDEN_10') return scUpper.includes('GOLDEN_10');
+
+  // ── BASELINE RUNNERS (only match baseline, never guarded) ─────────────────
+  if (p === 'LATEGEN' || p === 'AP_LATEGEN' || p === 'LATEGEN_30') return !isGuardedSc && scUpper.includes('LATEGEN_30');
+  if (p === 'LATEGEN_MOON' || p === 'AP_LATEGEN_MOON' || p === 'MOON100' || p === 'LATEGEN_100') return !isGuardedSc && scUpper.includes('LATEGEN_MOON');
+  if (p === 'GOLDEN_RULES' || p === 'AP_GOLDEN_RULES' || p === 'STRICT30') return !isGuardedSc && scUpper.includes('GOLDEN_RULES');
+  if (p === 'PATTERN15S' || p === 'AP_PATTERN15S' || p === 'CONVICTION30') return !isGuardedSc && scUpper.includes('PATTERN15S');
+  if (p === 'TRIFECTA_ALLGEN' || p === 'AP_TRIFECTA_ALLGEN') return !isGuardedSc && scUpper.includes('TRIFECTA_ALLGEN');
+  if (p === 'TRIFECTA_LATEGEN' || p === 'AP_TRIFECTA_LATEGEN') return !isGuardedSc && scUpper.includes('TRIFECTA_LATEGEN');
 
   // ── S14 / AP group (checked BEFORE S4/S5 to avoid '4'/'5' substring collisions)
   // S14_BETA_1 / S14_BETA alias for S15 / AP3 → must precede S14_ALPHA / AP2 and S14 / AP1 checks
@@ -273,6 +302,17 @@ export function canonicalizeAutobuyScenario(raw: string): string | null {
   if (['LATEGEN_MOON', 'AP_LATEGEN_MOON', 'SCENARIO_AP_LATEGEN_MOON_100', 'LATEGEN_100', 'MOON100'].includes(sc)) return 'LATEGEN_MOON';
   if (['GOLDEN_RULES', 'AP_GOLDEN_RULES', 'SCENARIO_AP_GOLDEN_RULES_30', 'GOLDEN_RULES_30', 'STRICT30', 'AP_STRICT_30'].includes(sc)) return 'GOLDEN_RULES';
   if (['PATTERN15S', 'AP_PATTERN15S', 'SCENARIO_AP_PATTERN15S_30', 'PATTERN15S_30', 'CONVICTION30', 'AP_CONVICTION_30'].includes(sc)) return 'PATTERN15S';
+  if (['TRIFECTA_ALLGEN', 'AP_TRIFECTA_ALLGEN', 'SCENARIO_AP_TRIFECTA_ALLGEN_30'].includes(sc)) return 'TRIFECTA_ALLGEN';
+  if (['TRIFECTA_LATEGEN', 'AP_TRIFECTA_LATEGEN', 'SCENARIO_AP_TRIFECTA_LATEGEN_30'].includes(sc)) return 'TRIFECTA_LATEGEN';
+
+  // Guarded variants
+  if (['GUARDED_ALL', 'ALL_GUARDED', 'GUARDED', 'GUARDED_ALL_RUNNERS'].includes(sc)) return 'GUARDED_ALL';
+  if (['PATTERN15S_G', 'AP_PATTERN15S_G', 'SCENARIO_AP_PATTERN15S_30_GUARDED', 'GUARDED_PATTERN15S'].includes(sc)) return 'PATTERN15S_G';
+  if (['TRIFECTA_ALLGEN_G', 'AP_TRIFECTA_ALLGEN_G', 'SCENARIO_AP_TRIFECTA_ALLGEN_30_GUARDED', 'GUARDED_TRIFECTA_ALLGEN'].includes(sc)) return 'TRIFECTA_ALLGEN_G';
+  if (['GOLDEN_RULES_G', 'AP_GOLDEN_RULES_G', 'SCENARIO_AP_GOLDEN_RULES_30_GUARDED', 'GUARDED_GOLDEN_RULES'].includes(sc)) return 'GOLDEN_RULES_G';
+  if (['TRIFECTA_LATEGEN_G', 'AP_TRIFECTA_LATEGEN_G', 'SCENARIO_AP_TRIFECTA_LATEGEN_30_GUARDED', 'GUARDED_TRIFECTA_LATEGEN'].includes(sc)) return 'TRIFECTA_LATEGEN_G';
+  if (['LATEGEN_G', 'AP_LATEGEN_G', 'SCENARIO_AP_LATEGEN_30_GUARDED', 'GUARDED_LATEGEN'].includes(sc)) return 'LATEGEN_G';
+  if (['LATEGEN_MOON_G', 'AP_LATEGEN_MOON_G', 'SCENARIO_AP_LATEGEN_MOON_100_GUARDED', 'GUARDED_LATEGEN_MOON', 'MOON100_G'].includes(sc)) return 'LATEGEN_MOON_G';
   if (['S4', 'SCE4', 'SCENARIO_4'].includes(sc)) return 'S4';
   if (['S5', 'SCE5', 'SCENARIO_5'].includes(sc)) return 'S5';
   if (['S6', 'SCE6', 'SCENARIO_6'].includes(sc)) return 'S6';
@@ -324,6 +364,9 @@ export function getScenarioStakeUsd(
   if (isS14Engine(u)) return positive(config.stakeUsdAP1, config.stakeUsdS14);
   if (isS14AlphaEngine(u)) return positive(config.stakeUsdAP2, config.stakeUsdS14Alpha);
   if (isS15Engine(u)) return positive(config.stakeUsdAP3, config.stakeUsdS15, config.stakeUsdS14Beta);
+  if (u.includes('PATTERN15S') || u.includes('GOLDEN_RULES') || u.includes('TRIFECTA') || u.includes('LATEGEN')) {
+    return positive(config.stakeUsdGolden, config.stakeUsdAPGolden, config.stakeUsdLane2, 5);
+  }
   // For other scenarios, return NaN to signal caller should use its own lookup
   return NaN;
 }
