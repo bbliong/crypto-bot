@@ -567,48 +567,65 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       gap: 16px;
       margin-bottom: 24px;
     }
+    /* 3 Columns Scenario Grid (Compact) */
+    .scenarios-grid-3col {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 1200px) {
+      .scenarios-grid-3col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 768px) {
+      .scenarios-grid-3col {
+        grid-template-columns: 1fr;
+      }
+    }
     .scenario-panel {
       background: var(--bg-panel);
       border: 1px solid var(--card-border);
       border-radius: 12px;
-      padding: 20px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
     }
-    .panel-header { border-bottom: 1px solid #1e293b; padding-bottom: 10px; }
-    .panel-title { font-size: 1.05rem; font-weight: 700; color: #f8fafc; }
-    .panel-desc { font-size: 0.8rem; color: #94a3b8; margin-top: 4px; }
+    .panel-header { border-bottom: 1px solid #1e293b; padding-bottom: 8px; }
+    .panel-title { font-size: 0.98rem; font-weight: 700; color: #f8fafc; }
+    .panel-desc { font-size: 0.76rem; color: #94a3b8; margin-top: 4px; line-height: 1.4; }
 
     .stat-mini-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 6px;
     }
     .mini-stat {
       background: #0f172a;
       border: 1px solid #1e293b;
       border-radius: 8px;
-      padding: 10px;
+      padding: 8px 10px;
     }
-    .mini-label { font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; }
-    .mini-val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
-    .mini-sub { font-size: 0.68rem; color: #64748b; margin-top: 2px; }
+    .mini-label { font-size: 0.65rem; color: #94a3b8; text-transform: uppercase; }
+    .mini-val { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+    .mini-sub { font-size: 0.64rem; color: #64748b; margin-top: 2px; }
 
     .val-emerald { color: var(--emerald); }
     .val-rose { color: var(--rose); }
     .mono { font-family: ui-monospace, monospace; }
 
-    .sub-section h5 { font-size: 0.82rem; color: #cbd5e1; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
-    .empty-hint { font-size: 0.8rem; color: #64748b; font-style: italic; padding: 6px 0; }
+    .sub-section h5 { font-size: 0.78rem; color: #cbd5e1; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .empty-hint { font-size: 0.75rem; color: #64748b; font-style: italic; padding: 4px 0; }
 
-    .pos-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
-    .pos-table th { background: #1e293b; color: #94a3b8; padding: 4px 8px; text-align: left; }
-    .pos-table td { padding: 6px 8px; border-bottom: 1px solid rgba(30, 41, 59, 0.5); }
+    .pos-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+    .pos-table th { background: #1e293b; color: #94a3b8; padding: 4px 6px; text-align: left; }
+    .pos-table td { padding: 4px 6px; border-bottom: 1px solid rgba(30, 41, 59, 0.5); word-break: break-word; }
 
     .event-row {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 6px 0; border-bottom: 1px dashed rgba(30, 41, 59, 0.4); font-size: 0.8rem;
+      padding: 4px 0; border-bottom: 1px dashed rgba(30, 41, 59, 0.4); font-size: 0.76rem;
     }
     .event-row:last-child { border-bottom: none; }
 
@@ -1007,6 +1024,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       <div class="nav-group">
         <a href="/add-fol" class="nav-btn">⚡ Live Dashboard</a>
         <a href="/add-fol/golden" class="nav-btn active">🏆 Live Radar AP-GOLDEN</a>
+        <button onclick="location.reload()" class="nav-btn" style="cursor:pointer; background:#1e293b; color:#38bdf8; border:1px solid #0284c7;">🔄 Refresh Data</button>
       </div>
     </header>
 
@@ -1357,8 +1375,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       </div>
     </div>
 
-    <!-- 🏆 ACTIVE RUNNER SCENARIOS: DETAIL PANELS -->
-    <div style="display: flex; flex-direction: column; gap: 24px; margin-bottom: 24px;">
+    <!-- 🏆 ACTIVE RUNNER SCENARIOS: DETAIL PANELS (3-COL COMPACT GRID) -->
+    <div class="scenarios-grid-3col">
       ${renderScenarioCard(ap_pattern15s_30, '#06b6d4', 'sce_pattern15s_30')}
       ${renderScenarioCard(ap_pattern15s_30_g, '#06b6d4', 'sce_pattern15s_30_g')}
       ${renderScenarioCard(ap_golden_rules_30, '#f59e0b', 'sce_golden_rules_30')}
@@ -1374,10 +1392,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
     </div>
 
     <footer style="text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 24px;">
-      cr.bbliong.io/golden &bull; AP-RUNNER Multi-Scenario Hunter (Pattern 15s &bull; Golden Rules &bull; Trifecta &bull; LateGen) &bull; Auto-Refresh setiap 5s
-    </footer>
-  </div>
-      cr.bbliong.io/add-fol/golden &bull; AP-RUNNER Multi-Scenario Hunter (Pattern 15s &bull; Golden Rules &bull; LateGen 30% &bull; LateGen Moon 100%) &bull; Auto-Refresh setiap 5s
+      cr.bbliong.io/golden &bull; AP-RUNNER Multi-Scenario Hunter (Pattern 15s &bull; Golden Rules &bull; Trifecta &bull; LateGen) &bull; Manual Refresh
     </footer>
   </div>
 
@@ -1549,14 +1564,6 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         alert('Gagal menyimpan modal: ' + err.message);
       });
     }
-
-    setInterval(() => {
-      const activeEl = document.activeElement;
-      const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
-      if (!isToggling && !isTyping) {
-        window.location.reload();
-      }
-    }, 5000);
   </script>
 </body>
 </html>`;

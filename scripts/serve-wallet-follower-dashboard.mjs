@@ -456,8 +456,8 @@ export const handleFollowerDashboardRequest = (req, res) => {
     return;
   }
 
-  // Dedicated Scenario 4 Detail Timeline (/3scenarios/sce4, /add-fol/3scenarios/sce4)
-  const apPath=pathname.match(/\/(?:3scenarios|4scenarios|scenarios)\/([^/]+)\/?$/);
+  // Dedicated Scenario Detail Timeline (/3scenarios/:id, /add-fol/3scenarios/:id, /golden/:id, etc.)
+  const apPath=pathname.match(/\/(?:3scenarios|4scenarios|scenarios|golden)\/([^/]+)\/?$/);
   let apRoute=null;
   try { apRoute=apPath?exactApScenarioId(decodeURIComponent(apPath[1])):null; } catch {}
   if(apRoute && req.method==='GET') {

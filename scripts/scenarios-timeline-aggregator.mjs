@@ -329,7 +329,111 @@ export const SCENARIO_META = {
     color: '#06b6d4',
     ledgerFilter: (id, type) => {
       const s = (id || '') + ' ' + (type || '');
-      return s.includes('PATTERN15S') || s.includes('SCENARIO_AP_PATTERN15S_30');
+      return (s.includes('PATTERN15S') || s.includes('SCENARIO_AP_PATTERN15S_30')) && !s.includes('GUARDED');
+    }
+  },
+  sce_trifecta_allgen_30: {
+    id: 'sce_trifecta_allgen_30',
+    canonicalKey: 'ap_trifecta_allgen_30',
+    name: '🔱 AP-TRIFECTA-ALLGEN 30% (Whale Size + Conviction + Momentum)',
+    shortName: 'AP-TRIFECTA-ALLGEN 30%',
+    description: 'Trifecta Engine: First Buy >= 10 SOL, Whale Retain >= 70%, Momentum 15s Spike. Target Net TP +30%, Timeout 180s, SL -15%.',
+    ruleBadge: 'Trifecta · First Buy >= 10 SOL · Retain >= 70% · TP +30%',
+    color: '#10b981',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return (s.includes('TRIFECTA_ALLGEN') || s.includes('SCENARIO_AP_TRIFECTA_ALLGEN_30')) && !s.includes('GUARDED');
+    }
+  },
+  sce_trifecta_lategen_30: {
+    id: 'sce_trifecta_lategen_30',
+    canonicalKey: 'ap_trifecta_lategen_30',
+    name: '⚡ AP-TRIFECTA-LATEGEN 30% (LateGen 4-5 + Trifecta Strict)',
+    shortName: 'AP-TRIFECTA-LATEGEN 30%',
+    description: 'Trifecta LateGen: Khusus Gen 4 & 5 dengan konfirmasi Trifecta whale size >= 10 SOL & retain >= 70%. Target Net TP +30%, Timeout 180s, SL -15%.',
+    ruleBadge: 'Gen 4-5 · Trifecta Conviction · TP +30%',
+    color: '#8b5cf6',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return (s.includes('TRIFECTA_LATEGEN') || s.includes('SCENARIO_AP_TRIFECTA_LATEGEN_30')) && !s.includes('GUARDED');
+    }
+  },
+  sce_pattern15s_30_g: {
+    id: 'sce_pattern15s_30_g',
+    canonicalKey: 'ap_pattern15s_30_g',
+    name: '🛡️ AP-PATTERN15S 30% (GUARDED)',
+    shortName: 'AP-PATTERN15S 30% (G)',
+    description: 'Guarded Variant: Pattern15s + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Bundler <= 25%). Net TP +30%, Timeout 180s, SL -15%.',
+    ruleBadge: '🛡️ GUARDED · P1 Dump Protector + P2 Gate · TP +30%',
+    color: '#06b6d4',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('PATTERN15S_30_GUARDED') || s.includes('PATTERN15S_G');
+    }
+  },
+  sce_golden_rules_30_g: {
+    id: 'sce_golden_rules_30_g',
+    canonicalKey: 'ap_golden_rules_30_g',
+    name: '🛡️ AP-GOLDEN-RULES 30% (GUARDED)',
+    shortName: 'AP-GOLDEN-RULES 30% (G)',
+    description: 'Guarded Variant: Golden Rules + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Bundler <= 25%). Net TP +30%, Timeout 180s, SL -15%.',
+    ruleBadge: '🛡️ GUARDED · P1 Dump Protector + P2 Gate · TP +30%',
+    color: '#f59e0b',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('GOLDEN_RULES_30_GUARDED') || s.includes('GOLDEN_RULES_G');
+    }
+  },
+  sce_trifecta_allgen_30_g: {
+    id: 'sce_trifecta_allgen_30_g',
+    canonicalKey: 'ap_trifecta_allgen_30_g',
+    name: '🛡️ AP-TRIFECTA-ALLGEN 30% (GUARDED)',
+    shortName: 'AP-TRIFECTA-ALLGEN 30% (G)',
+    description: 'Guarded Variant: Trifecta AllGen + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Bundler <= 25%). Net TP +30%, Timeout 180s, SL -15%.',
+    ruleBadge: '🛡️ GUARDED · P1 Dump Protector + P2 Gate · TP +30%',
+    color: '#10b981',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('TRIFECTA_ALLGEN_30_GUARDED') || s.includes('TRIFECTA_ALLGEN_G');
+    }
+  },
+  sce_trifecta_lategen_30_g: {
+    id: 'sce_trifecta_lategen_30_g',
+    canonicalKey: 'ap_trifecta_lategen_30_g',
+    name: '🛡️ AP-TRIFECTA-LATEGEN 30% (GUARDED)',
+    shortName: 'AP-TRIFECTA-LATEGEN 30% (G)',
+    description: 'Guarded Variant: Trifecta LateGen + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Bundler <= 25%). Net TP +30%, Timeout 180s, SL -15%.',
+    ruleBadge: '🛡️ GUARDED · P1 Dump Protector + P2 Gate · TP +30%',
+    color: '#8b5cf6',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('TRIFECTA_LATEGEN_30_GUARDED') || s.includes('TRIFECTA_LATEGEN_G');
+    }
+  },
+  sce_lategen_30_g: {
+    id: 'sce_lategen_30_g',
+    canonicalKey: 'ap_lategen_30_g',
+    name: '🛡️ AP-LATEGEN 30% (GUARDED)',
+    shortName: 'AP-LATEGEN 30% (G)',
+    description: 'Guarded Variant: LateGen 30% + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Bundler <= 25%). Net TP +30%, Timeout 180s, SL -15%.',
+    ruleBadge: '🛡️ GUARDED · P1 Dump Protector + P2 Gate · TP +30%',
+    color: '#ec4899',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('LATEGEN_30_GUARDED') || s.includes('LATEGEN_G');
+    }
+  },
+  sce_lategen_moon_100_g: {
+    id: 'sce_lategen_moon_100_g',
+    canonicalKey: 'ap_lategen_moon_100_g',
+    name: '🛡️ AP-LATEGEN-MOON 100% (GUARDED)',
+    shortName: 'AP-LATEGEN-MOON 100% (G)',
+    description: 'Guarded Variant: LateGen Moon 100% + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Bundler <= 25%). Net TP +100%, Timeout 600s, SL -20%.',
+    ruleBadge: '🛡️ GUARDED · P1 Dump Protector + P2 Gate · TP +100%',
+    color: '#a855f7',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('LATEGEN_MOON_100_GUARDED') || s.includes('LATEGEN_MOON_G');
     }
   }
 };
@@ -344,6 +448,15 @@ const AP_IDENTITIES=[
   ['ap_lategen_moon_100','SCENARIO_AP_LATEGEN_MOON_100','AP-LATEGEN-MOON 100%',['lategen_moon','ap_lategen_moon','lategen100','ap_lategen_moon_100','moon100','sce_lategen_moon','sce_lategen_100','sce_lategen_moon_100']],
   ['ap_golden_rules_30','SCENARIO_AP_GOLDEN_RULES_30','AP-GOLDEN-RULES 30%',['golden_rules','ap_golden_rules','strict30','ap_strict_30','goldenrules','sce_golden_rules','ap_golden_rules_30','sce_golden_rules_30']],
   ['ap_pattern15s_30','SCENARIO_AP_PATTERN15S_30','AP-PATTERN15S 30%',['pattern15s','ap_pattern15s','conviction30','ap_conviction_30','pattern30','sce_pattern15s','ap_pattern15s_30','sce_pattern15s_30']],
+  ['ap_trifecta_allgen_30','SCENARIO_AP_TRIFECTA_ALLGEN_30','AP-TRIFECTA-ALLGEN 30%',['trifecta_allgen','ap_trifecta_allgen','sce_trifecta_allgen_30','ap_trifecta_allgen_30']],
+  ['ap_trifecta_lategen_30','SCENARIO_AP_TRIFECTA_LATEGEN_30','AP-TRIFECTA-LATEGEN 30%',['trifecta_lategen','ap_trifecta_lategen','sce_trifecta_lategen_30','ap_trifecta_lategen_30']],
+  // Guarded variants
+  ['ap_pattern15s_30_g','SCENARIO_AP_PATTERN15S_30_GUARDED','AP-PATTERN15S 30% (GUARDED)',['pattern15s_g','ap_pattern15s_g','sce_pattern15s_30_g','ap_pattern15s_30_g','pattern15s_guarded']],
+  ['ap_golden_rules_30_g','SCENARIO_AP_GOLDEN_RULES_30_GUARDED','AP-GOLDEN-RULES 30% (GUARDED)',['golden_rules_g','ap_golden_rules_g','sce_golden_rules_30_g','ap_golden_rules_30_g','golden_rules_guarded']],
+  ['ap_trifecta_allgen_30_g','SCENARIO_AP_TRIFECTA_ALLGEN_30_GUARDED','AP-TRIFECTA-ALLGEN 30% (GUARDED)',['trifecta_allgen_g','ap_trifecta_allgen_g','sce_trifecta_allgen_30_g','ap_trifecta_allgen_30_g','trifecta_allgen_guarded']],
+  ['ap_trifecta_lategen_30_g','SCENARIO_AP_TRIFECTA_LATEGEN_30_GUARDED','AP-TRIFECTA-LATEGEN 30% (GUARDED)',['trifecta_lategen_g','ap_trifecta_lategen_g','sce_trifecta_lategen_30_g','ap_trifecta_lategen_30_g','trifecta_lategen_guarded']],
+  ['ap_lategen_30_g','SCENARIO_AP_LATEGEN_30_GUARDED','AP-LATEGEN 30% (GUARDED)',['lategen_g','ap_lategen_g','sce_lategen_30_g','ap_lategen_30_g','lategen_guarded']],
+  ['ap_lategen_moon_100_g','SCENARIO_AP_LATEGEN_MOON_100_GUARDED','AP-LATEGEN-MOON 100% (GUARDED)',['lategen_moon_g','ap_lategen_moon_g','sce_lategen_moon_100_g','ap_lategen_moon_100_g','lategen_moon_guarded']],
   ['s14','SCENARIO_14_BUNDLER_RUNNER','AP1',['ap1','s14','sce14','scenario_14']],
   ['s14_alpha','SCENARIO_14_ALPHA_60S_GRACE','AP2',['ap2','s14_alpha','sce14_alpha','scenario_14_alpha']],
   ['s14_beta','SCENARIO_14_BETA_HOARDING_DEFENSE','AP3',['ap3','s15','sce15','s14_beta','sce14_beta','scenario_14_beta']],
@@ -362,6 +475,10 @@ const AP_IDENTITIES=[
 ];
 export function exactApScenarioId(raw){
   const value=String(raw||'').toLowerCase().trim();
+  if (SCENARIO_META[value]) return value;
+  const asSce = 'sce_' + value.replace(/^(?:sce_|ap_)/, '');
+  if (SCENARIO_META[asSce]) return asSce;
+
   const row=AP_IDENTITIES.find(([key,id,label,aliases])=>[key,id.toLowerCase(),label.toLowerCase(),...aliases].includes(value));
   if(!row) return null;
   if(row[0] === 'ap_golden') return 'sce_golden';

@@ -422,10 +422,25 @@ export async function renderScenarioTimelineHtml({ scenarioId = 'sce4', tokenQue
       <div class="nav-group">
         <a href="/add-fol" class="nav-btn">⚡ Live Dashboard</a>
         <a href="/add-fol/golden" class="nav-btn">🏆 Radar AP-GOLDEN</a>
-        <a href="/add-fol/3scenarios/sce_pattern15s_30" class="nav-btn ${scId.includes('pattern15s') ? 'active' : ''}" style="${scId.includes('pattern15s') ? 'background:#06b6d4; color:#000; font-weight:800;' : 'color:#06b6d4;'}">💎 AP-PATTERN15S</a>
-        <a href="/add-fol/3scenarios/sce_golden_rules_30" class="nav-btn ${scId.includes('golden_rules') ? 'active' : ''}" style="${scId.includes('golden_rules') ? 'background:#f59e0b; color:#000; font-weight:800;' : 'color:#f59e0b;'}">👑 AP-GOLDEN-RULES</a>
-        <a href="/add-fol/3scenarios/sce_lategen_30" class="nav-btn ${scId.includes('lategen_30') ? 'active' : ''}" style="${scId.includes('lategen_30') ? 'background:#ec4899; color:#000; font-weight:800;' : 'color:#ec4899;'}">🎯 AP-LATEGEN 30%</a>
-        <a href="/add-fol/3scenarios/sce_lategen_moon_100" class="nav-btn ${scId.includes('moon') ? 'active' : ''}" style="${scId.includes('moon') ? 'background:#a855f7; color:#000; font-weight:800;' : 'color:#a855f7;'}">🌕 AP-LATEGEN-MOON 100%</a>
+        <button onclick="location.reload()" class="nav-btn" style="cursor:pointer; background:#1e293b; color:#38bdf8; border:1px solid #0284c7;">🔄 Refresh</button>
+      </div>
+      <div class="nav-group" style="margin-top: 8px; font-size: 0.8rem; flex-wrap: wrap; gap: 6px;">
+        <span style="color:#64748b; font-size:0.75rem; display:flex; align-items:center; margin-right:4px;">Runner (Base):</span>
+        <a href="/add-fol/3scenarios/sce_pattern15s_30" class="nav-btn ${scId === 'sce_pattern15s_30' ? 'active' : ''}" style="${scId === 'sce_pattern15s_30' ? 'background:#06b6d4; color:#000; font-weight:800;' : 'color:#06b6d4;'}">💎 Pattern15s</a>
+        <a href="/add-fol/3scenarios/sce_trifecta_allgen_30" class="nav-btn ${scId === 'sce_trifecta_allgen_30' ? 'active' : ''}" style="${scId === 'sce_trifecta_allgen_30' ? 'background:#10b981; color:#000; font-weight:800;' : 'color:#10b981;'}">🔱 Trifecta AllGen</a>
+        <a href="/add-fol/3scenarios/sce_golden_rules_30" class="nav-btn ${scId === 'sce_golden_rules_30' ? 'active' : ''}" style="${scId === 'sce_golden_rules_30' ? 'background:#f59e0b; color:#000; font-weight:800;' : 'color:#f59e0b;'}">👑 Golden Rules</a>
+        <a href="/add-fol/3scenarios/sce_trifecta_lategen_30" class="nav-btn ${scId === 'sce_trifecta_lategen_30' ? 'active' : ''}" style="${scId === 'sce_trifecta_lategen_30' ? 'background:#8b5cf6; color:#000; font-weight:800;' : 'color:#8b5cf6;'}">⚡ Trifecta LateGen</a>
+        <a href="/add-fol/3scenarios/sce_lategen_30" class="nav-btn ${scId === 'sce_lategen_30' ? 'active' : ''}" style="${scId === 'sce_lategen_30' ? 'background:#ec4899; color:#000; font-weight:800;' : 'color:#ec4899;'}">🎯 LateGen 30s</a>
+        <a href="/add-fol/3scenarios/sce_lategen_moon_100" class="nav-btn ${scId === 'sce_lategen_moon_100' ? 'active' : ''}" style="${scId === 'sce_lategen_moon_100' ? 'background:#a855f7; color:#000; font-weight:800;' : 'color:#a855f7;'}">🌕 LateGen Moon</a>
+      </div>
+      <div class="nav-group" style="margin-top: 6px; font-size: 0.8rem; flex-wrap: wrap; gap: 6px;">
+        <span style="color:#10b981; font-size:0.75rem; font-weight:800; display:flex; align-items:center; margin-right:4px;">🛡️ Guarded:</span>
+        <a href="/add-fol/3scenarios/sce_pattern15s_30_g" class="nav-btn ${scId === 'sce_pattern15s_30_g' ? 'active' : ''}" style="${scId === 'sce_pattern15s_30_g' ? 'background:#06b6d4; color:#000; font-weight:900;' : 'color:#06b6d4; border:1px dashed #06b6d4;'}">🛡️ Pattern15s (G)</a>
+        <a href="/add-fol/3scenarios/sce_trifecta_allgen_30_g" class="nav-btn ${scId === 'sce_trifecta_allgen_30_g' ? 'active' : ''}" style="${scId === 'sce_trifecta_allgen_30_g' ? 'background:#10b981; color:#000; font-weight:900;' : 'color:#10b981; border:1px dashed #10b981;'}">🛡️ Trifecta AllGen (G)</a>
+        <a href="/add-fol/3scenarios/sce_golden_rules_30_g" class="nav-btn ${scId === 'sce_golden_rules_30_g' ? 'active' : ''}" style="${scId === 'sce_golden_rules_30_g' ? 'background:#f59e0b; color:#000; font-weight:900;' : 'color:#f59e0b; border:1px dashed #f59e0b;'}">🛡️ Golden Rules (G)</a>
+        <a href="/add-fol/3scenarios/sce_trifecta_lategen_30_g" class="nav-btn ${scId === 'sce_trifecta_lategen_30_g' ? 'active' : ''}" style="${scId === 'sce_trifecta_lategen_30_g' ? 'background:#8b5cf6; color:#000; font-weight:900;' : 'color:#8b5cf6; border:1px dashed #8b5cf6;'}">🛡️ Trifecta LateGen (G)</a>
+        <a href="/add-fol/3scenarios/sce_lategen_30_g" class="nav-btn ${scId === 'sce_lategen_30_g' ? 'active' : ''}" style="${scId === 'sce_lategen_30_g' ? 'background:#ec4899; color:#000; font-weight:900;' : 'color:#ec4899; border:1px dashed #ec4899;'}">🛡️ LateGen 30s (G)</a>
+        <a href="/add-fol/3scenarios/sce_lategen_moon_100_g" class="nav-btn ${scId === 'sce_lategen_moon_100_g' ? 'active' : ''}" style="${scId === 'sce_lategen_moon_100_g' ? 'background:#a855f7; color:#000; font-weight:900;' : 'color:#a855f7; border:1px dashed #a855f7;'}">🛡️ LateGen Moon (G)</a>
       </div>
       <div class="nav-group" style="margin-top: 8px; font-size: 0.75rem; opacity: 0.85;">
         <span style="color:#64748b; font-size:0.75rem; display:flex; align-items:center; margin-right:4px;">Legacy:</span>
@@ -627,14 +642,6 @@ export async function renderScenarioTimelineHtml({ scenarioId = 'sce4', tokenQue
         setTimeout(() => btn.innerText = orig, 1500);
       });
     }
-
-    // Auto-refresh setiap 5s jika tidak ada accordion yang sedang terbuka
-    setInterval(() => {
-      const openDrawers = document.querySelectorAll('details.payload-drawer[open]');
-      if (openDrawers.length === 0) {
-        window.location.reload();
-      }
-    }, 5000);
   </script>
 </body>
 </html>`;
