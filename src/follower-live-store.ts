@@ -228,9 +228,9 @@ export function saveFollowerLiveConfig(
       'S13', 'S13_ALPHA', 'S13_BETA', 'S13_ALPHA_1', 'S13_BETA_1', 'S13_CENTAUR',
       'S14', 'S14_ALPHA', 'S14_BETA', 'S15',
       // Runner Baseline
-      'PATTERN15S', 'GOLDEN_RULES', 'LATEGEN', 'LATEGEN_MOON', 'TRIFECTA_ALLGEN', 'TRIFECTA_LATEGEN',
+      'PATTERN15S', 'GOLDEN_RULES', 'LATEGEN', 'LATEGEN_MOON', 'TRIFECTA_ALLGEN', 'TRIFECTA_LATEGEN', 'BLUECHIP_SYNDICATE',
       // Guarded variants
-      'GUARDED_ALL', 'PATTERN15S_G', 'TRIFECTA_ALLGEN_G', 'GOLDEN_RULES_G', 'TRIFECTA_LATEGEN_G', 'LATEGEN_G', 'LATEGEN_MOON_G',
+      'GUARDED_ALL', 'PATTERN15S_G', 'TRIFECTA_ALLGEN_G', 'GOLDEN_RULES_G', 'TRIFECTA_LATEGEN_G', 'LATEGEN_G', 'LATEGEN_MOON_G', 'BLUECHIP_SYNDICATE_G',
     ]);
     // Also allow composite multi-scenario strings (e.g. 'S14+S14_ALPHA', 'S5,S9')
     const isComposite = /[+,\s]/.test(sc) && sc.split(/[+,\s]+/).every(p => KNOWN_SCENARIOS.has(p.trim()));

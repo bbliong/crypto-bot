@@ -426,6 +426,7 @@ export async function renderScenarioTimelineHtml({ scenarioId = 'sce4', tokenQue
       </div>
       <div class="nav-group" style="margin-top: 8px; font-size: 0.8rem; flex-wrap: wrap; gap: 6px;">
         <span style="color:#64748b; font-size:0.75rem; display:flex; align-items:center; margin-right:4px;">Runner (Base):</span>
+        <a href="/add-fol/3scenarios/sce_bluechip_syndicate_30" class="nav-btn ${scId === 'sce_bluechip_syndicate_30' ? 'active' : ''}" style="${scId === 'sce_bluechip_syndicate_30' ? 'background:#0ea5e9; color:#000; font-weight:800;' : 'color:#0ea5e9;'}">💎 Titan 30%</a>
         <a href="/add-fol/3scenarios/sce_pattern15s_30" class="nav-btn ${scId === 'sce_pattern15s_30' ? 'active' : ''}" style="${scId === 'sce_pattern15s_30' ? 'background:#06b6d4; color:#000; font-weight:800;' : 'color:#06b6d4;'}">💎 Pattern15s</a>
         <a href="/add-fol/3scenarios/sce_trifecta_allgen_30" class="nav-btn ${scId === 'sce_trifecta_allgen_30' ? 'active' : ''}" style="${scId === 'sce_trifecta_allgen_30' ? 'background:#10b981; color:#000; font-weight:800;' : 'color:#10b981;'}">🔱 Trifecta AllGen</a>
         <a href="/add-fol/3scenarios/sce_golden_rules_30" class="nav-btn ${scId === 'sce_golden_rules_30' ? 'active' : ''}" style="${scId === 'sce_golden_rules_30' ? 'background:#f59e0b; color:#000; font-weight:800;' : 'color:#f59e0b;'}">👑 Golden Rules</a>
@@ -435,6 +436,7 @@ export async function renderScenarioTimelineHtml({ scenarioId = 'sce4', tokenQue
       </div>
       <div class="nav-group" style="margin-top: 6px; font-size: 0.8rem; flex-wrap: wrap; gap: 6px;">
         <span style="color:#10b981; font-size:0.75rem; font-weight:800; display:flex; align-items:center; margin-right:4px;">🛡️ Guarded:</span>
+        <a href="/add-fol/3scenarios/sce_bluechip_syndicate_30_g" class="nav-btn ${scId === 'sce_bluechip_syndicate_30_g' ? 'active' : ''}" style="${scId === 'sce_bluechip_syndicate_30_g' ? 'background:#0ea5e9; color:#000; font-weight:900;' : 'color:#0ea5e9; border:1px dashed #0ea5e9;'}">🛡️💎 Titan 30% (G)</a>
         <a href="/add-fol/3scenarios/sce_pattern15s_30_g" class="nav-btn ${scId === 'sce_pattern15s_30_g' ? 'active' : ''}" style="${scId === 'sce_pattern15s_30_g' ? 'background:#06b6d4; color:#000; font-weight:900;' : 'color:#06b6d4; border:1px dashed #06b6d4;'}">🛡️ Pattern15s (G)</a>
         <a href="/add-fol/3scenarios/sce_trifecta_allgen_30_g" class="nav-btn ${scId === 'sce_trifecta_allgen_30_g' ? 'active' : ''}" style="${scId === 'sce_trifecta_allgen_30_g' ? 'background:#10b981; color:#000; font-weight:900;' : 'color:#10b981; border:1px dashed #10b981;'}">🛡️ Trifecta AllGen (G)</a>
         <a href="/add-fol/3scenarios/sce_golden_rules_30_g" class="nav-btn ${scId === 'sce_golden_rules_30_g' ? 'active' : ''}" style="${scId === 'sce_golden_rules_30_g' ? 'background:#f59e0b; color:#000; font-weight:900;' : 'color:#f59e0b; border:1px dashed #f59e0b;'}">🛡️ Golden Rules (G)</a>

@@ -309,6 +309,9 @@ export class MultiScenarioDryRunEngine {
   private apGoldenRulesTimers: Map<string, any> = new Map();
   private apPattern15sTimers: Map<string, any> = new Map();
   private apTrifectaTimers: Map<string, any> = new Map();
+  private apBluechipSyndicateTimers: Map<string, any> = new Map();
+  private gmgnTraderStatCache: Map<string, { data: any; cachedAt: number }> = new Map();
+  private inFlightTraderStatFetches: Map<string, Promise<any | null>> = new Map();
   private tokenGenerationsFilePath: string;
   private net10Trackers: Record<string,Map<string,S14BundlerRunnerState>> = {};
   private whaleDumpedAllMints: Set<string> = new Set();
@@ -424,6 +427,108 @@ export class MultiScenarioDryRunEngine {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Query raw response data dari /vas/api/v1/token_trader_stat/sol/${mint}
+   * Berisi metrik smart wallet GMGN: bluechip_owner_count, bundler_count, sniper_count, dll.
+   * Dilengkapi in-memory cache 5 detik dan in-flight request deduplication.
+   */
+  public async queryGmgnTokenTraderStat(mint: string): Promise<any | null> {
+    const cached = this.gmgnTraderStatCache.get(mint);
+    if (cached && (Date.now() - cached.cachedAt) < 5000) {
+      return cached.data;
+    }
+
+    if (this.inFlightTraderStatFetches.has(mint)) {
+      return this.inFlightTraderStatFetches.get(mint)!;
+    }
+
+    const fetchPromise = (async (): Promise<any | null> => {
+      let result: any = null;
+
+      // 1. Coba via this.browserPage jika aktif
+      if (this.browserPage && typeof this.browserPage.isClosed === 'function' && !this.browserPage.isClosed()) {
+        try {
+          const raw = await Promise.race([
+            this.browserPage.evaluate(async (m: string) => {
+              try {
+                const r = await fetch('/vas/api/v1/token_trader_stat/sol/' + m, { credentials: 'include' });
+                const j = await r.json();
+                return j?.data || null;
+              } catch {
+                return null;
+              }
+            }, mint),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500))
+          ]);
+          if (raw) result = raw;
+        } catch {}
+      }
+
+      // 2. Standalone CDP WebSocket fallback (Port 9223) jika belum dapat
+      if (!result) {
+        try {
+          const tabsRes = await fetch('http://127.0.0.1:9223/json', { signal: AbortSignal.timeout(1000) });
+          if (tabsRes.ok) {
+            const tabs: any = await tabsRes.json();
+            const pageTab = tabs.find((t: any) => t.type === 'page' && t.url && t.url.includes('gmgn.ai'));
+            if (pageTab && pageTab.webSocketDebuggerUrl) {
+              result = await new Promise<any | null>((resolve) => {
+                const timer = setTimeout(() => {
+                  try { ws.close(); } catch {}
+                  resolve(null);
+                }, 2000);
+
+                const ws = new WebSocket(pageTab.webSocketDebuggerUrl);
+                ws.onopen = () => {
+                  const expr = `(async () => {
+                    try {
+                      const r = await fetch('/vas/api/v1/token_trader_stat/sol/${mint}', { credentials: 'include' });
+                      const j = await r.json();
+                      return j?.data || null;
+                    } catch { return null; }
+                  })()`;
+                  ws.send(JSON.stringify({
+                    id: 899,
+                    method: 'Runtime.evaluate',
+                    params: { expression: expr, awaitPromise: true, returnByValue: true }
+                  }));
+                };
+                ws.onmessage = (evt) => {
+                  try {
+                    const data = JSON.parse(evt.data.toString());
+                    if (data.id === 899) {
+                      clearTimeout(timer);
+                      ws.close();
+                      resolve(data.result?.result?.value || null);
+                    }
+                  } catch {
+                    clearTimeout(timer);
+                    try { ws.close(); } catch {}
+                    resolve(null);
+                  }
+                };
+                ws.onerror = () => {
+                  clearTimeout(timer);
+                  resolve(null);
+                };
+              });
+            }
+          }
+        } catch {}
+      }
+
+      if (result) {
+        this.gmgnTraderStatCache.set(mint, { data: result, cachedAt: Date.now() });
+      }
+      return result;
+    })().finally(() => {
+      this.inFlightTraderStatFetches.delete(mint);
+    });
+
+    this.inFlightTraderStatFetches.set(mint, fetchPromise);
+    return fetchPromise;
   }
 
   /**
@@ -639,7 +744,7 @@ export class MultiScenarioDryRunEngine {
     for (const lane of ACTIVE_AP_LANES) {
       if (lane.parentKey === 'ap_golden' || lane.key.startsWith('ap_golden')) {
         this.evaluateApGoldenEntry(mint, bundlerPct, currentPrice, lane.key, holders, holdersHistory);
-      } else if (lane.parentKey === 'ap_lategen' || lane.parentKey === 'ap_golden_rules' || lane.parentKey === 'ap_pattern15s' || lane.parentKey === 'ap_trifecta_lategen' || lane.parentKey === 'ap_trifecta_allgen' || lane.key.startsWith('ap_lategen') || lane.key.startsWith('ap_golden_rules') || lane.key.startsWith('ap_pattern15s') || lane.key.startsWith('ap_trifecta')) {
+      } else if (lane.parentKey === 'ap_lategen' || lane.parentKey === 'ap_golden_rules' || lane.parentKey === 'ap_pattern15s' || lane.parentKey === 'ap_trifecta_lategen' || lane.parentKey === 'ap_trifecta_allgen' || lane.parentKey === 'ap_bluechip_syndicate' || lane.key.startsWith('ap_lategen') || lane.key.startsWith('ap_golden_rules') || lane.key.startsWith('ap_pattern15s') || lane.key.startsWith('ap_trifecta') || lane.key.startsWith('ap_bluechip')) {
         if (currentPrice && currentPrice > 0) {
           this.lastObservedPrices.set(mint, currentPrice);
         }
@@ -805,6 +910,8 @@ export class MultiScenarioDryRunEngine {
     ap_lategen_moon_100?: ScenarioState;
     ap_trifecta_lategen_30?: ScenarioState;
     ap_trifecta_allgen_30?: ScenarioState;
+    ap_bluechip_syndicate_30?: ScenarioState;
+    ap_bluechip_syndicate_30_g?: ScenarioState;
     [key: string]: ScenarioState | undefined;
   };
 
@@ -1358,8 +1465,9 @@ export class MultiScenarioDryRunEngine {
       if (!map) continue;
       let t=map.get(signal.mint);
       if(!t && signal.isFirstBuy === true) {
-        // Pre-fetch security profile (deduped CDP fetch cached for 60s across all lanes)
+        // Pre-fetch security profile & GMGN VAS trader stat (deduped CDP fetch cached across all lanes)
         void this.fetchTokenSecurityProfile(signal.mint);
+        void this.queryGmgnTokenTraderStat(signal.mint);
 
         t={mint:signal.mint,symbol:signal.symbol,pairAddress:signal.pairAddress,exchange:signal.exchange,
           whaleWallet:(signal as any).ad||'',whaleFirstBuyAt:now,whaleFirstBuyUsd:targetUsd,
@@ -1480,11 +1588,35 @@ export class MultiScenarioDryRunEngine {
           if (typeof graceTimer?.unref === 'function') graceTimer.unref();
           this.apTrifectaTimers.set(`${lane.key}:${signal.mint}`, graceTimer);
         }
+
+        // 6. 🛡️💎 Khusus AP-BLUECHIP-SYNDICATE: All-Gen (Gen >= 1) + GMGN Bluechip >= 5 + Bundler >= 30 + Grace 15s
+        if (lane.parentKey === 'ap_bluechip_syndicate') {
+          const normSym = (signal.symbol || '').toUpperCase().trim();
+          const currentGen = this.tokenGenerations.get(normSym)?.generation || 1;
+          t.generation = currentGen;
+          const whaleSol = t.whaleFirstBuySol || (signal.solAmount || 0);
+          const whaleUsd = t.whaleFirstBuyUsd || (signal.usdAmount || 0);
+          const MIN_WHALE_SOL = 10.0;
+          const MIN_WHALE_USD = 1000.0;
+
+          if (whaleSol < MIN_WHALE_SOL && whaleUsd < MIN_WHALE_USD) {
+            console.log(`🛡️ [${lane.label} SKIP] Token ${signal.symbol}: Modal First Buy Whale terlalu kecil ($${whaleUsd.toFixed(1)} / ${whaleSol.toFixed(2)} SOL < 10 SOL). Skip umpan mini.`);
+            t.status = 'TERMINATED';
+          } else {
+            console.log(`\n⏳ [${lane.label} GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} Whale: ${whaleSol.toFixed(1)} SOL / $${whaleUsd.toFixed(0)}): Memulai observasi konfirmasi 15s + GMGN VAS Bluechip & Syndicate Gate...`);
+            t.status = 'PENDING_GRACE_WINDOW';
+            const graceTimer = setTimeout(() => {
+              void this.evaluateApBluechipSyndicateEntry(signal.mint, lane.key as any);
+            }, 15000);
+            if (typeof graceTimer?.unref === 'function') graceTimer.unref();
+            this.apBluechipSyndicateTimers.set(`${lane.key}:${signal.mint}`, graceTimer);
+          }
+        }
       }else if(t && (t.status==='OBSERVING_BUNDLER'||t.status==='ACTIVE_RIDING'||t.status==='PENDING_GRACE_WINDOW')) {
         t.whaleBuysCount++;t.consecutiveWhaleSells=0;t.whaleRemainingHolding=signal.remainingHolding;
         t.whalePeakHolding=Math.max(t.whalePeakHolding,signal.remainingHolding);
         if(lane.parentKey==='s14_beta') this.checkS14BetaWhaleHoardingTrap(signal.mint,signal.remainingHolding,signal.priceUsd,now,formatWibDate(now),true);
-        if(!t.hasEntered&&lane.parentKey!=='ap_lategen'&&lane.parentKey!=='ap_golden_rules'&&lane.parentKey!=='ap_pattern15s'&&lane.parentKey!=='ap_trifecta_lategen'&&lane.parentKey!=='ap_trifecta_allgen'&&t.bundlerPct>=5) {
+        if(!t.hasEntered&&lane.parentKey!=='ap_lategen'&&lane.parentKey!=='ap_golden_rules'&&lane.parentKey!=='ap_pattern15s'&&lane.parentKey!=='ap_trifecta_lategen'&&lane.parentKey!=='ap_trifecta_allgen'&&lane.parentKey!=='ap_bluechip_syndicate'&&t.bundlerPct>=5) {
           if(lane.parentKey==='ap_golden'||lane.key.startsWith('ap_golden'))this.evaluateApGoldenEntry(signal.mint,t.bundlerPct,signal.priceUsd,lane.key);
           else if(lane.parentKey==='s14')this.evaluateS14BundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
           else if(lane.parentKey==='s14_alpha')this.evaluateS14AlphaBundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
@@ -3895,6 +4027,265 @@ export class MultiScenarioDryRunEngine {
     console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
     console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
     console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} distinct ticks confirm)`);
+    console.log(`=========================================================\n`);
+
+    this.processScenarioBuy(scenario, buySignal, false, tracker.whaleFirstBuyUsd, now, timeWib, {
+      maxTokenExposure: stakeUsd,
+      getStake: () => stakeUsd,
+      disallowAccumulation: true,
+      allowReEntryCycle: true,
+      cycleIndex: 1
+    });
+
+    const createdPos = scenario.openPositions.find(p => p.mint === mint);
+    if (createdPos) {
+      createdPos.pairAddress = tracker.pairAddress || '';
+      createdPos.entryCount = 1;
+      createdPos.peakPriceUsd = entryPrice;
+      if (entryPrice > 0 && createdPos.costBasisUsd > 0) {
+        createdPos.avgEntryPriceUsd = entryPrice;
+        if (!createdPos.tokens || createdPos.tokens <= 0) {
+          createdPos.tokens = createdPos.costBasisUsd / entryPrice;
+        }
+      }
+      if (createdPos.ap) {
+        createdPos.ap.status = 'OPEN_QUOTED';
+        if (!createdPos.ap.decimals) createdPos.ap.decimals = 6;
+        if (!createdPos.ap.baseUnits && createdPos.tokens > 0) {
+          createdPos.ap.baseUnits = Math.round(createdPos.tokens * 10 ** createdPos.ap.decimals).toString();
+        }
+      }
+    }
+
+    this.saveState();
+  }
+
+  /**
+   * 🛡️💎 Evaluasi Entry Skenario AP-BLUECHIP-SYNDICATE (TITAN GUARDED V2):
+   * Integrasi GMGN VAS API:
+   * 1. bluechip_owner_count >= 5 (High Net-Worth / Bluechip Wallets)
+   * 2. bundler_count >= 30 (Syndicate Launch / Liquidity Commitment - Anti Solo Dev Rugpull)
+   * 3. Inflow >= 15 ATAU whaleBuysCount >= 2 jika Gen < 4 (Anti One-and-Done Trap)
+   * 4. Whale First Buy >= 10 SOL / $1,000 & Retain >= 70%
+   * 5. Early Surge >= +5% & Dynamic FOMO Cap <= +54%..130%
+   * 6. Guarded P1 Zero-Lag Dump Protector + P2 Pre-Entry Gate (Anti-Dev Dump & Bundler <= 25%)
+   */
+  public async evaluateApBluechipSyndicateEntry(
+    mint: string,
+    targetKey: ApLaneKey = 'ap_bluechip_syndicate_30',
+    currentPrice?: number
+  ): Promise<void> {
+    const timer = this.apBluechipSyndicateTimers.get(`${targetKey}:${mint}`) || this.apBluechipSyndicateTimers.get(mint);
+    if (timer) {
+      clearTimeout(timer);
+      this.apBluechipSyndicateTimers.delete(`${targetKey}:${mint}`);
+      this.apBluechipSyndicateTimers.delete(mint);
+    }
+
+    const laneKey: ApLaneKey = targetKey;
+    const lane = AP_LANES.find(l => l.key === laneKey);
+    const scenario = this.scenarios[laneKey];
+    if (!scenario || !lane) return;
+
+    const tracker = this.net10Trackers[laneKey]?.get(mint);
+    if (!tracker || tracker.hasEntered) return;
+    if (tracker.status !== 'PENDING_GRACE_WINDOW') return;
+    if (tracker.targetBuySignal?.isFirstBuy !== true) {
+      tracker.status = 'TERMINATED';
+      tracker.hasEntered = false;
+      this.saveState();
+      return;
+    }
+
+    if (scenario.closedTrades.some(t => t.mint === mint) || scenario.openPositions.some(p => p.mint === mint)) {
+      return;
+    }
+
+    const normSym = (tracker.symbol || '').toUpperCase().trim();
+    const genInfo = this.tokenGenerations.get(normSym);
+    const gen = genInfo?.generation || tracker.generation || 1;
+    const whaleSol = tracker.whaleFirstBuySol || (tracker.targetBuySignal?.solAmount || 0);
+    const whaleUsd = tracker.whaleFirstBuyUsd || (tracker.targetBuySignal?.usdAmount || 0);
+    const isMassiveWhale = (whaleSol >= 30.0 || whaleUsd >= 2400.0);
+
+    // 0. Anti-Rapid-Fire Machinegun Filter (Jeda re-deploy < 180s = shotgun lure)
+    if (gen > 1 && genInfo?.lastGapSec !== undefined && genInfo.lastGapSec < 180 && !isMassiveWhale) {
+      console.log(`🛡️ [${lane.label} REJECT_RAPID_FIRE_SPAM] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Jeda re-deploy terlalu singkat (${genInfo.lastGapSec}s < 180s). Skip jebakan shotgun lure.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 1. Syarat Modal Awal Whale (Whale Conviction Min 10 SOL / $1,000 - All-Gen Mode Gen >= 1)
+    if (whaleSol < 10.0 && whaleUsd < 1000.0) {
+      console.log(`🛡️ [${lane.label} REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): First buy whale terlalu kecil ($${whaleUsd.toFixed(1)} / ${whaleSol.toFixed(2)} SOL < 10 SOL). REJECT_MINI_LURE.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 2. Query GMGN VAS Token Trader Stat (Pilar 1 & Pilar 2)
+    const traderStat = await this.queryGmgnTokenTraderStat(mint);
+    const bluechipCount = Number(traderStat?.bluechip_owner_count ?? 0);
+    const bundlerCount = Number(traderStat?.bundler_count ?? 0);
+
+    // Pilar 1: Bluechip Gate (bluechip_owner_count >= 5)
+    if (bluechipCount < 5) {
+      console.log(`🛡️ [${lane.label} REJECT_LOW_BLUECHIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Bluechip owners terlalu sedikit (${bluechipCount} < 5). Skip koin receh tanpa dompet besar Solana.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // Pilar 2: Syndicate Gate (bundler_count >= 30)
+    if (bundlerCount < 30) {
+      console.log(`🛡️ [${lane.label} REJECT_WEAK_SYNDICATE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Bundler sindikat terlalu sedikit (${bundlerCount} < 30). Terhindar dari Solo Dev Rugpull!`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // Pilar 3: Inflow & Conviction Gate (Khusus Gen < 4: inflow >= 15 ATAU buysCount >= 2)
+    const researchTracker = this.bundlerResearchTrackers.get(mint);
+    const holdersHistory = researchTracker?.holdersHistory || [];
+    const currentHolders = holdersHistory.length > 0 ? holdersHistory[holdersHistory.length - 1].holders : 0;
+    const initialHolders = holdersHistory.length > 0 ? holdersHistory[0].holders : currentHolders;
+    const inflow = currentHolders - initialHolders;
+    const buysCount = tracker.whaleBuysCount || 1;
+
+    if (gen < 4) {
+      if (inflow < 15 && buysCount < 2) {
+        console.log(`🛡️ [${lane.label} REJECT_ONE_AND_DONE] Token ${tracker.symbol} (${mint.slice(0, 8)}... Gen ${gen}): Whale hanya beli 1x (buys=${buysCount}) dan Inflow rendah (+${inflow} < 15). Skip jebakan one-and-done.`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+    }
+
+    // Syarat Whale tidak dump 100% di Grace Window 15s
+    if (tracker.hasEverDumpedAll) {
+      console.log(`🚨 [${lane.label} REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale sudah dump 100% di Grace Window 15s! Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // Syarat Whale Retention >= 70%
+    const peak = tracker.whalePeakHolding || 1;
+    const remRatio = tracker.whaleRemainingHolding / peak;
+    if (remRatio < 0.70) {
+      console.log(`🚨 [${lane.label} REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale buang muatan di 15s (${(remRatio * 100).toFixed(1)}% < 70% retention). Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // Syarat Harga & Momentum (Early Surge >= +5% & Dynamic FOMO Cap)
+    const firstPrice = tracker.targetBuySignal?.priceUsd || 0.000038;
+    const entryPrice = (currentPrice && currentPrice > 0)
+      ? currentPrice
+      : (this.lastObservedPrices.get(mint) || tracker.peakPriceUsd || firstPrice);
+
+    if (entryPrice <= 0 || (firstPrice > 0 && (entryPrice - firstPrice) / firstPrice < -0.45)) {
+      console.log(`🚨 [${lane.label} REJECT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga rontok > 45% di Grace Window ($${entryPrice} vs $${firstPrice}). Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    const surgePct = firstPrice > 0 ? ((entryPrice - firstPrice) / firstPrice) * 100 : 0;
+
+    // Rule Stagnant: Harus ada pergerakan pembeli baru & Early Surge >= +5%
+    if (surgePct < 5.0) {
+      console.log(`🚨 [${lane.label} REJECT_STAGNANT] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga masih FLAT / belum ada pembeli lanjutan (Gain: ${surgePct.toFixed(1)}% < +5%). Skip pool pasif.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // Dynamic FOMO Cap (Base 54%, Max 130% jika Whale SOL > 20 & HODL)
+    const effectiveWhaleSol = whaleSol || tracker.targetBuySignal?.solAmount || (tracker.targetBuySignal?.usdAmount ? tracker.targetBuySignal.usdAmount / 75 : 0);
+    const { dynamicCap, isExpanded, reason: capReason } = this.calculateDynamicFomoCap(
+      effectiveWhaleSol,
+      tracker.whaleRemainingHolding,
+      tracker.whalePeakHolding,
+      0.80,
+      54.0,
+      130.0
+    );
+
+    if (surgePct > dynamicCap) {
+      console.log(`🚨 [${lane.label} REJECT_FOMO_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga sudah melompat terlalu tinggi (+${surgePct.toFixed(1)}% > +${dynamicCap.toFixed(1)}% dari whale). ${capReason}. Skip demi cegah banting / dump.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    if (isExpanded) {
+      console.log(`⚡ [${lane.label} DYNAMIC_CAP ACTIVE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): ${capReason}. Surge +${surgePct.toFixed(1)}% aman di bawah cap ${dynamicCap.toFixed(1)}%.`);
+    }
+
+    // 🛡️ Guarded Check: Pre-Entry Bundler / Dev Gate (Pilar 4)
+    if (lane.isGuarded) {
+      const secProfile = await this.fetchTokenSecurityProfile(mint);
+      if (secProfile && !secProfile.isSafe) {
+        console.log(`\n=========================================================`);
+        console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
+        console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
+        console.log(`   Security Gate: REJECTED! Reason: ${secProfile.rejectReason}`);
+        console.log(`   Dev Status   : ${secProfile.creatorStatus}`);
+        console.log(`   Bundler Ratio: ${secProfile.bundlerMaxRatio.toFixed(1)}% | Current: ${secProfile.bundlerCurrentRatio.toFixed(1)}%`);
+        console.log(`   Dumped SOL   : ${secProfile.bundlerSwapQuoteAmount.toFixed(0)} SOL`);
+        console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
+        console.log(`=========================================================\n`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+    }
+
+    // TERKONFIRMASI LOLOS SELURUH PILAR! Eksekusi BUY AP-BLUECHIP-SYNDICATE:
+    tracker.hasEntered = true;
+    tracker.status = 'ACTIVE_RIDING';
+
+    const now = Date.now();
+    const timeWib = formatWibDate(now);
+    const stakeUsd = 5.0; // Paper modal per entry
+
+    tracker.peakPriceUsd = entryPrice;
+
+    const buySignal: WalletTradeSignal = {
+      ...(tracker.targetBuySignal || {}),
+      action: 'buy',
+      mint: tracker.mint,
+      symbol: tracker.symbol,
+      tokenName: tracker.symbol,
+      tokenAmount: 0,
+      remainingHolding: tracker.whaleRemainingHolding,
+      solAmount: tracker.whaleFirstBuySol,
+      usdAmount: tracker.whaleFirstBuyUsd,
+      priceUsd: entryPrice,
+      txHash: `${laneKey}_entry_${now}`,
+      timestamp: Math.floor(now / 1000),
+      isOpenOrClose: true,
+      isFirstBuy: false,
+      pairAddress: tracker.pairAddress,
+      exchange: tracker.exchange
+    };
+
+    console.log(`\n=========================================================`);
+    console.log(`💎 [${lane.label} ENTRY!]`);
+    console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
+    console.log(`   Generasi     : GEN ${gen}`);
+    console.log(`   Bluechip     : ${bluechipCount} Wallets >= 5 (Pilar 1 PASSED)`);
+    console.log(`   Bundler      : ${bundlerCount} Wallets >= 30 (Pilar 2 PASSED)`);
+    console.log(`   Inflow/Buys  : Inflow +${inflow} / Buys ${buysCount} (Pilar 3 PASSED)`);
+    console.log(`   Whale Modal  : ${whaleSol.toFixed(1)} SOL ($${whaleUsd.toFixed(0)}) >= 10 SOL`);
+    console.log(`   Whale Retain : ${(remRatio * 100).toFixed(1)}% (Lolos Syarat >= 70% Conviction)`);
+    console.log(`   Grace Window : 15s Terpenuhi (Early Surge +${surgePct.toFixed(1)}%)`);
+    console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
+    console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
+    console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`);
     console.log(`=========================================================\n`);
 
     this.processScenarioBuy(scenario, buySignal, false, tracker.whaleFirstBuyUsd, now, timeWib, {

@@ -282,6 +282,39 @@ export const AP_LANES = [
     aliases: ['trifecta_allgen_g', 'ap_trifecta_allgen_g', 'trifecta_all_g', 'trifecta_all_gen_g']
   },
 
+  // 🛡️💎 SCENARIO AP-BLUECHIP-SYNDICATE: All-Gen + GMGN Bluechip >= 5 + Bundler >= 30 (+30% Net TP, Grace 15s, Timeout 90s)
+  {
+    key: 'ap_bluechip_syndicate_30',
+    id: 'SCENARIO_AP_BLUECHIP_SYNDICATE_30',
+    label: '💎 TITAN BLUECHIP-SYNDICATE 30% (Whale + Bluechip >= 5 + Bundler >= 30)',
+    parentKey: 'ap_bluechip_syndicate',
+    net10: true,
+    isVariant: true,
+    tpNetPct: 30,
+    gracePeriodSec: 15,
+    timeoutSec: 90,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['bluechip_syndicate', 'ap_bluechip_syndicate', 'titan_30', 'titan_bluechip', 'sce_bluechip_syndicate_30']
+  },
+  {
+    key: 'ap_bluechip_syndicate_30_g',
+    id: 'SCENARIO_AP_BLUECHIP_SYNDICATE_30_GUARDED',
+    label: '🛡️💎 TITAN BLUECHIP-SYNDICATE 30% [GUARDED V2]',
+    parentKey: 'ap_bluechip_syndicate',
+    net10: true,
+    isVariant: true,
+    isGuarded: true,
+    tpNetPct: 30,
+    gracePeriodSec: 15,
+    timeoutSec: 90,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['bluechip_syndicate_g', 'ap_bluechip_syndicate_g', 'titan_30_g', 'titan_bluechip_g', 'sce_bluechip_syndicate_30_g']
+  },
+
   // --- ARCHIVED / LEGACY LANES (Inactive - Preserved for Offline Audits & Rollback) ---
   {key:'s14',id:'SCENARIO_14_BUNDLER_RUNNER',label:'AP1 (Legacy)',parentKey:'s14',net10:false,isVariant:false,tpNetPct:0,gracePeriodSec:0,timeoutSec:240,stopLossPct:-20,active:false,aliases:['legacy_s14','s14']},
   {key:'s14_alpha',id:'SCENARIO_14_ALPHA_60S_GRACE',label:'AP2 (Legacy)',parentKey:'s14_alpha',net10:false,isVariant:false,tpNetPct:0,gracePeriodSec:60,timeoutSec:240,stopLossPct:-20,active:false,aliases:['legacy_s14_alpha','s14_alpha']},
@@ -310,7 +343,7 @@ export function resolveApLane(raw: string) {
 
 export const isNet10 = (raw: string) => {
   const lane = resolveApLane(raw);
-  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen' && lane.parentKey !== 'ap_golden_rules' && lane.parentKey !== 'ap_pattern15s' && lane.parentKey !== 'ap_trifecta_lategen' && lane.parentKey !== 'ap_trifecta_allgen');
+  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen' && lane.parentKey !== 'ap_golden_rules' && lane.parentKey !== 'ap_pattern15s' && lane.parentKey !== 'ap_trifecta_lategen' && lane.parentKey !== 'ap_trifecta_allgen' && lane.parentKey !== 'ap_bluechip_syndicate');
 };
 export const isApVariant = (raw: string) => resolveApLane(raw)?.isVariant === true;
 
@@ -319,7 +352,9 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   if (!lane) throw Error('INVALID_VARIANT_LANE: ' + key);
   const tpDesc = `Full liquidation Net TP +${lane.tpNetPct}%`;
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
-  const filterDesc = lane.parentKey === 'ap_trifecta_lategen'
+  const filterDesc = lane.parentKey === 'ap_bluechip_syndicate'
+    ? `All-Gen (Gen >= 1) + GMGN Bluechip >= 5 + Bundler >= 30 + Whale Min 10 SOL + Whale Retain >= 70% + Grace 15s + Timeout 90s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    : lane.parentKey === 'ap_trifecta_lategen'
     ? `Gen >= 4 + Whale Hold (Sell <= $150) + Inflow <= 25 + Bundler Confluence + Grace 20s + Timeout 90s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
     : lane.parentKey === 'ap_trifecta_allgen'
     ? `All-Gen (Gen >= 1) + Whale 100% Hold + Inflow <= 25 + Bundler Confluence + Grace 20s + Timeout 90s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`

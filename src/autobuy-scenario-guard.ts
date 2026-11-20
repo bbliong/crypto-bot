@@ -188,6 +188,9 @@ function partMatchesEngine(part: string, scenarioId: string): boolean {
   if (p === 'LATEGEN_MOON_G' || p === 'AP_LATEGEN_MOON_G' || p === 'GUARDED_LATEGEN_MOON' || p === 'MOON100_G') {
     return isGuardedSc && scUpper.includes('LATEGEN_MOON');
   }
+  if (p === 'BLUECHIP_SYNDICATE_G' || p === 'AP_BLUECHIP_SYNDICATE_G' || p === 'GUARDED_BLUECHIP_SYNDICATE' || p === 'TITAN_30_G' || p === 'TITAN_G') {
+    return isGuardedSc && scUpper.includes('BLUECHIP_SYNDICATE');
+  }
 
   // ── AP-GOLDEN (single primary production scalper)
   if (p === 'GOLDEN' || p === 'AP_GOLDEN' || p === 'SCENARIO_AP_GOLDEN' || p === 'ZERO_RUG') {
@@ -204,6 +207,7 @@ function partMatchesEngine(part: string, scenarioId: string): boolean {
   if (p === 'PATTERN15S' || p === 'AP_PATTERN15S' || p === 'CONVICTION30') return !isGuardedSc && scUpper.includes('PATTERN15S');
   if (p === 'TRIFECTA_ALLGEN' || p === 'AP_TRIFECTA_ALLGEN') return !isGuardedSc && scUpper.includes('TRIFECTA_ALLGEN');
   if (p === 'TRIFECTA_LATEGEN' || p === 'AP_TRIFECTA_LATEGEN') return !isGuardedSc && scUpper.includes('TRIFECTA_LATEGEN');
+  if (p === 'BLUECHIP_SYNDICATE' || p === 'AP_BLUECHIP_SYNDICATE' || p === 'TITAN_30' || p === 'TITAN') return !isGuardedSc && scUpper.includes('BLUECHIP_SYNDICATE');
 
   // ── S14 / AP group (checked BEFORE S4/S5 to avoid '4'/'5' substring collisions)
   // S14_BETA_1 / S14_BETA alias for S15 / AP3 → must precede S14_ALPHA / AP2 and S14 / AP1 checks
@@ -304,6 +308,7 @@ export function canonicalizeAutobuyScenario(raw: string): string | null {
   if (['PATTERN15S', 'AP_PATTERN15S', 'SCENARIO_AP_PATTERN15S_30', 'PATTERN15S_30', 'CONVICTION30', 'AP_CONVICTION_30'].includes(sc)) return 'PATTERN15S';
   if (['TRIFECTA_ALLGEN', 'AP_TRIFECTA_ALLGEN', 'SCENARIO_AP_TRIFECTA_ALLGEN_30'].includes(sc)) return 'TRIFECTA_ALLGEN';
   if (['TRIFECTA_LATEGEN', 'AP_TRIFECTA_LATEGEN', 'SCENARIO_AP_TRIFECTA_LATEGEN_30'].includes(sc)) return 'TRIFECTA_LATEGEN';
+  if (['BLUECHIP_SYNDICATE', 'AP_BLUECHIP_SYNDICATE', 'SCENARIO_AP_BLUECHIP_SYNDICATE_30', 'TITAN_30', 'TITAN_BLUECHIP', 'TITAN'].includes(sc)) return 'BLUECHIP_SYNDICATE';
 
   // Guarded variants
   if (['GUARDED_ALL', 'ALL_GUARDED', 'GUARDED', 'GUARDED_ALL_RUNNERS'].includes(sc)) return 'GUARDED_ALL';
@@ -313,6 +318,7 @@ export function canonicalizeAutobuyScenario(raw: string): string | null {
   if (['TRIFECTA_LATEGEN_G', 'AP_TRIFECTA_LATEGEN_G', 'SCENARIO_AP_TRIFECTA_LATEGEN_30_GUARDED', 'GUARDED_TRIFECTA_LATEGEN'].includes(sc)) return 'TRIFECTA_LATEGEN_G';
   if (['LATEGEN_G', 'AP_LATEGEN_G', 'SCENARIO_AP_LATEGEN_30_GUARDED', 'GUARDED_LATEGEN'].includes(sc)) return 'LATEGEN_G';
   if (['LATEGEN_MOON_G', 'AP_LATEGEN_MOON_G', 'SCENARIO_AP_LATEGEN_MOON_100_GUARDED', 'GUARDED_LATEGEN_MOON', 'MOON100_G'].includes(sc)) return 'LATEGEN_MOON_G';
+  if (['BLUECHIP_SYNDICATE_G', 'AP_BLUECHIP_SYNDICATE_G', 'SCENARIO_AP_BLUECHIP_SYNDICATE_30_GUARDED', 'GUARDED_BLUECHIP_SYNDICATE', 'TITAN_30_G', 'TITAN_BLUECHIP_G', 'TITAN_G'].includes(sc)) return 'BLUECHIP_SYNDICATE_G';
   if (['S4', 'SCE4', 'SCENARIO_4'].includes(sc)) return 'S4';
   if (['S5', 'SCE5', 'SCENARIO_5'].includes(sc)) return 'S5';
   if (['S6', 'SCE6', 'SCENARIO_6'].includes(sc)) return 'S6';
@@ -364,7 +370,7 @@ export function getScenarioStakeUsd(
   if (isS14Engine(u)) return positive(config.stakeUsdAP1, config.stakeUsdS14);
   if (isS14AlphaEngine(u)) return positive(config.stakeUsdAP2, config.stakeUsdS14Alpha);
   if (isS15Engine(u)) return positive(config.stakeUsdAP3, config.stakeUsdS15, config.stakeUsdS14Beta);
-  if (u.includes('PATTERN15S') || u.includes('GOLDEN_RULES') || u.includes('TRIFECTA') || u.includes('LATEGEN')) {
+  if (u.includes('PATTERN15S') || u.includes('GOLDEN_RULES') || u.includes('TRIFECTA') || u.includes('LATEGEN') || u.includes('BLUECHIP_SYNDICATE')) {
     return positive(config.stakeUsdGolden, config.stakeUsdAPGolden, config.stakeUsdLane2, 5);
   }
   // For other scenarios, return NaN to signal caller should use its own lookup

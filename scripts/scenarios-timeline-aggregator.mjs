@@ -435,6 +435,32 @@ export const SCENARIO_META = {
       const s = (id || '') + ' ' + (type || '');
       return s.includes('LATEGEN_MOON_100_GUARDED') || s.includes('LATEGEN_MOON_G');
     }
+  },
+  sce_bluechip_syndicate_30: {
+    id: 'sce_bluechip_syndicate_30',
+    canonicalKey: 'ap_bluechip_syndicate_30',
+    name: '💎 TITAN BLUECHIP-SYNDICATE 30% (Whale + Bluechip >= 5 + Bundler >= 30)',
+    shortName: 'TITAN BLUECHIP-SYNDICATE 30%',
+    description: 'Titan Engine: All-Gen (Gen >= 1), GMGN Bluechip Owners >= 5, Bundler Sindikat >= 30, Whale First Buy >= 10 SOL, Whale Retain >= 70%, Grace 15s, Early Surge +5%..+54%, Net TP +30%, Timeout 90s, SL -15% (3 distinct ticks).',
+    ruleBadge: 'Bluechip >= 5 · Bundler >= 30 · Whale >= 10 SOL · TP +30%',
+    color: '#38bdf8',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return (s.includes('BLUECHIP_SYNDICATE') || s.includes('SCENARIO_AP_BLUECHIP_SYNDICATE_30')) && !s.includes('GUARDED');
+    }
+  },
+  sce_bluechip_syndicate_30_g: {
+    id: 'sce_bluechip_syndicate_30_g',
+    canonicalKey: 'ap_bluechip_syndicate_30_g',
+    name: '🛡️💎 TITAN BLUECHIP-SYNDICATE 30% [GUARDED V2]',
+    shortName: 'TITAN BLUECHIP-SYNDICATE 30% (G)',
+    description: 'Guarded V2: Titan Engine + GMGN Bluechip >= 5 + Bundler >= 30 + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Bundler <= 25%). Net TP +30%, Timeout 90s, SL -15%.',
+    ruleBadge: '🛡️ GUARDED V2 · Bluechip >= 5 · Bundler >= 30 · P1+P2 · TP +30%',
+    color: '#0ea5e9',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('BLUECHIP_SYNDICATE_30_GUARDED') || s.includes('BLUECHIP_SYNDICATE_G');
+    }
   }
 };
 
@@ -450,7 +476,9 @@ const AP_IDENTITIES=[
   ['ap_pattern15s_30','SCENARIO_AP_PATTERN15S_30','AP-PATTERN15S 30%',['pattern15s','ap_pattern15s','conviction30','ap_conviction_30','pattern30','sce_pattern15s','ap_pattern15s_30','sce_pattern15s_30']],
   ['ap_trifecta_allgen_30','SCENARIO_AP_TRIFECTA_ALLGEN_30','AP-TRIFECTA-ALLGEN 30%',['trifecta_allgen','ap_trifecta_allgen','sce_trifecta_allgen_30','ap_trifecta_allgen_30']],
   ['ap_trifecta_lategen_30','SCENARIO_AP_TRIFECTA_LATEGEN_30','AP-TRIFECTA-LATEGEN 30%',['trifecta_lategen','ap_trifecta_lategen','sce_trifecta_lategen_30','ap_trifecta_lategen_30']],
+  ['ap_bluechip_syndicate_30','SCENARIO_AP_BLUECHIP_SYNDICATE_30','TITAN BLUECHIP-SYNDICATE 30%',['bluechip_syndicate','ap_bluechip_syndicate','titan_30','titan_bluechip','sce_bluechip_syndicate_30','ap_bluechip_syndicate_30']],
   // Guarded variants
+  ['ap_bluechip_syndicate_30_g','SCENARIO_AP_BLUECHIP_SYNDICATE_30_GUARDED','TITAN BLUECHIP-SYNDICATE 30% (GUARDED)',['bluechip_syndicate_g','ap_bluechip_syndicate_g','sce_bluechip_syndicate_30_g','ap_bluechip_syndicate_30_g','titan_30_g','titan_bluechip_g','bluechip_syndicate_guarded']],
   ['ap_pattern15s_30_g','SCENARIO_AP_PATTERN15S_30_GUARDED','AP-PATTERN15S 30% (GUARDED)',['pattern15s_g','ap_pattern15s_g','sce_pattern15s_30_g','ap_pattern15s_30_g','pattern15s_guarded']],
   ['ap_golden_rules_30_g','SCENARIO_AP_GOLDEN_RULES_30_GUARDED','AP-GOLDEN-RULES 30% (GUARDED)',['golden_rules_g','ap_golden_rules_g','sce_golden_rules_30_g','ap_golden_rules_30_g','golden_rules_guarded']],
   ['ap_trifecta_allgen_30_g','SCENARIO_AP_TRIFECTA_ALLGEN_30_GUARDED','AP-TRIFECTA-ALLGEN 30% (GUARDED)',['trifecta_allgen_g','ap_trifecta_allgen_g','sce_trifecta_allgen_30_g','ap_trifecta_allgen_30_g','trifecta_allgen_guarded']],
