@@ -20,6 +20,10 @@ cr.bbliong.io {
         reverse_proxy 127.0.0.1:4192
     }
 
+    handle /golden* {
+        reverse_proxy 127.0.0.1:4192
+    }
+
     handle /4scenarios* {
         reverse_proxy 127.0.0.1:4192
     }
