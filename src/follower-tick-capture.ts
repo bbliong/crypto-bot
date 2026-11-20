@@ -2,6 +2,7 @@ import type { CaptureContext, TickEnvelope, FollowerChannel } from './follower-t
 
 const CHANNELS = new Set<FollowerChannel>([
   'token_activity',
+  'token_activity_info_all',
   'token_stat',
   'wallet_activity_info',
   'following_wallet_activity',

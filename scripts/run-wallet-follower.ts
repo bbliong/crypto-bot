@@ -568,8 +568,8 @@ export class WalletFollowerRunner {
         }
       }
 
-      // 1.1 Tangkap token_activity (transaksi buy / sell umum di koin yang dipantau)
-      if (msg.channel === 'token_activity' && Array.isArray(msg.data)) {
+      // 1.1 Tangkap token_activity & token_activity_info_all (transaksi buy / sell umum di koin yang dipantau)
+      if ((msg.channel === 'token_activity' || msg.channel === 'token_activity_info_all') && Array.isArray(msg.data)) {
         for (const act of msg.data) {
           if (act.a) {
             const action = act.e === 'buy' ? 'buy' : 'sell';
@@ -577,6 +577,25 @@ export class WalletFollowerRunner {
             const sol = Number(act.qa) || 0;
             this.smartDipLane.recordTokenActivity(act.a);
             this.multiDryRunEngine.recordPoolTradeActivity(act.a, action, price, sol);
+
+            // 🛡️ ZERO-LAG DUMP PROTECTOR (Peringkat 1):
+            // Cek apakah trade ini adalah SELL dari bundler, dev, atau creator!
+            // act.tts = maker token tags (e.g. ['bundler', 'top_10', ...])
+            // act.t = maker tags (e.g. ['dev', ...])
+            // act.u = maker usd amount
+            if (action === 'sell') {
+              const amountUsd = Number(act.u) || (sol * (this.solPriceUsd || 140)) || 0;
+              const makerTags: string[] = [];
+              if (Array.isArray(act.tts)) {
+                for (const t of act.tts) makerTags.push(String(t).toLowerCase());
+              }
+              if (Array.isArray(act.t)) {
+                for (const t of act.t) makerTags.push(String(t).toLowerCase());
+              }
+              if (makerTags.some(t => t === 'bundler' || t === 'dev' || t === 'creator')) {
+                this.multiDryRunEngine.handleBundlerOrDevDump(act.a, action, amountUsd, makerTags, price);
+              }
+            }
           }
         }
       }
@@ -1411,6 +1430,13 @@ export class WalletFollowerRunner {
           }));
           ws.send(JSON.stringify({
             action: 'subscribe',
+            channel: 'token_activity_info_all',
+            f: 'w',
+            id: `sub_act_all_${targetMint.slice(0, 8)}`,
+            data: [{ chain: 'sol', addresses: targetMint }],
+          }));
+          ws.send(JSON.stringify({
+            action: 'subscribe',
             channel: 'token_stat',
             f: 'w',
             id: `sub_stat_${targetMint.slice(0, 8)}`,
@@ -1421,7 +1447,7 @@ export class WalletFollowerRunner {
         mint
       );
 
-      this.captureLifecycle(sent ? 'subscribe_sent' : 'socket_not_ready',{mint,channels:['token_activity','token_stat']});
+      this.captureLifecycle(sent ? 'subscribe_sent' : 'socket_not_ready',{mint,channels:['token_activity','token_activity_info_all','token_stat']});
       if (sent) {
         this.subscribedTokens.add(mint);
         console.log(`[DYNAMIC TOKEN WS] Berhasil subscribe sub-second feed untuk token: ${mint} (Total aktif: ${this.subscribedTokens.size})`);
@@ -1457,6 +1483,13 @@ export class WalletFollowerRunner {
           }));
           ws.send(JSON.stringify({
             action: 'unsubscribe',
+            channel: 'token_activity_info_all',
+            f: 'w',
+            id: `unsub_act_all_${targetMint.slice(0, 8)}`,
+            data: [{ chain: 'sol', addresses: targetMint }],
+          }));
+          ws.send(JSON.stringify({
+            action: 'unsubscribe',
             channel: 'token_stat',
             f: 'w',
             id: `unsub_stat_${targetMint.slice(0, 8)}`,
@@ -1467,7 +1500,7 @@ export class WalletFollowerRunner {
         mint
       );
       console.log(`[DYNAMIC TOKEN WS] Unsubscribed token: ${mint} (Sisa: ${this.subscribedTokens.size})`);
-      this.captureLifecycle(sent ? 'unsubscribe_sent' : 'unsubscribe_not_ready',{mint,channels:['token_activity','token_stat']});
+      this.captureLifecycle(sent ? 'unsubscribe_sent' : 'unsubscribe_not_ready',{mint,channels:['token_activity','token_activity_info_all','token_stat']});
     } catch { this.captureLifecycle('unsubscribe_error',{mint,error:'page_evaluate_failed'}); }
   }
 
@@ -1577,6 +1610,7 @@ export class WalletFollowerRunner {
 
       this.lastWsFrameReceivedAt = Date.now();
       this.devWatcher.setBrowserPage(this.page);
+      this.multiDryRunEngine.setBrowserPage(this.page);
       console.log(`[WATCHDOG] ✅ Reload & rebind tab selesai.`);
     } catch (err: any) {
       console.error(`[WATCHDOG-ERR] Gagal reload & rebind: ${err?.message}`);
@@ -1653,6 +1687,7 @@ export class WalletFollowerRunner {
           this.captureLifecycle('cdp_reconnected');
           this.markSubscriptionCoverageGap('cdp_reconnected');
           this.devWatcher.setBrowserPage(this.page);
+          this.multiDryRunEngine.setBrowserPage(this.page);
           console.log(`[WATCHDOG] ✅ Berhasil merecover tab target wallet!`);
         }
       } catch (err: any) {

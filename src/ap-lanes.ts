@@ -13,6 +13,7 @@ export interface ApLaneDef {
   stopLossPct: number;
   slMinTicks?: number;
   active: boolean;
+  isGuarded?: boolean;
   aliases: readonly string[];
 }
 
@@ -179,6 +180,106 @@ export const AP_LANES = [
     slMinTicks: 3,
     active: true,
     aliases: ['trifecta_allgen', 'ap_trifecta_allgen', 'trifecta_all', 'ap_trifecta_allgen_30', 'trifecta_all_gen']
+  },
+
+  // =========================================================================
+  // 🛡️ GUARDED SCENARIO COHORTS (P1 Zero-Lag Dump Protector + P2 Pre-Entry Gate)
+  // =========================================================================
+  {
+    key: 'ap_lategen_30_g',
+    id: 'SCENARIO_AP_LATEGEN_30_GUARDED',
+    label: 'AP-LATEGEN 30% [GUARDED P1+P2]',
+    parentKey: 'ap_lategen',
+    net10: true,
+    isVariant: true,
+    isGuarded: true,
+    tpNetPct: 30,
+    gracePeriodSec: 25,
+    timeoutSec: 180,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['lategen_g', 'ap_lategen_g', 'lategen30_g', 'ap_lategen_30_g']
+  },
+  {
+    key: 'ap_lategen_moon_100_g',
+    id: 'SCENARIO_AP_LATEGEN_MOON_100_GUARDED',
+    label: 'AP-LATEGEN-MOON 100% [GUARDED P1+P2]',
+    parentKey: 'ap_lategen',
+    net10: true,
+    isVariant: true,
+    isGuarded: true,
+    tpNetPct: 100,
+    gracePeriodSec: 25,
+    timeoutSec: 600,
+    stopLossPct: -20,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['lategen_moon_g', 'ap_lategen_moon_g', 'lategen100_g', 'moon100_g']
+  },
+  {
+    key: 'ap_golden_rules_30_g',
+    id: 'SCENARIO_AP_GOLDEN_RULES_30_GUARDED',
+    label: 'AP-GOLDEN-RULES 30% [GUARDED P1+P2]',
+    parentKey: 'ap_golden_rules',
+    net10: true,
+    isVariant: true,
+    isGuarded: true,
+    tpNetPct: 30,
+    gracePeriodSec: 15,
+    timeoutSec: 180,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['golden_rules_g', 'ap_golden_rules_g', 'strict30_g', 'goldenrules_g']
+  },
+  {
+    key: 'ap_pattern15s_30_g',
+    id: 'SCENARIO_AP_PATTERN15S_30_GUARDED',
+    label: 'AP-PATTERN15S 30% [GUARDED P1+P2]',
+    parentKey: 'ap_pattern15s',
+    net10: true,
+    isVariant: true,
+    isGuarded: true,
+    tpNetPct: 30,
+    gracePeriodSec: 15,
+    timeoutSec: 180,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['pattern15s_g', 'ap_pattern15s_g', 'conviction30_g', 'pattern30_g']
+  },
+  {
+    key: 'ap_trifecta_lategen_30_g',
+    id: 'SCENARIO_AP_TRIFECTA_LATEGEN_30_GUARDED',
+    label: 'AP-TRIFECTA-LATEGEN 30% [GUARDED P1+P2]',
+    parentKey: 'ap_trifecta_lategen',
+    net10: true,
+    isVariant: true,
+    isGuarded: true,
+    tpNetPct: 30,
+    gracePeriodSec: 20,
+    timeoutSec: 90,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['trifecta_lategen_g', 'ap_trifecta_lategen_g', 'trifecta_late_g', 'trifecta45_g']
+  },
+  {
+    key: 'ap_trifecta_allgen_30_g',
+    id: 'SCENARIO_AP_TRIFECTA_ALLGEN_30_GUARDED',
+    label: 'AP-TRIFECTA-ALLGEN 30% [GUARDED P1+P2]',
+    parentKey: 'ap_trifecta_allgen',
+    net10: true,
+    isVariant: true,
+    isGuarded: true,
+    tpNetPct: 30,
+    gracePeriodSec: 20,
+    timeoutSec: 90,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['trifecta_allgen_g', 'ap_trifecta_allgen_g', 'trifecta_all_g', 'trifecta_all_gen_g']
   },
 
   // --- ARCHIVED / LEGACY LANES (Inactive - Preserved for Offline Audits & Rollback) ---

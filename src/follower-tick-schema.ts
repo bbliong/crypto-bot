@@ -1,5 +1,6 @@
 export type FollowerChannel =
   | 'token_activity'
+  | 'token_activity_info_all'
   | 'token_stat'
   | 'wallet_activity_info'
   | 'following_wallet_activity'

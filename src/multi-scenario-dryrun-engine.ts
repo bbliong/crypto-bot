@@ -11,6 +11,17 @@ import { isAp, reserveApBuy, settleApBuy, beginApExit, settleApSell, failApExit,
 // Rata-rata fee riil per swap: on-chain gas ($0.0105) + priority/tip ($0.0100) + DEX swap fee ($0.0045) = $0.025 USD
 export const REAL_SWAP_FEE_USD = 0.025;
 
+export interface TokenSecurityProfile {
+  mint: string;
+  creatorStatus: string;
+  bundlerMaxRatio: number;
+  bundlerCurrentRatio: number;
+  bundlerSwapQuoteAmount: number;
+  isSafe: boolean;
+  rejectReason?: string;
+  fetchedAt: number;
+}
+
 export interface ScenarioPosition {
   ap?: ApAccounting;
   mint: string;
@@ -308,6 +319,8 @@ export class MultiScenarioDryRunEngine {
   public bundlerResolver?: (mint: string) => Promise<number | null>;
   private bundlerResearchTrackers: Map<string, { timer: any; sampleCount: number; firstSeenAt: number; prevBundlerPct: number | null; active: boolean; failureCount?: number; nextPollAt?: number; holdersHistory?: Array<{ holders: number; timestamp: number }> }> = new Map();
   private focusedResearchMint: string | null = null;
+  private tokenSecurityCache: Map<string, TokenSecurityProfile> = new Map();
+  private inFlightSecurityFetches: Map<string, Promise<TokenSecurityProfile>> = new Map();
 
   public setResearchFocus(mint: string, symbol: string): void {
     if (!mint) return;
@@ -433,6 +446,179 @@ export class MultiScenarioDryRunEngine {
       return !isNaN(num) ? num : null;
     }
     return null;
+  }
+
+  public getCachedTokenSecurityProfile(mint: string): TokenSecurityProfile | null {
+    const cached = this.tokenSecurityCache.get(mint);
+    if (cached && (Date.now() - cached.fetchedAt) < 60000) {
+      return cached;
+    }
+    return null;
+  }
+
+  public async fetchTokenSecurityProfile(mint: string): Promise<TokenSecurityProfile> {
+    const cached = this.getCachedTokenSecurityProfile(mint);
+    if (cached) return cached;
+
+    if (this.inFlightSecurityFetches.has(mint)) {
+      return this.inFlightSecurityFetches.get(mint)!;
+    }
+
+    const fetchPromise = (async (): Promise<TokenSecurityProfile> => {
+      try {
+        let devData: any = null;
+        let bundlerData: any = null;
+
+        if (this.browserPage && typeof this.browserPage.isClosed === 'function' && !this.browserPage.isClosed()) {
+          try {
+            const res = await Promise.race([
+              this.browserPage.evaluate(async (m: string) => {
+                try {
+                  const [r1, r2] = await Promise.all([
+                    fetch('/api/v1/token_dev_info/sol/' + m, { credentials: 'include' }).then(r => r.json()).catch(() => null),
+                    fetch('/api/v1/token_bundler_stat/sol/' + m, { credentials: 'include' }).then(r => r.json()).catch(() => null)
+                  ]);
+                  return { dev: r1?.data || null, bundler: r2?.data || null };
+                } catch {
+                  return null;
+                }
+              }, mint),
+              new Promise<null>(resolve => setTimeout(() => resolve(null), 2500))
+            ]);
+            if (res) {
+              devData = res.dev;
+              bundlerData = res.bundler;
+            }
+          } catch {}
+        }
+
+        const creatorStatus = devData?.creator_token_status || 'unknown';
+        const bundlerMaxRatio = Number(bundlerData?.bundler_max_hold_ratio || 0);
+        const bundlerCurrentRatio = Number(bundlerData?.bundler_hold_ratio || 0);
+        const bundlerSwapQuoteAmount = Number(bundlerData?.bundler_swap_quote_amount || 0);
+
+        let isSafe = true;
+        let rejectReason: string | undefined;
+
+        if (creatorStatus === 'creator_close') {
+          isSafe = false;
+          rejectReason = 'DEV_SOLD_OUT (creator_close)';
+        } else if (bundlerMaxRatio > 50) {
+          isSafe = false;
+          rejectReason = `BUNDLER_HOARDING_EXCESSIVE (${bundlerMaxRatio.toFixed(1)}% > 50%)`;
+        } else if (bundlerSwapQuoteAmount > 250) {
+          isSafe = false;
+          rejectReason = `BUNDLER_ALREADY_DUMPED (${bundlerSwapQuoteAmount.toFixed(0)} SOL)`;
+        }
+
+        const profile: TokenSecurityProfile = {
+          mint,
+          creatorStatus,
+          bundlerMaxRatio,
+          bundlerCurrentRatio,
+          bundlerSwapQuoteAmount,
+          isSafe,
+          rejectReason,
+          fetchedAt: Date.now()
+        };
+
+        this.tokenSecurityCache.set(mint, profile);
+        console.log(`🛡️ [SECURITY GATE PROFILED] Token ${mint.slice(0, 8)}... | Safe: ${isSafe ? 'YES' : 'NO'} | Dev: ${creatorStatus} | BundlerMax: ${bundlerMaxRatio.toFixed(1)}% | Dumped: ${bundlerSwapQuoteAmount.toFixed(0)} SOL${rejectReason ? ` | Reason: ${rejectReason}` : ''}`);
+        return profile;
+      } catch {
+        const fallback: TokenSecurityProfile = {
+          mint,
+          creatorStatus: 'unknown',
+          bundlerMaxRatio: 0,
+          bundlerCurrentRatio: 0,
+          bundlerSwapQuoteAmount: 0,
+          isSafe: true,
+          fetchedAt: Date.now()
+        };
+        this.tokenSecurityCache.set(mint, fallback);
+        return fallback;
+      } finally {
+        this.inFlightSecurityFetches.delete(mint);
+      }
+    })();
+
+    this.inFlightSecurityFetches.set(mint, fetchPromise);
+    return fetchPromise;
+  }
+
+  public handleBundlerOrDevDump(
+    mint: string,
+    action: string,
+    amountUsd: number,
+    makerTags: string[],
+    priceUsd: number
+  ): void {
+    if (action !== 'sell' || amountUsd < 50) return;
+    const isDumpTag = makerTags.some(t => t === 'bundler' || t === 'dev' || t === 'creator');
+    if (!isDumpTag) return;
+
+    const guardedLanes = ACTIVE_AP_LANES.filter(l => l.isGuarded);
+    const now = Date.now();
+    const timeWib = formatWibDate(now);
+
+    for (const lane of guardedLanes) {
+      const scenario = this.scenarios[lane.key];
+      if (!scenario) continue;
+
+      const posIdx = scenario.openPositions.findIndex(p => p.mint === mint);
+      if (posIdx < 0) continue;
+
+      const pos = scenario.openPositions[posIdx];
+      const exitPrice = priceUsd > 0 ? priceUsd : pos.currentPriceUsd;
+      const grossPnl = pos.tokensBought * exitPrice - pos.costBasisUsd;
+      const netPnl = grossPnl - pos.feesPaidUsd;
+      const retPct = pos.costBasisUsd > 0 ? (grossPnl / pos.costBasisUsd) * 100 : 0;
+      const tagStr = makerTags.join('/');
+      const reason = `GUARDED_ZERO_LAG_DUMP_EXIT (${tagStr} SELL $${amountUsd.toFixed(0)})`;
+
+      console.log(`\n=========================================================`);
+      console.log(`🚨 [GUARDED ZERO-LAG DUMP EXIT <100ms]`);
+      console.log(`   Skenario     : ${lane.label}`);
+      console.log(`   Token        : ${pos.symbol} [${mint.slice(0, 8)}...]`);
+      console.log(`   Trigger      : ${tagStr.toUpperCase()} SELL $${amountUsd.toFixed(2)} @ $${exitPrice.toFixed(8)}`);
+      console.log(`   Exit Price   : $${exitPrice.toFixed(8)} | Net PnL: $${netPnl.toFixed(2)} (${retPct > 0 ? '+' : ''}${retPct.toFixed(1)}%)`);
+      console.log(`   Komparasi    : GUARDED EXIT SEKETIKA! (Baseline lane tetap HOLD)`);
+      console.log(`=========================================================\n`);
+
+      scenario.openPositions.splice(posIdx, 1);
+      scenario.availableCash += (pos.tokensBought * exitPrice);
+      scenario.investedCash = Math.max(0, scenario.investedCash - pos.costBasisUsd);
+      scenario.totalPortfolioValue = scenario.availableCash + scenario.investedCash;
+      scenario.realizedPnl += netPnl;
+      scenario.totalTrades++;
+      if (netPnl > 0) scenario.wins++; else scenario.losses++;
+      scenario.winRate = scenario.totalTrades > 0 ? (scenario.wins / scenario.totalTrades) * 100 : 0;
+
+      scenario.closedTrades.unshift({
+        id: `ct_${now}_${Math.random().toString(36).slice(2, 6)}`,
+        mint: pos.mint,
+        symbol: pos.symbol,
+        buyTimeWib: pos.timeWib,
+        sellTimeWib: timeWib,
+        entryPriceUsd: pos.avgEntryPriceUsd,
+        exitPriceUsd: exitPrice,
+        tokensSold: pos.tokensBought,
+        costBasisUsd: pos.costBasisUsd,
+        grossPnlUsd: grossPnl,
+        netPnlUsd: netPnl,
+        returnPct: retPct,
+        feesPaidUsd: pos.feesPaidUsd,
+        exitReason: reason,
+        holdDurationSec: Math.floor((now - (pos.boughtAt || now)) / 1000)
+      });
+
+      const tracker = this.net10Trackers[lane.key]?.get(mint);
+      if (tracker) {
+        tracker.status = 'TERMINATED';
+        tracker.lastExitAt = now;
+      }
+    }
+    this.saveState();
   }
 
   /**
@@ -1172,6 +1358,9 @@ export class MultiScenarioDryRunEngine {
       if (!map) continue;
       let t=map.get(signal.mint);
       if(!t && signal.isFirstBuy === true) {
+        // Pre-fetch security profile (deduped CDP fetch cached for 60s across all lanes)
+        void this.fetchTokenSecurityProfile(signal.mint);
+
         t={mint:signal.mint,symbol:signal.symbol,pairAddress:signal.pairAddress,exchange:signal.exchange,
           whaleWallet:(signal as any).ad||'',whaleFirstBuyAt:now,whaleFirstBuyUsd:targetUsd,
           whaleFirstBuySol:signal.solAmount||targetUsd/90,whalePeakHolding:signal.remainingHolding||signal.tokenAmount||1,
@@ -1227,7 +1416,7 @@ export class MultiScenarioDryRunEngine {
               this.evaluateApGoldenRulesEntry(signal.mint, lane.key as any);
             }, 15000);
             if (typeof graceTimer?.unref === 'function') graceTimer.unref();
-            this.apGoldenRulesTimers.set(signal.mint, graceTimer);
+            this.apGoldenRulesTimers.set(`${lane.key}:${signal.mint}`, graceTimer);
           } else {
             console.log(`🛡️ [AP-GOLDEN-RULES SKIP] Token ${signal.symbol} adalah Gen ${currentGen} (Hanya masuk di Gen >= 4). SKIP.`);
             t.status = 'TERMINATED';
@@ -1255,7 +1444,7 @@ export class MultiScenarioDryRunEngine {
               this.evaluateApPattern15sEntry(signal.mint, lane.key as any);
             }, 15000);
             if (typeof graceTimer?.unref === 'function') graceTimer.unref();
-            this.apPattern15sTimers.set(signal.mint, graceTimer);
+            this.apPattern15sTimers.set(`${lane.key}:${signal.mint}`, graceTimer);
           }
         }
 
@@ -2872,6 +3061,25 @@ export class MultiScenarioDryRunEngine {
       console.log(`⚡ [${lane.label} DYNAMIC_CAP ACTIVE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): ${capReason}. Surge +${surgePct.toFixed(1)}% aman di bawah cap ${dynamicCap.toFixed(1)}%.`);
     }
 
+    // 🛡️ Guarded Check: Pre-Entry Bundler / Dev Gate (Peringkat 2)
+    if (lane.isGuarded) {
+      const secProfile = this.getCachedTokenSecurityProfile(mint);
+      if (secProfile && !secProfile.isSafe) {
+        console.log(`\n=========================================================`);
+        console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
+        console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
+        console.log(`   Security Gate: REJECTED! Reason: ${secProfile.rejectReason}`);
+        console.log(`   Dev Status   : ${secProfile.creatorStatus}`);
+        console.log(`   Bundler Ratio: ${secProfile.bundlerMaxRatio.toFixed(1)}% | Current: ${secProfile.bundlerCurrentRatio.toFixed(1)}%`);
+        console.log(`   Dumped SOL   : ${secProfile.bundlerSwapQuoteAmount.toFixed(0)} SOL`);
+        console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
+        console.log(`=========================================================\n`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+    }
+
     // 4. TERKONFIRMASI LOLOS GRACE WINDOW! Eksekusi BUY AP-LATEGEN:
     tracker.hasEntered = true;
     tracker.status = 'ACTIVE_RIDING';
@@ -2918,6 +3126,27 @@ export class MultiScenarioDryRunEngine {
       allowReEntryCycle: true,
       cycleIndex: 1
     });
+
+    const createdPos = scenario.openPositions.find(p => p.mint === mint);
+    if (createdPos) {
+      createdPos.pairAddress = tracker.pairAddress || '';
+      createdPos.entryCount = 1;
+      createdPos.peakPriceUsd = entryPrice;
+      if (entryPrice > 0 && createdPos.costBasisUsd > 0) {
+        createdPos.avgEntryPriceUsd = entryPrice;
+        if (!createdPos.tokens || createdPos.tokens <= 0) {
+          createdPos.tokens = createdPos.costBasisUsd / entryPrice;
+        }
+      }
+      if (createdPos.ap) {
+        createdPos.ap.status = 'OPEN_QUOTED';
+        if (!createdPos.ap.decimals) createdPos.ap.decimals = 6;
+        if (!createdPos.ap.baseUnits && createdPos.tokens > 0) {
+          createdPos.ap.baseUnits = Math.round(createdPos.tokens * 10 ** createdPos.ap.decimals).toString();
+        }
+      }
+    }
+    this.saveState();
   }
 
   /**
@@ -2928,9 +3157,10 @@ export class MultiScenarioDryRunEngine {
     targetKey: ApLaneKey = 'ap_golden_rules_30',
     currentPrice?: number
   ): void {
-    const timer = this.apGoldenRulesTimers.get(mint);
+    const timer = this.apGoldenRulesTimers.get(`${targetKey}:${mint}`) || this.apGoldenRulesTimers.get(mint);
     if (timer) {
       clearTimeout(timer);
+      this.apGoldenRulesTimers.delete(`${targetKey}:${mint}`);
       this.apGoldenRulesTimers.delete(mint);
     }
 
@@ -3070,6 +3300,25 @@ export class MultiScenarioDryRunEngine {
       console.log(`⚡ [AP-GOLDEN-RULES DYNAMIC_CAP ACTIVE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): ${capReason}. Surge +${surgePct.toFixed(1)}% aman di bawah cap ${dynamicCap.toFixed(1)}%.`);
     }
 
+    // 🛡️ Guarded Check: Pre-Entry Bundler / Dev Gate (Peringkat 2)
+    if (lane.isGuarded) {
+      const secProfile = this.getCachedTokenSecurityProfile(mint);
+      if (secProfile && !secProfile.isSafe) {
+        console.log(`\n=========================================================`);
+        console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
+        console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
+        console.log(`   Security Gate: REJECTED! Reason: ${secProfile.rejectReason}`);
+        console.log(`   Dev Status   : ${secProfile.creatorStatus}`);
+        console.log(`   Bundler Ratio: ${secProfile.bundlerMaxRatio.toFixed(1)}% | Current: ${secProfile.bundlerCurrentRatio.toFixed(1)}%`);
+        console.log(`   Dumped SOL   : ${secProfile.bundlerSwapQuoteAmount.toFixed(0)} SOL`);
+        console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
+        console.log(`=========================================================\n`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+    }
+
     // 4. TERKONFIRMASI LOLOS GRACE WINDOW! Eksekusi BUY AP-GOLDEN-RULES:
     tracker.hasEntered = true;
     tracker.status = 'ACTIVE_RIDING';
@@ -3156,9 +3405,10 @@ export class MultiScenarioDryRunEngine {
     targetKey: ApLaneKey = 'ap_pattern15s_30',
     currentPrice?: number
   ): void {
-    const timer = this.apPattern15sTimers.get(mint);
+    const timer = this.apPattern15sTimers.get(`${targetKey}:${mint}`) || this.apPattern15sTimers.get(mint);
     if (timer) {
       clearTimeout(timer);
+      this.apPattern15sTimers.delete(`${targetKey}:${mint}`);
       this.apPattern15sTimers.delete(mint);
     }
 
@@ -3297,6 +3547,25 @@ export class MultiScenarioDryRunEngine {
 
     if (isExpanded) {
       console.log(`⚡ [AP-PATTERN15S DYNAMIC_CAP ACTIVE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): ${capReason}. Surge +${surgePct.toFixed(1)}% aman di bawah cap ${dynamicCap.toFixed(1)}%.`);
+    }
+
+    // 🛡️ Guarded Check: Pre-Entry Bundler / Dev Gate (Peringkat 2)
+    if (lane.isGuarded) {
+      const secProfile = this.getCachedTokenSecurityProfile(mint);
+      if (secProfile && !secProfile.isSafe) {
+        console.log(`\n=========================================================`);
+        console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
+        console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
+        console.log(`   Security Gate: REJECTED! Reason: ${secProfile.rejectReason}`);
+        console.log(`   Dev Status   : ${secProfile.creatorStatus}`);
+        console.log(`   Bundler Ratio: ${secProfile.bundlerMaxRatio.toFixed(1)}% | Current: ${secProfile.bundlerCurrentRatio.toFixed(1)}%`);
+        console.log(`   Dumped SOL   : ${secProfile.bundlerSwapQuoteAmount.toFixed(0)} SOL`);
+        console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
+        console.log(`=========================================================\n`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
     }
 
     // 6. TERKONFIRMASI LOLOS SELURUH POLA 15 DETIK! Eksekusi BUY AP-PATTERN15S:
@@ -3565,6 +3834,25 @@ export class MultiScenarioDryRunEngine {
 
     if (isExpanded) {
       console.log(`⚡ [AP-TRIFECTA DYNAMIC_CAP ACTIVE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): ${capReason}. Surge +${surgePct.toFixed(1)}% aman di bawah cap ${dynamicCap.toFixed(1)}%.`);
+    }
+
+    // 🛡️ Guarded Check: Pre-Entry Bundler / Dev Gate (Peringkat 2)
+    if (lane.isGuarded) {
+      const secProfile = this.getCachedTokenSecurityProfile(mint);
+      if (secProfile && !secProfile.isSafe) {
+        console.log(`\n=========================================================`);
+        console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
+        console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
+        console.log(`   Security Gate: REJECTED! Reason: ${secProfile.rejectReason}`);
+        console.log(`   Dev Status   : ${secProfile.creatorStatus}`);
+        console.log(`   Bundler Ratio: ${secProfile.bundlerMaxRatio.toFixed(1)}% | Current: ${secProfile.bundlerCurrentRatio.toFixed(1)}%`);
+        console.log(`   Dumped SOL   : ${secProfile.bundlerSwapQuoteAmount.toFixed(0)} SOL`);
+        console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
+        console.log(`=========================================================\n`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
     }
 
     // 6. TERKONFIRMASI LOLOS TRIFECTA CONFLUENCE! EKSEKUSI BUY:
