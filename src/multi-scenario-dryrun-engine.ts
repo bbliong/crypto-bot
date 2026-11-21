@@ -4451,9 +4451,9 @@ export class MultiScenarioDryRunEngine {
 
     // 5. Khusus GUARDED: P1 Zero-Lag Dump Protector + P2 Pre-Entry Gate (Dev creator_close check)
     if (lane.isGuarded) {
-      const securityInfo = this.tokenSecurityProfiles.get(mint);
-      if (securityInfo && securityInfo.devAction === 'creator_close') {
-        console.log(`🛡️ [${lane.label} REJECT_DEV_CLOSED] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Dev sudah creator_close / sold out di detik 0! Proteksi Guarded aktif.`);
+      const securityInfo = this.getCachedTokenSecurityProfile(mint);
+      if (securityInfo && (!securityInfo.isSafe || securityInfo.creatorStatus === 'creator_close')) {
+        console.log(`🛡️ [${lane.label} REJECT_DEV_CLOSED] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Dev ${securityInfo.creatorStatus || 'unsafe'} / ${securityInfo.rejectReason || 'gate rejected'}! Proteksi Guarded aktif.`);
         tracker.status = 'TERMINATED';
         this.saveState();
         return;
