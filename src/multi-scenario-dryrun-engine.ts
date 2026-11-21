@@ -4586,6 +4586,9 @@ export class MultiScenarioDryRunEngine {
 
     if (spotPrice <= 0) return;
 
+    // Perbarui riwayat generasi token berdasarkan simbol
+    const gen = this.updateTokenGeneration(signal.symbol, mint, now);
+
     for (const lane of ACTIVE_AP_LANES.filter(l => l.parentKey === 'ap_smartmoney_convergence')) {
       const scenario = this.scenarios[lane.key];
       if (!scenario) continue;
@@ -4610,9 +4613,6 @@ export class MultiScenarioDryRunEngine {
         }
 
         // B. Filter Mutlak Generasi: Gen >= 2 (100% Rugpull dev pump.fun terjadi di Gen 1)
-        const normSym = (signal.symbol || '').toUpperCase().trim();
-        const genInfo = this.tokenGenerations.get(normSym);
-        const gen = genInfo?.generation || 1;
         if (gen < 2) {
           console.log(`\n=========================================================`);
           console.log(`🛡️ [${lane.label} REJECT_GEN1_DEV_TRAP]`);
