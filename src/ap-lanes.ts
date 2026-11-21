@@ -421,7 +421,7 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
   const filterDesc = lane.parentKey === 'ap_smartmoney_convergence'
     ? (('isGuarded' in lane && lane.isGuarded)
-        ? `Grace 15s Observasi + Gen >= 2 (Zero Rugpull) + Surge Konfirmasi +3%..+35% + 0 Smart Sells + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}%`
+        ? `Grace 15s Observasi (All-Gen Zero Rugpull) + Surge Konfirmasi +3%..+35% + 0 Smart Sells + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}%`
         : `Konsensus >= 2 Smart Degen Unik + Total Buy >= $100 + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`)
     : lane.parentKey === 'ap_flash_runner'
     ? `Hanya Gen 1-3 + Whale Min 20 SOL + Grace 3.5s + Canary Sell Exit (>= 0.5 SOL) + Timeout 14s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 2} ticks)`

@@ -4598,32 +4598,21 @@ export class MultiScenarioDryRunEngine {
         continue;
       }
 
-      // 2. Filter Khusus GUARDED: Pre-Entry Security Profile & Escalation Grace Check
+      // 2. Filter Khusus GUARDED: Pre-Entry Security Profile & Escalation Grace Check (All-Gen Zero Rugpull)
       if (lane.isGuarded) {
-        // A. Filter Tambahan Guarded: Tolak jika ada tag sandwich_bot atau wash_trader pada trade konvergensi
-        const hasSandwich = signal.trades?.some(t => t.tags && (t.tags.includes('sandwich_bot') || t.tags.includes('wash_trader')));
-        if (hasSandwich) {
+        // A. Filter Tambahan Guarded: Tolak jika ada tag wash_trader (fake volume bot)
+        const hasWashTrader = signal.trades?.some(t => t.tags && t.tags.includes('wash_trader'));
+        if (hasWashTrader) {
           console.log(`\n=========================================================`);
           console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
           console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
-          console.log(`   Security Gate: REJECTED! Reason: SANDWICH_OR_WASH_BOT_DETECTED`);
+          console.log(`   Security Gate: REJECTED! Reason: WASH_TRADER_BOT_DETECTED`);
           console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
           console.log(`=========================================================\n`);
           continue;
         }
 
-        // B. Filter Mutlak Generasi: Gen >= 2 (100% Rugpull dev pump.fun terjadi di Gen 1)
-        if (gen < 2) {
-          console.log(`\n=========================================================`);
-          console.log(`🛡️ [${lane.label} REJECT_GEN1_DEV_TRAP]`);
-          console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
-          console.log(`   Generasi     : Gen ${gen} (< Gen 2). 100% Rugpull pump.fun dev dump terjadi di Gen 1!`);
-          console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
-          console.log(`=========================================================\n`);
-          continue;
-        }
-
-        // C. Pre-Entry Security Profile Check
+        // B. Pre-Entry Security Profile Check
         const secProfile = await this.fetchTokenSecurityProfile(mint);
         if (secProfile && !secProfile.isSafe) {
           console.log(`\n=========================================================`);
@@ -4635,7 +4624,7 @@ export class MultiScenarioDryRunEngine {
           continue;
         }
 
-        // D. Jadwalkan Grace Evaluation jika gracePeriodSec > 0
+        // C. Jadwalkan Grace Evaluation jika gracePeriodSec > 0 (All-Gen Observasi 15 Detik)
         if (lane.gracePeriodSec > 0) {
           const oldTimer = this.apSmartMoneyTimers.get(mint);
           if (oldTimer) clearTimeout(oldTimer);
@@ -4645,10 +4634,10 @@ export class MultiScenarioDryRunEngine {
           console.log(`\n=========================================================`);
           console.log(`🛡️ [${lane.label} GRACE WINDOW STARTED]`);
           console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
-          console.log(`   Generasi     : Gen ${gen} (Gen >= 2 Confirmed)`);
+          console.log(`   Generasi     : Gen ${gen} (All-Gen Zero-Rug Evaluation)`);
           console.log(`   Konsensus    : ${signal.uniqueMakersCount} Smart Degen Unik`);
           console.log(`   Initial Price: $${spotPrice.toFixed(8)}`);
-          console.log(`   Window       : ${lane.gracePeriodSec}s Grace Observasi (Menunggu Surge +3%..+35% & 0 Sells)`);
+          console.log(`   Window       : ${lane.gracePeriodSec}s Grace Observasi (Menunggu Konfirmasi Lonjakan +3%..+35% & 0 Sells)`);
           console.log(`=========================================================\n`);
 
           const graceTimer = setTimeout(async () => {
