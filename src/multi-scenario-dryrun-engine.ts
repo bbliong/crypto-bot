@@ -7,7 +7,7 @@ import { getScenarioStakeUsd } from './autobuy-scenario-guard.js';
 import { getSolanaRpcUrl } from '../scripts/solana-rpc-config.mjs';
 import {AP_LANES,ACTIVE_AP_LANES,resolveApLane,isNet10,freshApNet10,type ApLaneKey} from './ap-lanes.js';
 import { isAp, reserveApBuy, settleApBuy, beginApExit, settleApSell, failApExit, abortApBuy, type ApAccounting, type ApQuoteTicket } from './ap-paper-accounting.js';
-import { ConvergenceSignal } from './smartmoney-convergence-radar.js';
+import { ConvergenceSignal, type SmartMoneyTradeEvent } from './smartmoney-convergence-radar.js';
 
 // Rata-rata fee riil per swap: on-chain gas ($0.0105) + priority/tip ($0.0100) + DEX swap fee ($0.0045) = $0.025 USD
 export const REAL_SWAP_FEE_USD = 0.025;
@@ -4571,10 +4571,48 @@ export class MultiScenarioDryRunEngine {
   }
 
   /**
+   * ⚡ Smart Money Canary Exit:
+   * Jika posisi sedang aktif (openPositions) pada skenario smartmoney,
+   * dan salah satu smart money maker mulai menjual (amountUsd >= 40 atau balance drop),
+   * langsung picu MARKET EXIT seketika untuk mengunci profit atau mencegah dump!
+   */
+  public handleSmartMoneyCanaryExit(mint: string, event: SmartMoneyTradeEvent): void {
+    if (event.amountUsd < 40.0 && event.balance > 0) return; // Abaikan micro-dust test sell
+    const now = Date.now();
+    const timeWib = formatWibDate(now);
+    const exitPrice = (event.priceUsd > 0)
+      ? event.priceUsd
+      : (this.lastObservedPrices.get(mint) && this.lastObservedPrices.get(mint)! > 0
+        ? this.lastObservedPrices.get(mint)!
+        : 0);
+
+    if (exitPrice <= 0) return;
+
+    for (const laneKey of ['ap_smartmoney_convergence_30', 'ap_smartmoney_convergence_30_g']) {
+      const scenario = this.scenarios[laneKey];
+      if (!scenario) continue;
+      const idx = scenario.openPositions.findIndex(p => p.mint === mint);
+      if (idx !== -1) {
+        const pos = scenario.openPositions[idx];
+        const gain = ((exitPrice - pos.avgEntryPriceUsd) / pos.avgEntryPriceUsd) * 100;
+        const reason = `SMART_MONEY_CANARY_SELL_$${event.amountUsd.toFixed(0)} (${event.maker.slice(0, 6)}.. | Gain: ${gain >= 0 ? '+' : ''}${gain.toFixed(1)}%)`;
+        console.log(`\n=========================================================`);
+        console.log(`🚨 [SMART-MONEY CANARY EXIT TRIGGERED]`);
+        console.log(`   Token    : ${pos.symbol} [${mint.slice(0, 8)}...]`);
+        console.log(`   Scenario : ${scenario.name || laneKey}`);
+        console.log(`   Maker    : ${event.maker.slice(0, 6)}.. jual $${event.amountUsd.toFixed(2)} USD`);
+        console.log(`   Action   : INSTANT EXIT untuk amankan modal & cegah dump!`);
+        console.log(`=========================================================\n`);
+        this.executeScenarioExit(scenario, idx, exitPrice, now, timeWib, reason);
+      }
+    }
+  }
+
+  /**
    * 🧠 Skenario Mandiri: AP-SMARTMONEY-CONVERGENCE
-   * Terpicu saat radar mendeteksi >= 2 Smart Degen memborong token yang sama dalam 3 menit (total >= $100).
+   * Terpicu saat radar mendeteksi >= 3 Smart Degen memborong token yang sama dalam 3 menit (total >= $500).
    * - Baseline: Masuk seketika saat konsensus tercapai (detik 0).
-   * - Guarded V2 (Zero-Rug Escalation): Grace 15s + Gen >= 2 + Konfirmasi Lonjakan Momentum (+3%..+35%) + 0 Sells.
+   * - Guarded V2 (Zero-Rug Smart-Whale): Grace 5s + Konfirmasi Lonjakan (+2%..+35%) + 0 Sells + Dev Check.
    */
   public async handleSmartMoneyConvergence(signal: ConvergenceSignal): Promise<void> {
     const mint = signal.mint;
@@ -4761,7 +4799,7 @@ export class MultiScenarioDryRunEngine {
       return;
     }
 
-    // 2. Evaluasi Escalation / Momentum Surge (+3% s/d +35%)
+    // 2. Evaluasi Escalation / Momentum Surge (+2% s/d +35%)
     const currentPrice = (this.lastObservedPrices.get(mint) && this.lastObservedPrices.get(mint)! > 0)
       ? this.lastObservedPrices.get(mint)!
       : initialPrice;
@@ -4770,13 +4808,13 @@ export class MultiScenarioDryRunEngine {
 
     const surgePct = ((currentPrice - initialPrice) / initialPrice) * 100;
 
-    // A. Tidak boleh dump atau stagnan di grace window (surge < 3.0%)
-    if (surgePct < 3.0) {
+    // A. Tidak boleh dump atau stagnan di grace window (surge < 2.0%)
+    if (surgePct < 2.0) {
       console.log(`\n=========================================================`);
       console.log(`🛡️ [${lane.label} REJECT_LACK_OF_MOMENTUM]`);
       console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
       console.log(`   Initial Price: $${initialPrice.toFixed(8)}`);
-      console.log(`   Current Price: $${currentPrice.toFixed(8)} (Surge: ${surgePct >= 0 ? '+' : ''}${surgePct.toFixed(2)}% < +3.0%)`);
+      console.log(`   Current Price: $${currentPrice.toFixed(8)} (Surge: ${surgePct >= 0 ? '+' : ''}${surgePct.toFixed(2)}% < +2.0%)`);
       console.log(`   Reason       : Momentum retail tidak eskalasi / harga stagnan-dump. SKIP!`);
       console.log(`=========================================================\n`);
       return;
@@ -4789,7 +4827,7 @@ export class MultiScenarioDryRunEngine {
       console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
       console.log(`   Initial Price: $${initialPrice.toFixed(8)}`);
       console.log(`   Current Price: $${currentPrice.toFixed(8)} (Surge: +${surgePct.toFixed(2)}% > +35.0%)`);
-      console.log(`   Reason       : Lonjakan harga terlalu ekstrem di detik 15 (rawan koreksi/dump). SKIP!`);
+      console.log(`   Reason       : Lonjakan harga terlalu ekstrem di grace window (rawan koreksi/dump). SKIP!`);
       console.log(`=========================================================\n`);
       return;
     }

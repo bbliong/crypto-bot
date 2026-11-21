@@ -325,6 +325,7 @@ export class WalletFollowerRunner {
       },
       onSell: (mint, event) => {
         this.multiDryRunEngine.abortPendingSmartMoneyGrace(mint, `SMART_MONEY_SELL_DUMP (${event.maker.slice(0, 6)}..)`);
+        this.multiDryRunEngine.handleSmartMoneyCanaryExit(mint, event);
       }
     });
 

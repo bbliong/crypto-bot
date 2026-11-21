@@ -46,12 +46,12 @@ export class SmartMoneyConvergenceRadar {
   private onConvergenceCallback?: (signal: ConvergenceSignal) => void;
   private onSellCallback?: (mint: string, event: SmartMoneyTradeEvent) => void;
 
-  // Konfigurasi Parameter Konvergensi (Konsensus)
+  // Konfigurasi Parameter Konvergensi (Konsensus Smart-Whale Opsi 2)
   public readonly WINDOW_MS = 180 * 1000; // 3 Menit sliding window
-  public readonly MIN_MAKERS = 2;         // Minimal 2 Smart Degen unik
-  public readonly MIN_SINGLE_USD = 30.0;  // Minimal $30 per trade (abaikan micro-dust)
-  public readonly MIN_TOTAL_USD = 100.0;  // Minimal akumulasi $100 total
-  public readonly MAX_CADENCE_GAP_MS = 2500; // ⚡ Cadence Serentak: Maksimal 2.5 detik antara Dompet 1 & Dompet 2
+  public readonly MIN_MAKERS = 3;         // Minimal 3 Smart Degen unik (Smart-Whale Sindikat)
+  public readonly MIN_SINGLE_USD = 50.0;  // Minimal $50 per trade (singkirkan eceran debu)
+  public readonly MIN_TOTAL_USD = 500.0;  // Minimal akumulasi $500 total (dorongan likuiditas riil)
+  public readonly MAX_CADENCE_GAP_MS = 3500; // ⚡ Cadence Serentak: Maksimal 3.5 detik antara Dompet Sindikat
   public readonly COOLDOWN_MS = 10 * 60 * 1000; // Cooldown 10 menit per mint agar tidak spam sinyal berulang
 
   public totalEventsIngested = 0;
@@ -238,14 +238,12 @@ export class SmartMoneyConvergenceRadar {
       };
 
       console.log(`\n=========================================================`);
-      console.log(`🎯 [SMART MONEY CONVERGENCE DETECTED!] (GOLDEN SMART FILTER PASSED)`);
+      console.log(`🎯 [SMART-WHALE CONVERGENCE DETECTED!] (>= 3 MAKERS & >= $500 USD)`);
       console.log(`   Token        : ${signal.symbol} (${mint.slice(0, 8)}...)`);
       console.log(`   Konsensus    : ${uniqueCount} Smart Degen Unik | Cadence Gap: ${(cadenceGapMs / 1000).toFixed(2)}s!`);
       console.log(`   Total Buy    : $${totalUsd.toFixed(2)} USD | Harga Spot: $${event.priceUsd}`);
-      console.log(`   Filter Status: Anti-Wash ✓ | 0 Early Sells ✓ | Cadence <= 2.5s ✓`);
+      console.log(`   Filter Status: Anti-Wash ✓ | 0 Early Sells ✓ | Cadence <= 3.5s ✓`);
       console.log(`   Makers       : ${signal.makers.map(m => m.slice(0, 6) + '..').join(', ')}`);
-      console.log(`   Total Buy: $${totalUsd.toFixed(2)} USD | Harga Spot: $${event.priceUsd}`);
-      console.log(`   Makers   : ${signal.makers.map(m => m.slice(0, 6) + '..').join(', ')}`);
       console.log(`=========================================================\n`);
 
       this.logConvergenceEvent(signal);
