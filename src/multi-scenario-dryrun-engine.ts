@@ -744,6 +744,9 @@ export class MultiScenarioDryRunEngine {
     holdersHistory?: Array<{ holders: number; timestamp: number }>
   ): void {
     for (const lane of ACTIVE_AP_LANES) {
+      if (lane.parentKey === 'ap_smartmoney_convergence') {
+        continue;
+      }
       if (lane.parentKey === 'ap_golden' || lane.key.startsWith('ap_golden')) {
         this.evaluateApGoldenEntry(mint, bundlerPct, currentPrice, lane.key, holders, holdersHistory);
       } else if (lane.parentKey === 'ap_lategen' || lane.parentKey === 'ap_golden_rules' || lane.parentKey === 'ap_pattern15s' || lane.parentKey === 'ap_trifecta_lategen' || lane.parentKey === 'ap_trifecta_allgen' || lane.parentKey === 'ap_bluechip_syndicate' || lane.parentKey === 'ap_flash_runner' || lane.key.startsWith('ap_lategen') || lane.key.startsWith('ap_golden_rules') || lane.key.startsWith('ap_pattern15s') || lane.key.startsWith('ap_trifecta') || lane.key.startsWith('ap_bluechip') || lane.key.startsWith('ap_flash')) {
@@ -1465,6 +1468,7 @@ export class MultiScenarioDryRunEngine {
     const targetUsd=signal.usdAmount>0?signal.usdAmount:signal.solAmount*100;
     const now=signal.timestamp?signal.timestamp*1000:Date.now();
     for(const lane of ACTIVE_AP_LANES.filter(l=>l.net10)) {
+      if (lane.parentKey === 'ap_smartmoney_convergence') continue;
       const map=this.net10Trackers[lane.key];
       if (!map) continue;
       let t=map.get(signal.mint);
@@ -1647,7 +1651,7 @@ export class MultiScenarioDryRunEngine {
         t.whaleBuysCount++;t.consecutiveWhaleSells=0;t.whaleRemainingHolding=signal.remainingHolding;
         t.whalePeakHolding=Math.max(t.whalePeakHolding,signal.remainingHolding);
         if(lane.parentKey==='s14_beta') this.checkS14BetaWhaleHoardingTrap(signal.mint,signal.remainingHolding,signal.priceUsd,now,formatWibDate(now),true);
-        if(!t.hasEntered&&lane.parentKey!=='ap_lategen'&&lane.parentKey!=='ap_golden_rules'&&lane.parentKey!=='ap_pattern15s'&&lane.parentKey!=='ap_trifecta_lategen'&&lane.parentKey!=='ap_trifecta_allgen'&&lane.parentKey!=='ap_bluechip_syndicate'&&lane.parentKey!=='ap_flash_runner'&&t.bundlerPct>=5) {
+        if(!t.hasEntered&&lane.parentKey!=='ap_lategen'&&lane.parentKey!=='ap_golden_rules'&&lane.parentKey!=='ap_pattern15s'&&lane.parentKey!=='ap_trifecta_lategen'&&lane.parentKey!=='ap_trifecta_allgen'&&lane.parentKey!=='ap_bluechip_syndicate'&&lane.parentKey!=='ap_flash_runner'&&lane.parentKey!=='ap_smartmoney_convergence'&&t.bundlerPct>=5) {
           if(lane.parentKey==='ap_golden'||lane.key.startsWith('ap_golden'))this.evaluateApGoldenEntry(signal.mint,t.bundlerPct,signal.priceUsd,lane.key);
           else if(lane.parentKey==='s14')this.evaluateS14BundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
           else if(lane.parentKey==='s14_alpha')this.evaluateS14AlphaBundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
@@ -1662,6 +1666,7 @@ export class MultiScenarioDryRunEngine {
     const usd=signal.usdAmount>0?signal.usdAmount:signal.solAmount*100;
     const now=signal.timestamp?signal.timestamp*1000:Date.now();
     for(const lane of ACTIVE_AP_LANES.filter(l=>l.net10)) {
+      if (lane.parentKey === 'ap_smartmoney_convergence') continue;
       const map = this.net10Trackers[lane.key];
       if (!map) continue;
       const t=map.get(signal.mint);if(!t) continue;
@@ -4641,7 +4646,7 @@ export class MultiScenarioDryRunEngine {
         }
         if (!createdPos.ap) {
           createdPos.ap = {
-            status: 'ACTIVE_RIDING',
+            status: 'OPEN_QUOTED',
             boughtAt: now,
             currentPriceUsd: spotPrice,
             costBasisUsd: createdPos.costBasisUsd || stakeUsd,
@@ -4649,9 +4654,10 @@ export class MultiScenarioDryRunEngine {
             roiPct: 0
           };
         }
-        if (!createdPos.ap.decimals) createdPos.ap.decimals = 6;
-        if (!createdPos.ap.baseUnits && createdPos.tokens > 0) {
-          createdPos.ap.baseUnits = Math.round(createdPos.tokens * 10 ** createdPos.ap.decimals).toString();
+        createdPos.ap.status = 'OPEN_QUOTED';
+        createdPos.ap.decimals = 6;
+        if (createdPos.tokens > 0) {
+          createdPos.ap.baseUnits = Math.round(createdPos.tokens * 1e6).toString();
         }
       }
     }
