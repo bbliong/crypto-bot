@@ -100,6 +100,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
   const isTrifectaLategenReal = activeScenario === 'TRIFECTA_LATEGEN' || activeScenario === 'AP_TRIFECTA_LATEGEN' || activeScenario === 'BOTH';
   const isBluechipSyndicateReal = activeScenario === 'BLUECHIP_SYNDICATE' || activeScenario === 'AP_BLUECHIP_SYNDICATE' || activeScenario === 'TITAN_30' || activeScenario === 'BOTH';
   const isFlashRunnerReal = activeScenario === 'FLASH_RUNNER' || activeScenario === 'AP_FLASH_RUNNER' || activeScenario === 'BOTH';
+  const isSmartMoneyConvergenceReal = activeScenario === 'SMARTMONEY_CONVERGENCE' || activeScenario === 'AP_SMARTMONEY_CONVERGENCE' || activeScenario === 'BOTH';
 
   // 🛡️ Guarded flags
   const isGuardedAllReal = activeScenario === 'GUARDED_ALL' || activeScenario === 'ALL_GUARDED' || activeScenario === 'GUARDED' || activeScenario === 'BOTH';
@@ -111,6 +112,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
   const isLategenMoonGReal = isGuardedAllReal || activeScenario === 'LATEGEN_MOON_G';
   const isBluechipSyndicateGReal = isGuardedAllReal || activeScenario === 'BLUECHIP_SYNDICATE_G' || activeScenario === 'TITAN_30_G';
   const isFlashRunnerGReal = isGuardedAllReal || activeScenario === 'FLASH_RUNNER_G';
+  const isSmartMoneyConvergenceGReal = isGuardedAllReal || activeScenario === 'SMARTMONEY_CONVERGENCE_G';
   const isDryRun = activeScenario === 'DRY_RUN';
 
   const s4Stake = Number(autobuyConfig.stakeUsdS4) || 1.0;
@@ -170,6 +172,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
   const ap_trifecta_allgen_30_g = data.ap_trifecta_allgen_30_g || { name: '🛡️ AP-TRIFECTA-ALLGEN 30% [GUARDED P1+P2]', description: 'GUARDED P1+P2 · Saldo Awal $40.00. Modal $5.00. All-Gen Confluence + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_bluechip_syndicate_30_g = data.ap_bluechip_syndicate_30_g || { name: '🛡️💎 TITAN BLUECHIP-SYNDICATE 30% [GUARDED V2]', description: 'GUARDED V2 · Saldo Awal $40.00. Modal $5.00. All-Gen + GMGN Bluechip >= 5 + Bundler >= 30 + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_flash_runner_18_g = data.ap_flash_runner_18_g || { name: '🛡️⚡ AP-FLASH-RUNNER 18% [GUARDED V2]', description: 'GUARDED V2 · Saldo Awal $40.00. Modal $5.00. Gen 1-3 + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Whale Retain >= 70%). Canary Exit, Net TP +18%, Timeout 14s, SL -10%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_smartmoney_convergence_30 = data.ap_smartmoney_convergence_30 || { name: '🧠⚡ AP-SMARTMONEY-CONVERGENCE 30% (Native Consensus Radar)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan: GMGN Native WS smartmoney_wallet_activity (Tab 0 CDP 9223). Konsensus >= 2 Smart Degen Wallets beli token sama dlm jendela 3m (180s), trade >= $30/wallet, total >= $100. Auto-sub price tick. Exit: Net TP +30%, Timeout 120s, SL -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_smartmoney_convergence_30_g = data.ap_smartmoney_convergence_30_g || { name: '🛡️🧠 AP-SMARTMONEY-CONVERGENCE 30% [GUARDED V2]', description: 'GUARDED V2 · Saldo Awal $40.00. Modal $5.00. Smart Degen Convergence Consensus + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const realByCard = {
@@ -185,6 +189,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
     sce_trifecta_allgen_30: isTrifectaAllgenReal,
     sce_bluechip_syndicate_30: isBluechipSyndicateReal,
     sce_flash_runner_18: isFlashRunnerReal,
+    sce_smartmoney_convergence_30: isSmartMoneyConvergenceReal,
     sce_lategen_30_g: isLategenGReal,
     sce_lategen_moon_100_g: isLategenMoonGReal,
     sce_golden_rules_30_g: isGoldenRulesGReal,
@@ -193,6 +198,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
     sce_trifecta_allgen_30_g: isTrifectaAllgenGReal,
     sce_bluechip_syndicate_30_g: isBluechipSyndicateGReal,
     sce_flash_runner_18_g: isFlashRunnerGReal,
+    sce_smartmoney_convergence_30_g: isSmartMoneyConvergenceGReal,
     sce4: isS4Real, sce5: isS5Real, sce6: isS6Real, sce7: isS7Real,
     sce8: isS8Real, sce9: isS9Real, sce9_5: isS95Real, sce10: isS10Real,
     sce13: isS13Real, sce13_5: isS135Real, sce14: isS14Real,
@@ -546,6 +552,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
 
   // ⚖️ A/B TESTING PAIRS & AGGREGATE METRICS
   const abPairs = [
+    { id: 'smartmoney_convergence_30', title: 'AP-SMARTMONEY-CONVERGENCE 30%', tag: 'Native GMGN Stream (>=2 Smart Wallets in 3m)', color: '#10b981', b: ap_smartmoney_convergence_30, g: ap_smartmoney_convergence_30_g, targetTp: '+30.0%', icon: '🧠⚡' },
     { id: 'flash_runner_18', title: 'AP-FLASH-RUNNER 18%', tag: 'Gen 1-3 Pre-Dump Snatcher (3.5s Grace)', color: '#eab308', b: ap_flash_runner_18, g: ap_flash_runner_18_g, targetTp: '+18.0%', icon: '⚡' },
     { id: 'bluechip_syndicate_30', title: 'TITAN BLUECHIP-SYNDICATE 30%', tag: 'All-Gen + Bluechip>=5 + Bundler>=30', color: '#0ea5e9', b: ap_bluechip_syndicate_30, g: ap_bluechip_syndicate_30_g, targetTp: '+30.0%', icon: '🛡️💎' },
     { id: 'pattern15s_30', title: 'AP-PATTERN15S 30%', tag: 'All-Gen Conviction 15s', color: '#06b6d4', b: ap_pattern15s_30, g: ap_pattern15s_30_g, targetTp: '+30.0%', icon: '💎' },
@@ -1627,6 +1634,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
 
     <!-- 🏆 ACTIVE RUNNER SCENARIOS: DETAIL PANELS (3-COL COMPACT GRID) -->
     <div class="scenarios-grid-3col">
+      ${renderScenarioCard(ap_smartmoney_convergence_30, '#10b981', 'sce_smartmoney_convergence_30')}
+      ${renderScenarioCard(ap_smartmoney_convergence_30_g, '#059669', 'sce_smartmoney_convergence_30_g')}
       ${renderScenarioCard(ap_flash_runner_18, '#eab308', 'sce_flash_runner_18')}
       ${renderScenarioCard(ap_flash_runner_18_g, '#facc15', 'sce_flash_runner_18_g')}
       ${renderScenarioCard(ap_bluechip_syndicate_30, '#0ea5e9', 'sce_bluechip_syndicate_30')}
@@ -1646,7 +1655,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
     </div>
 
     <footer style="text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 24px;">
-      cr.bbliong.io/golden &bull; AP-RUNNER Multi-Scenario Hunter (Titan Bluechip &bull; Pattern 15s &bull; Golden Rules &bull; Trifecta &bull; LateGen) &bull; Manual Refresh
+      cr.bbliong.io/golden &bull; AP-RUNNER Multi-Scenario Hunter (Titan Bluechip &bull; Smart Money &bull; Pattern 15s &bull; Golden Rules &bull; Trifecta &bull; LateGen) &bull; Manual Refresh
     </footer>
   </div>
 

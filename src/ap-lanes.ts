@@ -348,6 +348,39 @@ export const AP_LANES = [
     aliases: ['flash_runner_g', 'ap_flash_runner_g', 'flash_18_g', 'ap_flash_18_g', 'sce_flash_runner_18_g', 'flashrunner_g', 'ap_flash_runner_18_g']
   },
 
+  // 🧠 SCENARIO AP-SMARTMONEY-CONVERGENCE: Multi-Wallet Smart Degen Consensus (+30% Net TP, Timeout 120s, SL -15%)
+  {
+    key: 'ap_smartmoney_convergence_30',
+    id: 'SCENARIO_AP_SMARTMONEY_CONVERGENCE_30',
+    label: '🧠 AP-SMARTMONEY-CONVERGENCE 30% (Multi-Wallet Consensus)',
+    parentKey: 'ap_smartmoney_convergence',
+    net10: true,
+    isVariant: true,
+    tpNetPct: 30,
+    gracePeriodSec: 0,
+    timeoutSec: 120,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['smartmoney_convergence', 'ap_smartmoney_convergence', 'smart_convergence', 'sm_consensus', 'ap_smartmoney_30', 'smartmoney_30']
+  },
+  {
+    key: 'ap_smartmoney_convergence_30_g',
+    id: 'SCENARIO_AP_SMARTMONEY_CONVERGENCE_30_GUARDED',
+    label: '🛡️🧠 AP-SMARTMONEY-CONVERGENCE 30% [GUARDED V2]',
+    parentKey: 'ap_smartmoney_convergence',
+    net10: true,
+    isVariant: true,
+    isGuarded: true,
+    tpNetPct: 30,
+    gracePeriodSec: 0,
+    timeoutSec: 120,
+    stopLossPct: -15,
+    slMinTicks: 3,
+    active: true,
+    aliases: ['smartmoney_convergence_g', 'ap_smartmoney_convergence_g', 'smart_convergence_g', 'sm_consensus_g', 'ap_smartmoney_30_g']
+  },
+
   // --- ARCHIVED / LEGACY LANES (Inactive - Preserved for Offline Audits & Rollback) ---
   {key:'s14',id:'SCENARIO_14_BUNDLER_RUNNER',label:'AP1 (Legacy)',parentKey:'s14',net10:false,isVariant:false,tpNetPct:0,gracePeriodSec:0,timeoutSec:240,stopLossPct:-20,active:false,aliases:['legacy_s14','s14']},
   {key:'s14_alpha',id:'SCENARIO_14_ALPHA_60S_GRACE',label:'AP2 (Legacy)',parentKey:'s14_alpha',net10:false,isVariant:false,tpNetPct:0,gracePeriodSec:60,timeoutSec:240,stopLossPct:-20,active:false,aliases:['legacy_s14_alpha','s14_alpha']},
@@ -376,7 +409,7 @@ export function resolveApLane(raw: string) {
 
 export const isNet10 = (raw: string) => {
   const lane = resolveApLane(raw);
-  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen' && lane.parentKey !== 'ap_golden_rules' && lane.parentKey !== 'ap_pattern15s' && lane.parentKey !== 'ap_trifecta_lategen' && lane.parentKey !== 'ap_trifecta_allgen' && lane.parentKey !== 'ap_bluechip_syndicate' && lane.parentKey !== 'ap_flash_runner');
+  return Boolean(lane && lane.net10 && lane.parentKey !== 'ap_golden' && lane.parentKey !== 'ap_lategen' && lane.parentKey !== 'ap_golden_rules' && lane.parentKey !== 'ap_pattern15s' && lane.parentKey !== 'ap_trifecta_lategen' && lane.parentKey !== 'ap_trifecta_allgen' && lane.parentKey !== 'ap_bluechip_syndicate' && lane.parentKey !== 'ap_flash_runner' && lane.parentKey !== 'ap_smartmoney_convergence');
 };
 export const isApVariant = (raw: string) => resolveApLane(raw)?.isVariant === true;
 
@@ -385,7 +418,9 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   if (!lane) throw Error('INVALID_VARIANT_LANE: ' + key);
   const tpDesc = `Full liquidation Net TP +${lane.tpNetPct}%`;
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
-  const filterDesc = lane.parentKey === 'ap_flash_runner'
+  const filterDesc = lane.parentKey === 'ap_smartmoney_convergence'
+    ? `Konsensus >= 2 Smart Degen Unik (Window 3m) + Total Buy >= $100 + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    : lane.parentKey === 'ap_flash_runner'
     ? `Hanya Gen 1-3 + Whale Min 20 SOL + Grace 3.5s + Canary Sell Exit (>= 0.5 SOL) + Timeout 14s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 2} ticks)`
     : lane.parentKey === 'ap_bluechip_syndicate'
     ? `All-Gen (Gen >= 1) + GMGN Bluechip >= 5 + Bundler >= 30 + Whale Min 10 SOL + Whale Retain >= 70% + Grace 15s + Timeout 90s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`

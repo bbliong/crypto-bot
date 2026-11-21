@@ -7,6 +7,7 @@ import { getScenarioStakeUsd } from './autobuy-scenario-guard.js';
 import { getSolanaRpcUrl } from '../scripts/solana-rpc-config.mjs';
 import {AP_LANES,ACTIVE_AP_LANES,resolveApLane,isNet10,freshApNet10,type ApLaneKey} from './ap-lanes.js';
 import { isAp, reserveApBuy, settleApBuy, beginApExit, settleApSell, failApExit, abortApBuy, type ApAccounting, type ApQuoteTicket } from './ap-paper-accounting.js';
+import { ConvergenceSignal } from './smartmoney-convergence-radar.js';
 
 // Rata-rata fee riil per swap: on-chain gas ($0.0105) + priority/tip ($0.0100) + DEX swap fee ($0.0045) = $0.025 USD
 export const REAL_SWAP_FEE_USD = 0.025;
@@ -4531,6 +4532,111 @@ export class MultiScenarioDryRunEngine {
       }
       if (createdPos.ap) {
         createdPos.ap.status = 'OPEN_QUOTED';
+        if (!createdPos.ap.decimals) createdPos.ap.decimals = 6;
+        if (!createdPos.ap.baseUnits && createdPos.tokens > 0) {
+          createdPos.ap.baseUnits = Math.round(createdPos.tokens * 10 ** createdPos.ap.decimals).toString();
+        }
+      }
+    }
+
+    this.saveState();
+  }
+
+  /**
+   * 🧠 Skenario Mandiri: AP-SMARTMONEY-CONVERGENCE 30% (Multi-Wallet Consensus)
+   * Terpicu saat radar mendeteksi >= 2 Smart Degen memborong token yang sama dalam 3 menit (total >= $100).
+   */
+  public async handleSmartMoneyConvergence(signal: ConvergenceSignal): Promise<void> {
+    const mint = signal.mint;
+    const now = Date.now();
+    const timeWib = formatWibDate(now);
+    const spotPrice = (this.lastObservedPrices.get(mint) && this.lastObservedPrices.get(mint)! > 0)
+      ? this.lastObservedPrices.get(mint)!
+      : (signal.latestPriceUsd > 0 ? signal.latestPriceUsd : signal.avgPriceUsd);
+
+    if (spotPrice <= 0) return;
+
+    for (const lane of ACTIVE_AP_LANES.filter(l => l.parentKey === 'ap_smartmoney_convergence')) {
+      const scenario = this.scenarios[lane.key];
+      if (!scenario) continue;
+
+      // 1. Cek apakah koin ini sudah pernah dimasuki atau sedang aktif
+      if (scenario.closedTrades.some(t => t.mint === mint) || scenario.openPositions.some(p => p.mint === mint)) {
+        continue;
+      }
+
+      // 2. Filter Khusus GUARDED: Pre-Entry Security Profile Check
+      if (lane.isGuarded) {
+        const secProfile = await this.fetchTokenSecurityProfile(mint);
+        if (secProfile && !secProfile.isSafe) {
+          console.log(`\n=========================================================`);
+          console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
+          console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+          console.log(`   Security Gate: REJECTED! Reason: ${secProfile.rejectReason}`);
+          console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
+          console.log(`=========================================================\n`);
+          continue;
+        }
+      }
+
+      const stakeUsd = 5.0; // Modal per entry
+      const buySignal: WalletTradeSignal = {
+        action: 'buy',
+        mint,
+        symbol: signal.symbol,
+        tokenName: signal.tokenName || signal.symbol,
+        tokenAmount: 0,
+        remainingHolding: 0,
+        solAmount: signal.totalBuyUsd / 140,
+        usdAmount: signal.totalBuyUsd,
+        priceUsd: spotPrice,
+        txHash: `${lane.key}_sm_${now}`,
+        timestamp: Math.floor(now / 1000),
+        isOpenOrClose: true,
+        isFirstBuy: false,
+        pairAddress: '',
+        exchange: 'pump_amm'
+      };
+
+      console.log(`\n=========================================================`);
+      console.log(`🧠 [${lane.label} ENTRY!]`);
+      console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+      console.log(`   Konsensus    : ${signal.uniqueMakersCount} Smart Degen Unik`);
+      console.log(`   Total Buy USD: $${signal.totalBuyUsd.toFixed(2)} USD`);
+      console.log(`   Makers       : ${signal.makers.map(m => m.slice(0, 6) + '..').join(', ')}`);
+      console.log(`   Harga Masuk  : $${spotPrice.toFixed(8)}`);
+      console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
+      console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`);
+      console.log(`=========================================================\n`);
+
+      this.processScenarioBuy(scenario, buySignal, false, signal.totalBuyUsd, now, timeWib, {
+        maxTokenExposure: stakeUsd,
+        getStake: () => stakeUsd,
+        disallowAccumulation: true,
+        allowReEntryCycle: true,
+        cycleIndex: 1
+      });
+
+      const createdPos = scenario.openPositions.find(p => p.mint === mint);
+      if (createdPos) {
+        createdPos.entryCount = 1;
+        createdPos.peakPriceUsd = spotPrice;
+        if (spotPrice > 0 && createdPos.costBasisUsd > 0) {
+          createdPos.avgEntryPriceUsd = spotPrice;
+          if (!createdPos.tokens || createdPos.tokens <= 0) {
+            createdPos.tokens = createdPos.costBasisUsd / spotPrice;
+          }
+        }
+        if (!createdPos.ap) {
+          createdPos.ap = {
+            status: 'ACTIVE_RIDING',
+            boughtAt: now,
+            currentPriceUsd: spotPrice,
+            costBasisUsd: createdPos.costBasisUsd || stakeUsd,
+            netPnlUsd: 0,
+            roiPct: 0
+          };
+        }
         if (!createdPos.ap.decimals) createdPos.ap.decimals = 6;
         if (!createdPos.ap.baseUnits && createdPos.tokens > 0) {
           createdPos.ap.baseUnits = Math.round(createdPos.tokens * 10 ** createdPos.ap.decimals).toString();

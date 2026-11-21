@@ -14,6 +14,7 @@ import { isAp, type ApQuoteTicket } from '../src/ap-paper-accounting.js';
 import { executeApPaperQuote, apBrowserSellQuote, type ApPaperDependencies, type ApPaperRequest } from '../src/ap-paper-execution.js';
 import { ApExitMonitor, AP_MONITOR_DEFAULTS } from '../src/ap-exit-monitor.js';
 import { SingleDevWalletWatcher } from '../src/dev-wallet-watcher.js';
+import { SmartMoneyConvergenceRadar } from '../src/smartmoney-convergence-radar.js';
 import { getBrowserBuySwapRoute, getBrowserSellSwapRoute, DEFAULT_SWAP_WALLET } from '../src/browser-swap-route.js';
 import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 import {
@@ -102,6 +103,7 @@ export class WalletFollowerRunner {
   public readonly smartDipLane: SmartDipFollowerLane;
   public readonly multiDryRunEngine: MultiScenarioDryRunEngine;
   public readonly devWatcher: SingleDevWalletWatcher;
+  public readonly smartMoneyRadar: SmartMoneyConvergenceRadar;
   private solConnection: Connection = new Connection(getSolanaRpcUrl());
   private browser: Browser | null = null;
   private page: Page | null = null;
@@ -174,6 +176,7 @@ export class WalletFollowerRunner {
           this.captureConnectionId=requestId;
           this.captureLifecycle('socket_created',{connectionId:requestId});
           if (this.desiredSubscriptionMints.size > 0) void this.restoreDesiredSubscriptions(requestId);
+          void this.ensureSmartMoneySubscribed();
         } else this.otherSocketIds.add(requestId);
       } catch { this.otherSocketIds.add(requestId); }
     });
@@ -311,6 +314,15 @@ export class WalletFollowerRunner {
       console.log(`   Mengeksekusi BUY Proaktif S6/S7/S8/S9/S9.5/S10 (SEBELUM Target Masuk)!`);
       console.log(`=========================================================\n`);
       this.multiDryRunEngine.handleEarlyRedeployBuy(evt);
+    });
+
+    // Radar Smart Money Native: Memantau konvergensi multi-wallet Smart Degen di Solana
+    this.smartMoneyRadar = new SmartMoneyConvergenceRadar({
+      dataDir: this.dataDir,
+      onConvergence: async (signal) => {
+        await this.ensureTokenSubscribed(signal.mint);
+        await this.multiDryRunEngine.handleSmartMoneyConvergence(signal);
+      }
     });
 
     this.installScenarioActionHandler();
@@ -514,6 +526,7 @@ export class WalletFollowerRunner {
 
       console.log(`[FOLLOWER] CDP & WebSocket GMGN berhasil terhubung! Menunggu trade sinyal...`);
       await this.restoreWhaleTokenFocus();
+      await this.ensureSmartMoneySubscribed();
     } catch (err: any) {
       console.error(`[FOLLOWER-ERR] Koneksi gagal: ${err?.message}`);
       if (this.isRunning) {
@@ -620,6 +633,11 @@ export class WalletFollowerRunner {
             this.solPriceUsd = Number(c.price) || this.solPriceUsd;
           }
         }
+      }
+
+      // 4. Tangkap aktivitas Smart Money Global (smartmoney_wallet_activity)
+      if (msg.channel === 'smartmoney_wallet_activity' || msg.c === 'smartmoney_wallet_activity') {
+        this.smartMoneyRadar.ingestRawMessage(msg);
       }
     } catch {
       // payload non-json
@@ -1458,6 +1476,28 @@ export class WalletFollowerRunner {
       this.subscribedTokens.delete(mint);
       this.captureLifecycle('subscribe_error',{mint});
       console.warn(`[DYNAMIC-SUB-WARN] Gagal subscribe token: ${err?.message}`);
+    }
+  }
+
+  public async ensureSmartMoneySubscribed(): Promise<void> {
+    if (!this.page || this.page.isClosed()) return;
+    try {
+      const sent = await this.page.evaluate(() => {
+        const ws = (window as any).__gmgnWs;
+        if (!ws || ws.readyState !== 1) return false;
+        ws.send(JSON.stringify({
+          action: 'subscribe',
+          channel: 'smartmoney_wallet_activity',
+          data: [{ chain: 'sol' }],
+          id: 'sub_smart_money_stream'
+        }));
+        return true;
+      });
+      if (sent) {
+        console.log('📡 [SMART MONEY RADAR] Berhasil subscribe native GMGN channel: smartmoney_wallet_activity');
+      }
+    } catch (err: any) {
+      console.warn(`[SMART MONEY RADAR WARN] Gagal subscribe smart money: ${err?.message}`);
     }
   }
 
