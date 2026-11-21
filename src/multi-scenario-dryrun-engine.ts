@@ -310,6 +310,7 @@ export class MultiScenarioDryRunEngine {
   private apPattern15sTimers: Map<string, any> = new Map();
   private apTrifectaTimers: Map<string, any> = new Map();
   private apBluechipSyndicateTimers: Map<string, any> = new Map();
+  private apFlashRunnerTimers: Map<string, any> = new Map();
   private gmgnTraderStatCache: Map<string, { data: any; cachedAt: number }> = new Map();
   private inFlightTraderStatFetches: Map<string, Promise<any | null>> = new Map();
   private tokenGenerationsFilePath: string;
@@ -744,7 +745,7 @@ export class MultiScenarioDryRunEngine {
     for (const lane of ACTIVE_AP_LANES) {
       if (lane.parentKey === 'ap_golden' || lane.key.startsWith('ap_golden')) {
         this.evaluateApGoldenEntry(mint, bundlerPct, currentPrice, lane.key, holders, holdersHistory);
-      } else if (lane.parentKey === 'ap_lategen' || lane.parentKey === 'ap_golden_rules' || lane.parentKey === 'ap_pattern15s' || lane.parentKey === 'ap_trifecta_lategen' || lane.parentKey === 'ap_trifecta_allgen' || lane.parentKey === 'ap_bluechip_syndicate' || lane.key.startsWith('ap_lategen') || lane.key.startsWith('ap_golden_rules') || lane.key.startsWith('ap_pattern15s') || lane.key.startsWith('ap_trifecta') || lane.key.startsWith('ap_bluechip')) {
+      } else if (lane.parentKey === 'ap_lategen' || lane.parentKey === 'ap_golden_rules' || lane.parentKey === 'ap_pattern15s' || lane.parentKey === 'ap_trifecta_lategen' || lane.parentKey === 'ap_trifecta_allgen' || lane.parentKey === 'ap_bluechip_syndicate' || lane.parentKey === 'ap_flash_runner' || lane.key.startsWith('ap_lategen') || lane.key.startsWith('ap_golden_rules') || lane.key.startsWith('ap_pattern15s') || lane.key.startsWith('ap_trifecta') || lane.key.startsWith('ap_bluechip') || lane.key.startsWith('ap_flash')) {
         if (currentPrice && currentPrice > 0) {
           this.lastObservedPrices.set(mint, currentPrice);
         }
@@ -912,6 +913,8 @@ export class MultiScenarioDryRunEngine {
     ap_trifecta_allgen_30?: ScenarioState;
     ap_bluechip_syndicate_30?: ScenarioState;
     ap_bluechip_syndicate_30_g?: ScenarioState;
+    ap_flash_runner_18?: ScenarioState;
+    ap_flash_runner_18_g?: ScenarioState;
     [key: string]: ScenarioState | undefined;
   };
 
@@ -1612,11 +1615,38 @@ export class MultiScenarioDryRunEngine {
             this.apBluechipSyndicateTimers.set(`${lane.key}:${signal.mint}`, graceTimer);
           }
         }
+
+        // 7. ⚡ Khusus AP-FLASH-RUNNER: HANYA Gen 1, Gen 2, dan Gen 3 (currentGen <= 3) + Whale Min 20 SOL + Grace 3.5s
+        if (lane.parentKey === 'ap_flash_runner') {
+          const normSym = (signal.symbol || '').toUpperCase().trim();
+          const currentGen = this.tokenGenerations.get(normSym)?.generation || 1;
+          t.generation = currentGen;
+          const whaleSol = t.whaleFirstBuySol || (signal.solAmount || 0);
+          const whaleUsd = t.whaleFirstBuyUsd || (signal.usdAmount || 0);
+          const MIN_WHALE_SOL = 20.0;
+          const MIN_WHALE_USD = 1500.0;
+
+          if (currentGen > 3) {
+            console.log(`🛡️ [${lane.label} SKIP] Token ${signal.symbol} adalah Gen ${currentGen} (> Gen 3). Khusus Gen 1-3. Runner Gen >= 4 diserahkan ke Golden Rules/LateGen.`);
+            t.status = 'TERMINATED';
+          } else if (whaleSol < MIN_WHALE_SOL && whaleUsd < MIN_WHALE_USD) {
+            console.log(`🛡️ [${lane.label} SKIP] Token ${signal.symbol}: Modal First Buy Whale terlalu kecil ($${whaleUsd.toFixed(1)} / ${whaleSol.toFixed(2)} SOL < 20 SOL). Skip umpan mini.`);
+            t.status = 'TERMINATED';
+          } else {
+            console.log(`\n⚡ [${lane.label} FLASH GRACE WINDOW] Token ${signal.symbol} (GEN ${currentGen} Whale: ${whaleSol.toFixed(1)} SOL / $${whaleUsd.toFixed(0)}): Memulai observasi kilat 3.5s...`);
+            t.status = 'PENDING_GRACE_WINDOW';
+            const graceTimer = setTimeout(() => {
+              void this.evaluateApFlashRunnerEntry(signal.mint, lane.key as any);
+            }, 3500);
+            if (typeof graceTimer?.unref === 'function') graceTimer.unref();
+            this.apFlashRunnerTimers.set(`${lane.key}:${signal.mint}`, graceTimer);
+          }
+        }
       }else if(t && (t.status==='OBSERVING_BUNDLER'||t.status==='ACTIVE_RIDING'||t.status==='PENDING_GRACE_WINDOW')) {
         t.whaleBuysCount++;t.consecutiveWhaleSells=0;t.whaleRemainingHolding=signal.remainingHolding;
         t.whalePeakHolding=Math.max(t.whalePeakHolding,signal.remainingHolding);
         if(lane.parentKey==='s14_beta') this.checkS14BetaWhaleHoardingTrap(signal.mint,signal.remainingHolding,signal.priceUsd,now,formatWibDate(now),true);
-        if(!t.hasEntered&&lane.parentKey!=='ap_lategen'&&lane.parentKey!=='ap_golden_rules'&&lane.parentKey!=='ap_pattern15s'&&lane.parentKey!=='ap_trifecta_lategen'&&lane.parentKey!=='ap_trifecta_allgen'&&lane.parentKey!=='ap_bluechip_syndicate'&&t.bundlerPct>=5) {
+        if(!t.hasEntered&&lane.parentKey!=='ap_lategen'&&lane.parentKey!=='ap_golden_rules'&&lane.parentKey!=='ap_pattern15s'&&lane.parentKey!=='ap_trifecta_lategen'&&lane.parentKey!=='ap_trifecta_allgen'&&lane.parentKey!=='ap_bluechip_syndicate'&&lane.parentKey!=='ap_flash_runner'&&t.bundlerPct>=5) {
           if(lane.parentKey==='ap_golden'||lane.key.startsWith('ap_golden'))this.evaluateApGoldenEntry(signal.mint,t.bundlerPct,signal.priceUsd,lane.key);
           else if(lane.parentKey==='s14')this.evaluateS14BundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
           else if(lane.parentKey==='s14_alpha')this.evaluateS14AlphaBundlerEntry(signal.mint,t.bundlerPct,signal.priceUsd,true);
@@ -1640,11 +1670,24 @@ export class MultiScenarioDryRunEngine {
       const giant=signal.solAmount>=15||usd>=1300;
       if(lane.parentKey!=='s14'&&t.status==='OBSERVING_BUNDLER'&&giant)t.status='TERMINATED';
       const timeoutMs = (lane.timeoutSec || 60) * 1000;
-      if(t.status==='ACTIVE_RIDING'&&(t.consecutiveWhaleSells>=3||giant||(now-t.whaleFirstBuyAt)>=timeoutMs)) {
-        const s=this.scenarios[lane.key],idx=s?.openPositions.findIndex(p=>p.mint===signal.mint);
-        if(s && idx!==undefined && idx>=0)this.executeScenarioExit(s,idx,signal.priceUsd,now,formatWibDate(now),
-          t.consecutiveWhaleSells>=3?'WHALE_3_CONSECUTIVE_SELLS':giant?'WHALE_GIANT_SELL':`MAX_AGE_${lane.timeoutSec||60}S_TIMEOUT`);
-        t.status='EXITED_WHALE_DUMP';t.lastExitAt=now;
+      if (lane.parentKey === 'ap_flash_runner') {
+        const isCanary = signal.solAmount >= 0.5 || usd >= 35;
+        if (t.status === 'ACTIVE_RIDING' && (isCanary || giant || (now - t.whaleFirstBuyAt) >= timeoutMs)) {
+          const s = this.scenarios[lane.key];
+          const idx = s?.openPositions.findIndex(p => p.mint === signal.mint);
+          if (s && idx !== undefined && idx >= 0) {
+            this.executeScenarioExit(s, idx, signal.priceUsd, now, formatWibDate(now),
+              isCanary ? `WHALE_CANARY_SELL_${signal.solAmount.toFixed(1)}SOL` : giant ? 'WHALE_GIANT_SELL' : `MAX_AGE_${lane.timeoutSec || 14}S_TIMEOUT`);
+          }
+          t.status = 'EXITED_WHALE_DUMP';
+          t.lastExitAt = now;
+        }
+      } else if (t.status === 'ACTIVE_RIDING' && (t.consecutiveWhaleSells >= 3 || giant || (now - t.whaleFirstBuyAt) >= timeoutMs)) {
+        const s = this.scenarios[lane.key], idx = s?.openPositions.findIndex(p => p.mint === signal.mint);
+        if (s && idx !== undefined && idx >= 0) this.executeScenarioExit(s, idx, signal.priceUsd, now, formatWibDate(now),
+          t.consecutiveWhaleSells >= 3 ? 'WHALE_3_CONSECUTIVE_SELLS' : giant ? 'WHALE_GIANT_SELL' : `MAX_AGE_${lane.timeoutSec || 60}S_TIMEOUT`);
+        t.status = 'EXITED_WHALE_DUMP';
+        t.lastExitAt = now;
       }
     }
   }
@@ -4286,6 +4329,185 @@ export class MultiScenarioDryRunEngine {
     console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
     console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
     console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`);
+    console.log(`=========================================================\n`);
+
+    this.processScenarioBuy(scenario, buySignal, false, tracker.whaleFirstBuyUsd, now, timeWib, {
+      maxTokenExposure: stakeUsd,
+      getStake: () => stakeUsd,
+      disallowAccumulation: true,
+      allowReEntryCycle: true,
+      cycleIndex: 1
+    });
+
+    const createdPos = scenario.openPositions.find(p => p.mint === mint);
+    if (createdPos) {
+      createdPos.pairAddress = tracker.pairAddress || '';
+      createdPos.entryCount = 1;
+      createdPos.peakPriceUsd = entryPrice;
+      if (entryPrice > 0 && createdPos.costBasisUsd > 0) {
+        createdPos.avgEntryPriceUsd = entryPrice;
+        if (!createdPos.tokens || createdPos.tokens <= 0) {
+          createdPos.tokens = createdPos.costBasisUsd / entryPrice;
+        }
+      }
+      if (createdPos.ap) {
+        createdPos.ap.status = 'OPEN_QUOTED';
+        if (!createdPos.ap.decimals) createdPos.ap.decimals = 6;
+        if (!createdPos.ap.baseUnits && createdPos.tokens > 0) {
+          createdPos.ap.baseUnits = Math.round(createdPos.tokens * 10 ** createdPos.ap.decimals).toString();
+        }
+      }
+    }
+
+    this.saveState();
+  }
+
+  /**
+   * ⚡ Evaluasi Masuk Khusus AP-FLASH-RUNNER:
+   * 1. HANYA Gen 1, Gen 2, dan Gen 3 (currentGen <= 3).
+   * 2. Whale Conviction masif (First Buy >= 20.0 SOL / >= $1,500).
+   * 3. Grace Window 3.5 detik (Ultra-Fast confirmation).
+   * 4. Pre-Entry Gate:
+   *    - Whale TIDAK dump / sell sebelum detik 3.5.
+   *    - Harga belum melompat > +25% dari base buy whale (anti-pucuk).
+   *    - Guarded: Dev tidak creator_close / sold out di detik 0.
+   */
+  public async evaluateApFlashRunnerEntry(
+    mint: string,
+    targetKey: ApLaneKey = 'ap_flash_runner_18',
+    currentPrice?: number
+  ): Promise<void> {
+    const timer = this.apFlashRunnerTimers.get(`${targetKey}:${mint}`) || this.apFlashRunnerTimers.get(mint);
+    if (timer) {
+      clearTimeout(timer);
+      this.apFlashRunnerTimers.delete(`${targetKey}:${mint}`);
+      this.apFlashRunnerTimers.delete(mint);
+    }
+
+    const laneKey: ApLaneKey = targetKey;
+    const lane = AP_LANES.find(l => l.key === laneKey);
+    const scenario = this.scenarios[laneKey];
+    if (!scenario || !lane) return;
+
+    const tracker = this.net10Trackers[laneKey]?.get(mint);
+    if (!tracker || tracker.hasEntered) return;
+    if (tracker.status !== 'PENDING_GRACE_WINDOW') return;
+    if (tracker.targetBuySignal?.isFirstBuy !== true) {
+      tracker.status = 'TERMINATED';
+      tracker.hasEntered = false;
+      this.saveState();
+      return;
+    }
+
+    if (scenario.closedTrades.some(t => t.mint === mint) || scenario.openPositions.some(p => p.mint === mint)) {
+      return;
+    }
+
+    const normSym = (tracker.symbol || '').toUpperCase().trim();
+    const genInfo = this.tokenGenerations.get(normSym);
+    const gen = genInfo?.generation || tracker.generation || 1;
+    const whaleSol = tracker.whaleFirstBuySol || (tracker.targetBuySignal?.solAmount || 0);
+    const whaleUsd = tracker.whaleFirstBuyUsd || (tracker.targetBuySignal?.usdAmount || 0);
+
+    // 1. Syarat Mutlak Generasi: HANYA Gen 1, 2, 3
+    if (gen > 3) {
+      console.log(`🛡️ [${lane.label} SKIP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Gen ${gen} > 3. Khusus Gen 1-3.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 2. Syarat Whale Conviction Masif (>= 20 SOL / >= $1,500)
+    if (whaleSol < 20.0 && whaleUsd < 1500.0) {
+      console.log(`🛡️ [${lane.label} REJECT_MINI_LURE] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Modal First Buy Whale ($${whaleUsd.toFixed(1)} / ${whaleSol.toFixed(2)} SOL < 20 SOL). Skip umpan mini.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 3. Pre-Entry Whale Dump Check: Whale tidak boleh buang muatan di Grace 3.5s
+    if (tracker.hasEverDumpedAll || tracker.whaleSellsCount > 0) {
+      console.log(`🚨 [${lane.label} REJECT_PRE_ENTRY_DUMP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale sudah mulai sell (${tracker.whaleSellsCount}x) di detik 3.5! Terhindar dari Rugpull.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 4. Cek Harga & Anti-Pucuk (Surge Cap <= +25%)
+    let latestPrice = currentPrice || this.lastObservedPrices.get(mint) || 0;
+    if (latestPrice <= 0 && tracker.targetBuySignal?.priceUsd) {
+      latestPrice = tracker.targetBuySignal.priceUsd;
+    }
+    const basePrice = tracker.targetBuySignal?.priceUsd || 0;
+    const earlySurge = basePrice > 0 ? ((latestPrice - basePrice) / basePrice) * 100 : 0;
+
+    const MAX_EARLY_SURGE_CAP = 25.0; // Maksimal lompat +25% di detik 3.5
+    if (earlySurge > MAX_EARLY_SURGE_CAP) {
+      console.log(`🚨 [${lane.label} REJECT_SURGE_CAP] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Harga melompat terlalu tinggi (+${earlySurge.toFixed(1)}% > +${MAX_EARLY_SURGE_CAP}%). Melewati buy demi cegah beli di pucuk.`);
+      tracker.status = 'TERMINATED';
+      this.saveState();
+      return;
+    }
+
+    // 5. Khusus GUARDED: P1 Zero-Lag Dump Protector + P2 Pre-Entry Gate (Dev creator_close check)
+    if (lane.isGuarded) {
+      const securityInfo = this.tokenSecurityProfiles.get(mint);
+      if (securityInfo && securityInfo.devAction === 'creator_close') {
+        console.log(`🛡️ [${lane.label} REJECT_DEV_CLOSED] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Dev sudah creator_close / sold out di detik 0! Proteksi Guarded aktif.`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+      const peakHolding = tracker.whalePeakHolding || 1;
+      const retainRatio = tracker.whaleRemainingHolding / peakHolding;
+      if (retainRatio < 0.70) {
+        console.log(`🛡️ [${lane.label} REJECT_LOW_RETENTION] Token ${tracker.symbol} (${mint.slice(0, 8)}...): Whale retention < 70% (${(retainRatio * 100).toFixed(1)}%). Proteksi Guarded aktif.`);
+        tracker.status = 'TERMINATED';
+        this.saveState();
+        return;
+      }
+    }
+
+    // LOLOS SEMUA SYARAT -> EKSEKUSI BUY ENTRY!
+    tracker.hasEntered = true;
+    tracker.status = 'ACTIVE_RIDING';
+
+    const entryPrice = latestPrice > 0 ? latestPrice : basePrice;
+    const now = Date.now();
+    const timeWib = formatWibDate(now);
+    const stakeUsd = 5.0;
+
+    tracker.peakPriceUsd = entryPrice;
+
+    const buySignal: WalletTradeSignal = {
+      ...(tracker.targetBuySignal || {}),
+      action: 'buy',
+      mint: tracker.mint,
+      symbol: tracker.symbol,
+      tokenName: tracker.symbol,
+      tokenAmount: 0,
+      remainingHolding: tracker.whaleRemainingHolding,
+      solAmount: tracker.whaleFirstBuySol,
+      usdAmount: tracker.whaleFirstBuyUsd,
+      priceUsd: entryPrice,
+      txHash: `${laneKey}_entry_${now}`,
+      timestamp: Math.floor(now / 1000),
+      isOpenOrClose: true,
+      isFirstBuy: false,
+      pairAddress: tracker.pairAddress,
+      exchange: tracker.exchange
+    };
+
+    console.log(`\n=========================================================`);
+    console.log(`⚡ [${lane.label} ENTRY!]`);
+    console.log(`   Token        : ${tracker.symbol} [${mint.slice(0, 8)}...]`);
+    console.log(`   Generasi     : GEN ${gen} (Target Gen 1-3 Flash Runner)`);
+    console.log(`   Whale Modal  : ${whaleSol.toFixed(1)} SOL ($${whaleUsd.toFixed(0)}) >= 20 SOL`);
+    console.log(`   Early Surge  : +${earlySurge.toFixed(1)}% (Di bawah cap +${MAX_EARLY_SURGE_CAP}%)`);
+    console.log(`   Harga Masuk  : $${entryPrice.toFixed(8)}`);
+    console.log(`   Target TP    : Net TP +${lane.tpNetPct}% (Full Liquidation)`);
+    console.log(`   Safety Exit  : Canary Sell >= 0.5 SOL / Hard Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}%`);
+    console.log(`   Modal Stake  : $${stakeUsd.toFixed(2)}`);
     console.log(`=========================================================\n`);
 
     this.processScenarioBuy(scenario, buySignal, false, tracker.whaleFirstBuyUsd, now, timeWib, {

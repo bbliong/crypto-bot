@@ -461,6 +461,32 @@ export const SCENARIO_META = {
       const s = (id || '') + ' ' + (type || '');
       return s.includes('BLUECHIP_SYNDICATE_30_GUARDED') || s.includes('BLUECHIP_SYNDICATE_G');
     }
+  },
+  sce_flash_runner_18: {
+    id: 'sce_flash_runner_18',
+    canonicalKey: 'ap_flash_runner_18',
+    name: '⚡ AP-FLASH-RUNNER 18% (Gen 1-3 Pre-Dump Snatcher)',
+    shortName: 'AP-FLASH-RUNNER 18%',
+    description: 'Gen 1-3 Specialized: Whale First Buy >= 20 SOL ($1500+), Ultra-Fast Grace 3.5s, Early Surge <= +25% (Anti-Pucuk Cap), Front-Run Canary Sell Exit (Whale Sell >= 0.5 SOL), Net TP +18%, Hard Timeout 14s, SL -10%.',
+    ruleBadge: 'Gen 1-3 · Whale >= 20 SOL · Grace 3.5s · Canary Exit · TP +18%',
+    color: '#eab308',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return (s.includes('FLASH_RUNNER') || s.includes('SCENARIO_AP_FLASH_RUNNER_18')) && !s.includes('GUARDED');
+    }
+  },
+  sce_flash_runner_18_g: {
+    id: 'sce_flash_runner_18_g',
+    canonicalKey: 'ap_flash_runner_18_g',
+    name: '🛡️⚡ AP-FLASH-RUNNER 18% [GUARDED V2]',
+    shortName: 'AP-FLASH-RUNNER 18% (G)',
+    description: 'Guarded V2: Flash Runner 18% + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Whale Retain >= 70%). Canary Sell Exit, Net TP +18%, Timeout 14s, SL -10%.',
+    ruleBadge: '🛡️ GUARDED V2 · Gen 1-3 · P1+P2 · Canary Exit · TP +18%',
+    color: '#facc15',
+    ledgerFilter: (id, type) => {
+      const s = (id || '') + ' ' + (type || '');
+      return s.includes('FLASH_RUNNER_18_GUARDED') || s.includes('FLASH_RUNNER_G');
+    }
   }
 };
 
@@ -477,8 +503,10 @@ const AP_IDENTITIES=[
   ['ap_trifecta_allgen_30','SCENARIO_AP_TRIFECTA_ALLGEN_30','AP-TRIFECTA-ALLGEN 30%',['trifecta_allgen','ap_trifecta_allgen','sce_trifecta_allgen_30','ap_trifecta_allgen_30']],
   ['ap_trifecta_lategen_30','SCENARIO_AP_TRIFECTA_LATEGEN_30','AP-TRIFECTA-LATEGEN 30%',['trifecta_lategen','ap_trifecta_lategen','sce_trifecta_lategen_30','ap_trifecta_lategen_30']],
   ['ap_bluechip_syndicate_30','SCENARIO_AP_BLUECHIP_SYNDICATE_30','TITAN BLUECHIP-SYNDICATE 30%',['bluechip_syndicate','ap_bluechip_syndicate','titan_30','titan_bluechip','sce_bluechip_syndicate_30','ap_bluechip_syndicate_30']],
+  ['ap_flash_runner_18','SCENARIO_AP_FLASH_RUNNER_18','AP-FLASH-RUNNER 18%',['flash_runner','ap_flash_runner','flash_18','ap_flash_18','sce_flash_runner_18','ap_flash_runner_18']],
   // Guarded variants
   ['ap_bluechip_syndicate_30_g','SCENARIO_AP_BLUECHIP_SYNDICATE_30_GUARDED','TITAN BLUECHIP-SYNDICATE 30% (GUARDED)',['bluechip_syndicate_g','ap_bluechip_syndicate_g','sce_bluechip_syndicate_30_g','ap_bluechip_syndicate_30_g','titan_30_g','titan_bluechip_g','bluechip_syndicate_guarded']],
+  ['ap_flash_runner_18_g','SCENARIO_AP_FLASH_RUNNER_18_GUARDED','AP-FLASH-RUNNER 18% (GUARDED)',['flash_runner_g','ap_flash_runner_g','flash_18_g','ap_flash_18_g','sce_flash_runner_18_g','ap_flash_runner_18_g','flash_runner_guarded']],
   ['ap_pattern15s_30_g','SCENARIO_AP_PATTERN15S_30_GUARDED','AP-PATTERN15S 30% (GUARDED)',['pattern15s_g','ap_pattern15s_g','sce_pattern15s_30_g','ap_pattern15s_30_g','pattern15s_guarded']],
   ['ap_golden_rules_30_g','SCENARIO_AP_GOLDEN_RULES_30_GUARDED','AP-GOLDEN-RULES 30% (GUARDED)',['golden_rules_g','ap_golden_rules_g','sce_golden_rules_30_g','ap_golden_rules_30_g','golden_rules_guarded']],
   ['ap_trifecta_allgen_30_g','SCENARIO_AP_TRIFECTA_ALLGEN_30_GUARDED','AP-TRIFECTA-ALLGEN 30% (GUARDED)',['trifecta_allgen_g','ap_trifecta_allgen_g','sce_trifecta_allgen_30_g','ap_trifecta_allgen_30_g','trifecta_allgen_guarded']],

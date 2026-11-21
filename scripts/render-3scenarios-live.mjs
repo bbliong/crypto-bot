@@ -61,6 +61,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const isTrifectaAllgenReal = activeScenario === 'TRIFECTA_ALLGEN' || activeScenario === 'AP_TRIFECTA_ALLGEN' || activeScenario === 'BOTH';
   const isTrifectaLategenReal = activeScenario === 'TRIFECTA_LATEGEN' || activeScenario === 'AP_TRIFECTA_LATEGEN' || activeScenario === 'BOTH';
   const isBluechipSyndicateReal = activeScenario === 'BLUECHIP_SYNDICATE' || activeScenario === 'AP_BLUECHIP_SYNDICATE' || activeScenario === 'TITAN_30' || activeScenario === 'BOTH';
+  const isFlashRunnerReal = activeScenario === 'FLASH_RUNNER' || activeScenario === 'AP_FLASH_RUNNER' || activeScenario === 'BOTH';
 
   // 🛡️ Guarded flags
   const isGuardedAllReal = activeScenario === 'GUARDED_ALL' || activeScenario === 'ALL_GUARDED' || activeScenario === 'GUARDED' || activeScenario === 'BOTH';
@@ -71,6 +72,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const isLategenGReal = isGuardedAllReal || activeScenario === 'LATEGEN_G';
   const isLategenMoonGReal = isGuardedAllReal || activeScenario === 'LATEGEN_MOON_G';
   const isBluechipSyndicateGReal = isGuardedAllReal || activeScenario === 'BLUECHIP_SYNDICATE_G' || activeScenario === 'TITAN_30_G';
+  const isFlashRunnerGReal = isGuardedAllReal || activeScenario === 'FLASH_RUNNER_G';
   const isDryRun = activeScenario === 'DRY_RUN';
 
   const s4Stake = Number(autobuyConfig.stakeUsdS4) || 1.0;
@@ -119,6 +121,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const ap_trifecta_lategen_30 = data.ap_trifecta_lategen_30 || { name: '🏹 AP-TRIFECTA-LATEGEN 30% (Gen >= 4 Confluence)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Confluence Gen >= 4, Grace Window 20s, Early Surge +5% s/d +54%, Whale Retain >= 70%. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_trifecta_allgen_30 = data.ap_trifecta_allgen_30 || { name: '⚡ AP-TRIFECTA-ALLGEN 30% (All-Gen Trifecta Confluence)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Confluence All-Gen, Grace Window 20s, Early Surge +5% s/d +54%, Whale Retain >= 70%. Exit: Net TP +30.0% Full Exit, Hard Timeout 180s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_bluechip_syndicate_30 = data.ap_bluechip_syndicate_30 || { name: '💎 TITAN BLUECHIP-SYNDICATE 30% (Whale + Bluechip >= 5 + Bundler >= 30)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan Baku: Universal All-Gen (Gen >= 1), Bluechip Owners >= 5, Bundler Sindikat >= 30, Whale First Buy >= 10 SOL, Whale Retain >= 70%, Grace 15s, Early Surge +5%..+54%. Exit: Net TP +30.0% Full Exit, Hard Timeout 90s, Stop Loss -15% (3 distinct ticks).', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_flash_runner_18 = data.ap_flash_runner_18 || { name: '⚡ AP-FLASH-RUNNER 18% (Gen 1-3 Pre-Dump Snatcher)', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan: Gen 1-3 Specialized, First Buy Whale >= 20 SOL ($1500+), Grace 3.5s, Early Surge <= +25% (Anti-Pucuk Cap), Front-Run Canary Sell Exit (Whale Sell >= 0.5 SOL), Net TP +18%, Hard Timeout 14s, SL -10%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
 
   // 🛡️ GUARDED SCENARIOS (P1 Dump Protector + P2 Pre-Entry Gate)
   const ap_lategen_30_g = data.ap_lategen_30_g || { name: '🛡️ AP-LATEGEN 30% [GUARDED P1+P2]', description: 'GUARDED P1+P2 · Saldo Awal $40.00. Modal $5.00. Gen 4-5 + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate (Anti Dev Dump & Bundler >25%). Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
@@ -128,6 +131,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   const ap_trifecta_lategen_30_g = data.ap_trifecta_lategen_30_g || { name: '🛡️ AP-TRIFECTA-LATEGEN 30% [GUARDED P1+P2]', description: 'GUARDED P1+P2 · Saldo Awal $40.00. Modal $5.00. Gen >= 4 Confluence + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_trifecta_allgen_30_g = data.ap_trifecta_allgen_30_g || { name: '🛡️ AP-TRIFECTA-ALLGEN 30% [GUARDED P1+P2]', description: 'GUARDED P1+P2 · Saldo Awal $40.00. Modal $5.00. All-Gen Confluence + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_bluechip_syndicate_30_g = data.ap_bluechip_syndicate_30_g || { name: '🛡️💎 TITAN BLUECHIP-SYNDICATE 30% [GUARDED V2]', description: 'GUARDED V2 · Saldo Awal $40.00. Modal $5.00. All-Gen + GMGN Bluechip >= 5 + Bundler >= 30 + Zero-Lag Dump Protector (<100ms) + Pre-Entry Gate. Net TP +30%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+  const ap_flash_runner_18_g = data.ap_flash_runner_18_g || { name: '🛡️⚡ AP-FLASH-RUNNER 18% [GUARDED V2]', description: 'GUARDED V2 · Saldo Awal $40.00. Modal $5.00. Gen 1-3 + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Whale Retain >= 70%). Canary Exit, Net TP +18%, Timeout 14s, SL -10%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const realByCard = {
@@ -142,6 +146,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
     sce_trifecta_lategen_30: isTrifectaLategenReal,
     sce_trifecta_allgen_30: isTrifectaAllgenReal,
     sce_bluechip_syndicate_30: isBluechipSyndicateReal,
+    sce_flash_runner_18: isFlashRunnerReal,
     sce_lategen_30_g: isLategenGReal,
     sce_lategen_moon_100_g: isLategenMoonGReal,
     sce_golden_rules_30_g: isGoldenRulesGReal,
@@ -149,6 +154,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
     sce_trifecta_lategen_30_g: isTrifectaLategenGReal,
     sce_trifecta_allgen_30_g: isTrifectaAllgenGReal,
     sce_bluechip_syndicate_30_g: isBluechipSyndicateGReal,
+    sce_flash_runner_18_g: isFlashRunnerGReal,
     sce4: isS4Real, sce5: isS5Real, sce6: isS6Real, sce7: isS7Real,
     sce8: isS8Real, sce9: isS9Real, sce9_5: isS95Real, sce10: isS10Real,
     sce13: isS13Real, sce13_5: isS135Real, sce14: isS14Real,
@@ -465,6 +471,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
 
   // ⚖️ A/B TESTING PAIRS & AGGREGATE METRICS
   const abPairs = [
+    { id: 'flash_runner_18', title: 'AP-FLASH-RUNNER 18%', tag: 'Gen 1-3 Pre-Dump Snatcher (3.5s Grace)', color: '#eab308', b: ap_flash_runner_18, g: ap_flash_runner_18_g, targetTp: '+18.0%', icon: '⚡' },
     { id: 'bluechip_syndicate_30', title: 'TITAN BLUECHIP-SYNDICATE 30%', tag: 'All-Gen + Bluechip>=5 + Bundler>=30', color: '#0ea5e9', b: ap_bluechip_syndicate_30, g: ap_bluechip_syndicate_30_g, targetTp: '+30.0%', icon: '🛡️💎' },
     { id: 'pattern15s_30', title: 'AP-PATTERN15S 30%', tag: 'All-Gen Conviction 15s', color: '#06b6d4', b: ap_pattern15s_30, g: ap_pattern15s_30_g, targetTp: '+30.0%', icon: '💎' },
     { id: 'golden_rules_30', title: 'AP-GOLDEN-RULES 30%', tag: 'Strict Combo 15s', color: '#f59e0b', b: ap_golden_rules_30, g: ap_golden_rules_30_g, targetTp: '+30.0%', icon: '👑' },
@@ -958,6 +965,16 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       border-color: #a855f7;
     }
 
+    .scenario-radio-card.active-flash-runner {
+      border-color: rgba(234, 179, 8, 0.7);
+      background: rgba(234, 179, 8, 0.12);
+      box-shadow: 0 0 16px rgba(234, 179, 8, 0.2);
+    }
+    .scenario-radio-card.active-flash-runner input[type="radio"]:checked {
+      background-color: #eab308;
+      border-color: #eab308;
+    }
+
     .scenario-radio-card.active-titan {
       border-color: rgba(14, 165, 233, 0.7);
       background: rgba(14, 165, 233, 0.12);
@@ -1100,7 +1117,15 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
             <input type="radio" name="autobuyScenarioRadio" value="GUARDED_ALL" ${activeScenario === 'GUARDED_ALL' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
             <div class="radio-text">
               <span class="radio-main" style="color: #10b981; font-weight:900;">🛡️ Real GUARDED ALL (SEMUA Skenario Guarded) ⭐</span>
-              <span class="radio-hint" style="color:#cbd5e1;">Otomatis beli koin yang lolos di Pattern15s, Trifecta, Golden-Rules, LateGen, atau Titan Bluechip Guarded ($${goldenStake.toFixed(2)}/entry)</span>
+              <span class="radio-hint" style="color:#cbd5e1;">Otomatis beli koin yang lolos di Flash-Runner, Titan Bluechip, Pattern15s, Trifecta, Golden-Rules, atau LateGen Guarded ($${goldenStake.toFixed(2)}/entry)</span>
+            </div>
+          </label>
+
+          <label class="scenario-radio-card ${activeScenario === 'FLASH_RUNNER_G' ? 'active-flash-runner' : ''}" style="border-color:${activeScenario === 'FLASH_RUNNER_G' ? '#facc15' : '#1e293b'};">
+            <input type="radio" name="autobuyScenarioRadio" value="FLASH_RUNNER_G" ${activeScenario === 'FLASH_RUNNER_G' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #facc15; font-weight:800;">🛡️⚡ Real FLASH RUNNER (Guarded V2)</span>
+              <span class="radio-hint">Gen 1-3 Pre-Dump + Canary Exit + P1/P2</span>
             </div>
           </label>
 
@@ -1166,6 +1191,14 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       <details style="font-size:0.75rem; color:#64748b; margin-top:6px;">
         <summary style="cursor:pointer; color:#94a3b8; font-weight:700;">⚠️ Tampilkan Pilihan Baseline Lama (Unguarded - Tanpa Gate Keamanan)</summary>
         <div class="scenario-radio-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top:8px;">
+          <label class="scenario-radio-card ${activeScenario === 'FLASH_RUNNER' ? 'active-flash-runner' : ''}">
+            <input type="radio" name="autobuyScenarioRadio" value="FLASH_RUNNER" ${activeScenario === 'FLASH_RUNNER' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
+            <div class="radio-text">
+              <span class="radio-main" style="color: #94a3b8;">⚡ Baseline FLASH RUNNER</span>
+              <span class="radio-hint">Gen 1-3 Pre-Dump Snatcher (3.5s Grace)</span>
+            </div>
+          </label>
+
           <label class="scenario-radio-card ${activeScenario === 'BLUECHIP_SYNDICATE' ? 'active-titan' : ''}">
             <input type="radio" name="autobuyScenarioRadio" value="BLUECHIP_SYNDICATE" ${activeScenario === 'BLUECHIP_SYNDICATE' ? 'checked' : ''} onchange="setAutobuyScenario(this.value)">
             <div class="radio-text">
@@ -1410,6 +1443,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
 
     <!-- 🏆 ACTIVE RUNNER SCENARIOS: DETAIL PANELS (3-COL COMPACT GRID) -->
     <div class="scenarios-grid-3col">
+      ${renderScenarioCard(ap_flash_runner_18, '#eab308', 'sce_flash_runner_18')}
+      ${renderScenarioCard(ap_flash_runner_18_g, '#facc15', 'sce_flash_runner_18_g')}
       ${renderScenarioCard(ap_bluechip_syndicate_30, '#0ea5e9', 'sce_bluechip_syndicate_30')}
       ${renderScenarioCard(ap_bluechip_syndicate_30_g, '#0ea5e9', 'sce_bluechip_syndicate_30_g')}
       ${renderScenarioCard(ap_pattern15s_30, '#06b6d4', 'sce_pattern15s_30')}

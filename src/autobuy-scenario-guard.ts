@@ -191,6 +191,9 @@ function partMatchesEngine(part: string, scenarioId: string): boolean {
   if (p === 'BLUECHIP_SYNDICATE_G' || p === 'AP_BLUECHIP_SYNDICATE_G' || p === 'GUARDED_BLUECHIP_SYNDICATE' || p === 'TITAN_30_G' || p === 'TITAN_G') {
     return isGuardedSc && scUpper.includes('BLUECHIP_SYNDICATE');
   }
+  if (p === 'FLASH_RUNNER_G' || p === 'AP_FLASH_RUNNER_G' || p === 'GUARDED_FLASH_RUNNER' || p === 'FLASH_18_G') {
+    return isGuardedSc && scUpper.includes('FLASH_RUNNER');
+  }
 
   // ── AP-GOLDEN (single primary production scalper)
   if (p === 'GOLDEN' || p === 'AP_GOLDEN' || p === 'SCENARIO_AP_GOLDEN' || p === 'ZERO_RUG') {
@@ -208,6 +211,7 @@ function partMatchesEngine(part: string, scenarioId: string): boolean {
   if (p === 'TRIFECTA_ALLGEN' || p === 'AP_TRIFECTA_ALLGEN') return !isGuardedSc && scUpper.includes('TRIFECTA_ALLGEN');
   if (p === 'TRIFECTA_LATEGEN' || p === 'AP_TRIFECTA_LATEGEN') return !isGuardedSc && scUpper.includes('TRIFECTA_LATEGEN');
   if (p === 'BLUECHIP_SYNDICATE' || p === 'AP_BLUECHIP_SYNDICATE' || p === 'TITAN_30' || p === 'TITAN') return !isGuardedSc && scUpper.includes('BLUECHIP_SYNDICATE');
+  if (p === 'FLASH_RUNNER' || p === 'AP_FLASH_RUNNER' || p === 'FLASH_18') return !isGuardedSc && scUpper.includes('FLASH_RUNNER');
 
   // ── S14 / AP group (checked BEFORE S4/S5 to avoid '4'/'5' substring collisions)
   // S14_BETA_1 / S14_BETA alias for S15 / AP3 → must precede S14_ALPHA / AP2 and S14 / AP1 checks
@@ -309,6 +313,7 @@ export function canonicalizeAutobuyScenario(raw: string): string | null {
   if (['TRIFECTA_ALLGEN', 'AP_TRIFECTA_ALLGEN', 'SCENARIO_AP_TRIFECTA_ALLGEN_30'].includes(sc)) return 'TRIFECTA_ALLGEN';
   if (['TRIFECTA_LATEGEN', 'AP_TRIFECTA_LATEGEN', 'SCENARIO_AP_TRIFECTA_LATEGEN_30'].includes(sc)) return 'TRIFECTA_LATEGEN';
   if (['BLUECHIP_SYNDICATE', 'AP_BLUECHIP_SYNDICATE', 'SCENARIO_AP_BLUECHIP_SYNDICATE_30', 'TITAN_30', 'TITAN_BLUECHIP', 'TITAN'].includes(sc)) return 'BLUECHIP_SYNDICATE';
+  if (['FLASH_RUNNER', 'AP_FLASH_RUNNER', 'SCENARIO_AP_FLASH_RUNNER_18', 'FLASH_18', 'AP_FLASH_18', 'FLASHRUNNER'].includes(sc)) return 'FLASH_RUNNER';
 
   // Guarded variants
   if (['GUARDED_ALL', 'ALL_GUARDED', 'GUARDED', 'GUARDED_ALL_RUNNERS'].includes(sc)) return 'GUARDED_ALL';
@@ -319,6 +324,7 @@ export function canonicalizeAutobuyScenario(raw: string): string | null {
   if (['LATEGEN_G', 'AP_LATEGEN_G', 'SCENARIO_AP_LATEGEN_30_GUARDED', 'GUARDED_LATEGEN'].includes(sc)) return 'LATEGEN_G';
   if (['LATEGEN_MOON_G', 'AP_LATEGEN_MOON_G', 'SCENARIO_AP_LATEGEN_MOON_100_GUARDED', 'GUARDED_LATEGEN_MOON', 'MOON100_G'].includes(sc)) return 'LATEGEN_MOON_G';
   if (['BLUECHIP_SYNDICATE_G', 'AP_BLUECHIP_SYNDICATE_G', 'SCENARIO_AP_BLUECHIP_SYNDICATE_30_GUARDED', 'GUARDED_BLUECHIP_SYNDICATE', 'TITAN_30_G', 'TITAN_BLUECHIP_G', 'TITAN_G'].includes(sc)) return 'BLUECHIP_SYNDICATE_G';
+  if (['FLASH_RUNNER_G', 'AP_FLASH_RUNNER_G', 'SCENARIO_AP_FLASH_RUNNER_18_GUARDED', 'GUARDED_FLASH_RUNNER', 'FLASH_18_G', 'AP_FLASH_18_G', 'FLASHRUNNER_G'].includes(sc)) return 'FLASH_RUNNER_G';
   if (['S4', 'SCE4', 'SCENARIO_4'].includes(sc)) return 'S4';
   if (['S5', 'SCE5', 'SCENARIO_5'].includes(sc)) return 'S5';
   if (['S6', 'SCE6', 'SCENARIO_6'].includes(sc)) return 'S6';
@@ -370,7 +376,7 @@ export function getScenarioStakeUsd(
   if (isS14Engine(u)) return positive(config.stakeUsdAP1, config.stakeUsdS14);
   if (isS14AlphaEngine(u)) return positive(config.stakeUsdAP2, config.stakeUsdS14Alpha);
   if (isS15Engine(u)) return positive(config.stakeUsdAP3, config.stakeUsdS15, config.stakeUsdS14Beta);
-  if (u.includes('PATTERN15S') || u.includes('GOLDEN_RULES') || u.includes('TRIFECTA') || u.includes('LATEGEN') || u.includes('BLUECHIP_SYNDICATE')) {
+  if (u.includes('PATTERN15S') || u.includes('GOLDEN_RULES') || u.includes('TRIFECTA') || u.includes('LATEGEN') || u.includes('BLUECHIP_SYNDICATE') || u.includes('FLASH_RUNNER')) {
     return positive(config.stakeUsdGolden, config.stakeUsdAPGolden, config.stakeUsdLane2, 5);
   }
   // For other scenarios, return NaN to signal caller should use its own lookup
