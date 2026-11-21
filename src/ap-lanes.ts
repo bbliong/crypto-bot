@@ -356,6 +356,7 @@ export const AP_LANES = [
     parentKey: 'ap_smartmoney_convergence',
     net10: true,
     isVariant: true,
+    isGuarded: false,
     tpNetPct: 30,
     gracePeriodSec: 0,
     timeoutSec: 35,
@@ -367,15 +368,15 @@ export const AP_LANES = [
   {
     key: 'ap_smartmoney_convergence_30_g',
     id: 'SCENARIO_AP_SMARTMONEY_CONVERGENCE_30_GUARDED',
-    label: '🛡️🧠 AP-SMARTMONEY-CONVERGENCE 30% [GUARDED V2]',
+    label: '🛡️🧠 AP-SMARTMONEY [ZERO-RUG ESCALATION]',
     parentKey: 'ap_smartmoney_convergence',
     net10: true,
     isVariant: true,
     isGuarded: true,
-    tpNetPct: 30,
-    gracePeriodSec: 0,
-    timeoutSec: 35,
-    stopLossPct: -15,
+    tpNetPct: 20,
+    gracePeriodSec: 15,
+    timeoutSec: 60,
+    stopLossPct: -12,
     slMinTicks: 3,
     active: true,
     aliases: ['smartmoney_convergence_g', 'ap_smartmoney_convergence_g', 'smart_convergence_g', 'sm_consensus_g', 'ap_smartmoney_30_g']
@@ -419,7 +420,9 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   const tpDesc = `Full liquidation Net TP +${lane.tpNetPct}%`;
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
   const filterDesc = lane.parentKey === 'ap_smartmoney_convergence'
-    ? `Konsensus >= 2 Smart Degen Unik (Window 3m) + Total Buy >= $100 + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`
+    ? (('isGuarded' in lane && lane.isGuarded)
+        ? `Grace 15s Observasi + Gen >= 2 (Zero Rugpull) + Surge Konfirmasi +3%..+35% + 0 Smart Sells + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}%`
+        : `Konsensus >= 2 Smart Degen Unik + Total Buy >= $100 + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`)
     : lane.parentKey === 'ap_flash_runner'
     ? `Hanya Gen 1-3 + Whale Min 20 SOL + Grace 3.5s + Canary Sell Exit (>= 0.5 SOL) + Timeout 14s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 2} ticks)`
     : lane.parentKey === 'ap_bluechip_syndicate'

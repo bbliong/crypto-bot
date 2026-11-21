@@ -322,6 +322,9 @@ export class WalletFollowerRunner {
       onConvergence: async (signal) => {
         await this.ensureTokenSubscribed(signal.mint);
         await this.multiDryRunEngine.handleSmartMoneyConvergence(signal);
+      },
+      onSell: (mint, event) => {
+        this.multiDryRunEngine.abortPendingSmartMoneyGrace(mint, `SMART_MONEY_SELL_DUMP (${event.maker.slice(0, 6)}..)`);
       }
     });
 

@@ -312,6 +312,8 @@ export class MultiScenarioDryRunEngine {
   private apTrifectaTimers: Map<string, any> = new Map();
   private apBluechipSyndicateTimers: Map<string, any> = new Map();
   private apFlashRunnerTimers: Map<string, any> = new Map();
+  private apSmartMoneyTimers: Map<string, any> = new Map();
+  private apSmartMoneySignals: Map<string, { signal: ConvergenceSignal; initialPrice: number; detectedAt: number }> = new Map();
   private gmgnTraderStatCache: Map<string, { data: any; cachedAt: number }> = new Map();
   private inFlightTraderStatFetches: Map<string, Promise<any | null>> = new Map();
   private tokenGenerationsFilePath: string;
@@ -4548,8 +4550,31 @@ export class MultiScenarioDryRunEngine {
   }
 
   /**
-   * 🧠 Skenario Mandiri: AP-SMARTMONEY-CONVERGENCE 30% (Multi-Wallet Consensus)
+   * 🧠 Abort pending Smart Money grace evaluation if a smart money sell dump is detected
+   */
+  public abortPendingSmartMoneyGrace(mint: string, reason: string): void {
+    const timer = this.apSmartMoneyTimers.get(mint);
+    if (timer) {
+      clearTimeout(timer);
+      this.apSmartMoneyTimers.delete(mint);
+    }
+    const pending = this.apSmartMoneySignals.get(mint);
+    if (pending) {
+      console.log(`\n=========================================================`);
+      console.log(`🛡️ [AP-SMARTMONEY ESCALATION ABORTED]`);
+      console.log(`   Token  : ${pending.signal.symbol} [${mint.slice(0, 8)}...]`);
+      console.log(`   Reason : ${reason}`);
+      console.log(`   Action : CANCEL ENTRY — Smart Money Sell Dump Terdeteksi di Grace Window!`);
+      console.log(`=========================================================\n`);
+      this.apSmartMoneySignals.delete(mint);
+    }
+  }
+
+  /**
+   * 🧠 Skenario Mandiri: AP-SMARTMONEY-CONVERGENCE
    * Terpicu saat radar mendeteksi >= 2 Smart Degen memborong token yang sama dalam 3 menit (total >= $100).
+   * - Baseline: Masuk seketika saat konsensus tercapai (detik 0).
+   * - Guarded V2 (Zero-Rug Escalation): Grace 15s + Gen >= 2 + Konfirmasi Lonjakan Momentum (+3%..+35%) + 0 Sells.
    */
   public async handleSmartMoneyConvergence(signal: ConvergenceSignal): Promise<void> {
     const mint = signal.mint;
@@ -4570,20 +4595,35 @@ export class MultiScenarioDryRunEngine {
         continue;
       }
 
-      // 2. Filter Khusus GUARDED: Pre-Entry Security Profile Check
+      // 2. Filter Khusus GUARDED: Pre-Entry Security Profile & Escalation Grace Check
       if (lane.isGuarded) {
-        // A. Filter Tambahan Guarded: Tolak jika ada tag sandwich_bot pada trade konvergensi
-        const hasSandwich = signal.trades?.some(t => t.tags && t.tags.includes('sandwich_bot'));
+        // A. Filter Tambahan Guarded: Tolak jika ada tag sandwich_bot atau wash_trader pada trade konvergensi
+        const hasSandwich = signal.trades?.some(t => t.tags && (t.tags.includes('sandwich_bot') || t.tags.includes('wash_trader')));
         if (hasSandwich) {
           console.log(`\n=========================================================`);
           console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
           console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
-          console.log(`   Security Gate: REJECTED! Reason: SANDWICH_BOT_ACTIVITY_DETECTED`);
+          console.log(`   Security Gate: REJECTED! Reason: SANDWICH_OR_WASH_BOT_DETECTED`);
           console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
           console.log(`=========================================================\n`);
           continue;
         }
 
+        // B. Filter Mutlak Generasi: Gen >= 2 (100% Rugpull dev pump.fun terjadi di Gen 1)
+        const normSym = (signal.symbol || '').toUpperCase().trim();
+        const genInfo = this.tokenGenerations.get(normSym);
+        const gen = genInfo?.generation || 1;
+        if (gen < 2) {
+          console.log(`\n=========================================================`);
+          console.log(`🛡️ [${lane.label} REJECT_GEN1_DEV_TRAP]`);
+          console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+          console.log(`   Generasi     : Gen ${gen} (< Gen 2). 100% Rugpull pump.fun dev dump terjadi di Gen 1!`);
+          console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
+          console.log(`=========================================================\n`);
+          continue;
+        }
+
+        // C. Pre-Entry Security Profile Check
         const secProfile = await this.fetchTokenSecurityProfile(mint);
         if (secProfile && !secProfile.isSafe) {
           console.log(`\n=========================================================`);
@@ -4594,8 +4634,33 @@ export class MultiScenarioDryRunEngine {
           console.log(`=========================================================\n`);
           continue;
         }
+
+        // D. Jadwalkan Grace Evaluation jika gracePeriodSec > 0
+        if (lane.gracePeriodSec > 0) {
+          const oldTimer = this.apSmartMoneyTimers.get(mint);
+          if (oldTimer) clearTimeout(oldTimer);
+
+          this.apSmartMoneySignals.set(mint, { signal, initialPrice: spotPrice, detectedAt: now });
+
+          console.log(`\n=========================================================`);
+          console.log(`🛡️ [${lane.label} GRACE WINDOW STARTED]`);
+          console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+          console.log(`   Generasi     : Gen ${gen} (Gen >= 2 Confirmed)`);
+          console.log(`   Konsensus    : ${signal.uniqueMakersCount} Smart Degen Unik`);
+          console.log(`   Initial Price: $${spotPrice.toFixed(8)}`);
+          console.log(`   Window       : ${lane.gracePeriodSec}s Grace Observasi (Menunggu Surge +3%..+35% & 0 Sells)`);
+          console.log(`=========================================================\n`);
+
+          const graceTimer = setTimeout(async () => {
+            await this.evaluateSmartMoneyEscalationEntry(mint, lane.key);
+          }, lane.gracePeriodSec * 1000);
+
+          this.apSmartMoneyTimers.set(mint, graceTimer);
+          continue; // Guarded lane menunggu konfirmasi grace window!
+        }
       }
 
+      // Baseline Lane Entry (Instan Detik 0)
       const stakeUsd = 5.0; // Modal per entry
       const buySignal: WalletTradeSignal = {
         action: 'buy',
@@ -4659,6 +4724,152 @@ export class MultiScenarioDryRunEngine {
         if (createdPos.tokens > 0) {
           createdPos.ap.baseUnits = Math.round(createdPos.tokens * 1e6).toString();
         }
+      }
+    }
+
+    this.saveState();
+  }
+
+  /**
+   * 🚀 Evaluasi Entry Zero-Rug Escalation untuk Smart Money Guarded Lane
+   * Dipanggil tepat di detik 15 setelah observasi:
+   * 1. Pastikan tidak ada smart money sell dump
+   * 2. Pastikan dev/bundler aman (Dev tidak creator_close, bundler <= 50%)
+   * 3. Pastikan harga mengalami lonjakan eskalasi retail (+3.0% s/d +35.0%)
+   */
+  public async evaluateSmartMoneyEscalationEntry(
+    mint: string,
+    targetKey: ApLaneKey = 'ap_smartmoney_convergence_30_g'
+  ): Promise<void> {
+    const timer = this.apSmartMoneyTimers.get(mint);
+    if (timer) {
+      clearTimeout(timer);
+      this.apSmartMoneyTimers.delete(mint);
+    }
+
+    const pending = this.apSmartMoneySignals.get(mint);
+    this.apSmartMoneySignals.delete(mint);
+    if (!pending) return;
+
+    const lane = AP_LANES.find(l => l.key === targetKey);
+    const scenario = this.scenarios[targetKey];
+    if (!scenario || !lane) return;
+
+    if (scenario.closedTrades.some(t => t.mint === mint) || scenario.openPositions.some(p => p.mint === mint)) {
+      return;
+    }
+
+    const { signal, initialPrice, detectedAt } = pending;
+
+    // 1. Cek Security Profile & Bundler
+    const secProfile = await this.fetchTokenSecurityProfile(mint);
+    if (secProfile && !secProfile.isSafe) {
+      console.log(`\n=========================================================`);
+      console.log(`🛡️ [${lane.label} REJECT_SECURITY_POST_GRACE]`);
+      console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+      console.log(`   Security Gate: REJECTED! Reason: ${secProfile.rejectReason}`);
+      console.log(`=========================================================\n`);
+      return;
+    }
+
+    // 2. Evaluasi Escalation / Momentum Surge (+3% s/d +35%)
+    const currentPrice = (this.lastObservedPrices.get(mint) && this.lastObservedPrices.get(mint)! > 0)
+      ? this.lastObservedPrices.get(mint)!
+      : initialPrice;
+
+    if (initialPrice <= 0 || currentPrice <= 0) return;
+
+    const surgePct = ((currentPrice - initialPrice) / initialPrice) * 100;
+
+    // A. Tidak boleh dump atau stagnan di grace window (surge < 3.0%)
+    if (surgePct < 3.0) {
+      console.log(`\n=========================================================`);
+      console.log(`🛡️ [${lane.label} REJECT_LACK_OF_MOMENTUM]`);
+      console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+      console.log(`   Initial Price: $${initialPrice.toFixed(8)}`);
+      console.log(`   Current Price: $${currentPrice.toFixed(8)} (Surge: ${surgePct >= 0 ? '+' : ''}${surgePct.toFixed(2)}% < +3.0%)`);
+      console.log(`   Reason       : Momentum retail tidak eskalasi / harga stagnan-dump. SKIP!`);
+      console.log(`=========================================================\n`);
+      return;
+    }
+
+    // B. Anti-FOMO Pucuk (surge > 35.0%)
+    if (surgePct > 35.0) {
+      console.log(`\n=========================================================`);
+      console.log(`🛡️ [${lane.label} REJECT_FOMO_CAP]`);
+      console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+      console.log(`   Initial Price: $${initialPrice.toFixed(8)}`);
+      console.log(`   Current Price: $${currentPrice.toFixed(8)} (Surge: +${surgePct.toFixed(2)}% > +35.0%)`);
+      console.log(`   Reason       : Lonjakan harga terlalu ekstrem di detik 15 (rawan koreksi/dump). SKIP!`);
+      console.log(`=========================================================\n`);
+      return;
+    }
+
+    // 3. Masuk posisi (Entry terkonfirmasi Zero-Rug Escalation)
+    const now = Date.now();
+    const timeWib = formatWibDate(now);
+    const stakeUsd = 5.0;
+
+    const buySignal: WalletTradeSignal = {
+      action: 'buy',
+      mint,
+      symbol: signal.symbol,
+      tokenName: signal.tokenName || signal.symbol,
+      tokenAmount: 0,
+      remainingHolding: 0,
+      solAmount: signal.totalBuyUsd / 140,
+      usdAmount: signal.totalBuyUsd,
+      priceUsd: currentPrice,
+      txHash: `${lane.key}_sm_esc_${now}`,
+      timestamp: Math.floor(now / 1000),
+      isOpenOrClose: true,
+      isFirstBuy: false,
+      pairAddress: '',
+      exchange: 'pump_amm'
+    };
+
+    console.log(`\n=========================================================`);
+    console.log(`🚀🛡️ [${lane.label} CONFIRMED ESCALATION ENTRY!]`);
+    console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+    console.log(`   Konsensus    : ${signal.uniqueMakersCount} Smart Degen Unik`);
+    console.log(`   Surge Grace  : +${surgePct.toFixed(2)}% (MOMENTUM VALIDATED)`);
+    console.log(`   Harga Masuk  : $${currentPrice.toFixed(8)} (Detik 15)`);
+    console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
+    console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}%`);
+    console.log(`=========================================================\n`);
+
+    this.processScenarioBuy(scenario, buySignal, false, signal.totalBuyUsd, now, timeWib, {
+      maxTokenExposure: stakeUsd,
+      getStake: () => stakeUsd,
+      disallowAccumulation: true,
+      allowReEntryCycle: true,
+      cycleIndex: 1
+    });
+
+    const createdPos = scenario.openPositions.find(p => p.mint === mint);
+    if (createdPos) {
+      createdPos.entryCount = 1;
+      createdPos.peakPriceUsd = currentPrice;
+      if (currentPrice > 0 && createdPos.costBasisUsd > 0) {
+        createdPos.avgEntryPriceUsd = currentPrice;
+        if (!createdPos.tokens || createdPos.tokens <= 0) {
+          createdPos.tokens = createdPos.costBasisUsd / currentPrice;
+        }
+      }
+      if (!createdPos.ap) {
+        createdPos.ap = {
+          status: 'OPEN_QUOTED',
+          boughtAt: now,
+          currentPriceUsd: currentPrice,
+          costBasisUsd: createdPos.costBasisUsd || stakeUsd,
+          netPnlUsd: 0,
+          roiPct: 0
+        };
+      }
+      createdPos.ap.status = 'OPEN_QUOTED';
+      createdPos.ap.decimals = 6;
+      if (createdPos.tokens > 0) {
+        createdPos.ap.baseUnits = Math.round(createdPos.tokens * 1e6).toString();
       }
     }
 

@@ -44,6 +44,7 @@ export class SmartMoneyConvergenceRadar {
   private rawEventsLogPath: string;
   private convergenceLogPath: string;
   private onConvergenceCallback?: (signal: ConvergenceSignal) => void;
+  private onSellCallback?: (mint: string, event: SmartMoneyTradeEvent) => void;
 
   // Konfigurasi Parameter Konvergensi (Konsensus)
   public readonly WINDOW_MS = 180 * 1000; // 3 Menit sliding window
@@ -61,6 +62,7 @@ export class SmartMoneyConvergenceRadar {
   constructor(options: {
     dataDir: string;
     onConvergence?: (signal: ConvergenceSignal) => void;
+    onSell?: (mint: string, event: SmartMoneyTradeEvent) => void;
   }) {
     const dataDir = options.dataDir;
     if (!existsSync(dataDir)) {
@@ -69,10 +71,15 @@ export class SmartMoneyConvergenceRadar {
     this.rawEventsLogPath = join(dataDir, 'smartmoney-native-events.jsonl');
     this.convergenceLogPath = join(dataDir, 'smartmoney-convergence-events.jsonl');
     this.onConvergenceCallback = options.onConvergence;
+    this.onSellCallback = options.onSell;
   }
 
   public setOnConvergence(cb: (signal: ConvergenceSignal) => void): void {
     this.onConvergenceCallback = cb;
+  }
+
+  public setOnSell(cb: (mint: string, event: SmartMoneyTradeEvent) => void): void {
+    this.onSellCallback = cb;
   }
 
   /**
@@ -124,6 +131,7 @@ export class SmartMoneyConvergenceRadar {
         sellList.push(event);
         const cutoff = Date.now() - this.WINDOW_MS;
         this.recentSellsByMint.set(mint, sellList.filter(s => s.timestamp >= cutoff));
+        this.onSellCallback?.(mint, event);
       }
 
       // 1. Simpan raw log terarsip untuk analisa historis
