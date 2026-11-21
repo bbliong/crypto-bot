@@ -5,7 +5,45 @@ import { fileURLToPath } from 'node:url';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const defaultDataDir = join(__dirname, '../data');
 
-export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
+export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow = 'all' } = {}) {
+  let tw = String(timeWindow || 'all').toLowerCase().trim();
+  if (/^\d+$/.test(tw)) tw = `${tw}h`;
+  const WINDOW_CONFIG = {
+    '1h': { label: '1 Jam Terakhir', ms: 1 * 3600 * 1000, short: '1H' },
+    '2h': { label: '2 Jam Terakhir', ms: 2 * 3600 * 1000, short: '2H' },
+    '4h': { label: '4 Jam Terakhir', ms: 4 * 3600 * 1000, short: '4H' },
+    '8h': { label: '8 Jam Terakhir', ms: 8 * 3600 * 1000, short: '8H' },
+    '12h': { label: '12 Jam Terakhir', ms: 12 * 3600 * 1000, short: '12H' },
+    '24h': { label: '24 Jam (Hari Ini)', ms: 24 * 3600 * 1000, short: '24H' },
+    'all': { label: 'Semua (All-Time)', ms: Infinity, short: 'ALL' }
+  };
+  const activeWindow = WINDOW_CONFIG[tw] ? tw : 'all';
+  const windowMs = WINDOW_CONFIG[activeWindow].ms;
+  const windowLabel = WINDOW_CONFIG[activeWindow].label;
+  const isWindowActive = activeWindow !== 'all';
+  const now = Date.now();
+  const cutoffMs = isWindowActive ? (now - windowMs) : 0;
+
+  function getTradeTimestamp(t) {
+    if (t.closedAt) return t.closedAt > 1e11 ? t.closedAt : t.closedAt * 1000;
+    if (t.exitTime) return t.exitTime > 1e11 ? t.exitTime : t.exitTime * 1000;
+    if (t.timestamp) return t.timestamp > 1e11 ? t.timestamp : t.timestamp * 1000;
+    if (t.openedAt) return t.openedAt > 1e11 ? t.openedAt : t.openedAt * 1000;
+    return 0;
+  }
+
+  function getScenarioStats(s, cutoff) {
+    if (!s) return { realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, winRate: '0', trades: [] };
+    const allTrades = s.closedTrades || [];
+    const trades = cutoff > 0 ? allTrades.filter(t => getTradeTimestamp(t) >= cutoff) : allTrades;
+    const wins = trades.filter(t => t.isWin === true || (t.realizedPnlUsd || t.netPnlUsd || 0) > 0).length;
+    const losses = trades.filter(t => t.isWin === false || (t.realizedPnlUsd || t.netPnlUsd || 0) < 0).length;
+    const totalTrades = trades.length;
+    const realizedPnl = trades.reduce((sum, t) => sum + (t.realizedPnlUsd || t.netPnlUsd || 0), 0);
+    const winRate = totalTrades > 0 ? ((wins / totalTrades) * 100).toFixed(1) : '0';
+    return { realizedPnl, wins, losses, totalTrades, winRate, trades };
+  }
+
   const liveFile = join(dataDir, 'dryrun-3scenarios-live.json');
   let data = { s4: null, s6: null };
   if (existsSync(liveFile)) {
@@ -166,10 +204,10 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
     const net10StakeFields={sce14_net10:'stakeUsdAP1Net10',sce14_alpha_net10:'stakeUsdAP2Net10',sce14_beta_net10:'stakeUsdAP3Net10'};
     const net10StakeField=net10StakeFields[scId];
     const net10Stake=Number(net10StakeField?autobuyConfig[net10StakeField]:0)||5.0;
-    const isPnlPositive = s.realizedPnl >= 0;
+    const wStats = getScenarioStats(s, cutoffMs);
+    const isPnlPositive = wStats.realizedPnl >= 0;
     const pnlSign = isPnlPositive ? '+' : '';
     const pnlClass = isPnlPositive ? 'val-emerald' : 'val-rose';
-    const winRate = s.totalTrades > 0 ? ((s.wins / s.totalTrades) * 100).toFixed(1) : '0';
     const isRealActive = realByCard[scId] || false;
 
     return `
@@ -192,10 +230,14 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
             <div class="mini-sub">Fee Dipotong: -$${(s.totalFeesPaid || 0).toFixed(2)}</div>
             <div class="mini-sub">BUY reservation (bukan fill): $${(s.apReservedCashUsd||0).toFixed(3)}</div>
           </div>
-          <div class="mini-stat">
-            <div class="mini-label">Realized PnL</div>
-            <div class="mini-val ${pnlClass}">${pnlSign}$${s.realizedPnl.toFixed(2)}</div>
-            <div class="mini-sub">${s.wins}W / ${s.losses}L (${winRate}%)</div>
+          <div class="mini-stat" style="${isWindowActive ? 'border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.06);' : ''}">
+            <div class="mini-label" style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Realized PnL</span>
+              ${isWindowActive ? `<span style="font-size:0.62rem; background:#0284c7; color:#fff; padding:1px 5px; border-radius:3px; font-weight:800;">⏱️ ${WINDOW_CONFIG[activeWindow].short}</span>` : ''}
+            </div>
+            <div class="mini-val ${pnlClass}">${pnlSign}$${wStats.realizedPnl.toFixed(2)}</div>
+            <div class="mini-sub">${wStats.wins}W / ${wStats.losses}L (${wStats.winRate}%) [${wStats.totalTrades} Trade]</div>
+            ${isWindowActive ? `<div class="mini-sub" style="color:#64748b; font-size:0.67rem; margin-top:2px;">All-time: ${s.realizedPnl >= 0 ? '+' : ''}$${(s.realizedPnl || 0).toFixed(2)} (${s.wins || 0}W/${s.losses || 0}L)</div>` : ''}
           </div>
           <div class="mini-stat">
             <div class="mini-label">Total Portfolio</div>
@@ -461,6 +503,39 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
           }).join('')}
         </div>
 
+        <!-- Closed Trades Table for Active Window -->
+        ${wStats.trades.length > 0 ? `
+          <div class="sub-section">
+            <h5>✅ Transaksi Selesai ${isWindowActive ? `(${WINDOW_CONFIG[activeWindow].short}: ${wStats.trades.length} Koin)` : `(${wStats.trades.length} Koin Terakhir)`}</h5>
+            <div style="overflow-x:auto;">
+              <table class="pos-table" style="font-size:0.75rem; width:100%;">
+                <thead><tr><th>Token</th><th>Jam WIB</th><th>Hasil</th><th>PnL $</th><th>Alasan Exit</th></tr></thead>
+                <tbody>
+                  ${wStats.trades.slice(0, 5).map(t => {
+                    const tPnl = t.realizedPnlUsd || t.netPnlUsd || 0;
+                    const isWin = t.isWin || tPnl > 0;
+                    const pColor = isWin ? '#10b981' : '#f43f5e';
+                    const timeStr = t.closedAt ? new Date(t.closedAt).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) : '';
+                    return `
+                      <tr>
+                        <td><strong>${esc(t.symbol)}</strong></td>
+                        <td style="color:#94a3b8; font-size:0.7rem;">${timeStr}</td>
+                        <td><span style="font-size:0.62rem; padding:1px 5px; border-radius:3px; font-weight:700; ${isWin ? 'background:rgba(16,185,129,0.2); color:#10b981;' : 'background:rgba(244,63,94,0.2); color:#f43f5e;'}">${isWin ? 'WIN' : 'LOSS'}</span></td>
+                        <td class="mono" style="color:${pColor}; font-weight:700;">${tPnl >= 0 ? '+' : ''}$${tPnl.toFixed(2)}</td>
+                        <td style="font-size:0.67rem; color:#94a3b8;">${esc(t.exitReason || '')}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : (isWindowActive ? `
+          <div class="sub-section" style="padding:6px 10px; background:rgba(255,255,255,0.02); border-radius:6px;">
+            <span style="font-size:0.72rem; color:#64748b;">ℹ️ Tidak ada transaksi tertutup pada jendela <strong>${windowLabel}</strong></span>
+          </div>
+        ` : '')}
+
         <!-- Button to Timeline Page -->
         <a href="/add-fol/3scenarios/${scId}" class="nav-btn" style="width: 100%; justify-content: center; margin-top: 10px; background: rgba(129, 140, 248, 0.15); color: #a5b4fc; border: 1px solid rgba(129, 140, 248, 0.4); text-decoration: none; font-size: 0.82rem; font-weight: 700;">
           🔍 Lihat Detail Transaksi & Timeline API (${scId.toUpperCase()}) ↗
@@ -485,16 +560,19 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
   let gTotalTrades = 0, gTotalWins = 0, gTotalLosses = 0, gTotalPnl = 0, gTotalOpen = 0;
 
   for (const pair of abPairs) {
-    bTotalTrades += pair.b.totalTrades || 0;
-    bTotalWins += pair.b.wins || 0;
-    bTotalLosses += pair.b.losses || 0;
-    bTotalPnl += pair.b.realizedPnl || 0;
+    const bStats = getScenarioStats(pair.b, cutoffMs);
+    const gStats = getScenarioStats(pair.g, cutoffMs);
+
+    bTotalTrades += bStats.totalTrades;
+    bTotalWins += bStats.wins;
+    bTotalLosses += bStats.losses;
+    bTotalPnl += bStats.realizedPnl;
     bTotalOpen += (pair.b.openPositions || []).length;
 
-    gTotalTrades += pair.g.totalTrades || 0;
-    gTotalWins += pair.g.wins || 0;
-    gTotalLosses += pair.g.losses || 0;
-    gTotalPnl += pair.g.realizedPnl || 0;
+    gTotalTrades += gStats.totalTrades;
+    gTotalWins += gStats.wins;
+    gTotalLosses += gStats.losses;
+    gTotalPnl += gStats.realizedPnl;
     gTotalOpen += (pair.g.openPositions || []).length;
   }
 
@@ -1039,6 +1117,83 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       font-size: 0.72rem;
       color: #94a3b8;
     }
+    .time-filter-card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+    .time-filter-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .time-filter-icon {
+      font-size: 1.6rem;
+      line-height: 1;
+    }
+    .time-filter-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #38bdf8;
+      letter-spacing: 0.5px;
+    }
+    .time-filter-subtitle {
+      font-size: 0.73rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .time-filter-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .time-btn {
+      padding: 7px 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      text-decoration: none;
+      transition: all 0.15s ease-in-out;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .time-btn:hover {
+      background: #334155;
+      color: #f8fafc;
+      border-color: #64748b;
+      transform: translateY(-1px);
+    }
+    .time-btn.active {
+      background: #38bdf8;
+      color: #020617;
+      border-color: #38bdf8;
+      font-weight: 900;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+    }
+    .window-active-banner {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      padding: 9px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
   </style>
 </head>
 <body>
@@ -1300,6 +1455,34 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       `}
     </div>
 
+    <!-- ⏱️ EVALUASI PERIODE TRANSAKSI (LOOKBACK FILTER) -->
+    <div class="time-filter-card">
+      <div class="time-filter-left">
+        <span class="time-filter-icon">⏱️</span>
+        <div>
+          <div class="time-filter-title">EVALUASI PERIODE TRANSAKSI (${activeWindow === 'all' ? 'SEMUA / ALL-TIME' : activeWindow.toUpperCase()})</div>
+          <div class="time-filter-subtitle">Pilih rentang waktu untuk mengisolasi hasil Win/Loss, PnL, dan performa skenario:</div>
+        </div>
+      </div>
+      <div class="time-filter-buttons">
+        <a href="?window=1h" class="time-btn ${activeWindow === '1h' ? 'active' : ''}">⚡ 1 Jam Terakhir</a>
+        <a href="?window=2h" class="time-btn ${activeWindow === '2h' ? 'active' : ''}">⏱️ 2 Jam Terakhir</a>
+        <a href="?window=4h" class="time-btn ${activeWindow === '4h' ? 'active' : ''}">📊 4 Jam Terakhir</a>
+        <a href="?window=8h" class="time-btn ${activeWindow === '8h' ? 'active' : ''}">🕒 8 Jam Terakhir</a>
+        <a href="?window=24h" class="time-btn ${activeWindow === '24h' ? 'active' : ''}">📅 24 Jam (Hari Ini)</a>
+        <a href="?window=all" class="time-btn ${activeWindow === 'all' ? 'active' : ''}">🌐 Semua (All-Time)</a>
+      </div>
+    </div>
+
+    ${isWindowActive ? `
+      <div class="window-active-banner">
+        <div>
+          🔍 <strong>Filter Periode Aktif:</strong> Menampilkan hasil evaluasi <strong>${windowLabel}</strong> (transaksi setelah ${new Date(cutoffMs).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB).
+        </div>
+        <a href="?window=all" style="color:#38bdf8; text-decoration:underline; font-weight:700; font-size:0.75rem;">Reset ke Semua (All-Time) &times;</a>
+      </div>
+    ` : ''}
+
     <!-- ⚖️ HEAD-TO-HEAD A/B TESTING: BASELINE vs GUARDED (P1+P2) -->
     <div style="background:#0f172a; border:2px solid #3b82f6; border-radius:14px; padding:20px; margin-bottom:24px; box-shadow:0 8px 24px rgba(59,130,246,0.15);">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:12px;">
@@ -1307,6 +1490,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
           <div style="font-size:1.15rem; font-weight:900; display:flex; align-items:center; gap:8px; color:#f8fafc;">
             <span>⚖️ KOMPARASI HEAD-TO-HEAD: BASELINE vs GUARDED SCENARIOS</span>
             <span style="font-size:0.7rem; background:rgba(59,130,246,0.2); color:#60a5fa; border:1px solid rgba(59,130,246,0.5); padding:3px 8px; border-radius:6px; font-weight:800;">A/B LIVE TEST</span>
+            ${isWindowActive ? `<span style="font-size:0.7rem; background:#0284c7; color:#fff; padding:2px 8px; border-radius:6px; font-weight:800;">PERIODE: ${WINDOW_CONFIG[activeWindow].short}</span>` : ''}
           </div>
           <div style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">
             Fitur Guarded: <strong>P1 Zero-Lag Dump Protector (&lt;100ms)</strong> + <strong>P2 Pre-Entry Gate (Anti Dev Dump &amp; Bundler &gt; 25%)</strong>
@@ -1320,13 +1504,13 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
       <!-- 4 Quick KPI Summary Cards -->
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:18px;">
         <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
-          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Total PnL Guarded</div>
-          <div style="font-size:1.35rem; font-weight:900; color:#10b981; margin:4px 0;">+$${gTotalPnl.toFixed(2)}</div>
-          <div style="font-size:0.72rem; color:#64748b;">Baseline: <span style="color:#94a3b8; font-weight:700;">+$${bTotalPnl.toFixed(2)}</span></div>
+          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Total PnL Guarded ${isWindowActive ? `(${WINDOW_CONFIG[activeWindow].short})` : ''}</div>
+          <div style="font-size:1.35rem; font-weight:900; color:#10b981; margin:4px 0;">${gTotalPnl >= 0 ? '+' : ''}$${gTotalPnl.toFixed(2)}</div>
+          <div style="font-size:0.72rem; color:#64748b;">Baseline: <span style="color:#94a3b8; font-weight:700;">${bTotalPnl >= 0 ? '+' : ''}$${bTotalPnl.toFixed(2)}</span></div>
         </div>
 
         <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:12px 14px;">
-          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Alpha Keunggulan Guarded</div>
+          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Alpha Keunggulan Guarded ${isWindowActive ? `(${WINDOW_CONFIG[activeWindow].short})` : ''}</div>
           <div style="font-size:1.35rem; font-weight:900; color:${isAlphaPositive ? '#10b981' : '#f43f5e'}; margin:4px 0;">
             ${isAlphaPositive ? '+' : ''}$${alphaNetPnl.toFixed(2)}
           </div>
@@ -1334,15 +1518,15 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
         </div>
 
         <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
-          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Win Rate Guarded</div>
+          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Win Rate Guarded ${isWindowActive ? `(${WINDOW_CONFIG[activeWindow].short})` : ''}</div>
           <div style="font-size:1.35rem; font-weight:900; color:#10b981; margin:4px 0;">${gOverallWr}%</div>
           <div style="font-size:0.72rem; color:#64748b;">${gTotalWins}W / ${gTotalLosses}L (Baseline: ${bOverallWr}%, ${bTotalWins}W/${bTotalLosses}L)</div>
         </div>
 
         <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:12px 14px;">
-          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Proteksi Rugpull Nyata</div>
-          <div style="font-size:1.15rem; font-weight:900; color:#f59e0b; margin:4px 0;">1 Rugpull Ditangkal</div>
-          <div style="font-size:0.72rem; color:#38bdf8;">Koin APCY (29q5v2Th..) selamat $5.00!</div>
+          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Aktivitas Trade ${isWindowActive ? `(${WINDOW_CONFIG[activeWindow].short})` : ''}</div>
+          <div style="font-size:1.15rem; font-weight:900; color:#f59e0b; margin:4px 0;">${gTotalTrades + bTotalTrades} Transaksi</div>
+          <div style="font-size:0.72rem; color:#38bdf8;">Guarded: ${gTotalTrades} trade &bull; Baseline: ${bTotalTrades} trade</div>
         </div>
       </div>
 
@@ -1361,13 +1545,13 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
           </thead>
           <tbody>
             ${abPairs.map(p => {
-              const b = p.b;
-              const g = p.g;
-              const bWr = b.totalTrades > 0 ? ((b.wins / b.totalTrades) * 100).toFixed(0) : '0';
-              const gWr = g.totalTrades > 0 ? ((g.wins / g.totalTrades) * 100).toFixed(0) : '0';
-              const bPnlSign = b.realizedPnl >= 0 ? '+' : '';
-              const gPnlSign = g.realizedPnl >= 0 ? '+' : '';
-              const diffPnl = g.realizedPnl - b.realizedPnl;
+              const bStats = getScenarioStats(p.b, cutoffMs);
+              const gStats = getScenarioStats(p.g, cutoffMs);
+              const bWr = bStats.totalTrades > 0 ? bStats.winRate : '0';
+              const gWr = gStats.totalTrades > 0 ? gStats.winRate : '0';
+              const bPnlSign = bStats.realizedPnl >= 0 ? '+' : '';
+              const gPnlSign = gStats.realizedPnl >= 0 ? '+' : '';
+              const diffPnl = gStats.realizedPnl - bStats.realizedPnl;
               const diffSign = diffPnl >= 0 ? '+' : '';
               const isDiffPos = diffPnl >= 0;
               return `
@@ -1378,19 +1562,19 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
                   </td>
                   <td style="padding:10px 12px; font-weight:800; color:#f8fafc;">${p.targetTp}</td>
                   <td style="padding:10px 12px; background:rgba(148,163,184,0.03);">
-                    <div style="font-weight:800; color:${b.realizedPnl >= 0 ? '#10b981' : '#f43f5e'};">
-                      ${bPnlSign}$${b.realizedPnl.toFixed(2)}
+                    <div style="font-weight:800; color:${bStats.realizedPnl >= 0 ? '#10b981' : '#f43f5e'};">
+                      ${bPnlSign}$${bStats.realizedPnl.toFixed(2)}
                     </div>
                     <div style="font-size:0.7rem; color:#94a3b8;">
-                      ${b.wins}W / ${b.losses}L (${bWr}%) &bull; ${b.openPositions?.length || 0} open
+                      ${bStats.wins}W / ${bStats.losses}L (${bWr}%) &bull; ${bStats.totalTrades} trade &bull; ${p.b.openPositions?.length || 0} open
                     </div>
                   </td>
                   <td style="padding:10px 12px; background:rgba(59,130,246,0.05);">
-                    <div style="font-weight:900; color:${g.realizedPnl >= 0 ? '#10b981' : '#f43f5e'};">
-                      ${gPnlSign}$${g.realizedPnl.toFixed(2)}
+                    <div style="font-weight:900; color:${gStats.realizedPnl >= 0 ? '#10b981' : '#f43f5e'};">
+                      ${gPnlSign}$${gStats.realizedPnl.toFixed(2)}
                     </div>
                     <div style="font-size:0.7rem; color:#60a5fa; font-weight:700;">
-                      ${g.wins}W / ${g.losses}L (${gWr}%) &bull; ${g.openPositions?.length || 0} open
+                      ${gStats.wins}W / ${gStats.losses}L (${gWr}%) &bull; ${gStats.totalTrades} trade &bull; ${p.g.openPositions?.length || 0} open
                     </div>
                   </td>
                   <td style="padding:10px 12px; font-weight:800; color:${isDiffPos ? '#10b981' : '#f59e0b'};">
@@ -1398,8 +1582,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
                     ${diffPnl > 0 ? '<span style="font-size:0.65rem; background:rgba(16,185,129,0.2); color:#10b981; padding:2px 5px; border-radius:4px; margin-left:4px;">LEBIH BAIK</span>' : ''}
                   </td>
                   <td style="padding:10px 12px;">
-                    <span style="font-size:0.68rem; padding:3px 8px; border-radius:4px; font-weight:800; ${g.losses === 0 ? 'background:rgba(16,185,129,0.2); color:#10b981; border:1px solid rgba(16,185,129,0.4);' : 'background:rgba(239,68,68,0.2); color:#ef4444; border:1px solid rgba(239,68,68,0.4);'}">
-                      ${g.losses === 0 ? '🛡️ 100% ZERO LOSS' : `${g.losses} Loss`}
+                    <span style="font-size:0.68rem; padding:3px 8px; border-radius:4px; font-weight:800; ${gStats.losses === 0 ? 'background:rgba(16,185,129,0.2); color:#10b981; border:1px solid rgba(16,185,129,0.4);' : 'background:rgba(239,68,68,0.2); color:#ef4444; border:1px solid rgba(239,68,68,0.4);'}">
+                      ${gStats.losses === 0 ? '🛡️ 100% ZERO LOSS' : `${gStats.losses} Loss`}
                     </span>
                   </td>
                 </tr>
@@ -1407,12 +1591,12 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir } = {}) {
             }).join('')}
             <!-- TOTAL ROW -->
             <tr style="background:rgba(30,41,59,0.6); font-weight:900; border-top:2px solid #334155;">
-              <td style="padding:12px; font-size:0.95rem; color:#f8fafc;" colspan="2">TOTAL PORTOFOLIO</td>
+              <td style="padding:12px; font-size:0.95rem; color:#f8fafc;" colspan="2">TOTAL PORTOFOLIO ${isWindowActive ? `(${WINDOW_CONFIG[activeWindow].short})` : ''}</td>
               <td style="padding:12px; font-size:0.95rem; color:${bTotalPnl >= 0 ? '#10b981' : '#f43f5e'}; background:rgba(148,163,184,0.06);">
-                +$${bTotalPnl.toFixed(2)} <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">(${bTotalWins}W / ${bTotalLosses}L, ${bOverallWr}%)</span>
+                ${bTotalPnl >= 0 ? '+' : ''}$${bTotalPnl.toFixed(2)} <span style="font-size:0.72rem; color:#94a3b8; font-weight:600;">(${bTotalWins}W / ${bTotalLosses}L, ${bOverallWr}%)</span>
               </td>
-              <td style="padding:12px; font-size:1.05rem; color:#10b981; background:rgba(59,130,246,0.1);">
-                +$${gTotalPnl.toFixed(2)} <span style="font-size:0.72rem; color:#60a5fa; font-weight:700;">(${gTotalWins}W / ${gTotalLosses}L, ${gOverallWr}%)</span>
+              <td style="padding:12px; font-size:1.05rem; color:${gTotalPnl >= 0 ? '#10b981' : '#f43f5e'}; background:rgba(59,130,246,0.1);">
+                ${gTotalPnl >= 0 ? '+' : ''}$${gTotalPnl.toFixed(2)} <span style="font-size:0.72rem; color:#60a5fa; font-weight:700;">(${gTotalWins}W / ${gTotalLosses}L, ${gOverallWr}%)</span>
               </td>
               <td style="padding:12px; font-size:1.05rem; color:${isAlphaPositive ? '#10b981' : '#f43f5e'};">
                 ${isAlphaPositive ? '+' : ''}$${alphaNetPnl.toFixed(2)}

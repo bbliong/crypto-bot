@@ -749,7 +749,11 @@ export const handleFollowerDashboardRequest = (req, res) => {
 
   // Dedicated Live Multi-Scenario Dry-Run Dashboard (/3scenarios, /4scenarios, /scenarios, /golden)
   if (pathname.includes('/3scenarios') || pathname.includes('/4scenarios') || pathname.includes('/scenarios') || pathname.includes('/golden')) {
-    const html = render3ScenariosLiveHtml({dataDir:process.env.FOLLOWER_DASHBOARD_DATA_DIR||join(ROOT,'data')});
+    const timeWindow = url.searchParams.get('window') || url.searchParams.get('hours') || 'all';
+    const html = render3ScenariosLiveHtml({
+      dataDir: process.env.FOLLOWER_DASHBOARD_DATA_DIR || join(ROOT, 'data'),
+      timeWindow
+    });
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(html);
   }
