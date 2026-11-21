@@ -1,0 +1,60 @@
+import { readFileSync, writeFileSync, copyFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
+const dataDir = join(__dirname, '../data');
+
+// 1. Reset dryrun-3scenarios-live.json
+const liveFile = join(dataDir, 'dryrun-3scenarios-live.json');
+if (existsSync(liveFile)) {
+  const data = JSON.parse(readFileSync(liveFile, 'utf8'));
+
+  const makeFreshScenario = (id, name, desc) => ({
+    id,
+    name,
+    description: desc,
+    initialCash: 40.0,
+    availableCash: 40.0,
+    investedCash: 0,
+    totalFeesPaid: 0,
+    realizedPnl: 0,
+    unrealizedPnl: 0,
+    totalPortfolioValue: 40.0,
+    apCapitalVersion: 2,
+    wins: 0,
+    losses: 0,
+    totalTrades: 0,
+    winRate: '0.0',
+    openPositions: [],
+    closedTrades: [],
+    recentEvents: [],
+    apBoughtMints: [],
+    apTrackers: {},
+    apReservedCashUsd: 0
+  });
+
+  data.ap_smartmoney_convergence_30 = makeFreshScenario(
+    'SCENARIO_AP_SMARTMONEY_CONVERGENCE_30',
+    '🧠⚡ AP-SMARTMONEY-CONVERGENCE 30% (Golden Smart Filter)',
+    'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan: Native GMGN Stream. Konsensus >= 2 Smart Degen Wallets, Cadence Serentak <= 2.5s, Anti-Wash Trader, 0 Early Sells, Min $30/wallet & Total >= $100. Exit: Net TP +30%, Timeout 35s (Quick Momentum), SL -15% (3 distinct ticks).'
+  );
+
+  data.ap_smartmoney_convergence_30_g = makeFreshScenario(
+    'SCENARIO_AP_SMARTMONEY_CONVERGENCE_30_GUARDED',
+    '🛡️🧠 AP-SMARTMONEY-CONVERGENCE 30% [GUARDED V2]',
+    'GUARDED V2 · Saldo Awal $40.00. Modal $5.00. Golden Smart Consensus + Pre-Entry Gate (Dev Hold & Bundler <=25%) + Anti-Sandwich Bot + Zero-Lag Dump Protector (<100ms). Exit: Net TP +30%, Timeout 35s, SL -15%.'
+  );
+
+  writeFileSync(liveFile, JSON.stringify(data, null, 2), 'utf8');
+  console.log('✅ Berhasil me-reset ap_smartmoney_convergence_30 dan ap_smartmoney_convergence_30_g di dryrun-3scenarios-live.json');
+}
+
+// 2. Backup and fresh start for smartmoney-convergence-events.jsonl
+const convFile = join(dataDir, 'smartmoney-convergence-events.jsonl');
+if (existsSync(convFile)) {
+  const bakFile = join(dataDir, `smartmoney-convergence-events.jsonl.bak_${Date.now()}`);
+  copyFileSync(convFile, bakFile);
+  writeFileSync(convFile, '', 'utf8'); // Fresh empty file
+  console.log(`✅ File convergence event lama di-backup ke ${bakFile} dan di-reset bersih.`);
+}
