@@ -348,17 +348,17 @@ export const AP_LANES = [
     aliases: ['flash_runner_g', 'ap_flash_runner_g', 'flash_18_g', 'ap_flash_18_g', 'sce_flash_runner_18_g', 'flashrunner_g', 'ap_flash_runner_18_g']
   },
 
-  // 🧠 SCENARIO AP-SMARTMONEY-CONVERGENCE: Multi-Wallet Smart Degen Consensus (+30% Net TP, Timeout 120s, SL -15%)
+  // 🧠 SCENARIO AP-SMARTMONEY-CONVERGENCE: Multi-Wallet Smart Degen Consensus (+30% Net TP, Timeout 35s, SL -15%)
   {
     key: 'ap_smartmoney_convergence_30',
     id: 'SCENARIO_AP_SMARTMONEY_CONVERGENCE_30',
-    label: '🧠 AP-SMARTMONEY-CONVERGENCE 30% (Multi-Wallet Consensus)',
+    label: '🧠 AP-SMARTMONEY-CONVERGENCE 30% (Golden Smart Consensus)',
     parentKey: 'ap_smartmoney_convergence',
     net10: true,
     isVariant: true,
     tpNetPct: 30,
     gracePeriodSec: 0,
-    timeoutSec: 120,
+    timeoutSec: 35,
     stopLossPct: -15,
     slMinTicks: 3,
     active: true,
@@ -374,7 +374,7 @@ export const AP_LANES = [
     isGuarded: true,
     tpNetPct: 30,
     gracePeriodSec: 0,
-    timeoutSec: 120,
+    timeoutSec: 35,
     stopLossPct: -15,
     slMinTicks: 3,
     active: true,

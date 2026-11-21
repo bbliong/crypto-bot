@@ -4567,6 +4567,18 @@ export class MultiScenarioDryRunEngine {
 
       // 2. Filter Khusus GUARDED: Pre-Entry Security Profile Check
       if (lane.isGuarded) {
+        // A. Filter Tambahan Guarded: Tolak jika ada tag sandwich_bot pada trade konvergensi
+        const hasSandwich = signal.trades?.some(t => t.tags && t.tags.includes('sandwich_bot'));
+        if (hasSandwich) {
+          console.log(`\n=========================================================`);
+          console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
+          console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+          console.log(`   Security Gate: REJECTED! Reason: SANDWICH_BOT_ACTIVITY_DETECTED`);
+          console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
+          console.log(`=========================================================\n`);
+          continue;
+        }
+
         const secProfile = await this.fetchTokenSecurityProfile(mint);
         if (secProfile && !secProfile.isSafe) {
           console.log(`\n=========================================================`);

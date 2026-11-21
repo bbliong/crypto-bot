@@ -29,6 +29,7 @@ export interface ConvergenceSignal {
   avgPriceUsd: number;
   latestPriceUsd: number;
   tradesCount: number;
+  cadenceGapMs?: number;
   trades: SmartMoneyTradeEvent[];
 }
 
@@ -38,6 +39,7 @@ const BLACKLIST_SYMBOLS = new Set([
 
 export class SmartMoneyConvergenceRadar {
   private recentBuysByMint: Map<string, SmartMoneyTradeEvent[]> = new Map();
+  private recentSellsByMint: Map<string, SmartMoneyTradeEvent[]> = new Map();
   private triggeredMintsCooldown: Map<string, number> = new Map();
   private rawEventsLogPath: string;
   private convergenceLogPath: string;
@@ -48,6 +50,7 @@ export class SmartMoneyConvergenceRadar {
   public readonly MIN_MAKERS = 2;         // Minimal 2 Smart Degen unik
   public readonly MIN_SINGLE_USD = 30.0;  // Minimal $30 per trade (abaikan micro-dust)
   public readonly MIN_TOTAL_USD = 100.0;  // Minimal akumulasi $100 total
+  public readonly MAX_CADENCE_GAP_MS = 2500; // ⚡ Cadence Serentak: Maksimal 2.5 detik antara Dompet 1 & Dompet 2
   public readonly COOLDOWN_MS = 10 * 60 * 1000; // Cooldown 10 menit per mint agar tidak spam sinyal berulang
 
   public totalEventsIngested = 0;
@@ -112,8 +115,16 @@ export class SmartMoneyConvergenceRadar {
         tags,
       };
 
-      if (side === 'buy') this.totalBuys++;
-      else this.totalSells++;
+      if (side === 'buy') {
+        this.totalBuys++;
+      } else {
+        this.totalSells++;
+        // Catat transaksi SELL dari Smart Money untuk proteksi Anti-Early-Dump
+        let sellList = this.recentSellsByMint.get(mint) || [];
+        sellList.push(event);
+        const cutoff = Date.now() - this.WINDOW_MS;
+        this.recentSellsByMint.set(mint, sellList.filter(s => s.timestamp >= cutoff));
+      }
 
       // 1. Simpan raw log terarsip untuk analisa historis
       this.logRawEvent(event);
@@ -158,6 +169,21 @@ export class SmartMoneyConvergenceRadar {
     list.push(event);
     this.recentBuysByMint.set(mint, list);
 
+    // 🛡️ FILTER 1: Anti-Wash Trading (Tolak jika ada maker yang memiliki tag 'wash_trader')
+    const hasWashTrader = list.some(t => t.tags && t.tags.includes('wash_trader'));
+    if (hasWashTrader) {
+      return;
+    }
+
+    // 🛡️ FILTER 2: Anti-Early-Sell (Tolak jika ada Smart Money yang sudah mulai SELL di token ini)
+    const recentSells = (this.recentSellsByMint.get(mint) || []).filter(s => s.timestamp >= cutoff);
+    if (recentSells.length > 0) {
+      return;
+    }
+
+    // Urutkan list berdasarkan timestamp
+    list.sort((a, b) => a.timestamp - b.timestamp);
+
     // Kumpulkan maker unik
     const makerSet = new Set<string>();
     let totalUsd = 0;
@@ -172,6 +198,17 @@ export class SmartMoneyConvergenceRadar {
 
     // Evaluasi Syarat Konvergensi
     if (uniqueCount >= this.MIN_MAKERS && totalUsd >= this.MIN_TOTAL_USD) {
+      // 🛡️ FILTER 3: Cadence Serentak (Jeda antara Dompet 1 dan Dompet 2 maksimal 2.5 detik)
+      const firstMaker = list[0].maker;
+      const secondTrade = list.find(t => t.maker !== firstMaker);
+      let cadenceGapMs = 0;
+      if (secondTrade) {
+        cadenceGapMs = Math.abs(secondTrade.timestamp - list[0].timestamp);
+        if (cadenceGapMs > this.MAX_CADENCE_GAP_MS) {
+          return; // Gap terlalu lambat (gerakan organik lambat, bukan dorongan serentak bot)
+        }
+      }
+
       this.totalConvergencesDetected++;
       this.triggeredMintsCooldown.set(mint, now + this.COOLDOWN_MS);
 
@@ -188,13 +225,17 @@ export class SmartMoneyConvergenceRadar {
         avgPriceUsd,
         latestPriceUsd: event.priceUsd,
         tradesCount: list.length,
+        cadenceGapMs,
         trades: [...list]
       };
 
       console.log(`\n=========================================================`);
-      console.log(`🎯 [SMART MONEY CONVERGENCE DETECTED!]`);
-      console.log(`   Token    : ${signal.symbol} (${mint.slice(0, 8)}...)`);
-      console.log(`   Konsensus: ${uniqueCount} Smart Degen Unik dalam ${Math.round((now - list[0].timestamp) / 1000)}s!`);
+      console.log(`🎯 [SMART MONEY CONVERGENCE DETECTED!] (GOLDEN SMART FILTER PASSED)`);
+      console.log(`   Token        : ${signal.symbol} (${mint.slice(0, 8)}...)`);
+      console.log(`   Konsensus    : ${uniqueCount} Smart Degen Unik | Cadence Gap: ${(cadenceGapMs / 1000).toFixed(2)}s!`);
+      console.log(`   Total Buy    : $${totalUsd.toFixed(2)} USD | Harga Spot: $${event.priceUsd}`);
+      console.log(`   Filter Status: Anti-Wash ✓ | 0 Early Sells ✓ | Cadence <= 2.5s ✓`);
+      console.log(`   Makers       : ${signal.makers.map(m => m.slice(0, 6) + '..').join(', ')}`);
       console.log(`   Total Buy: $${totalUsd.toFixed(2)} USD | Harga Spot: $${event.priceUsd}`);
       console.log(`   Makers   : ${signal.makers.map(m => m.slice(0, 6) + '..').join(', ')}`);
       console.log(`=========================================================\n`);
