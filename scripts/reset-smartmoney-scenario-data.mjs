@@ -34,16 +34,21 @@ if (existsSync(liveFile)) {
     apReservedCashUsd: 0
   });
 
+  // Backup before resetting
+  const bakFile = join(dataDir, `backup-dryrun-before-moonshot-reset-${Date.now()}.json`);
+  copyFileSync(liveFile, bakFile);
+  console.log(`📦 State lama di-backup ke ${bakFile}`);
+
   data.ap_smartmoney_convergence_30 = makeFreshScenario(
-    'SCENARIO_AP_SMARTMONEY_CONVERGENCE_30',
-    '🧠⚡ AP-SMARTMONEY-CONVERGENCE 30% (Golden Smart Filter)',
-    'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Aturan: Native GMGN Stream. Konsensus >= 2 Smart Degen Wallets, Cadence Serentak <= 2.5s, Anti-Wash Trader, 0 Early Sells, Min $30/wallet & Total >= $100. Exit: Net TP +30%, Timeout 35s (Quick Momentum), SL -15% (3 distinct ticks).'
+    'SCENARIO_AP_SMARTMONEY_MOONSHOT_SCALP_30',
+    '🚀🧠 AP-SMARTMONEY [MOONSHOT SCALP 18%]',
+    'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Dual-Path Trigger (BC>=5 OR 5mk $800) + Clean CTO (dev close) + Twitter 0 rename + Holders 80-5000 + Canary Exit ($40). Exit: Net TP +18%, Timeout 30s, SL -10%.'
   );
 
   data.ap_smartmoney_convergence_30_g = makeFreshScenario(
-    'SCENARIO_AP_SMARTMONEY_CONVERGENCE_30_GUARDED',
-    '🛡️🧠 AP-SMARTMONEY-CONVERGENCE 30% [GUARDED V2]',
-    'GUARDED V2 · Saldo Awal $40.00. Modal $5.00. Golden Smart Consensus + Pre-Entry Gate (Dev Hold & Bundler <=25%) + Anti-Sandwich Bot + Zero-Lag Dump Protector (<100ms). Exit: Net TP +30%, Timeout 35s, SL -15%.'
+    'SCENARIO_AP_SMARTMONEY_MOONSHOT_RUNNER_60',
+    '🚀💎 AP-SMARTMONEY [MOONSHOT RUNNER 35%]',
+    'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Dual-Path Trigger (BC>=5 OR 5mk $800) + Clean CTO (dev close) + Twitter 0 rename + Holders 80-5000 + Canary Exit ($50). Exit: Net TP +35%, Timeout 60s, SL -12%.'
   );
 
   writeFileSync(liveFile, JSON.stringify(data, null, 2), 'utf8');

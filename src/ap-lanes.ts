@@ -348,11 +348,11 @@ export const AP_LANES = [
     aliases: ['flash_runner_g', 'ap_flash_runner_g', 'flash_18_g', 'ap_flash_18_g', 'sce_flash_runner_18_g', 'flashrunner_g', 'ap_flash_runner_18_g']
   },
 
-  // 🧠 SCENARIO AP-SMARTMONEY-CONVERGENCE: Multi-Wallet Smart-Whale Consensus (+18% Net TP, Timeout 30s, SL -10%, Canary Exit)
+  // 🚀 SCENARIO 1: AP-SMARTMONEY MOONSHOT SCALP 18% (Dual-Path + Clean CTO + Canary Exit $40 + Timeout 30s)
   {
     key: 'ap_smartmoney_convergence_30',
-    id: 'SCENARIO_AP_SMARTMONEY_CONVERGENCE_30',
-    label: '🧠 AP-SMARTMONEY-CONVERGENCE 18% (Smart-Whale Consensus)',
+    id: 'SCENARIO_AP_SMARTMONEY_MOONSHOT_SCALP_30',
+    label: '🚀🧠 AP-SMARTMONEY [MOONSHOT SCALP 18%]',
     parentKey: 'ap_smartmoney_convergence',
     net10: true,
     isVariant: true,
@@ -363,23 +363,24 @@ export const AP_LANES = [
     stopLossPct: -10,
     slMinTicks: 2,
     active: true,
-    aliases: ['smartmoney_convergence', 'ap_smartmoney_convergence', 'smart_convergence', 'sm_consensus', 'ap_smartmoney_30', 'smartmoney_30']
+    aliases: ['smartmoney_convergence', 'ap_smartmoney_convergence', 'smart_convergence', 'sm_consensus', 'ap_smartmoney_30', 'smartmoney_30', 'sm_scalp', 'moonshot_scalp']
   },
+  // 🚀 SCENARIO 2: AP-SMARTMONEY MOONSHOT RUNNER 35% (Dual-Path + Extended 60s Hold + Canary Exit $50)
   {
     key: 'ap_smartmoney_convergence_30_g',
-    id: 'SCENARIO_AP_SMARTMONEY_CONVERGENCE_30_GUARDED',
-    label: '🛡️🧠 AP-SMARTMONEY [ZERO-RUG SMART-WHALE]',
+    id: 'SCENARIO_AP_SMARTMONEY_MOONSHOT_RUNNER_60',
+    label: '🚀💎 AP-SMARTMONEY [MOONSHOT RUNNER 35%]',
     parentKey: 'ap_smartmoney_convergence',
     net10: true,
     isVariant: true,
     isGuarded: true,
-    tpNetPct: 18,
-    gracePeriodSec: 5,
-    timeoutSec: 30,
-    stopLossPct: -10,
+    tpNetPct: 35,
+    gracePeriodSec: 0,
+    timeoutSec: 60,
+    stopLossPct: -12,
     slMinTicks: 2,
     active: true,
-    aliases: ['smartmoney_convergence_g', 'ap_smartmoney_convergence_g', 'smart_convergence_g', 'sm_consensus_g', 'ap_smartmoney_30_g']
+    aliases: ['smartmoney_convergence_g', 'ap_smartmoney_convergence_g', 'smart_convergence_g', 'sm_consensus_g', 'ap_smartmoney_30_g', 'sm_runner', 'moonshot_runner']
   },
 
   // --- ARCHIVED / LEGACY LANES (Inactive - Preserved for Offline Audits & Rollback) ---
@@ -421,8 +422,8 @@ export function freshApNet10(key: ApLaneKey): ScenarioState {
   const timeoutDesc = `Hard Timeout ${lane.timeoutSec}s`;
   const filterDesc = lane.parentKey === 'ap_smartmoney_convergence'
     ? (('isGuarded' in lane && lane.isGuarded)
-        ? `Grace 15s Observasi (All-Gen Zero Rugpull) + Surge Konfirmasi +3%..+35% + 0 Smart Sells + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}%`
-        : `Konsensus >= 2 Smart Degen Unik + Total Buy >= $100 + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`)
+        ? `Dual-Path Moonshot (BC>=5 OR 5mk $800) + Clean CTO + Holders 80-5000 + Canary Exit ($50) + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}%`
+        : `Dual-Path Moonshot (BC>=5 OR 5mk $800) + Clean CTO + Holders 80-5000 + Canary Exit ($40) + Timeout ${lane.timeoutSec}s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}%`)
     : lane.parentKey === 'ap_flash_runner'
     ? `Hanya Gen 1-3 + Whale Min 20 SOL + Grace 3.5s + Canary Sell Exit (>= 0.5 SOL) + Timeout 14s + Net TP +${lane.tpNetPct}% + SL ${lane.stopLossPct}% (${lane.slMinTicks || 2} ticks)`
     : lane.parentKey === 'ap_bluechip_syndicate'

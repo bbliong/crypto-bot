@@ -46,9 +46,9 @@ export class SmartMoneyConvergenceRadar {
   private onConvergenceCallback?: (signal: ConvergenceSignal) => void;
   private onSellCallback?: (mint: string, event: SmartMoneyTradeEvent) => void;
 
-  // Konfigurasi Parameter Konvergensi (Konsensus Smart-Whale Opsi 2)
-  public readonly WINDOW_MS = 180 * 1000; // 3 Menit sliding window
-  public readonly MIN_MAKERS = 3;         // Minimal 3 Smart Degen unik (Smart-Whale Sindikat)
+  // Konfigurasi Parameter Konvergensi (Konsensus Moonshot Dual-Path)
+  public readonly WINDOW_MS = 60 * 1000;  // 60 Detik rolling cadence window
+  public readonly MIN_MAKERS = 3;         // Minimal 3 Smart Degen unik (Path A base)
   public readonly MIN_SINGLE_USD = 50.0;  // Minimal $50 per trade (singkirkan eceran debu)
   public readonly MIN_TOTAL_USD = 500.0;  // Minimal akumulasi $500 total (dorongan likuiditas riil)
   public readonly MAX_CADENCE_GAP_MS = 3500; // ⚡ Cadence Serentak: Maksimal 3.5 detik antara Dompet Sindikat

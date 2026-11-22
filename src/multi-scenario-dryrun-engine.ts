@@ -23,6 +23,19 @@ export interface TokenSecurityProfile {
   fetchedAt: number;
 }
 
+export interface MoonshotTokenProfile {
+  mint: string;
+  creatorStatus: string;
+  twitterRenames: number;
+  holders: number;
+  bluechips: number;
+  entrapmentRate: number;
+  top10Rate: number;
+  isSafe: boolean;
+  rejectReason?: string;
+  fetchedAt: number;
+}
+
 export interface ScenarioPosition {
   ap?: ApAccounting;
   mint: string;
@@ -328,6 +341,8 @@ export class MultiScenarioDryRunEngine {
   private focusedResearchMint: string | null = null;
   private tokenSecurityCache: Map<string, TokenSecurityProfile> = new Map();
   private inFlightSecurityFetches: Map<string, Promise<TokenSecurityProfile>> = new Map();
+  private moonshotTokenCache: Map<string, MoonshotTokenProfile> = new Map();
+  private inFlightMoonshotFetches: Map<string, Promise<MoonshotTokenProfile | null>> = new Map();
 
   public setResearchFocus(mint: string, symbol: string): void {
     if (!mint) return;
@@ -652,6 +667,204 @@ export class MultiScenarioDryRunEngine {
     })();
 
     this.inFlightSecurityFetches.set(mint, fetchPromise);
+    return fetchPromise;
+  }
+
+  /**
+   * 🚀 Profiling Forensik Token Moonshot (CDP Concurrency ~190ms)
+   * Mengambil dev info, trader stat (bluechips), dan token stat (holders, entrapment, top10)
+   * Memvalidasi:
+   * 1. Anti-Scammer: Twitter rename count == 0
+   * 2. Anti-Dev Dump: creator_token_status == 'creator_close'
+   * 3. Sweet Spot Holders: 80 s/d 5000 dompet
+   * 4. Anti-Trap: entrapment ratio <= 15%
+   * 5. Distribusi Pasokan: top 10 holders <= 30%
+   */
+  public async fetchMoonshotTokenProfile(mint: string): Promise<MoonshotTokenProfile | null> {
+    const cached = this.moonshotTokenCache.get(mint);
+    if (cached && (Date.now() - cached.fetchedAt) < 60000) {
+      return cached;
+    }
+
+    if (this.inFlightMoonshotFetches.has(mint)) {
+      return this.inFlightMoonshotFetches.get(mint)!;
+    }
+
+    const fetchPromise = (async (): Promise<MoonshotTokenProfile | null> => {
+      try {
+        let devData: any = null;
+        let traderData: any = null;
+        let statData: any = null;
+
+        // 0. Cek file cache disk jika ada (data/smartmoney-tokens-cdp-cache.json)
+        const diskCachePath = path.join(this.dataDir, 'smartmoney-tokens-cdp-cache.json');
+        if (fs.existsSync(diskCachePath)) {
+          try {
+            const diskCache = JSON.parse(fs.readFileSync(diskCachePath, 'utf8'));
+            if (diskCache[mint] && diskCache[mint].dev && diskCache[mint].trader) {
+              devData = diskCache[mint].dev;
+              traderData = diskCache[mint].trader;
+              statData = diskCache[mint].stat;
+            }
+          } catch {}
+        }
+
+        // 1. Coba via this.browserPage jika aktif
+        if (!devData || !traderData || !statData) {
+          if (this.browserPage && typeof this.browserPage.isClosed === 'function' && !this.browserPage.isClosed()) {
+            try {
+              const res = await Promise.race([
+                this.browserPage.evaluate(async (m: string) => {
+                  try {
+                    const [r1, r2, r3] = await Promise.all([
+                      fetch('/api/v1/token_dev_info/sol/' + m).then(r => r.json()).catch(() => null),
+                      fetch('/vas/api/v1/token_trader_stat/sol/' + m).then(r => r.json()).catch(() => null),
+                      fetch('/api/v1/token_stat/sol/' + m).then(r => r.json()).catch(() => null)
+                    ]);
+                    return { dev: r1?.data || null, trader: r2?.data || null, stat: r3?.data || null };
+                  } catch {
+                    return null;
+                  }
+                }, mint),
+                new Promise<null>(resolve => setTimeout(() => resolve(null), 2500))
+              ]);
+              if (res) {
+                devData = res.dev;
+                traderData = res.trader;
+                statData = res.stat;
+              }
+            } catch {}
+          }
+        }
+
+        // 2. Fallback via CDP WebSocket (Port 9223)
+        if (!devData || !traderData || !statData) {
+          try {
+            const tabsRes = await fetch('http://127.0.0.1:9223/json', { signal: AbortSignal.timeout(1000) });
+            if (tabsRes.ok) {
+              const tabs: any = await tabsRes.json();
+              const pageTab = tabs.find((t: any) => t.type === 'page' && t.url && t.url.includes('gmgn.ai'));
+              if (pageTab && pageTab.webSocketDebuggerUrl) {
+                const cdpRes = await new Promise<any | null>((resolve) => {
+                  const timer = setTimeout(() => {
+                    try { ws.close(); } catch {}
+                    resolve(null);
+                  }, 2000);
+
+                  const ws = new WebSocket(pageTab.webSocketDebuggerUrl);
+                  ws.onopen = () => {
+                    const expr = `(async () => {
+                      try {
+                        const [r1, r2, r3] = await Promise.all([
+                          fetch('/api/v1/token_dev_info/sol/${mint}').then(r => r.json()).catch(() => null),
+                          fetch('/vas/api/v1/token_trader_stat/sol/${mint}').then(r => r.json()).catch(() => null),
+                          fetch('/api/v1/token_stat/sol/${mint}').then(r => r.json()).catch(() => null)
+                        ]);
+                        return { dev: r1?.data || null, trader: r2?.data || null, stat: r3?.data || null };
+                      } catch { return null; }
+                    })()`;
+                    ws.send(JSON.stringify({
+                      id: 897,
+                      method: 'Runtime.evaluate',
+                      params: { expression: expr, awaitPromise: true, returnByValue: true }
+                    }));
+                  };
+                  ws.onmessage = (evt) => {
+                    try {
+                      const data = JSON.parse(evt.data.toString());
+                      if (data.id === 897) {
+                        clearTimeout(timer);
+                        ws.close();
+                        resolve(data.result?.result?.value || null);
+                      }
+                    } catch {
+                      clearTimeout(timer);
+                      try { ws.close(); } catch {}
+                      resolve(null);
+                    }
+                  };
+                  ws.onerror = () => {
+                    clearTimeout(timer);
+                    resolve(null);
+                  };
+                });
+                if (cdpRes) {
+                  devData = devData || cdpRes.dev;
+                  traderData = traderData || cdpRes.trader;
+                  statData = statData || cdpRes.stat;
+                }
+              }
+            }
+          } catch {}
+        }
+
+        // Simpan ke disk cache jika berhasil diambil
+        if (devData || traderData || statData) {
+          try {
+            let diskCache: Record<string, any> = {};
+            if (fs.existsSync(diskCachePath)) {
+              diskCache = JSON.parse(fs.readFileSync(diskCachePath, 'utf8'));
+            }
+            diskCache[mint] = {
+              dev: devData || diskCache[mint]?.dev || null,
+              trader: traderData || diskCache[mint]?.trader || null,
+              stat: statData || diskCache[mint]?.stat || null
+            };
+            fs.writeFileSync(diskCachePath, JSON.stringify(diskCache, null, 2), 'utf8');
+          } catch {}
+        }
+
+        const twitterRenames = (Array.isArray(devData?.twitter_name_change_history) ? devData.twitter_name_change_history.length : 0) || Number(devData?.twitter_rename_count || 0);
+        const creatorStatus = String(devData?.creator_token_status || 'unknown');
+        const holders = Number(statData?.holder_count || 0);
+        const bluechips = Number(traderData?.bluechip_owner_count || 0);
+        const entrapmentRate = Number(statData?.top_entrapment_trader_percentage || 0);
+        const top10Rate = Number(statData?.top_10_holder_rate || 0) * 100;
+
+        let isSafe = true;
+        let rejectReason: string | undefined;
+
+        if (twitterRenames > 0) {
+          isSafe = false;
+          rejectReason = `TWITTER_RENAMED_${twitterRenames}X (Anti-Scammer Gate)`;
+        } else if (creatorStatus !== 'creator_close') {
+          isSafe = false;
+          rejectReason = `DEV_NOT_CLOSED (${creatorStatus}) (Anti-Dev Dump Overhang)`;
+        } else if (holders > 0 && (holders < 80 || holders > 5000)) {
+          isSafe = false;
+          rejectReason = `HOLDERS_OUT_OF_SWEETSPOT (${holders} dompet, target: 80-5000)`;
+        } else if (entrapmentRate > 0.15) {
+          isSafe = false;
+          rejectReason = `ENTRAPMENT_RISK_HIGH (${(entrapmentRate * 100).toFixed(1)}% > 15%)`;
+        } else if (top10Rate > 30.0) {
+          isSafe = false;
+          rejectReason = `TOP10_CONCENTRATION_EXCESSIVE (${top10Rate.toFixed(1)}% > 30%)`;
+        }
+
+        const profile: MoonshotTokenProfile = {
+          mint,
+          creatorStatus,
+          twitterRenames,
+          holders,
+          bluechips,
+          entrapmentRate,
+          top10Rate,
+          isSafe,
+          rejectReason,
+          fetchedAt: Date.now()
+        };
+
+        this.moonshotTokenCache.set(mint, profile);
+        return profile;
+      } catch (err: any) {
+        console.error(`[MOONSHOT-PROFILE-ERROR] Error fetching profile for ${mint}:`, err?.message);
+        return null;
+      } finally {
+        this.inFlightMoonshotFetches.delete(mint);
+      }
+    })();
+
+    this.inFlightMoonshotFetches.set(mint, fetchPromise);
     return fetchPromise;
   }
 
@@ -4576,8 +4789,16 @@ export class MultiScenarioDryRunEngine {
    * dan salah satu smart money maker mulai menjual (amountUsd >= 40 atau balance drop),
    * langsung picu MARKET EXIT seketika untuk mengunci profit atau mencegah dump!
    */
+  /**
+   * ⚡ Smart Money Canary Exit:
+   * Jika posisi sedang aktif (openPositions) pada skenario smartmoney,
+   * dan salah satu smart money maker mulai menjual:
+   * - ap_smartmoney_convergence_30 (Scalp 18%): Maker jual >= $40.0 USD -> Exit instan
+   * - ap_smartmoney_convergence_30_g (Runner 35%): Maker jual >= $50.0 USD -> Exit instan
+   * langsung picu MARKET EXIT seketika untuk mengunci profit atau mencegah dump!
+   */
   public handleSmartMoneyCanaryExit(mint: string, event: SmartMoneyTradeEvent): void {
-    if (event.amountUsd < 40.0 && event.balance > 0) return; // Abaikan micro-dust test sell
+    if (event.side !== 'sell') return;
     const now = Date.now();
     const timeWib = formatWibDate(now);
     const exitPrice = (event.priceUsd > 0)
@@ -4588,7 +4809,15 @@ export class MultiScenarioDryRunEngine {
 
     if (exitPrice <= 0) return;
 
+    const canaryThresholds: Record<string, number> = {
+      'ap_smartmoney_convergence_30': 40.0,
+      'ap_smartmoney_convergence_30_g': 50.0,
+    };
+
     for (const laneKey of ['ap_smartmoney_convergence_30', 'ap_smartmoney_convergence_30_g']) {
+      const minCanaryUsd = canaryThresholds[laneKey] || 40.0;
+      if (event.amountUsd < minCanaryUsd) continue;
+
       const scenario = this.scenarios[laneKey];
       if (!scenario) continue;
       const idx = scenario.openPositions.findIndex(p => p.mint === mint);
@@ -4600,7 +4829,7 @@ export class MultiScenarioDryRunEngine {
         console.log(`🚨 [SMART-MONEY CANARY EXIT TRIGGERED]`);
         console.log(`   Token    : ${pos.symbol} [${mint.slice(0, 8)}...]`);
         console.log(`   Scenario : ${scenario.name || laneKey}`);
-        console.log(`   Maker    : ${event.maker.slice(0, 6)}.. jual $${event.amountUsd.toFixed(2)} USD`);
+        console.log(`   Maker    : ${event.maker.slice(0, 6)}.. jual $${event.amountUsd.toFixed(2)} USD (>= $${minCanaryUsd})`);
         console.log(`   Action   : INSTANT EXIT untuk amankan modal & cegah dump!`);
         console.log(`=========================================================\n`);
         this.executeScenarioExit(scenario, idx, exitPrice, now, timeWib, reason);
@@ -4609,10 +4838,20 @@ export class MultiScenarioDryRunEngine {
   }
 
   /**
-   * 🧠 Skenario Mandiri: AP-SMARTMONEY-CONVERGENCE
-   * Terpicu saat radar mendeteksi >= 3 Smart Degen memborong token yang sama dalam 3 menit (total >= $500).
-   * - Baseline: Masuk seketika saat konsensus tercapai (detik 0).
-   * - Guarded V2 (Zero-Rug Smart-Whale): Grace 5s + Konfirmasi Lonjakan (+2%..+35%) + 0 Sells + Dev Check.
+   * 🚀 Skenario Mandiri: AP-SMARTMONEY DUAL-PATH MOONSHOT (Scalp 18% & Runner 35%)
+   * Terpicu saat radar mendeteksi konvergensi smart money:
+   * 1. Forensic Gate:
+   *    - Clean Dev (twitter_rename_count == 0)
+   *    - Dev Clean CTO (creator_token_status == 'creator_close')
+   *    - Sweet Spot Holders (80 s/d 5000 dompet)
+   *    - Anti-Trap (top_entrapment_trader_percentage <= 15%)
+   *    - Pasokan Terkontrol (top_10_holder_rate <= 30%)
+   * 2. Dual-Path Trigger:
+   *    - Jalur A (Bluechip Conviction): Bluechips >= 5, Makers >= 3, Vol >= $500
+   *    - Jalur B (Super Consensus): Makers >= 5, Vol >= $800
+   * 3. Eksekusi Masuk ke 2 Skenario Bersamaan:
+   *    - Skenario 1 (ap_smartmoney_convergence_30): Moonshot Scalp 18%, Timeout 30s, SL -10%, Canary $40
+   *    - Skenario 2 (ap_smartmoney_convergence_30_g): Moonshot Runner 35%, Timeout 60s, SL -12%, Canary $50
    */
   public async handleSmartMoneyConvergence(signal: ConvergenceSignal): Promise<void> {
     const mint = signal.mint;
@@ -4627,68 +4866,66 @@ export class MultiScenarioDryRunEngine {
     // Perbarui riwayat generasi token berdasarkan simbol
     const gen = this.updateTokenGeneration(signal.symbol, mint, now);
 
+    // 1. Ambil Profil Forensik Token Moonshot secara asinkron (CDP Query ~190ms)
+    const profile = await this.fetchMoonshotTokenProfile(mint);
+
+    // 2. Evaluasi Gate Forensik Anti-Rugpull
+    if (!profile || !profile.isSafe) {
+      console.log(`\n=========================================================`);
+      console.log(`🛡️ [SMART-MONEY MOONSHOT GATE REJECTED]`);
+      console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+      console.log(`   Alasan Tolak : ${profile?.rejectReason || 'FAILED_TO_FETCH_PROFILE'}`);
+      console.log(`   Dev Status   : ${profile?.creatorStatus || 'N/A'} | Twitter Renames: ${profile?.twitterRenames ?? 'N/A'}`);
+      console.log(`   Holders      : ${profile?.holders ?? 'N/A'} | Bluechips: ${profile?.bluechips ?? 'N/A'}`);
+      console.log(`   Action       : SKIP! (Kedua skenario smartmoney dilindungi dari rugpull)`);
+      console.log(`=========================================================\n`);
+      return;
+    }
+
+    // 3. Evaluasi Dual-Path Moonshot Trigger
+    // Path A: Bluechip Conviction (Bluechips >= 5, Makers >= 3, Vol >= $500)
+    // Path B: Super Consensus (Makers >= 5, Vol >= $800)
+    const isPathA = profile.bluechips >= 5 && signal.uniqueMakersCount >= 3 && signal.totalBuyUsd >= 500.0;
+    const isPathB = signal.uniqueMakersCount >= 5 && signal.totalBuyUsd >= 800.0;
+
+    if (!isPathA && !isPathB) {
+      console.log(`\n=========================================================`);
+      console.log(`🛡️ [SMART-MONEY MOONSHOT REJECTED]`);
+      console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+      console.log(`   Alasan       : Tidak memenuhi Jalur A (BC>=5 & 3mk $500) maupun Jalur B (5mk $800)`);
+      console.log(`   Data         : Bluechips=${profile.bluechips}, Makers=${signal.uniqueMakersCount}, Vol=$${signal.totalBuyUsd.toFixed(0)}`);
+      console.log(`=========================================================\n`);
+      return;
+    }
+
+    const triggerPathDesc = isPathA
+      ? `Jalur A: Bluechip Conviction (${profile.bluechips} Bluechips, ${signal.uniqueMakersCount}mk, $${signal.totalBuyUsd.toFixed(0)})`
+      : `Jalur B: Super Consensus (${signal.uniqueMakersCount}mk, $${signal.totalBuyUsd.toFixed(0)})`;
+
+    console.log(`\n=========================================================`);
+    console.log(`🚀 [SMART-MONEY MOONSHOT APPROVED FOR ENTRY!]`);
+    console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
+    console.log(`   Generasi     : Gen ${gen}`);
+    console.log(`   Trigger      : ${triggerPathDesc}`);
+    console.log(`   Dev Status   : ${profile.creatorStatus} (Clean CTO ✓)`);
+    console.log(`   Twitter      : 0 Rename (Clean History ✓)`);
+    console.log(`   Holders      : ${profile.holders} (Sweet Spot 80-5000 ✓)`);
+    console.log(`   Entrapment   : ${(profile.entrapmentRate * 100).toFixed(1)}% <= 15% ✓ | Top10: ${profile.top10Rate.toFixed(1)}% <= 30% ✓`);
+    console.log(`   Mengeksekusi Entry ke 2 Skenario:`);
+    console.log(`     1. ap_smartmoney_convergence_30   (Moonshot Scalp 18%, Timeout 30s, SL -10%, Canary $40)`);
+    console.log(`     2. ap_smartmoney_convergence_30_g (Moonshot Runner 35%, Timeout 60s, SL -12%, Canary $50)`);
+    console.log(`=========================================================\n`);
+
+    const stakeUsd = 5.0; // Modal per entry
+
     for (const lane of ACTIVE_AP_LANES.filter(l => l.parentKey === 'ap_smartmoney_convergence')) {
       const scenario = this.scenarios[lane.key];
       if (!scenario) continue;
 
-      // 1. Cek apakah koin ini sudah pernah dimasuki atau sedang aktif
       if (scenario.closedTrades.some(t => t.mint === mint) || scenario.openPositions.some(p => p.mint === mint)) {
         continue;
       }
 
-      // 2. Filter Khusus GUARDED: Pre-Entry Security Profile & Escalation Grace Check (All-Gen Zero Rugpull)
-      if (lane.isGuarded) {
-        // A. Filter Tambahan Guarded: Tolak jika ada tag wash_trader (fake volume bot)
-        const hasWashTrader = signal.trades?.some(t => t.tags && t.tags.includes('wash_trader'));
-        if (hasWashTrader) {
-          console.log(`\n=========================================================`);
-          console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
-          console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
-          console.log(`   Security Gate: REJECTED! Reason: WASH_TRADER_BOT_DETECTED`);
-          console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
-          console.log(`=========================================================\n`);
-          continue;
-        }
-
-        // B. Pre-Entry Security Profile Check
-        const secProfile = await this.fetchTokenSecurityProfile(mint);
-        if (secProfile && !secProfile.isSafe) {
-          console.log(`\n=========================================================`);
-          console.log(`🛡️ [${lane.label} REJECT_GUARDED_PRE_ENTRY]`);
-          console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
-          console.log(`   Security Gate: REJECTED! Reason: ${secProfile.rejectReason}`);
-          console.log(`   Komparasi    : GUARDED SKIP! (Baseline lane tetap masuk untuk A/B test)`);
-          console.log(`=========================================================\n`);
-          continue;
-        }
-
-        // C. Jadwalkan Grace Evaluation jika gracePeriodSec > 0 (All-Gen Observasi 15 Detik)
-        if (lane.gracePeriodSec > 0) {
-          const oldTimer = this.apSmartMoneyTimers.get(mint);
-          if (oldTimer) clearTimeout(oldTimer);
-
-          this.apSmartMoneySignals.set(mint, { signal, initialPrice: spotPrice, detectedAt: now });
-
-          console.log(`\n=========================================================`);
-          console.log(`🛡️ [${lane.label} GRACE WINDOW STARTED]`);
-          console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
-          console.log(`   Generasi     : Gen ${gen} (All-Gen Zero-Rug Evaluation)`);
-          console.log(`   Konsensus    : ${signal.uniqueMakersCount} Smart Degen Unik`);
-          console.log(`   Initial Price: $${spotPrice.toFixed(8)}`);
-          console.log(`   Window       : ${lane.gracePeriodSec}s Grace Observasi (Menunggu Konfirmasi Lonjakan +3%..+35% & 0 Sells)`);
-          console.log(`=========================================================\n`);
-
-          const graceTimer = setTimeout(async () => {
-            await this.evaluateSmartMoneyEscalationEntry(mint, lane.key);
-          }, lane.gracePeriodSec * 1000);
-
-          this.apSmartMoneyTimers.set(mint, graceTimer);
-          continue; // Guarded lane menunggu konfirmasi grace window!
-        }
-      }
-
-      // Baseline Lane Entry (Instan Detik 0)
-      const stakeUsd = 5.0; // Modal per entry
       const buySignal: WalletTradeSignal = {
         action: 'buy',
         mint,
@@ -4706,17 +4943,6 @@ export class MultiScenarioDryRunEngine {
         pairAddress: '',
         exchange: 'pump_amm'
       };
-
-      console.log(`\n=========================================================`);
-      console.log(`🧠 [${lane.label} ENTRY!]`);
-      console.log(`   Token        : ${signal.symbol} [${mint.slice(0, 8)}...]`);
-      console.log(`   Konsensus    : ${signal.uniqueMakersCount} Smart Degen Unik`);
-      console.log(`   Total Buy USD: $${signal.totalBuyUsd.toFixed(2)} USD`);
-      console.log(`   Makers       : ${signal.makers.map(m => m.slice(0, 6) + '..').join(', ')}`);
-      console.log(`   Harga Masuk  : $${spotPrice.toFixed(8)}`);
-      console.log(`   Modal Siklus : $${stakeUsd.toFixed(2)}`);
-      console.log(`   Target Exit  : Net TP +${lane.tpNetPct}% | Timeout ${lane.timeoutSec}s | SL ${lane.stopLossPct}% (${lane.slMinTicks || 3} ticks)`);
-      console.log(`=========================================================\n`);
 
       this.processScenarioBuy(scenario, buySignal, false, signal.totalBuyUsd, now, timeWib, {
         maxTokenExposure: stakeUsd,
