@@ -649,11 +649,6 @@ export class WalletFollowerRunner {
   }
 
   private async processWalletTradeItem(item: any): Promise<void> {
-    const rawAction = String(item.s || item.e || item.action || item.event_type || '').toLowerCase();
-    const action = (rawAction === 'buy' || rawAction === 'new_holder') ? 'buy' : 'sell';
-    const mint = item.a || item.token_address;
-    if (!mint) return;
-
     const txHash = item.h || item.tx_hash || item.id || '';
     if (txHash && this.processedTxHashes.has(txHash)) {
       return; // Skip duplicate transaction event
@@ -661,14 +656,18 @@ export class WalletFollowerRunner {
     if (item.id && this.processedTxHashes.has(item.id)) {
       return;
     }
-    if (txHash) {
-      this.processedTxHashes.add(txHash);
-      if (item.id) this.processedTxHashes.add(item.id);
-      if (this.processedTxHashes.size > 3000) {
-        const first = this.processedTxHashes.values().next().value;
-        if (first) this.processedTxHashes.delete(first);
-      }
+    if (txHash) this.processedTxHashes.add(txHash);
+    if (item.id) this.processedTxHashes.add(item.id);
+    if (this.processedTxHashes.size > 3000) {
+      const first = this.processedTxHashes.values().next().value;
+      if (first) this.processedTxHashes.delete(first);
     }
+
+    const mint = item.a || item.token_address || item.token?.address;
+    if (!mint) return;
+
+    const rawAction = String(item.s || item.e || item.action || item.event_type || '').toLowerCase();
+    const action = (rawAction === 'buy' || rawAction === 'new_holder') ? 'buy' : 'sell';
 
     const isOpenOrClose = item.ooc === 1 || item.is_open_or_close === 1;
     const tokenAmount = Number(item.ta || item.ba || 0);
@@ -1691,8 +1690,8 @@ export class WalletFollowerRunner {
           }
           if (record) {
             results.push({
-              a: record.token_address || record.a,
-              m: record.wallet_address || record.m,
+              a: record.token_address || record.a || record.token?.address || '',
+              m: record.wallet_address || record.m || '',
               bs: record.base_symbol || record.bs || record.token?.symbol || 'UNKNOWN',
               bn: record.base_name || record.bn || record.token?.name || '',
               ba: record.token_amount || record.ba || '0',
@@ -1776,8 +1775,6 @@ export class WalletFollowerRunner {
           for (const item of domItems) {
             const txKey = item.h || item.id || '';
             if (txKey && !this.processedTxHashes.has(txKey)) {
-              this.processedTxHashes.add(txKey);
-              if (item.id) this.processedTxHashes.add(item.id);
               console.log(`\n[DOM TABLE DUAL-WATCH] 🚨 Terdeteksi aktivitas whale dari DOM GMGN (Fallback Scraper)! Event: ${item.e?.toUpperCase()} ${item.bs} ($${Number(item.au).toFixed(2)}) | Tx: ${txKey.slice(0, 12)}...`);
               await this.processWalletTradeItem(item);
             }
