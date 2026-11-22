@@ -58,6 +58,7 @@ export class SmartMoneyConvergenceRadar {
   public totalBuys = 0;
   public totalSells = 0;
   public totalConvergencesDetected = 0;
+  public lastEventAt: number = 0;
 
   constructor(options: {
     dataDir: string;
@@ -91,6 +92,7 @@ export class SmartMoneyConvergenceRadar {
     for (const item of items) {
       if (!item || typeof item !== 'object') continue;
       this.totalEventsIngested++;
+      this.lastEventAt = Date.now();
 
       const side: 'buy' | 'sell' = String(item.s || item.event || '').toLowerCase() === 'sell' ? 'sell' : 'buy';
       const mint = String(item.a || item.address || item.mint || '').trim();

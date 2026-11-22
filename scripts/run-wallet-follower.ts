@@ -1486,19 +1486,28 @@ export class WalletFollowerRunner {
   public async ensureSmartMoneySubscribed(): Promise<void> {
     if (!this.page || this.page.isClosed()) return;
     try {
-      const sent = await this.page.evaluate(() => {
-        const ws = (window as any).__gmgnWs;
-        if (!ws || ws.readyState !== 1) return false;
-        ws.send(JSON.stringify({
-          action: 'subscribe',
-          channel: 'smartmoney_wallet_activity',
-          data: [{ chain: 'sol' }],
-          id: 'sub_smart_money_stream'
-        }));
-        return true;
-      });
+      const deadline = Date.now() + 10000;
+      let sent = false;
+      while (Date.now() < deadline && !sent) {
+        if (!this.page || this.page.isClosed()) return;
+        sent = await this.page.evaluate(() => {
+          const ws = (window as any).__gmgnWs;
+          if (!ws || ws.readyState !== 1) return false;
+          ws.send(JSON.stringify({
+            action: 'subscribe',
+            channel: 'smartmoney_wallet_activity',
+            data: [{ chain: 'sol' }],
+            id: 'sub_smart_money_stream'
+          }));
+          return true;
+        }).catch(() => false);
+        if (sent) break;
+        await new Promise(r => setTimeout(r, 250));
+      }
       if (sent) {
         console.log('📡 [SMART MONEY RADAR] Berhasil subscribe native GMGN channel: smartmoney_wallet_activity');
+      } else {
+        console.warn('⚠️ [SMART MONEY RADAR WARN] Belum berhasil subscribe smartmoney_wallet_activity (timeout 10s)');
       }
     } catch (err: any) {
       console.warn(`[SMART MONEY RADAR WARN] Gagal subscribe smart money: ${err?.message}`);
@@ -1655,6 +1664,7 @@ export class WalletFollowerRunner {
       this.lastWsFrameReceivedAt = Date.now();
       this.devWatcher.setBrowserPage(this.page);
       this.multiDryRunEngine.setBrowserPage(this.page);
+      await this.ensureSmartMoneySubscribed();
       console.log(`[WATCHDOG] ✅ Reload & rebind tab selesai.`);
     } catch (err: any) {
       console.error(`[WATCHDOG-ERR] Gagal reload & rebind: ${err?.message}`);
@@ -1766,6 +1776,8 @@ export class WalletFollowerRunner {
           for (const item of domItems) {
             const txKey = item.h || item.id || '';
             if (txKey && !this.processedTxHashes.has(txKey)) {
+              this.processedTxHashes.add(txKey);
+              if (item.id) this.processedTxHashes.add(item.id);
               console.log(`\n[DOM TABLE DUAL-WATCH] 🚨 Terdeteksi aktivitas whale dari DOM GMGN (Fallback Scraper)! Event: ${item.e?.toUpperCase()} ${item.bs} ($${Number(item.au).toFixed(2)}) | Tx: ${txKey.slice(0, 12)}...`);
               await this.processWalletTradeItem(item);
             }
@@ -1789,6 +1801,12 @@ export class WalletFollowerRunner {
           }
         }
       } catch {}
+
+      // Pastikan channel Smart Money stream tetap aktif tersubscribe
+      const lastSm = this.smartMoneyRadar.lastEventAt || 0;
+      if (now - lastSm > 60000) {
+        void this.ensureSmartMoneySubscribed();
+      }
 
       // 1. Sinkronisasi subscribe token aktif dan batch price heartbeat
       const smartOpen = this.smartDipLane.getOpenPositions();
