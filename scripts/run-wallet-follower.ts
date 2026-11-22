@@ -1643,7 +1643,10 @@ export class WalletFollowerRunner {
   }
 
   private async reloadAndRebindTab(reason: string = 'watchdog_reload'): Promise<void> {
-    if (!this.page || this.page.isClosed()) return;
+    if (!this.page || this.page.isClosed()) {
+      console.warn(`[WATCHDOG-FATAL] Tab browser tidak tersedia atau tertutup. Merestart worker agar koneksi segar...`);
+      process.exit(1);
+    }
     try {
       this.lastTabReloadAt = Date.now();
       console.log(`[WATCHDOG] 🔄 Memulai reload & rebind tab GMGN (${reason})...`);
@@ -1667,6 +1670,10 @@ export class WalletFollowerRunner {
       console.log(`[WATCHDOG] ✅ Reload & rebind tab selesai.`);
     } catch (err: any) {
       console.error(`[WATCHDOG-ERR] Gagal reload & rebind: ${err?.message}`);
+      if (err?.message?.includes('crashed') || err?.message?.includes('Target closed') || err?.message?.includes('Session closed')) {
+        console.error(`[WATCHDOG-FATAL] Tab browser mengalami CRASH / Target closed permanen. Merestart worker via systemd agar koneksi CDP kembali segar...`);
+        process.exit(1);
+      }
     }
   }
 
