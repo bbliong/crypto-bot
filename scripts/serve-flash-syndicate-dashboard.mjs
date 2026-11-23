@@ -107,7 +107,7 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
   // API State
-  if (url.pathname === '/api/state') {
+  if (url.pathname.endsWith('/api/state') || url.pathname === '/api/state') {
     const settings = safeReadJson(SETTINGS_FILE, {});
     const activePosition = safeReadJson(ACTIVE_POS_FILE, null);
     const trades = safeReadJsonl(TRADES_FILE).reverse(); // latest first
@@ -137,7 +137,7 @@ const server = createServer(async (req, res) => {
   }
 
   // API Update Settings
-  if (url.pathname === '/api/settings' && req.method === 'POST') {
+  if ((url.pathname.endsWith('/api/settings') || url.pathname === '/api/settings') && req.method === 'POST') {
     let body = '';
     req.on('data', (c) => (body += c));
     req.on('end', () => {
@@ -156,8 +156,8 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  // HTML Dashboard
-  if (url.pathname === '/') {
+  // HTML Dashboard (serve on /, /x, /add-syndicate, /add-syncidcate, or any matching path)
+  if (req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(renderDashboardHtml());
     return;
@@ -556,9 +556,14 @@ function renderDashboardHtml() {
   </div>
 
   <script>
+    function getApiUrl(endpoint) {
+      const p = window.location.pathname.replace(/\/+$/, '');
+      return (p ? p : '') + endpoint;
+    }
+
     async function updateDashboard() {
       try {
-        const res = await fetch('/api/state');
+        const res = await fetch(getApiUrl('/api/state'));
         const data = await res.json();
 
         // 1. Service Badges

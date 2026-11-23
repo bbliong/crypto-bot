@@ -16,6 +16,17 @@ cr.bbliong.io {
         reverse_proxy 127.0.0.1:4192
     }
 
+    # Dedicated Flash Syndicate Frontrun Scalper Dashboard (/x, /add-syndicate, /add-syncidcate)
+    handle_path /x* {
+        reverse_proxy 127.0.0.1:4193
+    }
+    handle_path /add-syndicate* {
+        reverse_proxy 127.0.0.1:4193
+    }
+    handle_path /add-syncidcate* {
+        reverse_proxy 127.0.0.1:4193
+    }
+
     handle /3scenarios* {
         reverse_proxy 127.0.0.1:4192
     }
