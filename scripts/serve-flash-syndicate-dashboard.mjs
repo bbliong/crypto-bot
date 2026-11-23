@@ -10,6 +10,7 @@ const SETTINGS_FILE = join(DATA_DIR, 'flash-settings.json');
 const TRADES_FILE = join(DATA_DIR, 'trades.jsonl');
 const ACTIVE_POS_FILE = join(DATA_DIR, 'active-position.json');
 const LOG_FILE = join(DATA_DIR, 'activity.log');
+const WALLET_FILE = join(DATA_DIR, 'flash-wallet.json');
 
 function safeReadJson(filePath, fallback = null) {
   if (existsSync(filePath)) {
@@ -85,7 +86,7 @@ function computeStats(trades) {
   const winTrades = trades.filter((t) => (t.pnlPercent || 0) > 0);
   const lossTrades = trades.filter((t) => (t.pnlPercent || 0) <= 0);
   const totalPnlSol = trades.reduce((acc, t) => acc + (t.pnlSol || 0), 0);
-  const estSolPrice = 72.0;
+  const estSolPrice = 140.0;
   const totalPnlUsd = totalPnlSol * estSolPrice;
   const totalDuration = trades.reduce((acc, t) => acc + (t.elapsedSeconds || 0), 0);
   const avgDurationSec = Math.round(totalDuration / totalTrades);
@@ -106,10 +107,28 @@ function computeStats(trades) {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
+  // CORS Preflight
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    });
+    return res.end();
+  }
+
   // API State
   if (url.pathname.endsWith('/api/state') || url.pathname === '/api/state') {
     const settings = safeReadJson(SETTINGS_FILE, {});
     const activePosition = safeReadJson(ACTIVE_POS_FILE, null);
+    const wallet = safeReadJson(WALLET_FILE, {
+      wallet: null,
+      balanceSol: null,
+      solUsd: 140.0,
+      reclaimableRentSol: 0,
+      emptyAccountsCount: 0,
+      sessionReady: false,
+    });
     const trades = safeReadJsonl(TRADES_FILE).reverse(); // latest first
     const recentLogs = safeReadLastLogs(LOG_FILE, 60);
     const isServiceActive = getServiceStatus();
@@ -125,6 +144,7 @@ const server = createServer(async (req, res) => {
           name: 'crypto-bot-flash-syndicate.service',
           targetTab: 'Tab 2 (CDP 9223)',
         },
+        wallet,
         settings,
         activePosition,
         trades,
@@ -136,20 +156,34 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  // API Update Settings
-  if ((url.pathname.endsWith('/api/settings') || url.pathname === '/api/settings') && req.method === 'POST') {
+  // API Reclaim Rent (Solana Rent Reclaimer persis seperti add-fol)
+  if ((url.pathname.endsWith('/api/reclaim-rent') || url.pathname.endsWith('/api/autobuy/reclaim-rent')) && req.method === 'POST') {
+    try {
+      const { reclaimAllEmptyAccounts } = await import('./solana-rent-reclaimer.mjs');
+      const result = await reclaimAllEmptyAccounts();
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify(result));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ ok: false, error: String(err) }));
+    }
+    return;
+  }
+
+  // API Update Settings / Toggle AutoBuy
+  if ((url.pathname.endsWith('/api/settings') || url.pathname.endsWith('/api/autobuy/toggle')) && req.method === 'POST') {
     let body = '';
     req.on('data', (c) => (body += c));
     req.on('end', () => {
       try {
-        const newSettings = JSON.parse(body);
+        const patch = JSON.parse(body || '{}');
         const current = safeReadJson(SETTINGS_FILE, {});
-        const updated = { ...current, ...newSettings };
+        const updated = { ...current, ...patch };
         writeFileSync(SETTINGS_FILE, JSON.stringify(updated, null, 2), 'utf8');
-        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
         res.end(JSON.stringify({ ok: true, settings: updated }));
       } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
         res.end(JSON.stringify({ error: String(err) }));
       }
     });
@@ -202,201 +236,192 @@ function renderDashboardHtml() {
       line-height: 1.5;
     }
     .mono { font-family: 'JetBrains Mono', monospace; }
-    .container { max-width: 1300px; margin: 0 auto; }
+    .container { max-width: 1400px; margin: 0 auto; }
     
-    /* Header */
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--card-border);
-      margin-bottom: 24px;
       flex-wrap: wrap;
       gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--card-border);
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; }
     .logo-icon {
-      width: 42px;
-      height: 42px;
-      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
-      border-radius: 10px;
+      font-size: 28px;
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      width: 48px;
+      height: 48px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
-      box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(79, 70, 229, 0.4);
     }
-    .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
-    .brand p { font-size: 13px; color: var(--text-muted); }
-    .header-badges { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+    p { font-size: 13px; color: var(--text-muted); }
+    
+    .header-badges { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .badge {
-      padding: 6px 12px;
-      border-radius: 9999px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border: 1px solid transparent;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
     }
-    .badge-live { background: rgba(52, 211, 153, 0.12); color: var(--accent-green); border-color: rgba(52, 211, 153, 0.3); }
-    .badge-tab { background: rgba(56, 189, 248, 0.12); color: var(--accent-cyan); border-color: rgba(56, 189, 248, 0.3); }
-    .badge-mode { background: rgba(129, 140, 248, 0.12); color: var(--accent-purple); border-color: rgba(129, 140, 248, 0.3); }
+    .badge-live { background: rgba(52, 211, 153, 0.15); color: var(--accent-green); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .badge-tab { background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .badge-mode { background: rgba(129, 140, 248, 0.15); color: var(--accent-purple); border: 1px solid rgba(129, 140, 248, 0.3); }
+    
     .btn-link {
-      padding: 6px 14px;
-      border-radius: 8px;
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--card-border);
       color: var(--text-main);
-      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
+      text-decoration: none;
       transition: all 0.2s;
     }
-    .btn-link:hover { background: rgba(255, 255, 255, 0.12); }
+    .btn-link:hover { background: rgba(255, 255, 255, 0.1); }
+
+    /* Wallet Bar */
+    .wallet-bar {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .wb-group { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .wb-item { display: flex; flex-direction: column; }
+    .wb-label { font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.5px; }
+    .wb-val { font-size: 14px; font-weight: 700; }
 
     /* Top Stats Grid */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
+      gap: 14px;
       margin-bottom: 24px;
     }
     .card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 18px;
-      position: relative;
-      overflow: hidden;
     }
-    .stat-label { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-label { font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.5px; margin-bottom: 6px; }
     .stat-val { font-size: 24px; font-weight: 800; }
     .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
     .val-green { color: var(--accent-green); }
-    .val-purple { color: var(--accent-purple); }
     .val-cyan { color: var(--accent-cyan); }
+    .val-purple { color: var(--accent-purple); }
     .val-amber { color: var(--accent-amber); }
+    .val-red { color: var(--accent-red); }
 
-    /* Active Position Banner / Radar */
+    /* Active Card */
     .active-card {
-      background: linear-gradient(135deg, rgba(30, 27, 75, 0.6) 0%, rgba(17, 22, 34, 0.9) 100%);
-      border: 1px solid rgba(129, 140, 248, 0.3);
-      border-radius: 16px;
-      padding: 24px;
+      background: linear-gradient(180deg, rgba(79, 70, 229, 0.08) 0%, rgba(17, 22, 34, 1) 100%);
+      border: 1px solid rgba(129, 140, 248, 0.25);
+      border-radius: 14px;
+      padding: 22px;
       margin-bottom: 24px;
-      position: relative;
     }
-    .radar-idle {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      padding: 10px 0;
-    }
+    .radar-idle { display: flex; align-items: center; gap: 16px; }
     .pulse-ring {
-      width: 48px;
-      height: 48px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
-      background: rgba(129, 140, 248, 0.15);
-      border: 2px solid var(--accent-purple);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      animation: pulse 2s infinite ease-in-out;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+      animation: pulse 1.6s infinite;
     }
     @keyframes pulse {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.5); }
-      70% { transform: scale(1.05); box-shadow: 0 0 0 16px rgba(129, 140, 248, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); }
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
     }
-    .radar-title { font-size: 17px; font-weight: 700; color: #e0e7ff; margin-bottom: 4px; }
-    .radar-desc { font-size: 13px; color: var(--text-muted); }
+    .radar-title { font-size: 15px; font-weight: 700; color: var(--accent-cyan); }
+    .radar-desc { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
 
-    /* Position Active Grid */
     .pos-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 16px;
-      margin-top: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
     }
     .pos-box {
-      background: rgba(0, 0, 0, 0.25);
-      padding: 14px;
-      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 12px;
+      border-radius: 8px;
       border: 1px solid rgba(255, 255, 255, 0.05);
     }
     .countdown-bar-wrap {
-      margin-top: 18px;
-      background: rgba(0, 0, 0, 0.4);
-      border-radius: 9999px;
-      height: 12px;
-      position: relative;
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      margin-top: 8px;
       overflow: hidden;
-      border: 1px solid var(--card-border);
     }
     .countdown-bar-fill {
       height: 100%;
+      background: linear-gradient(90deg, #34d399, #fbbf24, #f87171);
       width: 0%;
-      background: linear-gradient(90deg, #34d399 0%, #fbbf24 60%, #f87171 100%);
       transition: width 0.5s ease;
     }
 
-    /* Layout Two Columns */
+    /* Main Grid */
     .main-layout {
       display: grid;
       grid-template-columns: 2fr 1fr;
-      gap: 24px;
+      gap: 20px;
     }
     @media (max-width: 1024px) {
       .main-layout { grid-template-columns: 1fr; }
     }
 
-    /* Table Styles */
-    .table-wrap {
-      overflow-x: auto;
-      margin-top: 14px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      text-align: left;
-    }
+    /* Table */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
+      text-align: left;
+      padding: 10px 12px;
       color: var(--text-muted);
-      font-weight: 600;
-      padding: 10px 14px;
       border-bottom: 1px solid var(--card-border);
-      text-transform: uppercase;
       font-size: 11px;
+      text-transform: uppercase;
       letter-spacing: 0.5px;
     }
     td {
-      padding: 12px 14px;
+      padding: 12px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      vertical-align: middle;
     }
-    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    tr:hover { background: rgba(255, 255, 255, 0.02); }
 
-    /* Terminal Console */
+    /* Console */
     .console-box {
-      background: #06080e;
+      background: #06080d;
       border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 14px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
+      border-radius: 8px;
       height: 480px;
       overflow-y: auto;
-      color: #cbd5e1;
+      padding: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
       line-height: 1.6;
     }
-    .log-line { margin-bottom: 4px; word-break: break-all; }
+    .log-line { color: #cbd5e1; margin-bottom: 3px; word-break: break-all; }
     .log-line:hover { color: #fff; background: rgba(255, 255, 255, 0.03); }
 
     .tag-pill {
@@ -419,17 +444,51 @@ function renderDashboardHtml() {
         <div class="logo-icon">⚡</div>
         <div>
           <h1>Flash Syndicate Front-Run Scalper</h1>
-          <p>Pemantau Real-Time Penyerbuan Bundler & Eksekusi Kilat Sebelum Dev Rug</p>
+          <p>Pemantau Real-Time Penyerbuan Bundler & Eksekusi Swap Asli AMM Sebelum Dev Rug</p>
         </div>
       </div>
       <div class="header-badges">
         <span id="badge-service" class="badge badge-live">● Memuat...</span>
         <span class="badge badge-tab">🖥️ Tab 2 Chrome 9223</span>
         <span id="badge-mode" class="badge badge-mode">🧪 Paper 0.5 SOL</span>
-        <a href="http://127.0.0.1:4192" target="_blank" class="btn-link">Whale Hub (4192) ↗</a>
+        <a href="https://cr.bbliong.io/add-fol" target="_blank" class="btn-link">Whale Hub (add-fol) ↗</a>
         <a href="https://gmgn.ai/sol/address/CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG" target="_blank" class="btn-link">GMGN Dev ↗</a>
       </div>
     </header>
+
+    <!-- Wallet & Autobuy Status Bar (persis seperti add-fol) -->
+    <div class="wallet-bar">
+      <div class="wb-group">
+        <div class="wb-item">
+          <span class="wb-label">💳 Wallet Terdeteksi</span>
+          <div class="mono wb-val" style="color: var(--accent-purple);" id="wb-address">Menghubungkan...</div>
+        </div>
+        <div class="wb-item" style="border-left: 1px solid rgba(255,255,255,0.1); padding-left: 14px;">
+          <span class="wb-label">Saldo SOL Live</span>
+          <div class="mono wb-val val-green" id="wb-balance">- SOL</div>
+        </div>
+        <div class="wb-item" style="border-left: 1px solid rgba(255,255,255,0.1); padding-left: 14px;">
+          <span class="wb-label">Rent Tersandera</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="mono wb-val val-amber" id="wb-rent">0.0000 SOL</span>
+            <button id="btn-reclaim-rent" onclick="triggerReclaimRent()" style="background: #eab308; border: none; color: #000; border-radius: 4px; padding: 2px 7px; font-size: 11px; font-weight: 800; cursor: pointer;" title="Tutup akun token kosong dan tarik kembali SOL rent">
+              ♻️ Reclaim
+            </button>
+          </div>
+        </div>
+        <div class="wb-item" style="border-left: 1px solid rgba(255,255,255,0.1); padding-left: 14px;">
+          <span class="wb-label">AMM Swap Engine</span>
+          <div class="mono wb-val" style="color: var(--accent-cyan); font-size: 12px;">✅ GMGN /txproxy/v1</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Mode Eksekusi:</span>
+        <button id="btn-toggle-autobuy" onclick="toggleAutoBuyMode()" style="background: rgba(129, 140, 248, 0.15); border: 1px solid var(--accent-purple); color: var(--accent-purple); border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s;">
+          🧪 Mode Paper (AMM Quote)
+        </button>
+      </div>
+    </div>
 
     <!-- Top Stats Grid -->
     <div class="stats-grid">
@@ -463,11 +522,11 @@ function renderDashboardHtml() {
     <!-- Active Position / Radar Banner -->
     <div class="active-card" id="active-card-container">
       <div class="radar-idle" id="radar-idle-view">
-        <div class="pulse-ring">📡</div>
+        <div class="pulse-ring"></div>
         <div>
           <div class="radar-title">PEMINDAI AKTIF — MENUNGGU PELUNCURAN TOKEN BARU</div>
           <div class="radar-desc">
-            Worker terhubung ke Tab 2 Chrome port 9223. Begitu Dev <span class="mono" style="color:#818cf8;">CM6dzYKM...</span> menyuntikkan likuiditas Add 85 SOL, bot akan instan entry di detik 5–10, lalu keluar di detik 25–45.
+            Worker terhubung ke Tab 2 Chrome port 9223. Begitu Dev <span class="mono" style="color:#818cf8;">CM6dzYKM...</span> menyuntikkan likuiditas Add 85 SOL, bot akan instan request kuotasi AMM buy di detik 5–10, lalu keluar di detik 25–45.
           </div>
         </div>
       </div>
@@ -482,7 +541,7 @@ function renderDashboardHtml() {
             </div>
           </div>
           <div style="text-align: right;">
-            <div style="font-size: 12px; color: var(--text-muted);">Live PnL</div>
+            <div style="font-size: 12px; color: var(--text-muted);">Live AMM PnL</div>
             <div class="mono" style="font-size: 28px; font-weight: 800;" id="pos-pnl">+0.0%</div>
           </div>
         </div>
@@ -560,6 +619,8 @@ function renderDashboardHtml() {
   </div>
 
   <script>
+    window._lastSettings = null;
+
     function getApiUrl(endpoint) {
       let p = window.location.pathname;
       while (p.endsWith('/')) {
@@ -568,12 +629,57 @@ function renderDashboardHtml() {
       return (p || '') + endpoint;
     }
 
+    async function triggerReclaimRent() {
+      const btn = document.getElementById('btn-reclaim-rent');
+      btn.innerText = '⏳ Reclaiming...';
+      btn.disabled = true;
+      try {
+        const res = await fetch(getApiUrl('/api/reclaim-rent'), { method: 'POST' });
+        const result = await res.json();
+        if (result.ok) {
+          alert('✅ Reclaim Berhasil! ' + (result.message || (result.reclaimedCount + ' akun ditutup, +' + (result.reclaimedSol || 0).toFixed(4) + ' SOL dikembalikan.')));
+        } else {
+          alert('⚠️ Reclaim: ' + (result.message || result.error || 'Tidak ada akun kosong'));
+        }
+      } catch (e) {
+        alert('Gagal menghubungi server reclaim: ' + e.message);
+      } finally {
+        btn.innerText = '♻️ Reclaim';
+        btn.disabled = false;
+        updateDashboard();
+      }
+    }
+
+    async function toggleAutoBuyMode() {
+      const currentDryRun = window._lastSettings?.dryRun ?? true;
+      const targetDryRun = !currentDryRun;
+      const confirmMsg = targetDryRun 
+        ? 'Beralih ke mode 🧪 Paper Trading (Simulasi Kuotasi AMM)?' 
+        : '⚠️ PERINGATAN: Beralih ke ⚡ REAL AUTO-BUY?\\nBot akan menembak swap asli on-chain menggunakan saldo SOL wallet!';
+      if (!confirm(confirmMsg)) return;
+
+      try {
+        const res = await fetch(getApiUrl('/api/settings'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dryRun: targetDryRun })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          updateDashboard();
+        }
+      } catch (e) {
+        alert('Gagal update mode: ' + e.message);
+      }
+    }
+
     async function updateDashboard() {
       try {
         const res = await fetch(getApiUrl('/api/state'));
         const data = await res.json();
+        window._lastSettings = data.settings;
 
-        // 1. Service Badges
+        // 1. Service Badges & Mode
         const sBadge = document.getElementById('badge-service');
         if (data.service?.active) {
           sBadge.className = 'badge badge-live';
@@ -585,10 +691,41 @@ function renderDashboardHtml() {
           sBadge.innerHTML = '● Worker Non-Aktif';
         }
 
+        const isDryRun = data.settings?.dryRun ?? true;
         const mBadge = document.getElementById('badge-mode');
-        mBadge.innerHTML = (data.settings?.dryRun ? '🧪 Paper ' : '⚡ Real ') + (data.settings?.stakeSol || 0.5) + ' SOL';
+        mBadge.innerHTML = (isDryRun ? '🧪 Paper ' : '⚡ Real ') + (data.settings?.stakeSol || 0.5) + ' SOL';
 
-        // 2. Top Stats
+        const btnToggle = document.getElementById('btn-toggle-autobuy');
+        if (isDryRun) {
+          btnToggle.innerHTML = '🧪 Mode Paper (AMM Quote)';
+          btnToggle.style.color = 'var(--accent-purple)';
+          btnToggle.style.borderColor = 'var(--accent-purple)';
+          btnToggle.style.background = 'rgba(129, 140, 248, 0.15)';
+        } else {
+          btnToggle.innerHTML = '⚡ REAL AUTO-BUY (LIVE)';
+          btnToggle.style.color = 'var(--accent-green)';
+          btnToggle.style.borderColor = 'var(--accent-green)';
+          btnToggle.style.background = 'rgba(52, 211, 153, 0.2)';
+        }
+
+        // 2. Wallet Bar
+        const w = data.wallet || {};
+        if (w.wallet) {
+          document.getElementById('wb-address').innerText = w.wallet.slice(0, 4) + '...' + w.wallet.slice(-4);
+          document.getElementById('wb-address').title = w.wallet;
+        } else {
+          document.getElementById('wb-address').innerText = 'Mencari sesi...';
+        }
+
+        if (w.balanceSol !== null && w.balanceSol !== undefined) {
+          document.getElementById('wb-balance').innerText = w.balanceSol.toFixed(4) + ' SOL ($' + ((w.balanceSol * (w.solUsd || 140)).toFixed(1)) + ')';
+        } else {
+          document.getElementById('wb-balance').innerText = '- SOL';
+        }
+
+        document.getElementById('wb-rent').innerText = (w.reclaimableRentSol || 0).toFixed(4) + ' SOL (' + (w.emptyAccountsCount || 0) + ' akun)';
+
+        // 3. Top Stats
         const stats = data.stats || {};
         document.getElementById('stat-winrate').innerText = stats.winRate + '%';
         document.getElementById('stat-trades-count').innerText = stats.totalTrades + ' Trade (' + stats.winTrades + ' Win, ' + stats.lossTrades + ' Loss)';
@@ -601,7 +738,7 @@ function renderDashboardHtml() {
         document.getElementById('stat-timeout').innerText = (data.settings?.hardTimeoutSeconds || 45) + ' Detik';
         document.getElementById('stat-tp').innerText = '+' + (data.settings?.takeProfitPercent || 35) + '%';
 
-        // 3. Active Position vs Idle Radar
+        // 4. Active Position vs Idle Radar
         const pos = data.activePosition;
         const idleView = document.getElementById('radar-idle-view');
         const liveView = document.getElementById('position-live-view');
@@ -632,7 +769,7 @@ function renderDashboardHtml() {
           liveView.style.display = 'none';
         }
 
-        // 4. Completed Trades Table
+        // 5. Completed Trades Table
         const tbody = document.getElementById('trades-tbody');
         const trades = data.trades || [];
         document.getElementById('trades-counter').innerText = trades.length + ' trade';
@@ -660,7 +797,7 @@ function renderDashboardHtml() {
           }).join('');
         }
 
-        // 5. Console Stream
+        // 6. Console Stream
         const cBox = document.getElementById('console-stream');
         const logs = data.recentLogs || [];
         if (logs.length > 0) {
