@@ -61,6 +61,7 @@ export interface FlashSettings {
   minAddSol: number;
   maxAddSol: number;
   maxEntryDelaySeconds: number;
+  maxDevHoldingPercent: number; // Batas maksimal kepemilikan Dev (default 55.0%)
   stakeUsd: number;
   activeRealLane: 'lane1' | 'lane2' | 'lane3' | 'ALL_REAL' | 'DRY_RUN';
   dryRun: boolean;
@@ -166,6 +167,7 @@ const DEFAULT_SETTINGS: FlashSettings = {
   minAddSol: 80.0,
   maxAddSol: 95.0,
   maxEntryDelaySeconds: 15,
+  maxDevHoldingPercent: 55.0,
   stakeUsd: 5.0,
   activeRealLane: 'lane1',
   dryRun: true,
@@ -542,35 +544,81 @@ export class FlashSyndicateRunner {
     } catch {}
   }
 
-  private async checkTokenSecurity(mint: string): Promise<{ safe: boolean; reason?: string }> {
+  private async checkTokenSecurity(mint: string): Promise<{ safe: boolean; reason?: string; devPct?: number }> {
     if (!this.page || this.page.isClosed()) return { safe: true };
     try {
-      const res = await this.page.evaluate(async (m) => {
+      const devWallet = this.settings.targetDevWallet;
+      const res = await this.page.evaluate(async ({ m, devAddr }) => {
         try {
-          const [rDev, rBundler] = await Promise.all([
+          const [rDev, rHolders, rBundler] = await Promise.all([
             fetch('/api/v1/token_dev_info/sol/' + m, { credentials: 'include' }).then(r => r.json()).catch(() => null),
+            fetch('/vas/api/v1/token_holders/sol/' + m + '?limit=10', { credentials: 'include' }).then(r => r.json()).catch(() => null),
             fetch('/api/v1/token_bundler_stat/sol/' + m, { credentials: 'include' }).then(r => r.json()).catch(() => null)
           ]);
-          return { dev: rDev?.data || null, bundler: rBundler?.data || null };
+          return { dev: rDev?.data || null, holders: rHolders?.data?.list || [], bundler: rBundler?.data || null };
         } catch {
           return null;
         }
-      }, mint);
+      }, { m: mint, devAddr: devWallet });
 
       if (res) {
+        // 1. Cek Kepemilikan Dev (Anti Quick-Dump Filter: Maks 55%)
+        let devHoldingPct = 0;
+
+        // Indikator A: Dari GMGN top_10_holder_rate (proporsi dev)
+        if (res.dev?.top_10_holder_rate) {
+          const rate = Number(res.dev.top_10_holder_rate);
+          if (rate > 0) {
+            devHoldingPct = Math.max(devHoldingPct, rate <= 1 ? rate * 100 : rate);
+          }
+        }
+
+        // Indikator B: Dari creator_token_balance (terhadap total supply standar 1 Milyar)
+        if (res.dev?.creator_token_balance) {
+          const bal = Number(res.dev.creator_token_balance);
+          if (bal > 0) {
+            devHoldingPct = Math.max(devHoldingPct, (bal / 1_000_000_000) * 100);
+          }
+        }
+
+        // Indikator C: Dari daftar holders on-chain
+        if (Array.isArray(res.holders) && res.holders.length > 0) {
+          for (const h of res.holders) {
+            if (h.address === devWallet || h.is_creator === true) {
+              const pctFromAmount = (Number(h.amount_percentage) || 0) * 100;
+              const pctFromBalance = h.balance ? (Number(h.balance) / 1_000_000_000) * 100 : 0;
+              devHoldingPct = Math.max(devHoldingPct, pctFromAmount, pctFromBalance);
+            }
+          }
+        }
+
+        const maxDevPct = this.settings.maxDevHoldingPercent ?? 55.0;
+        if (devHoldingPct > maxDevPct) {
+          return {
+            safe: false,
+            reason: `DEV_HOLDING_EXCESSIVE (${devHoldingPct.toFixed(1)}% > ${maxDevPct}% max limit - high quick dump risk)`,
+            devPct: devHoldingPct
+          };
+        }
+
+        // 2. Cek Creator Status
         const creatorStatus = res.dev?.creator_token_status;
+        if (creatorStatus === 'creator_close') {
+          return { safe: false, reason: 'DEV_ALREADY_SOLD_OUT (creator_close)', devPct: devHoldingPct };
+        }
+
+        // 3. Cek Bundler Stats
         const bundlerMaxRatio = Number(res.bundler?.bundler_max_hold_ratio || 0);
         const bundlerSwapSol = Number(res.bundler?.bundler_swap_quote_amount || 0);
 
-        if (creatorStatus === 'creator_close') {
-          return { safe: false, reason: 'DEV_ALREADY_SOLD_OUT (creator_close)' };
-        }
         if (bundlerMaxRatio > 50) {
-          return { safe: false, reason: `BUNDLER_HOARDING_EXCESSIVE (${bundlerMaxRatio.toFixed(1)}% > 50%)` };
+          return { safe: false, reason: `BUNDLER_HOARDING_EXCESSIVE (${bundlerMaxRatio.toFixed(1)}% > 50%)`, devPct: devHoldingPct };
         }
         if (bundlerSwapSol > 250) {
-          return { safe: false, reason: `BUNDLER_ALREADY_DUMPED (${bundlerSwapSol.toFixed(0)} SOL)` };
+          return { safe: false, reason: `BUNDLER_ALREADY_DUMPED (${bundlerSwapSol.toFixed(0)} SOL)`, devPct: devHoldingPct };
         }
+
+        return { safe: true, devPct: devHoldingPct };
       }
       return { safe: true };
     } catch {
@@ -607,8 +655,12 @@ export class FlashSyndicateRunner {
             changed = true;
             this.connectSolanaRpcWs();
           }
+          if (raw.maxDevHoldingPercent !== undefined && raw.maxDevHoldingPercent !== this.settings.maxDevHoldingPercent) {
+            this.settings.maxDevHoldingPercent = raw.maxDevHoldingPercent;
+            changed = true;
+          }
           if (changed) {
-            this.logActivity(`🔄 [HOT CONFIG RELOAD] Mode: ${this.settings.dryRun ? 'DRY_RUN' : 'REAL (' + this.settings.activeRealLane.toUpperCase() + ')'} | Enabled: ${this.settings.enabled} | Modal: $${this.settings.stakeUsd} USD`);
+            this.logActivity(`🔄 [HOT CONFIG RELOAD] Mode: ${this.settings.dryRun ? 'DRY_RUN' : 'REAL (' + this.settings.activeRealLane.toUpperCase() + ')'} | Enabled: ${this.settings.enabled} | Modal: $${this.settings.stakeUsd} USD | MaxDev: ${this.settings.maxDevHoldingPercent}%`);
           }
         }
       } catch {}
