@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 
@@ -12,47 +12,53 @@ const ACTIVE_POS_FILE = join(DATA_DIR, 'active-position.json');
 const LOG_FILE = join(DATA_DIR, 'activity.log');
 const WALLET_FILE = join(DATA_DIR, 'flash-wallet.json');
 
-function safeReadJson(filePath, fallback = null) {
-  if (existsSync(filePath)) {
-    try {
+function safeReadJson(filePath, fallback) {
+  try {
+    if (existsSync(filePath)) {
       return JSON.parse(readFileSync(filePath, 'utf8'));
-    } catch {}
-  }
+    }
+  } catch {}
   return fallback;
 }
 
 function safeReadJsonl(filePath) {
-  if (!existsSync(filePath)) return [];
   try {
-    return readFileSync(filePath, 'utf8')
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((line) => {
-        try {
-          return JSON.parse(line);
-        } catch {
-          return null;
-        }
-      })
-      .filter(Boolean);
-  } catch {
-    return [];
-  }
+    if (existsSync(filePath)) {
+      const content = readFileSync(filePath, 'utf8');
+      return content
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((l) => {
+          try {
+            return JSON.parse(l);
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+    }
+  } catch {}
+  return [];
 }
 
-function safeReadLastLogs(filePath, maxLines = 60) {
-  if (!existsSync(filePath)) return [];
+function safeReadLastLogs(filePath, limit = 50) {
   try {
-    const lines = readFileSync(filePath, 'utf8').split(/\r?\n/).filter(Boolean);
-    return lines.slice(-maxLines);
-  } catch {
-    return [];
-  }
+    if (existsSync(filePath)) {
+      const content = readFileSync(filePath, 'utf8');
+      const lines = content.split('\n').filter((l) => l.trim().length > 0);
+      return lines.slice(-limit);
+    }
+  } catch {}
+  return [];
 }
 
 function getServiceStatus() {
   try {
-    const out = execSync('systemctl --user is-active crypto-bot-flash-syndicate.service 2>/dev/null', { encoding: 'utf8' }).trim();
+    const out = execSync('systemctl --user is-active crypto-bot-flash-syndicate.service', {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    }).trim();
     return out === 'active';
   } catch {
     return false;
@@ -61,14 +67,17 @@ function getServiceStatus() {
 
 function getServicePid() {
   try {
-    const out = execSync('systemctl --user show -p MainPID --value crypto-bot-flash-syndicate.service 2>/dev/null', { encoding: 'utf8' }).trim();
+    const out = execSync("systemctl --user show -p MainPID --value crypto-bot-flash-syndicate.service", {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    }).trim();
     return out && out !== '0' ? out : null;
   } catch {
     return null;
   }
 }
 
-function computeStats(trades) {
+function computeStats(trades, solPriceUsd = 140.0) {
   const totalTrades = trades.length;
   if (totalTrades === 0) {
     return {
@@ -86,8 +95,7 @@ function computeStats(trades) {
   const winTrades = trades.filter((t) => (t.pnlPercent || 0) > 0);
   const lossTrades = trades.filter((t) => (t.pnlPercent || 0) <= 0);
   const totalPnlSol = trades.reduce((acc, t) => acc + (t.pnlSol || 0), 0);
-  const estSolPrice = 140.0;
-  const totalPnlUsd = totalPnlSol * estSolPrice;
+  const totalPnlUsd = totalPnlSol * solPriceUsd;
   const totalDuration = trades.reduce((acc, t) => acc + (t.elapsedSeconds || 0), 0);
   const avgDurationSec = Math.round(totalDuration / totalTrades);
   const bestPnlPercent = Math.max(...trades.map((t) => t.pnlPercent || 0));
@@ -133,7 +141,7 @@ const server = createServer(async (req, res) => {
     const recentLogs = safeReadLastLogs(LOG_FILE, 60);
     const isServiceActive = getServiceStatus();
     const pid = getServicePid();
-    const stats = computeStats(trades);
+    const stats = computeStats(trades, wallet.solUsd || 140.0);
 
     res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
     res.end(
@@ -255,7 +263,7 @@ function renderFullGoldenStyleDashboardHtml() {
       gap: 10px;
     }
     .header-subtitle { color: #94a3b8; font-size: 0.9rem; margin-top: 4px; }
-    .nav-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .nav-btn {
       display: inline-flex; align-items: center; gap: 6px;
       background: #1e293b; color: #cbd5e1; padding: 8px 14px;
@@ -270,7 +278,7 @@ function renderFullGoldenStyleDashboardHtml() {
       display: inline-flex; align-items: center; gap: 6px;
       background: rgba(16, 185, 129, 0.15); color: var(--emerald);
       border: 1px solid rgba(16, 185, 129, 0.4);
-      padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+      padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
     }
     .live-dot {
       width: 8px; height: 8px; border-radius: 50%; background: var(--emerald);
@@ -278,7 +286,7 @@ function renderFullGoldenStyleDashboardHtml() {
     }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-    /* Autobuy Bar & Scenario Selector (Persis add-fol/golden) */
+    /* Autobuy Bar & Scenario Selector */
     .autobuy-bar {
       display: flex;
       flex-direction: column;
@@ -367,7 +375,7 @@ function renderFullGoldenStyleDashboardHtml() {
     /* Inputs Grid */
     .config-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
       background: #0b1120;
       border: 1px solid #1e293b;
@@ -389,7 +397,7 @@ function renderFullGoldenStyleDashboardHtml() {
     }
     .cfg-input:focus { border-color: var(--primary); }
 
-    /* 3 Columns Scenario Grid (Persis add-fol/golden) */
+    /* 3 Columns Scenario Grid */
     .scenarios-grid-3col {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -540,10 +548,11 @@ function renderFullGoldenStyleDashboardHtml() {
       <div class="header-title">
         <h1>⚡ FLASH SYNDICATE (Zero-Rug Scalper)</h1>
         <div class="header-subtitle">
-          Sistem Otomatis Penyerbuan Bundler & Eksekusi Swap Asli AMM (Meteora DYN2) Sebelum Dev Rugpull
+          Sistem Otomatis Front-Run Sindikat Bundler & Eksekusi Swap Asli AMM (Meteora DYN2) Sebelum Dev Rugpull
         </div>
       </div>
       <div class="nav-group">
+        <span class="live-badge" id="sol-price-pill" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">⚡ SOL: $-- USD</span>
         <span class="live-badge"><span class="live-dot"></span> LIVE TAB 2 (CDP 9223)</span>
         <button class="nav-btn active" onclick="setTimeWindow('all', this)">ALL</button>
         <button class="nav-btn" onclick="setTimeWindow('24h', this)">24H</button>
@@ -555,7 +564,7 @@ function renderFullGoldenStyleDashboardHtml() {
       </div>
     </header>
 
-    <!-- Autobuy & Wallet Bar (Persis add-fol/golden) -->
+    <!-- Autobuy & Wallet Bar -->
     <div class="autobuy-bar">
       <div class="autobuy-top">
         <div>
@@ -569,7 +578,7 @@ function renderFullGoldenStyleDashboardHtml() {
         </div>
       </div>
 
-      <!-- Wallet & Rent Strip -->
+      <!-- Wallet & Rent Strip (SOL & USD $) -->
       <div class="wallet-strip">
         <div class="ws-item">
           <span class="ws-label">💳 Wallet Terdeteksi:</span>
@@ -577,18 +586,18 @@ function renderFullGoldenStyleDashboardHtml() {
         </div>
         <div class="ws-item" style="border-left: 1px solid #1e293b; padding-left: 14px;">
           <span class="ws-label">Saldo SOL Live:</span>
-          <span class="ws-val val-emerald" id="wb-balance">- SOL</span>
+          <span class="ws-val val-emerald" id="wb-balance">- SOL ($0.00 USD)</span>
         </div>
         <div class="ws-item" style="border-left: 1px solid #1e293b; padding-left: 14px;">
           <span class="ws-label">Rent Tersandera:</span>
-          <span class="ws-val val-amber" id="wb-rent">0.0000 SOL</span>
+          <span class="ws-val val-amber" id="wb-rent">0.0000 SOL ($0.00 USD)</span>
           <button id="btn-reclaim-rent" onclick="triggerReclaimRent()" class="btn-stake-save" style="padding: 2px 8px; font-size: 0.72rem; background: #eab308; color: #000; border: none;" title="Tutup token account kosong dan kembalikan SOL rent">
             ♻️ Reclaim
           </button>
         </div>
         <div class="ws-item" style="border-left: 1px solid #1e293b; padding-left: 14px;">
           <span class="ws-label">AMM Engine:</span>
-          <span class="ws-val val-cyan" style="font-size: 0.8rem;">✅ GMGN /txproxy/v1</span>
+          <span class="ws-val val-cyan" style="font-size: 0.8rem;">✅ GMGN /txproxy/v1 + WS</span>
         </div>
       </div>
 
@@ -619,19 +628,34 @@ function renderFullGoldenStyleDashboardHtml() {
         </div>
       </div>
 
-      <!-- Config Inputs -->
+      <!-- Config Inputs (Full Parameters dengan Dollar USD & SOL) -->
       <div class="config-grid">
         <div class="cfg-field">
           <label class="cfg-label">Modal per Entry (SOL)</label>
-          <input type="number" id="cfg-stake" class="cfg-input" step="0.05" min="0.05" max="100" value="0.50">
+          <input type="number" id="cfg-stake-sol" class="cfg-input" step="0.05" min="0.05" max="100" value="0.50" oninput="syncStakeFromSol(this.value)">
+        </div>
+        <div class="cfg-field">
+          <label class="cfg-label">Modal per Entry (USD $)</label>
+          <input type="number" id="cfg-stake-usd" class="cfg-input" step="1" min="1" max="10000" value="70.00" oninput="syncStakeFromUsd(this.value)">
         </div>
         <div class="cfg-field">
           <label class="cfg-label">Target Profit (%)</label>
           <input type="number" id="cfg-tp" class="cfg-input" step="1" min="5" max="500" value="35">
         </div>
         <div class="cfg-field">
+          <label class="cfg-label">Trailing Stop (Trigger / Gap %)</label>
+          <div style="display:flex; gap:6px;">
+            <input type="number" id="cfg-trail-trigger" class="cfg-input" style="width:50%;" value="25" title="Trigger Trailing (%)">
+            <input type="number" id="cfg-trail-dist" class="cfg-input" style="width:50%;" value="8" title="Distance / Drawdown (%)">
+          </div>
+        </div>
+        <div class="cfg-field">
           <label class="cfg-label">Hard Timeout (Detik)</label>
           <input type="number" id="cfg-timeout" class="cfg-input" step="1" min="10" max="80" value="45">
+        </div>
+        <div class="cfg-field">
+          <label class="cfg-label">Stop Loss (%)</label>
+          <input type="number" id="cfg-sl" class="cfg-input" step="1" min="-50" max="-1" value="-15">
         </div>
         <div class="cfg-field">
           <label class="cfg-label">Slippage Buy / Sell (%)</label>
@@ -640,9 +664,24 @@ function renderFullGoldenStyleDashboardHtml() {
             <input type="number" id="cfg-slip-sell" class="cfg-input" style="width:50%;" value="20" title="Slippage Jual">
           </div>
         </div>
-        <div class="cfg-field" style="justify-content: flex-end;">
-          <button onclick="saveAllSettings()" class="btn-stake-save" style="background: var(--primary); color: #fff; border-color: var(--primary); height: 38px;">
-            💾 Simpan Pengaturan
+        <div class="cfg-field">
+          <label class="cfg-label">Priority / Tip Fee (SOL)</label>
+          <div style="display:flex; gap:6px;">
+            <input type="number" id="cfg-prio-fee" class="cfg-input" style="width:50%;" step="0.0001" value="0.0001" title="Priority Fee">
+            <input type="number" id="cfg-tip-fee" class="cfg-input" style="width:50%;" step="0.0001" value="0.0001" title="Jito Tip Fee">
+          </div>
+        </div>
+        <div class="cfg-field" style="grid-column: span 2;">
+          <label class="cfg-label">Target Dev Wallet Address</label>
+          <input type="text" id="cfg-target-dev" class="cfg-input" value="CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG">
+        </div>
+        <div class="cfg-field" style="justify-content: flex-end; align-items: flex-start;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.75rem; color:#cbd5e1; cursor:pointer; margin-bottom: 6px;">
+            <input type="checkbox" id="cfg-auto-rent" checked style="width:16px; height:16px;">
+            <span>Auto-Reclaim Rent SOL (0.002 SOL/akun)</span>
+          </label>
+          <button onclick="saveAllSettings()" class="btn-stake-save" style="background: var(--primary); color: #fff; border-color: var(--primary); height: 38px; width: 100%;">
+            💾 Simpan Semua Pengaturan
           </button>
         </div>
       </div>
@@ -665,7 +704,7 @@ function renderFullGoldenStyleDashboardHtml() {
         <div class="stat-mini-grid">
           <div class="mini-stat">
             <div class="mini-label">Modal Lane</div>
-            <div class="mini-val mono val-primary" id="l1-stake">0.50 SOL</div>
+            <div class="mini-val mono val-primary" id="l1-stake">0.50 SOL ($70.00)</div>
             <div class="mini-sub">Inflow: 85 SOL</div>
           </div>
           <div class="mini-stat">
@@ -676,7 +715,7 @@ function renderFullGoldenStyleDashboardHtml() {
           <div class="mini-stat">
             <div class="mini-label">Realized PnL</div>
             <div class="mini-val mono val-emerald" id="l1-pnl">+5.447 SOL</div>
-            <div class="mini-sub" id="l1-pnl-usd">+$392 USD</div>
+            <div class="mini-sub" id="l1-pnl-usd">+$762.58 USD</div>
           </div>
         </div>
 
@@ -694,7 +733,7 @@ function renderFullGoldenStyleDashboardHtml() {
         <div class="sub-section">
           <h5>🟡 Posisi Sedang Berjalan (<span id="l1-open-count">0</span>)</h5>
           <div id="l1-open-container">
-            <div class="empty-hint">Tidak ada posisi terbuka (Peminjam standby)</div>
+            <div class="empty-hint">Tidak ada posisi terbuka (Kas bebas)</div>
           </div>
         </div>
 
@@ -715,15 +754,15 @@ function renderFullGoldenStyleDashboardHtml() {
             <span class="status-pill status-dryrun">TRAILING</span>
           </div>
           <div class="panel-desc">
-            Untuk koin dengan inflow bundler masif. Tahan posisi melampaui +35%, aktifkan trailing stop 10% dari puncak setelah gain &ge; +50%. Hard timeout detik 60.
+            Untuk koin dengan inflow bundler masif. Tahan posisi melampaui +35%, aktifkan trailing stop 8% dari puncak setelah gain &ge; +25%. Hard timeout detik 60.
           </div>
         </div>
 
         <div class="stat-mini-grid">
           <div class="mini-stat">
             <div class="mini-label">Trailing Gap</div>
-            <div class="mini-val mono val-amber">10%</div>
-            <div class="mini-sub">Trigger: +50%</div>
+            <div class="mini-val mono val-amber">8%</div>
+            <div class="mini-sub">Trigger: +25%</div>
           </div>
           <div class="mini-stat">
             <div class="mini-label">Target Max</div>
@@ -740,7 +779,7 @@ function renderFullGoldenStyleDashboardHtml() {
         <div class="stake-card-section">
           <div class="stake-section-header">
             <span class="stake-section-title">⚙️ Konfigurasi Trailing Lane 2</span>
-            <span class="stake-current-val">Trigger: +50% · Gap: 10%</span>
+            <span class="stake-current-val">Trigger: +25% · Gap: 8%</span>
           </div>
           <button onclick="document.getElementById('cfg-tp').value=100; document.getElementById('cfg-timeout').value=60; saveAllSettings();" class="btn-stake-save" style="width: 100%;">
             🚀 Aktifkan Profil Runner Lane 2
@@ -808,7 +847,7 @@ function renderFullGoldenStyleDashboardHtml() {
         <div class="sub-section">
           <h5>🛡️ Status Pemindai On-Chain</h5>
           <div style="background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; font-size: 0.75rem; line-height: 1.6;">
-            <div>Target Dev: <code class="val-primary">CM6dzYKM...HCpG</code></div>
+            <div>Target Dev: <code class="val-primary" id="disp-target-dev">CM6dzYKM...HCpG</code></div>
             <div>Injeksi Valid: <span class="val-emerald">80.0 – 95.0 SOL</span></div>
             <div>Maks Delay Entry: <span class="val-amber">15 Detik</span></div>
             <div>Perlindungan Dev Remove: <span class="val-emerald">AKTIF</span></div>
@@ -825,7 +864,7 @@ function renderFullGoldenStyleDashboardHtml() {
       </div>
     </div>
 
-    <!-- Riwayat Transaksi Selesai (Persis add-fol/golden) -->
+    <!-- Riwayat Transaksi Selesai (Persis add-fol/golden dengan USD $) -->
     <div class="history-card">
       <div class="history-header">
         <div>
@@ -833,7 +872,7 @@ function renderFullGoldenStyleDashboardHtml() {
             ✅ Riwayat Lengkap Eksekusi Flash Trade
           </h2>
           <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 2px;">
-            Menampilkan data kuotasi swap AMM asli dan hasil transaksi real-time
+            Menampilkan data kuotasi swap AMM asli, nilai Dollar ($) dan SOL, serta hasil transaksi real-time
           </div>
         </div>
         <span class="tag-pill reason-tp" id="history-counter">0 trade</span>
@@ -846,10 +885,10 @@ function renderFullGoldenStyleDashboardHtml() {
               <th>Token</th>
               <th>Waktu (WIB)</th>
               <th>Durasi</th>
-              <th>Entry &rarr; Exit Price</th>
-              <th>Modal (SOL)</th>
+              <th>Entry &rarr; Exit Price ($)</th>
+              <th>Modal (SOL / USD)</th>
               <th>PnL %</th>
-              <th>PnL (SOL)</th>
+              <th>PnL (SOL & USD $)</th>
               <th>Alasan Exit</th>
             </tr>
           </thead>
@@ -881,6 +920,7 @@ function renderFullGoldenStyleDashboardHtml() {
   <script>
     let activeTimeWindow = 'all';
     window._lastData = null;
+    let liveSolUsd = 140.0;
 
     function getApiUrl(endpoint) {
       let p = window.location.pathname;
@@ -895,6 +935,20 @@ function renderFullGoldenStyleDashboardHtml() {
       document.querySelectorAll('.nav-group .nav-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       if (window._lastData) renderDashboardData(window._lastData);
+    }
+
+    function syncStakeFromSol(val) {
+      const sol = parseFloat(val);
+      if (!isNaN(sol) && sol > 0 && liveSolUsd > 0) {
+        document.getElementById('cfg-stake-usd').value = (sol * liveSolUsd).toFixed(2);
+      }
+    }
+
+    function syncStakeFromUsd(val) {
+      const usd = parseFloat(val);
+      if (!isNaN(usd) && usd > 0 && liveSolUsd > 0) {
+        document.getElementById('cfg-stake-sol').value = (usd / liveSolUsd).toFixed(3);
+      }
     }
 
     async function setExecutionMode(mode) {
@@ -921,13 +975,21 @@ function renderFullGoldenStyleDashboardHtml() {
     }
 
     async function saveAllSettings() {
-      const stake = parseFloat(document.getElementById('cfg-stake').value);
+      const stakeSol = parseFloat(document.getElementById('cfg-stake-sol').value);
+      const stakeUsd = parseFloat(document.getElementById('cfg-stake-usd').value);
       const tp = parseFloat(document.getElementById('cfg-tp').value);
       const timeout = parseInt(document.getElementById('cfg-timeout').value, 10);
+      const trailTrigger = parseFloat(document.getElementById('cfg-trail-trigger').value);
+      const trailDist = parseFloat(document.getElementById('cfg-trail-dist').value);
+      const sl = parseFloat(document.getElementById('cfg-sl').value);
       const slipBuy = parseFloat(document.getElementById('cfg-slip-buy').value);
       const slipSell = parseFloat(document.getElementById('cfg-slip-sell').value);
+      const prioFee = parseFloat(document.getElementById('cfg-prio-fee').value);
+      const tipFee = parseFloat(document.getElementById('cfg-tip-fee').value);
+      const targetDev = document.getElementById('cfg-target-dev').value.trim();
+      const autoRent = document.getElementById('cfg-auto-rent').checked;
 
-      if (!stake || stake <= 0) return alert('Modal stake tidak valid');
+      if (!stakeSol || stakeSol <= 0) return alert('Modal stake tidak valid');
       if (!tp || tp <= 0) return alert('Target Profit tidak valid');
       if (!timeout || timeout < 10) return alert('Timeout minimal 10 detik');
 
@@ -936,16 +998,24 @@ function renderFullGoldenStyleDashboardHtml() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            stakeSol: stake,
+            stakeSol,
+            stakeUsd,
             takeProfitPercent: tp,
             hardTimeoutSeconds: timeout,
+            trailingStopTriggerPercent: trailTrigger || 25,
+            trailingStopDistancePercent: trailDist || 8,
+            emergencyStopLossPercent: sl || -15,
             buySlippagePercent: slipBuy || 15,
             sellSlippagePercent: slipSell || 20,
+            priorityFeeSol: prioFee || 0.0001,
+            tipFeeSol: tipFee || 0.0001,
+            targetDevWallet: targetDev,
+            autoReclaimRent: autoRent,
           })
         });
         const data = await res.json();
         if (data.ok) {
-          alert('✅ Pengaturan berhasil disimpan!');
+          alert('✅ Pengaturan Auto-Buy berhasil disimpan!');
           updateDashboard();
         }
       } catch (err) {
@@ -988,6 +1058,13 @@ function renderFullGoldenStyleDashboardHtml() {
     function renderDashboardData(data) {
       const s = data.settings || {};
       const w = data.wallet || {};
+      liveSolUsd = w.solUsd || 140.0;
+
+      // 0. Live SOL Price Pill
+      const solPill = document.getElementById('sol-price-pill');
+      if (solPill) {
+        solPill.innerText = '⚡ 1 SOL = $' + liveSolUsd.toFixed(2) + ' USD';
+      }
 
       // 1. Autobuy Status Pill & Radio Cards
       const pill = document.getElementById('ab-status-pill');
@@ -1013,7 +1090,27 @@ function renderFullGoldenStyleDashboardHtml() {
         cReal.classList.add('active');
       }
 
-      // 2. Wallet Strip
+      // 1.1 Inisialisasi Nilai Input Form Pengaturan dari flash-settings.json
+      if (!window._formInitialized && s) {
+        if (s.stakeSol) {
+          document.getElementById('cfg-stake-sol').value = s.stakeSol;
+          document.getElementById('cfg-stake-usd').value = (s.stakeSol * liveSolUsd).toFixed(2);
+        }
+        if (s.takeProfitPercent) document.getElementById('cfg-tp').value = s.takeProfitPercent;
+        if (s.hardTimeoutSeconds) document.getElementById('cfg-timeout').value = s.hardTimeoutSeconds;
+        if (s.trailingStopTriggerPercent) document.getElementById('cfg-trail-trigger').value = s.trailingStopTriggerPercent;
+        if (s.trailingStopDistancePercent) document.getElementById('cfg-trail-dist').value = s.trailingStopDistancePercent;
+        if (s.emergencyStopLossPercent) document.getElementById('cfg-sl').value = s.emergencyStopLossPercent;
+        if (s.buySlippagePercent) document.getElementById('cfg-slip-buy').value = s.buySlippagePercent;
+        if (s.sellSlippagePercent) document.getElementById('cfg-slip-sell').value = s.sellSlippagePercent;
+        if (s.priorityFeeSol) document.getElementById('cfg-prio-fee').value = s.priorityFeeSol;
+        if (s.tipFeeSol) document.getElementById('cfg-tip-fee').value = s.tipFeeSol;
+        if (s.targetDevWallet) document.getElementById('cfg-target-dev').value = s.targetDevWallet;
+        if (s.autoReclaimRent !== undefined) document.getElementById('cfg-auto-rent').checked = s.autoReclaimRent;
+        window._formInitialized = true;
+      }
+
+      // 2. Wallet Strip with USD
       if (w.wallet) {
         document.getElementById('wb-address').innerText = w.wallet.slice(0, 4) + '...' + w.wallet.slice(-4);
         document.getElementById('wb-address').title = w.wallet;
@@ -1022,16 +1119,21 @@ function renderFullGoldenStyleDashboardHtml() {
       }
 
       if (w.balanceSol !== null && w.balanceSol !== undefined) {
-        document.getElementById('wb-balance').innerText = w.balanceSol.toFixed(4) + ' SOL ($' + ((w.balanceSol * (w.solUsd || 140)).toFixed(1)) + ')';
+        const balUsd = (w.balanceSol * liveSolUsd).toFixed(2);
+        document.getElementById('wb-balance').innerText = w.balanceSol.toFixed(4) + ' SOL ($' + balUsd + ' USD)';
       } else {
-        document.getElementById('wb-balance').innerText = '- SOL';
+        document.getElementById('wb-balance').innerText = '- SOL ($0.00 USD)';
       }
 
-      document.getElementById('wb-rent').innerText = (w.reclaimableRentSol || 0).toFixed(4) + ' SOL (' + (w.emptyAccountsCount || 0) + ' akun)';
+      const rentSol = w.reclaimableRentSol || 0;
+      const rentUsd = (rentSol * liveSolUsd).toFixed(2);
+      document.getElementById('wb-rent').innerText = rentSol.toFixed(4) + ' SOL ($' + rentUsd + ' USD)';
 
-      // 3. Lane 1 Stats
+      // 3. Lane 1 Stats with USD
       const stats = data.stats || {};
-      document.getElementById('l1-stake').innerText = (s.stakeSol || 0.5) + ' SOL';
+      const stakeSolVal = s.stakeSol || 0.5;
+      const stakeUsdVal = (stakeSolVal * liveSolUsd).toFixed(2);
+      document.getElementById('l1-stake').innerText = stakeSolVal + ' SOL ($' + stakeUsdVal + ')';
       document.getElementById('l1-winrate').innerText = stats.winRate + '%';
       document.getElementById('l1-trades-count').innerText = stats.totalTrades + ' Trade (' + stats.winTrades + 'W/' + stats.lossTrades + 'L)';
       
@@ -1042,7 +1144,12 @@ function renderFullGoldenStyleDashboardHtml() {
 
       document.getElementById('l2-best').innerText = '+' + stats.bestPnlPercent + '%';
 
-      // 4. Active Position Rendering
+      if (document.getElementById('disp-target-dev')) {
+        const dev = s.targetDevWallet || 'CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG';
+        document.getElementById('disp-target-dev').innerText = dev.slice(0, 8) + '...' + dev.slice(-4);
+      }
+
+      // 4. Active Position Rendering with USD
       const pos = data.activePosition;
       const l1OpenCont = document.getElementById('l1-open-container');
       const l1Count = document.getElementById('l1-open-count');
@@ -1053,14 +1160,19 @@ function renderFullGoldenStyleDashboardHtml() {
         const sign = curPnl >= 0 ? '+' : '';
         const elapsedSec = Math.floor((Date.now() - pos.entryTime) / 1000);
         const pct = Math.min(100, Math.round((elapsedSec / (s.hardTimeoutSeconds || 45)) * 100));
+        const posStakeSol = pos.stakeSol || stakeSolVal;
+        const posStakeUsd = (posStakeSol * liveSolUsd).toFixed(2);
+        const pnlSolEst = (posStakeSol * (curPnl / 100)).toFixed(4);
+        const pnlUsdEst = (Number(pnlSolEst) * liveSolUsd).toFixed(2);
 
         l1OpenCont.innerHTML = '<table class="pos-table">' +
-          '<thead><tr><th>Token</th><th>Entry</th><th>Price Live</th><th>PnL Live</th></tr></thead>' +
+          '<thead><tr><th>Token</th><th>Entry</th><th>Price Live</th><th>Modal</th><th>PnL Live</th></tr></thead>' +
           '<tbody><tr>' +
             '<td><strong>' + pos.symbol + '</strong><br><span style="font-size:10px; color:#94a3b8;">' + (pos.mint ? pos.mint.slice(0, 6) + '...' : '') + '</span></td>' +
             '<td class="mono">$' + (pos.entryPriceUsd||0).toFixed(6) + '</td>' +
             '<td class="mono">$' + (pos.peakPriceUsd||0).toFixed(6) + '</td>' +
-            '<td class="mono ' + (curPnl >= 0 ? 'val-emerald' : 'val-rose') + '" style="font-weight:700;">' + sign + curPnl.toFixed(1) + '%</td>' +
+            '<td class="mono">' + posStakeSol + ' SOL ($' + posStakeUsd + ')</td>' +
+            '<td class="mono ' + (curPnl >= 0 ? 'val-emerald' : 'val-rose') + '" style="font-weight:700;">' + sign + curPnl.toFixed(1) + '%<br><span style="font-size:10px;">(' + sign + pnlSolEst + ' SOL / ' + sign + '$' + pnlUsdEst + ')</span></td>' +
           '</tr></tbody>' +
         '</table>' +
         '<div style="margin-top:6px; font-size:11px; display:flex; justify-content:space-between;">' +
@@ -1081,7 +1193,7 @@ function renderFullGoldenStyleDashboardHtml() {
         l1Logs.innerHTML = last3.map(l => '<div style="color:#cbd5e1; padding:2px 0;">' + escapeHtml(l) + '</div>').join('');
       }
 
-      // 6. History Table with Window Filter
+      // 6. History Table with Window Filter and USD
       const allTrades = data.trades || [];
       const cutoffMap = {
         '1h': 1 * 3600 * 1000,
@@ -1104,21 +1216,25 @@ function renderFullGoldenStyleDashboardHtml() {
           const sign = (t.pnlPercent || 0) >= 0 ? '+' : '';
           const pColor = (t.pnlPercent || 0) >= 0 ? '#10b981' : '#f43f5e';
           const tWib = new Date(t.entryTime).toLocaleTimeString('id-ID');
+          const tStakeSol = t.stakeSol || 0.5;
+          const tStakeUsd = t.stakeUsd ? t.stakeUsd.toFixed(2) : (tStakeSol * liveSolUsd).toFixed(2);
+          const tPnlSol = t.pnlSol || 0;
+          const tPnlUsd = t.pnlUsd !== undefined ? t.pnlUsd.toFixed(2) : (tPnlSol * liveSolUsd).toFixed(2);
           
           let rClass = 'tag-pill';
           if (t.exitReason === 'TAKE_PROFIT') rClass += ' reason-tp';
           else if (t.exitReason === 'HARD_TIMEOUT_45S') rClass += ' reason-to';
           else if (t.exitReason === 'STOP_LOSS') rClass += ' reason-sl';
-          else if (t.exitReason === 'DEV_EARLY_REMOVE') rClass += ' reason-rug';
+          else if (t.exitReason === 'DEV_EARLY_REMOVE' || t.exitReason === 'ZERO_LAG_DEV_DUMP') rClass += ' reason-rug';
 
           return '<tr>' +
             '<td><strong>' + t.symbol + '</strong><br><span class="mono" style="font-size:10px; color:#94a3b8;">' + (t.mint ? t.mint.slice(0, 6) + '...' : '') + '</span></td>' +
             '<td class="mono">' + tWib + '</td>' +
             '<td class="mono">' + (t.elapsedSeconds || 0) + 's</td>' +
             '<td class="mono" style="font-size:11px;">$' + (t.entryPriceUsd||0).toFixed(6) + ' &rarr; $' + (t.exitPriceUsd||0).toFixed(6) + '</td>' +
-            '<td class="mono">' + (t.stakeSol || 0.5) + ' SOL</td>' +
+            '<td class="mono">' + tStakeSol + ' SOL ($' + tStakeUsd + ')</td>' +
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + (t.pnlPercent||0).toFixed(1) + '%</td>' +
-            '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + (t.pnlSol||0).toFixed(4) + ' SOL</td>' +
+            '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + tPnlSol.toFixed(4) + ' SOL (' + sign + '$' + tPnlUsd + ')</td>' +
             '<td><span class="' + rClass + '">' + (t.exitReason || '-') + '</span></td>' +
           '</tr>';
         }).join('');
