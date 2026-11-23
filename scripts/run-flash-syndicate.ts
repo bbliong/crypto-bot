@@ -72,6 +72,13 @@ export interface FlashSettings {
   tipFeeSol: number;
 }
 
+export interface PriceSnapshot {
+  sec: number;        // detik sejak entry (0, 2, 4, 6, ...)
+  priceUsd: number;   // harga swap SELL real dari AMM (bukan WS tick)
+  pnlPct: number;     // PnL % relatif terhadap entryPriceUsd
+  source: 'AMM' | 'WS'; // AMM = real swap quote, WS = fallback dari GMGN token_stat
+}
+
 export interface FlashPosition {
   laneId: string;
   mint: string;
@@ -93,6 +100,8 @@ export interface FlashPosition {
   unrealizedPnlUsd?: number;
   lastQuoteTime: number;
   routeData?: any;
+  priceSnapshots: PriceSnapshot[]; // Harga swap real tiap 2 detik
+  lastSnapshotSec: number;          // Detik terakhir yang sudah disimpan snapshot-nya
 }
 
 export interface FlashTradeRecord {
@@ -114,6 +123,7 @@ export interface FlashTradeRecord {
   exitReason: string;
   dryRun: boolean;
   reclaimRentDone?: boolean;
+  priceSnapshots?: PriceSnapshot[]; // Harga swap AMM real tiap 2 detik selama posisi aktif
 }
 
 export interface LaneState {
@@ -184,6 +194,10 @@ export class FlashSyndicateRunner {
   // Multi-Lane Parallel States
   private lanes: Record<string, LaneState> = {};
   private positionMonitorTimer: NodeJS.Timeout | null = null;
+  // Price Snapshot Poller: setiap 2 detik, 1 kali AMM sell quote untuk harga real
+  private priceSnapshotTimer: NodeJS.Timeout | null = null;
+  // Mutex agar tidak ada 2 snapshot query concurrent untuk mint yang sama
+  private snapshotInFlight = new Set<string>();
   private pollIntervalTimer: NodeJS.Timeout | null = null;
   private walletCheckTimer: NodeJS.Timeout | null = null;
   private onceTimeoutTimer: NodeJS.Timeout | null = null;
@@ -871,6 +885,8 @@ export class FlashSyndicateRunner {
         unrealizedPnlUsd: 0,
         lastQuoteTime: Date.now(),
         routeData: buyRoute.routeData,
+        priceSnapshots: [{ sec: 0, priceUsd: entryPriceUsd, pnlPct: 0, source: 'AMM' }],
+        lastSnapshotSec: 0,
       };
       lane.investedCash = stakeUsd;
       lane.availableCash = Math.max(0, lane.availableCash - stakeUsd);
@@ -915,6 +931,7 @@ export class FlashSyndicateRunner {
     void this.ensureTokenSubscribed(mint);
 
     this.startPositionMonitoring();
+    this.startPriceSnapshotPoller(mint);
   }
 
   private startPositionMonitoring(): void {
@@ -951,6 +968,98 @@ export class FlashSyndicateRunner {
         }
       }
     }, 500);
+  }
+
+  /**
+   * Price Snapshot Poller — setiap 2 detik, query 1x sell swap quote real ke AMM.
+   * Hasilnya disimpan ke pos.priceSnapshots pada semua lane yang memegang mint yang sama.
+   * Karena ketiga lane share entryPriceUsd yang sama, 1 query cukup untuk semua lane.
+   */
+  private startPriceSnapshotPoller(mint: string): void {
+    if (this.priceSnapshotTimer) {
+      clearInterval(this.priceSnapshotTimer);
+      this.priceSnapshotTimer = null;
+    }
+
+    this.priceSnapshotTimer = setInterval(async () => {
+      // Cek apakah masih ada lane yang pegang mint ini
+      const activeLanes = Object.values(this.lanes).filter(
+        (l) => l.openPosition?.mint === mint && !this.closingLanes.has(l.id)
+      );
+      if (activeLanes.length === 0) {
+        clearInterval(this.priceSnapshotTimer!);
+        this.priceSnapshotTimer = null;
+        return;
+      }
+
+      // Mutex: hindari concurrent query untuk mint yang sama
+      if (this.snapshotInFlight.has(mint)) return;
+      this.snapshotInFlight.add(mint);
+
+      try {
+        const refPos = activeLanes[0].openPosition!;
+        const now = Date.now();
+        const elapsedSec = Math.floor((now - refPos.entryTime) / 1000);
+
+        // Ambil sell quote real dari AMM (1x untuk semua lane)
+        let realPrice: number | null = null;
+        let priceSource: 'AMM' | 'WS' = 'WS';
+
+        if (this.page && !this.page.isClosed()) {
+          try {
+            const sellRoute = await getBrowserSellSwapRoute(
+              this.page,
+              mint,
+              refPos.wallet,
+              refPos.rawBaseUnits,
+              refPos.decimals,
+              this.settings.sellSlippagePercent,
+              1 // maxRetries=1 agar cepat, tidak delay posisi
+            );
+            if (sellRoute.ok && sellRoute.impliedPriceUsd && sellRoute.impliedPriceUsd > 0) {
+              realPrice = sellRoute.impliedPriceUsd;
+              priceSource = 'AMM';
+            }
+          } catch {}
+        }
+
+        // Fallback ke currentPriceUsd dari WS jika AMM gagal
+        if (!realPrice || realPrice <= 0) {
+          realPrice = refPos.currentPriceUsd || refPos.entryPriceUsd;
+          priceSource = 'WS';
+        }
+
+        const pnlPct = ((realPrice - refPos.entryPriceUsd) / refPos.entryPriceUsd) * 100;
+        const snap: PriceSnapshot = {
+          sec: elapsedSec,
+          priceUsd: realPrice,
+          pnlPct: Number(pnlPct.toFixed(2)),
+          source: priceSource,
+        };
+
+        // Update semua lane yang memegang mint yang sama
+        for (const lane of activeLanes) {
+          const pos = lane.openPosition;
+          if (!pos || pos.mint !== mint) continue;
+          if (!pos.priceSnapshots) pos.priceSnapshots = [];
+          const lastSnap = pos.priceSnapshots[pos.priceSnapshots.length - 1];
+          if (!lastSnap || lastSnap.sec < elapsedSec) {
+            pos.priceSnapshots.push(snap);
+            pos.lastSnapshotSec = elapsedSec;
+          }
+          // Update harga live jika dari AMM (lebih akurat dari WS tick)
+          if (priceSource === 'AMM') {
+            pos.currentPriceUsd = realPrice;
+          }
+        }
+
+        this.logActivity(
+          `📸 [AMM SNAPSHOT +${elapsedSec}s] ${refPos.symbol} | $${realPrice.toFixed(8)} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%) [${priceSource}]`
+        );
+      } catch {}
+
+      this.snapshotInFlight.delete(mint);
+    }, 2000); // setiap 2 detik
   }
 
   /**
@@ -1146,6 +1255,7 @@ export class FlashSyndicateRunner {
         exitReason: reason,
         dryRun: !isRealLane,
         reclaimRentDone: false,
+        priceSnapshots: pos.priceSnapshots || [],
       };
 
       // Update Statistik Lane Masing-Masing
@@ -1209,6 +1319,7 @@ export class FlashSyndicateRunner {
 
     if (this.pollIntervalTimer) clearInterval(this.pollIntervalTimer);
     if (this.positionMonitorTimer) clearInterval(this.positionMonitorTimer);
+    if (this.priceSnapshotTimer) clearInterval(this.priceSnapshotTimer);
     if (this.walletCheckTimer) clearInterval(this.walletCheckTimer);
     if (this.onceTimeoutTimer) clearTimeout(this.onceTimeoutTimer);
     if (this.settingsWatcherTimer) clearInterval(this.settingsWatcherTimer);
