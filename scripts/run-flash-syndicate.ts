@@ -7,37 +7,81 @@ import { FollowerLiveAdapter } from '../src/follower-live-adapter.js';
 import { scanEmptyTokenAccounts, reclaimRentForMint, burnAndCloseTokenAccount } from './solana-rent-reclaimer.mjs';
 import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 
+export interface FlashLaneDefinition {
+  id: 'lane1' | 'lane2' | 'lane3';
+  name: string;
+  tag: string;
+  description: string;
+  tpPercent: number;
+  trailingTriggerPercent?: number;
+  trailingDistancePercent?: number;
+  hardTimeoutSeconds: number;
+  stopLossPercent: number;
+  zeroLagDevDumpCut: boolean;
+}
+
+export const LANES: Record<string, FlashLaneDefinition> = {
+  lane1: {
+    id: 'lane1',
+    name: '⚡ Lane 1: Flash Front-Run Scalper',
+    tag: 'SCALPER_35',
+    description: 'TP +35% · Hard Timeout 45s · Stop Loss -15%',
+    tpPercent: 35.0,
+    hardTimeoutSeconds: 45,
+    stopLossPercent: -15.0,
+    zeroLagDevDumpCut: false,
+  },
+  lane2: {
+    id: 'lane2',
+    name: '🚀 Lane 2: Moonbag Trailing Runner',
+    tag: 'TRAILING_RUNNER',
+    description: 'TP +100% · Trailing 8% post-25% · Timeout 60s',
+    tpPercent: 100.0,
+    trailingTriggerPercent: 25.0,
+    trailingDistancePercent: 8.0,
+    hardTimeoutSeconds: 60,
+    stopLossPercent: -15.0,
+    zeroLagDevDumpCut: false,
+  },
+  lane3: {
+    id: 'lane3',
+    name: '🛡️ Lane 3: Anti-Rug Sentinel',
+    tag: 'ZERO_LAG_GUARD',
+    description: 'Zero-Lag Dump Protector (<100ms) · TP +18% · Fast Timeout 18s',
+    tpPercent: 18.0,
+    hardTimeoutSeconds: 18,
+    stopLossPercent: -12.0,
+    zeroLagDevDumpCut: true,
+  },
+};
+
 export interface FlashSettings {
   targetDevWallet: string;
-  targetMmWallet: string;
+  targetMmWallet?: string;
   minAddSol: number;
   maxAddSol: number;
   maxEntryDelaySeconds: number;
-  stakeSol: number;
-  stakeUsd?: number;
-  takeProfitPercent: number;
-  trailingStopTriggerPercent: number;
-  trailingStopDistancePercent: number;
-  hardTimeoutSeconds: number;
-  emergencyStopLossPercent: number;
+  stakeUsd: number;
+  activeRealLane: 'lane1' | 'lane2' | 'lane3' | 'ALL_REAL' | 'DRY_RUN';
+  dryRun: boolean;
+  enabled: boolean;
+  autoReclaimRent: boolean;
   buySlippagePercent: number;
   sellSlippagePercent: number;
   priorityFeeSol: number;
   tipFeeSol: number;
-  autoReclaimRent: boolean;
-  dryRun: boolean;
-  enabled: boolean;
 }
 
 export interface FlashPosition {
+  laneId: string;
   mint: string;
   symbol: string;
   poolAddress?: string;
   entryTime: number;
   entryPriceUsd: number;
   entryPriceSol: number;
+  stakeUsd: number;
   stakeSol: number;
-  stakeUsd?: number;
   tokenAmount: number;
   rawBaseUnits: string;
   decimals: number;
@@ -49,6 +93,8 @@ export interface FlashPosition {
 }
 
 export interface FlashTradeRecord {
+  laneId: string;
+  laneName: string;
   mint: string;
   symbol: string;
   wallet: string;
@@ -57,15 +103,38 @@ export interface FlashTradeRecord {
   elapsedSeconds: number;
   entryPriceUsd: number;
   exitPriceUsd: number;
+  stakeUsd: number;
   stakeSol: number;
-  stakeUsd?: number;
   pnlPercent: number;
+  pnlUsd: number;
   pnlSol: number;
-  pnlUsd?: number;
   exitReason: string;
   dryRun: boolean;
-  exchange?: string;
   reclaimRentDone?: boolean;
+}
+
+export interface LaneState {
+  id: string;
+  name: string;
+  tag: string;
+  description: string;
+  initialCash: number;
+  availableCash: number;
+  investedCash: number;
+  realizedPnl: number;
+  wins: number;
+  losses: number;
+  totalTrades: number;
+  winRate: number;
+  openPosition: FlashPosition | null;
+  closedTrades: FlashTradeRecord[];
+  recentLogs: string[];
+}
+
+export interface FlashMultiLaneState {
+  updatedAt: number;
+  solPriceUsd: number;
+  lanes: Record<string, LaneState>;
 }
 
 export interface FlashWalletState {
@@ -80,24 +149,18 @@ export interface FlashWalletState {
 
 const DEFAULT_SETTINGS: FlashSettings = {
   targetDevWallet: 'CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG',
-  targetMmWallet: 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk',
   minAddSol: 80.0,
   maxAddSol: 95.0,
   maxEntryDelaySeconds: 15,
-  stakeSol: 0.5,
-  stakeUsd: 70.0,
-  takeProfitPercent: 35.0,
-  trailingStopTriggerPercent: 25.0,
-  trailingStopDistancePercent: 8.0,
-  hardTimeoutSeconds: 45,
-  emergencyStopLossPercent: -15.0,
+  stakeUsd: 5.0,
+  activeRealLane: 'lane1',
+  dryRun: true,
+  enabled: true,
+  autoReclaimRent: true,
   buySlippagePercent: 15,
   sellSlippagePercent: 20,
   priorityFeeSol: 0.0001,
   tipFeeSol: 0.0001,
-  autoReclaimRent: true,
-  dryRun: true,
-  enabled: true,
 };
 
 export class FlashSyndicateRunner {
@@ -110,7 +173,9 @@ export class FlashSyndicateRunner {
   private cdp: CDPSession | null = null;
   private isRunning = false;
   private seenAddTxs = new Set<string>();
-  private activePosition: FlashPosition | null = null;
+
+  // Multi-Lane Parallel States
+  private lanes: Record<string, LaneState> = {};
   private positionMonitorTimer: NodeJS.Timeout | null = null;
   private pollIntervalTimer: NodeJS.Timeout | null = null;
   private walletCheckTimer: NodeJS.Timeout | null = null;
@@ -131,9 +196,7 @@ export class FlashSyndicateRunner {
     cdpEndpoint?: string;
     dataDir?: string;
     dryRun?: boolean;
-    stakeSol?: number;
-    timeoutSeconds?: number;
-    tpPercent?: number;
+    stakeUsd?: number;
     onceSeconds?: number;
   } = {}) {
     this.cdpEndpoint = options.cdpEndpoint || process.env.CDP_ENDPOINT || 'http://127.0.0.1:9223';
@@ -144,9 +207,9 @@ export class FlashSyndicateRunner {
 
     this.settings = this.loadSettings();
     if (options.dryRun !== undefined) this.settings.dryRun = options.dryRun;
-    if (options.stakeSol !== undefined) this.settings.stakeSol = options.stakeSol;
-    if (options.timeoutSeconds !== undefined) this.settings.hardTimeoutSeconds = options.timeoutSeconds;
-    if (options.tpPercent !== undefined) this.settings.takeProfitPercent = options.tpPercent;
+    if (options.stakeUsd !== undefined) this.settings.stakeUsd = options.stakeUsd;
+
+    this.initLanes();
 
     if (options.onceSeconds && options.onceSeconds > 0) {
       this.onceTimeoutTimer = setTimeout(() => {
@@ -156,11 +219,67 @@ export class FlashSyndicateRunner {
     }
   }
 
+  private initLanes(): void {
+    const multiStatePath = join(this.dataDir, 'flash-multi-lane-state.json');
+    let loadedState: FlashMultiLaneState | null = null;
+    if (existsSync(multiStatePath)) {
+      try {
+        loadedState = JSON.parse(readFileSync(multiStatePath, 'utf8'));
+      } catch {}
+    }
+
+    for (const [key, def] of Object.entries(LANES)) {
+      if (loadedState?.lanes?.[key]) {
+        this.lanes[key] = loadedState.lanes[key];
+        this.lanes[key].name = def.name;
+        this.lanes[key].tag = def.tag;
+        this.lanes[key].description = def.description;
+      } else {
+        this.lanes[key] = {
+          id: def.id,
+          name: def.name,
+          tag: def.tag,
+          description: def.description,
+          initialCash: 40.0,
+          availableCash: 40.0,
+          investedCash: 0,
+          realizedPnl: 0,
+          wins: 0,
+          losses: 0,
+          totalTrades: 0,
+          winRate: 0,
+          openPosition: null,
+          closedTrades: [],
+          recentLogs: [],
+        };
+      }
+    }
+
+    // Periksa file legacy active-position.json jika ada
+    const legacyPosFile = join(this.dataDir, 'active-position.json');
+    if (existsSync(legacyPosFile)) {
+      try {
+        const legacyPos = JSON.parse(readFileSync(legacyPosFile, 'utf8'));
+        if (legacyPos && !this.lanes.lane1.openPosition) {
+          this.lanes.lane1.openPosition = { ...legacyPos, laneId: 'lane1' };
+          this.lanes.lane1.investedCash = legacyPos.stakeUsd || 5.0;
+        }
+      } catch {}
+    }
+
+    this.persistMultiLaneState();
+  }
+
   private loadSettings(): FlashSettings {
     const p = join(this.dataDir, 'flash-settings.json');
     if (existsSync(p)) {
       try {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(readFileSync(p, 'utf8')) };
+        const raw = JSON.parse(readFileSync(p, 'utf8'));
+        return {
+          ...DEFAULT_SETTINGS,
+          ...raw,
+          stakeUsd: raw.stakeUsd !== undefined ? raw.stakeUsd : (raw.stakeSol ? raw.stakeSol * 140 : 5.0),
+        };
       } catch {}
     }
     return { ...DEFAULT_SETTINGS };
@@ -172,22 +291,44 @@ export class FlashSyndicateRunner {
     } catch {}
   }
 
-  private logActivity(msg: string): void {
+  private persistMultiLaneState(): void {
+    try {
+      const state: FlashMultiLaneState = {
+        updatedAt: Date.now(),
+        solPriceUsd: this.solPriceUsd,
+        lanes: this.lanes,
+      };
+      writeFileSync(join(this.dataDir, 'flash-multi-lane-state.json'), JSON.stringify(state, null, 2), 'utf8');
+      
+      // Update legacy active-position.json to primary lane1's position for backward compatibility
+      const l1Pos = this.lanes.lane1?.openPosition || this.lanes.lane2?.openPosition || this.lanes.lane3?.openPosition || null;
+      writeFileSync(join(this.dataDir, 'active-position.json'), JSON.stringify(l1Pos, null, 2), 'utf8');
+    } catch {}
+  }
+
+  private logActivity(msg: string, laneId?: string): void {
     const timeStr = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' });
     const logLine = `[${timeStr}] ${msg}`;
     console.log(logLine);
     try {
       appendFileSync(join(this.dataDir, 'activity.log'), logLine + '\n', 'utf8');
     } catch {}
+
+    if (laneId && this.lanes[laneId]) {
+      this.lanes[laneId].recentLogs.push(logLine);
+      if (this.lanes[laneId].recentLogs.length > 30) {
+        this.lanes[laneId].recentLogs.shift();
+      }
+    }
   }
 
   public async start(): Promise<void> {
     if (this.isRunning) return;
     this.isRunning = true;
-    const stakeUsdEst = (this.settings.stakeSol * this.solPriceUsd).toFixed(2);
-    this.logActivity(`⚡ Memulai Flash Syndicate Front-Run Scalper (Full WebSocket & AMM Swap add-fol)...`);
+    const stakeUsd = this.settings.stakeUsd || 5.0;
+    this.logActivity(`⚡ Memulai Flash Syndicate Runner (3 Lane Paralel Bersamaan · 100% Flow Dollar add-fol)...`);
     this.logActivity(`Target Dev: ${this.settings.targetDevWallet}`);
-    this.logActivity(`Mode: ${this.settings.dryRun ? '🧪 PAPER QUOTE (Real AMM)' : '⚡ REAL AUTO-BUY'} | Stake: ${this.settings.stakeSol} SOL ($${stakeUsdEst}) | TP: +${this.settings.takeProfitPercent}% | Timeout: ${this.settings.hardTimeoutSeconds}s`);
+    this.logActivity(`Mode: ${this.settings.dryRun ? '🧪 DRY-RUN (Semua 3 Lane Paralel Simulasi AMM)' : `⚡ REAL AUTO-BUY (On-Chain di ${this.settings.activeRealLane.toUpperCase()})`} | Modal: $${stakeUsd.toFixed(2)} USD/entry`);
 
     await this.connectTab();
     this.startDetectionLoop();
@@ -255,7 +396,7 @@ export class FlashSyndicateRunner {
       try {
         const msg = JSON.parse(payload);
 
-        // 1. Tangkap aktivitas wallet target dev secara sub-detik
+        // 1. Tangkap aktivitas wallet target dev
         const isWalletChannel = msg.channel === 'following_wallet_activity' ||
           msg.channel === 'wallet_trade_data' ||
           msg.channel === 'wallet_activity_info';
@@ -272,18 +413,27 @@ export class FlashSyndicateRunner {
           }
         }
 
-        // 2. ZERO-LAG DUMP PROTECTOR: Tangkap dump dev / bundler saat posisi terbuka
-        if (this.activePosition && (msg.channel === 'token_activity' || msg.channel === 'token_activity_info_all') && Array.isArray(msg.data)) {
+        // 2. ZERO-LAG DUMP PROTECTOR: Tangkap dump dev / bundler saat posisi terbuka di Lane 3
+        const activeMints = new Set(
+          Object.values(this.lanes)
+            .map((l) => l.openPosition?.mint)
+            .filter(Boolean) as string[]
+        );
+
+        if (activeMints.size > 0 && (msg.channel === 'token_activity' || msg.channel === 'token_activity_info_all') && Array.isArray(msg.data)) {
           for (const act of msg.data) {
-            if (act.a === this.activePosition.mint && act.e === 'sell') {
+            if (activeMints.has(act.a) && act.e === 'sell') {
               const makerTags: string[] = [];
               if (Array.isArray(act.tts)) act.tts.forEach((t: any) => makerTags.push(String(t).toLowerCase()));
               if (Array.isArray(act.t)) act.t.forEach((t: any) => makerTags.push(String(t).toLowerCase()));
               const isDevOrBundler = makerTags.some((t) => t === 'dev' || t === 'bundler' || t === 'creator');
               if (isDevOrBundler) {
                 const usd = Number(act.u || 0);
-                this.logActivity(`🚨 [ZERO-LAG DUMP PROTECTOR] Terdeteksi SELL dari ${makerTags.join('/')} ($${usd.toFixed(0)}) pada ${this.activePosition.symbol}! Eksekusi Emergency Exit INSTAN!`);
-                void this.closePosition('ZERO_LAG_DEV_DUMP', Number(act.p || this.activePosition.entryPriceUsd));
+                // Langsung picu Emergency Exit pada Lane 3 (Sentinel Zero-Lag)
+                if (this.lanes.lane3.openPosition && this.lanes.lane3.openPosition.mint === act.a) {
+                  this.logActivity(`🚨 [ZERO-LAG DUMP PROTECTOR] Lane 3 mendeteksi SELL dari ${makerTags.join('/')} ($${usd.toFixed(0)})! Emergency Cut INSTAN!`, 'lane3');
+                  void this.closeLanePosition('lane3', 'ZERO_LAG_DEV_DUMP', Number(act.p || this.lanes.lane3.openPosition.entryPriceUsd));
+                }
                 break;
               }
             }
@@ -291,12 +441,16 @@ export class FlashSyndicateRunner {
         }
 
         // 3. Sub-second price ticks
-        if (this.activePosition && msg.channel === 'token_stat' && Array.isArray(msg.data)) {
+        if (msg.channel === 'token_stat' && Array.isArray(msg.data)) {
           for (const stat of msg.data) {
-            if (stat.a === this.activePosition.mint && stat.p) {
+            if (stat.a && stat.p) {
               const p = Number(stat.p);
-              if (p > (this.activePosition.peakPriceUsd || 0)) {
-                this.activePosition.peakPriceUsd = p;
+              for (const lane of Object.values(this.lanes)) {
+                if (lane.openPosition && lane.openPosition.mint === stat.a) {
+                  if (p > (lane.openPosition.peakPriceUsd || 0)) {
+                    lane.openPosition.peakPriceUsd = p;
+                  }
+                }
               }
             }
           }
@@ -348,9 +502,9 @@ export class FlashSyndicateRunner {
             if (
               logStr.includes('Initialize') ||
               logStr.includes('AddLiquidity') ||
-              logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') || // Meteora CPMM
-              logStr.includes('Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB') || // Meteora DAMM
-              logStr.includes('675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8')    // Raydium v4
+              logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') ||
+              logStr.includes('Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB') ||
+              logStr.includes('675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8')
             ) {
               this.logActivity(`⚡ [SOLANA RPC 0ms EVENT] Terdeteksi genesis pool AMM dari Dev! Sig: ${sig?.slice(0, 8)}...`);
               void this.checkDevActivities();
@@ -421,16 +575,12 @@ export class FlashSyndicateRunner {
             this.settings.enabled = raw.enabled;
             changed = true;
           }
-          if (raw.stakeSol !== undefined && raw.stakeSol !== this.settings.stakeSol) {
-            this.settings.stakeSol = raw.stakeSol;
+          if (raw.stakeUsd !== undefined && raw.stakeUsd !== this.settings.stakeUsd) {
+            this.settings.stakeUsd = raw.stakeUsd;
             changed = true;
           }
-          if (raw.takeProfitPercent !== undefined && raw.takeProfitPercent !== this.settings.takeProfitPercent) {
-            this.settings.takeProfitPercent = raw.takeProfitPercent;
-            changed = true;
-          }
-          if (raw.hardTimeoutSeconds !== undefined && raw.hardTimeoutSeconds !== this.settings.hardTimeoutSeconds) {
-            this.settings.hardTimeoutSeconds = raw.hardTimeoutSeconds;
+          if (raw.activeRealLane !== undefined && raw.activeRealLane !== this.settings.activeRealLane) {
+            this.settings.activeRealLane = raw.activeRealLane;
             changed = true;
           }
           if (raw.targetDevWallet && raw.targetDevWallet !== this.settings.targetDevWallet) {
@@ -439,7 +589,7 @@ export class FlashSyndicateRunner {
             this.connectSolanaRpcWs();
           }
           if (changed) {
-            this.logActivity(`🔄 [HOT CONFIG RELOAD] Mode: ${this.settings.dryRun ? 'DRY_RUN' : 'REAL'} | Enabled: ${this.settings.enabled} | Stake: ${this.settings.stakeSol} SOL | TP: +${this.settings.takeProfitPercent}% | Timeout: ${this.settings.hardTimeoutSeconds}s`);
+            this.logActivity(`🔄 [HOT CONFIG RELOAD] Mode: ${this.settings.dryRun ? 'DRY_RUN' : 'REAL (' + this.settings.activeRealLane.toUpperCase() + ')'} | Enabled: ${this.settings.enabled} | Modal: $${this.settings.stakeUsd} USD`);
           }
         }
       } catch {}
@@ -586,9 +736,14 @@ export class FlashSyndicateRunner {
         if (a.event_type === 'add' && !this.seenAddTxs.has(a.tx_hash)) {
           this.seenAddTxs.add(a.tx_hash);
           await this.handleNewPoolDetected(a);
-        } else if (a.event_type === 'remove' && this.activePosition && a.token?.address === this.activePosition.mint) {
-          this.logActivity(`⚠️ [EARLY DEV REMOVE DETECTED] Dev menarik likuiditas sebelum batas waktu! Segera exit darurat...`);
-          await this.closePosition('DEV_EARLY_REMOVE');
+        } else if (a.event_type === 'remove') {
+          // Dev menarik likuiditas: Trigger emergency cut di semua lane yang masih menahan koin ini!
+          for (const [laneId, lane] of Object.entries(this.lanes)) {
+            if (lane.openPosition && a.token?.address === lane.openPosition.mint) {
+              this.logActivity(`⚠️ [EARLY DEV REMOVE DETECTED] Likuiditas ditarik dev pada ${lane.name}! Exit darurat...`, laneId);
+              await this.closeLanePosition(laneId, 'DEV_EARLY_REMOVE');
+            }
+          }
         }
       }
     } catch {}
@@ -629,22 +784,17 @@ export class FlashSyndicateRunner {
       return;
     }
 
-    // Jika sedang ada posisi aktif, selesaikan dulu
-    if (this.activePosition) {
-      this.logActivity(`⚠️ Masih ada posisi aktif pada ${this.activePosition.symbol}. Menutup posisi sebelumnya terlebih dahulu...`);
-      await this.closePosition('NEW_POOL_OVERRIDE');
-    }
-
-    // Eksekusi Beli Instan menggunakan AMM Swap Route asli
-    await this.executeEntry(mint, symbol, quoteSol, delaySec);
+    // Eksekusi Beli Bersamaan ke SEMUA 3 LANE (Paralel Komparasi A/B)
+    await this.executeParallelEntry(mint, symbol, delaySec);
   }
 
-  private async executeEntry(mint: string, symbol: string, quoteSol: number, delaySec: number): Promise<void> {
+  private async executeParallelEntry(mint: string, symbol: string, delaySec: number): Promise<void> {
     const wallet = this.currentWallet || DEFAULT_SWAP_WALLET;
-    const stakeUsd = this.settings.stakeSol * this.solPriceUsd;
+    const stakeUsd = this.settings.stakeUsd || 5.0;
+    const stakeSol = Number((stakeUsd / (this.solPriceUsd > 0 ? this.solPriceUsd : 140.0)).toFixed(4));
 
-    this.logActivity(`⚡ [FAST ENTRY TRIGGERED] Meminta rute swap BUY ke AMM (Meteora DYN2 / Raydium)...`);
-    this.logActivity(`   Token: ${symbol} | Mint: ${mint} | Modal: ${this.settings.stakeSol} SOL ($${stakeUsd.toFixed(2)}) | Slippage: ${this.settings.buySlippagePercent}%`);
+    this.logActivity(`⚡ [PARALLEL ENTRY] Meminta kuotasi swap BUY AMM untuk SEMUA 3 LANE...`);
+    this.logActivity(`   Token: ${symbol} | Mint: ${mint} | Modal: $${stakeUsd.toFixed(2)} USD (${stakeSol} SOL)`);
 
     if (!this.page || this.page.isClosed()) {
       this.logActivity(`❌ Browser context tidak tersedia untuk eksekusi swap.`);
@@ -670,19 +820,54 @@ export class FlashSyndicateRunner {
     const rawBaseUnits = buyRoute.quote.outAmount || '0';
     const tokenAmount = Number(rawBaseUnits) / 10 ** decimals;
     const entryPriceUsd = buyRoute.impliedPriceUsd || (stakeUsd / (tokenAmount > 0 ? tokenAmount : 1));
-    const entryPriceSol = this.settings.stakeSol / (tokenAmount > 0 ? tokenAmount : 1);
+    const entryPriceSol = stakeSol / (tokenAmount > 0 ? tokenAmount : 1);
 
-    this.logActivity(`✅ [BUY QUOTE SUCCESS] Diterima ${tokenAmount.toLocaleString()} tokens | Implied Price: $${entryPriceUsd.toFixed(8)} | Exchange: ${buyRoute.quote.exchange || 'AMM'} | Latency: ${buyRoute.latencyMs}ms`);
+    this.logActivity(`✅ [BUY QUOTE SUCCESS] Diterima ${tokenAmount.toLocaleString()} tokens | Price: $${entryPriceUsd.toFixed(8)} | Exchange: ${buyRoute.quote.exchange || 'AMM'} | Latency: ${buyRoute.latencyMs}ms`);
 
-    // Eksekusi Real Order jika mode REAL AUTO-BUY
+    // Buka posisi secara PARALEL di SEMUA 3 LANE
+    for (const laneId of ['lane1', 'lane2', 'lane3'] as const) {
+      const def = LANES[laneId];
+      const lane = this.lanes[laneId];
+
+      if (lane.openPosition) {
+        await this.closeLanePosition(laneId, 'NEW_POOL_OVERRIDE', entryPriceUsd, 0, 0);
+      }
+
+      lane.openPosition = {
+        laneId,
+        mint,
+        symbol,
+        poolAddress: buyRoute.resolvedPairAddress || undefined,
+        entryTime: Date.now(),
+        entryPriceSol,
+        entryPriceUsd,
+        stakeUsd,
+        stakeSol,
+        tokenAmount,
+        rawBaseUnits,
+        decimals,
+        wallet,
+        peakPriceUsd: entryPriceUsd,
+        peakPnlPercent: 0,
+        lastQuoteTime: Date.now(),
+        routeData: buyRoute.routeData,
+      };
+      lane.investedCash = stakeUsd;
+      lane.availableCash = Math.max(0, lane.availableCash - stakeUsd);
+
+      this.logActivity(`🎯 [${def.name}] Posisi Terbuka: ${symbol} | Modal: $${stakeUsd.toFixed(2)} | TP: +${def.tpPercent}% | Timeout: ${def.hardTimeoutSeconds}s`, laneId);
+    }
+
+    // Eksekusi Real Order jika mode REAL AUTO-BUY pada lane yang dipilih
     if (!this.settings.dryRun) {
-      this.logActivity(`⚡ [REAL BUY ORDER] Mengirim real swap order ke GMGN API...`);
+      const targetLane = this.settings.activeRealLane;
+      this.logActivity(`⚡ [REAL BUY ORDER] Mengirim real swap order untuk ${targetLane.toUpperCase()} ($${stakeUsd.toFixed(2)} USD)...`);
       try {
         const submitResult = await this.liveAdapter.submitSwapOrder(this.page, {
           side: 'BUY',
           mint,
           wallet,
-          amountBaseUnits: Math.floor((this.settings.stakeSol) * 1_000_000_000).toString(),
+          amountBaseUnits: Math.floor(stakeSol * 1_000_000_000).toString(),
           routeData: buyRoute.routeData,
           config: {
             buySlippagePercent: this.settings.buySlippagePercent,
@@ -704,27 +889,7 @@ export class FlashSyndicateRunner {
       }
     }
 
-    this.activePosition = {
-      mint,
-      symbol,
-      poolAddress: buyRoute.resolvedPairAddress || undefined,
-      entryTime: Date.now(),
-      entryPriceSol,
-      entryPriceUsd,
-      stakeSol: this.settings.stakeSol,
-      stakeUsd,
-      tokenAmount,
-      rawBaseUnits,
-      decimals,
-      wallet,
-      peakPriceUsd: entryPriceUsd,
-      peakPnlPercent: 0,
-      lastQuoteTime: Date.now(),
-      routeData: buyRoute.routeData,
-    };
-
-    this.logActivity(`🎯 [FAST ENTRY CONFIRMED] ${symbol} | Mint: ${mint} | Stake: ${this.settings.stakeSol} SOL ($${stakeUsd.toFixed(2)}) | Price: $${entryPriceUsd.toFixed(8)} | T+${delaySec}s`);
-    this.persistActivePosition();
+    this.persistMultiLaneState();
 
     // Langsung subscribe token ke WebSocket GMGN sub-detik
     void this.ensureTokenSubscribed(mint);
@@ -736,107 +901,133 @@ export class FlashSyndicateRunner {
     if (this.positionMonitorTimer) clearInterval(this.positionMonitorTimer);
 
     this.positionMonitorTimer = setInterval(async () => {
-      if (!this.activePosition) {
+      const hasAnyOpen = Object.values(this.lanes).some((l) => l.openPosition !== null);
+      if (!hasAnyOpen) {
         if (this.positionMonitorTimer) clearInterval(this.positionMonitorTimer);
         return;
       }
-      await this.evaluateActivePositionTick();
+      await this.evaluateActivePositionsTick();
     }, 1000);
   }
 
-  private async evaluateActivePositionTick(): Promise<void> {
-    if (!this.activePosition || !this.page || this.page.isClosed()) return;
+  private async evaluateActivePositionsTick(): Promise<void> {
+    if (!this.page || this.page.isClosed()) return;
 
-    const pos = this.activePosition;
-    const elapsedSec = Math.floor((Date.now() - pos.entryTime) / 1000);
-    const wallet = pos.wallet || this.currentWallet || DEFAULT_SWAP_WALLET;
+    // Ambil sampel koin dari salah satu lane yang masih terbuka
+    const samplePos = Object.values(this.lanes).find((l) => l.openPosition !== null)?.openPosition;
+    if (!samplePos) return;
 
-    // Kuotasi Jual Nyata ke AMM (Meteora DYN2 / Raydium) persis seperti add-fol
+    const wallet = samplePos.wallet || this.currentWallet || DEFAULT_SWAP_WALLET;
+
+    // Kuotasi Jual Nyata ke AMM (Meteora DYN2 / Raydium) sekali per detik untuk mengevaluasi SEMUA LANE
     const sellQuote = await getBrowserSellSwapRoute(
       this.page,
-      pos.mint,
+      samplePos.mint,
       wallet,
-      pos.rawBaseUnits,
-      pos.decimals,
+      samplePos.rawBaseUnits,
+      samplePos.decimals,
       this.settings.sellSlippagePercent,
       1,
-      pos.poolAddress
+      samplePos.poolAddress
     );
 
-    let currentPriceUsd = pos.entryPriceUsd;
-    let pnlSol = 0;
+    let currentPriceUsd = samplePos.entryPriceUsd;
     let pnlPercent = 0;
+    let pnlSol = 0;
 
     if (sellQuote.ok && sellQuote.quote) {
       const solOut = Number(sellQuote.quote.outAmount || 0) / 1e9;
-      pnlSol = solOut - pos.stakeSol;
-      pnlPercent = (pnlSol / pos.stakeSol) * 100;
+      pnlSol = solOut - samplePos.stakeSol;
+      pnlPercent = (pnlSol / samplePos.stakeSol) * 100;
       if (sellQuote.impliedPriceUsd && sellQuote.impliedPriceUsd > 0) {
         currentPriceUsd = sellQuote.impliedPriceUsd;
       } else {
-        currentPriceUsd = pos.entryPriceUsd * (1 + pnlPercent / 100);
+        currentPriceUsd = samplePos.entryPriceUsd * (1 + pnlPercent / 100);
       }
     } else {
       const errStr = (sellQuote.error || '').toLowerCase();
-      // Deteksi instan jika likuiditas AMM sudah ditarik dev (pool rug)
       if (errStr.includes('no route') || errStr.includes('no external pool') || errStr.includes('little pool hit') || errStr.includes('zero liquidity')) {
-        this.logActivity(`🚨 [EARLY RUG DETECTED] Router AMM melaporkan pool kosong / likuiditas ditarik (${sellQuote.error}) pada T+${elapsedSec}s!`);
-        await this.closePosition('DEV_EARLY_REMOVE', currentPriceUsd, -100, -pos.stakeSol);
+        this.logActivity(`🚨 [EARLY RUG DETECTED] Router AMM melaporkan pool kosong / likuiditas ditarik (${sellQuote.error})!`);
+        for (const [laneId, lane] of Object.entries(this.lanes)) {
+          if (lane.openPosition) {
+            await this.closeLanePosition(laneId, 'DEV_EARLY_REMOVE', currentPriceUsd, -100, -lane.openPosition.stakeSol);
+          }
+        }
         return;
       }
     }
 
-    if (pnlPercent > pos.peakPnlPercent) {
-      pos.peakPnlPercent = pnlPercent;
-      pos.peakPriceUsd = currentPriceUsd;
-    }
+    const now = Date.now();
 
-    const sign = pnlPercent >= 0 ? '+' : '';
-    const pnlUsd = (pnlSol * this.solPriceUsd);
-    this.logActivity(`[FLASH TICK] +${elapsedSec}s | ${pos.symbol} | Price: $${currentPriceUsd.toFixed(8)} | PnL: ${sign}${pnlPercent.toFixed(1)}% (${sign}${pnlSol.toFixed(4)} SOL / ${sign}$${pnlUsd.toFixed(2)}) | Peak: +${pos.peakPnlPercent.toFixed(1)}%`);
+    // Evaluasi SEMUA 3 LANE SECARA PARALEL BERDASARKAN ATURAN MASING-MASING
+    for (const [laneId, lane] of Object.entries(this.lanes)) {
+      const pos = lane.openPosition;
+      if (!pos) continue;
 
-    // Evaluasi Aturan Exit:
-    // 1. Take Profit Tercapai
-    if (pnlPercent >= this.settings.takeProfitPercent) {
-      this.logActivity(`🚀 [TAKE PROFIT TRIGGERED] Target +${this.settings.takeProfitPercent}% tercapai (${sign}${pnlPercent.toFixed(1)}%) pada detik ke-${elapsedSec}!`);
-      await this.closePosition('TAKE_PROFIT', currentPriceUsd, pnlPercent, pnlSol);
-      return;
-    }
+      const def = LANES[laneId];
+      const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
 
-    // 2. Trailing Stop
-    if (pos.peakPnlPercent >= this.settings.trailingStopTriggerPercent) {
-      const drawdown = pos.peakPnlPercent - pnlPercent;
-      if (drawdown >= this.settings.trailingStopDistancePercent) {
-        this.logActivity(`📉 [TRAILING STOP TRIGGERED] Mundur ${drawdown.toFixed(1)}% dari puncak (+${pos.peakPnlPercent.toFixed(1)}% -> ${sign}${pnlPercent.toFixed(1)}%) pada detik ke-${elapsedSec}!`);
-        await this.closePosition('TRAILING_STOP', currentPriceUsd, pnlPercent, pnlSol);
-        return;
+      if (pnlPercent > pos.peakPnlPercent) {
+        pos.peakPnlPercent = pnlPercent;
+        pos.peakPriceUsd = currentPriceUsd;
+      }
+
+      const pnlUsd = (pnlPercent / 100) * pos.stakeUsd;
+      const sign = pnlPercent >= 0 ? '+' : '';
+
+      this.logActivity(`[TICK ${def.tag}] +${elapsedSec}s | ${pos.symbol} | Price: $${currentPriceUsd.toFixed(8)} | PnL: ${sign}${pnlPercent.toFixed(1)}% (${sign}$${pnlUsd.toFixed(2)}) | Peak: +${pos.peakPnlPercent.toFixed(1)}%`, laneId);
+
+      // Aturan Exit per Skenario Lane:
+
+      // 1. Take Profit
+      if (pnlPercent >= def.tpPercent) {
+        this.logActivity(`🚀 [${def.name}] TAKE PROFIT +${def.tpPercent}% TERCAPAI (${sign}${pnlPercent.toFixed(1)}%) pada detik ke-${elapsedSec}!`, laneId);
+        await this.closeLanePosition(laneId, 'TAKE_PROFIT', currentPriceUsd, pnlPercent, pnlSol);
+        continue;
+      }
+
+      // 2. Trailing Stop (Khusus Lane 2)
+      if (def.trailingTriggerPercent && def.trailingDistancePercent) {
+        if (pos.peakPnlPercent >= def.trailingTriggerPercent) {
+          const drawdown = pos.peakPnlPercent - pnlPercent;
+          if (drawdown >= def.trailingDistancePercent) {
+            this.logActivity(`📉 [${def.name}] TRAILING STOP TRIGGERED (Drawdown ${drawdown.toFixed(1)}% dari puncak +${pos.peakPnlPercent.toFixed(1)}%) pada detik ke-${elapsedSec}!`, laneId);
+            await this.closeLanePosition(laneId, 'TRAILING_STOP', currentPriceUsd, pnlPercent, pnlSol);
+            continue;
+          }
+        }
+      }
+
+      // 3. Hard Timeout Exit
+      if (elapsedSec >= def.hardTimeoutSeconds) {
+        this.logActivity(`⏰ [${def.name}] HARD TIMEOUT ${def.hardTimeoutSeconds}s HABIS! Wajib sell 100% mendahului rug.`, laneId);
+        await this.closeLanePosition(laneId, `TIMEOUT_${def.hardTimeoutSeconds}S`, currentPriceUsd, pnlPercent, pnlSol);
+        continue;
+      }
+
+      // 4. Emergency Stop Loss
+      if (pnlPercent <= def.stopLossPercent) {
+        this.logActivity(`🛑 [${def.name}] STOP LOSS TRIGGERED (${pnlPercent.toFixed(1)}% <= ${def.stopLossPercent}%). Menghentikan kerugian.`, laneId);
+        await this.closeLanePosition(laneId, 'STOP_LOSS', currentPriceUsd, pnlPercent, pnlSol);
+        continue;
       }
     }
 
-    // 3. Hard Timeout Exit (45 Detik)
-    if (elapsedSec >= this.settings.hardTimeoutSeconds) {
-      this.logActivity(`⏰ [HARD TIMEOUT EXIT] Batas waktu ${this.settings.hardTimeoutSeconds}s habis! Wajib sell 100% untuk mendahului dev rug.`);
-      await this.closePosition('HARD_TIMEOUT_45S', currentPriceUsd, pnlPercent, pnlSol);
-      return;
-    }
-
-    // 4. Emergency Stop Loss
-    if (pnlPercent <= this.settings.emergencyStopLossPercent) {
-      this.logActivity(`🛑 [STOP LOSS TRIGGERED] PnL drop ke ${pnlPercent.toFixed(1)}% (<= ${this.settings.emergencyStopLossPercent}%). Menghentikan kerugian.`);
-      await this.closePosition('STOP_LOSS', currentPriceUsd, pnlPercent, pnlSol);
-      return;
-    }
+    this.persistMultiLaneState();
   }
 
-  private async closePosition(reason: string, exitPriceUsd?: number, pnlPercent?: number, pnlSol?: number): Promise<void> {
-    if (!this.activePosition) return;
+  private async closeLanePosition(
+    laneId: string,
+    reason: string,
+    exitPriceUsd?: number,
+    pnlPercent?: number,
+    pnlSol?: number
+  ): Promise<void> {
+    const lane = this.lanes[laneId];
+    if (!lane || !lane.openPosition) return;
 
-    if (this.positionMonitorTimer) {
-      clearInterval(this.positionMonitorTimer);
-      this.positionMonitorTimer = null;
-    }
-
-    const pos = this.activePosition;
+    const pos = lane.openPosition;
+    const def = LANES[laneId];
     const exitTime = Date.now();
     const elapsedSec = Math.floor((exitTime - pos.entryTime) / 1000);
     const wallet = pos.wallet || this.currentWallet || DEFAULT_SWAP_WALLET;
@@ -845,8 +1036,7 @@ export class FlashSyndicateRunner {
     let finalPnlPercent = pnlPercent ?? 0;
     let finalPriceUsd = exitPriceUsd ?? pos.entryPriceUsd;
 
-    // Ambil kuotasi jual final jika belum ada
-    if (pnlSol === undefined && this.page && !this.page.isClosed()) {
+    if (pnlPercent === undefined && this.page && !this.page.isClosed()) {
       try {
         const sellRoute = await getBrowserSellSwapRoute(
           this.page,
@@ -867,9 +1057,12 @@ export class FlashSyndicateRunner {
       } catch {}
     }
 
-    // Jika Real Order: submitSwapOrder SELL ke GMGN
-    if (!this.settings.dryRun && this.page && !this.page.isClosed()) {
-      this.logActivity(`⚡ [REAL SELL ORDER] Mengirim real sell order ke GMGN API untuk ${pos.symbol}...`);
+    const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
+
+    // Jika ini adalah Lane yang dipilih untuk REAL AUTO-BUY: Kirim real sell order ke GMGN
+    const isRealLane = !this.settings.dryRun && (this.settings.activeRealLane === laneId || this.settings.activeRealLane === 'ALL_REAL');
+    if (isRealLane && this.page && !this.page.isClosed()) {
+      this.logActivity(`⚡ [REAL SELL ORDER] Eksekusi Real Sell On-Chain untuk ${def.name} ($${pos.stakeUsd.toFixed(2)} USD)...`, laneId);
       try {
         const sellRoute = await getBrowserSellSwapRoute(
           this.page,
@@ -897,15 +1090,16 @@ export class FlashSyndicateRunner {
             solUsd: this.solPriceUsd,
             tokenPriceUsd: finalPriceUsd,
           });
-          this.logActivity(`[REAL SELL RES] Status: ${submitSell.ok ? 'SUKSES' : 'GAGAL'} | Hash/Order: ${submitSell.hash || submitSell.orderId || submitSell.error}`);
+          this.logActivity(`[REAL SELL RES] Status: ${submitSell.ok ? 'SUKSES' : 'GAGAL'} | Hash/Order: ${submitSell.hash || submitSell.orderId || submitSell.error}`, laneId);
         }
       } catch (err: any) {
-        this.logActivity(`❌ [REAL SELL ERROR] ${err?.message}`);
+        this.logActivity(`❌ [REAL SELL ERROR] ${err?.message}`, laneId);
       }
     }
 
-    const pnlUsd = finalPnlSol * this.solPriceUsd;
     const record: FlashTradeRecord = {
+      laneId,
+      laneName: def.name,
       mint: pos.mint,
       symbol: pos.symbol,
       wallet,
@@ -914,28 +1108,42 @@ export class FlashSyndicateRunner {
       elapsedSeconds: elapsedSec,
       entryPriceUsd: pos.entryPriceUsd,
       exitPriceUsd: finalPriceUsd,
+      stakeUsd: pos.stakeUsd,
       stakeSol: pos.stakeSol,
-      stakeUsd: pos.stakeSol * this.solPriceUsd,
       pnlPercent: Number(finalPnlPercent.toFixed(2)),
+      pnlUsd: Number(finalPnlUsd.toFixed(2)),
       pnlSol: Number(finalPnlSol.toFixed(4)),
-      pnlUsd: Number(pnlUsd.toFixed(2)),
       exitReason: reason,
-      dryRun: this.settings.dryRun,
+      dryRun: !isRealLane,
       reclaimRentDone: false,
     };
 
+    // Update Statistik Lane Masing-Masing
+    lane.totalTrades++;
+    if (finalPnlPercent > 0) {
+      lane.wins++;
+    } else {
+      lane.losses++;
+    }
+    lane.winRate = Math.round((lane.wins / lane.totalTrades) * 100);
+    lane.realizedPnl = Number((lane.realizedPnl + finalPnlUsd).toFixed(2));
+    lane.availableCash = Number((lane.availableCash + pos.stakeUsd + finalPnlUsd).toFixed(2));
+    lane.investedCash = 0;
+    lane.openPosition = null;
+    lane.closedTrades.unshift(record);
+
     const sign = finalPnlPercent >= 0 ? '+' : '';
-    this.logActivity(`🏁 [POSITION CLOSED] ${pos.symbol} | Reason: ${reason} | Durasi: ${elapsedSec}s | PnL: ${sign}${finalPnlPercent.toFixed(1)}% (${sign}${finalPnlSol.toFixed(4)} SOL / ${sign}$${pnlUsd.toFixed(2)})`);
+    this.logActivity(`🏁 [${def.name} CLOSED] ${pos.symbol} | Reason: ${reason} | Durasi: ${elapsedSec}s | PnL: ${sign}${finalPnlPercent.toFixed(1)}% (${sign}$${finalPnlUsd.toFixed(2)} USD)`, laneId);
 
     try {
       appendFileSync(join(this.dataDir, 'trades.jsonl'), JSON.stringify(record) + '\n', 'utf8');
     } catch {}
 
-    this.activePosition = null;
-    this.persistActivePosition();
+    this.persistMultiLaneState();
 
-    // Reclaim Rent Akun Token (Persis seperti add-fol)
-    if (this.settings.autoReclaimRent) {
+    // Reclaim Rent jika SEMUA lane telah menutup posisinya
+    const anyLaneStillOpen = Object.values(this.lanes).some((l) => l.openPosition !== null);
+    if (!anyLaneStillOpen && this.settings.autoReclaimRent) {
       this.reclaimTokenRentAsync(pos.mint, wallet, pos.symbol);
     }
   }
@@ -963,12 +1171,6 @@ export class FlashSyndicateRunner {
     } catch {}
   }
 
-  private persistActivePosition(): void {
-    try {
-      writeFileSync(join(this.dataDir, 'active-position.json'), JSON.stringify(this.activePosition, null, 2), 'utf8');
-    } catch {}
-  }
-
   public async stop(): Promise<void> {
     if (!this.isRunning) return;
     this.isRunning = false;
@@ -985,8 +1187,10 @@ export class FlashSyndicateRunner {
       this.rpcWs = null;
     }
 
-    if (this.activePosition) {
-      await this.closePosition('RUNNER_SHUTDOWN');
+    for (const [laneId, lane] of Object.entries(this.lanes)) {
+      if (lane.openPosition) {
+        await this.closeLanePosition(laneId, 'RUNNER_SHUTDOWN');
+      }
     }
 
     if (this.browser) {
@@ -995,7 +1199,7 @@ export class FlashSyndicateRunner {
       } catch {}
     }
 
-    this.logActivity(`🛑 Flash Syndicate Runner berhenti.`);
+    this.logActivity(`🛑 Flash Syndicate Multi-Lane Runner berhenti.`);
   }
 }
 
@@ -1005,13 +1209,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dryRun = !args.includes('--real');
   const onceArg = args.find((a) => a.startsWith('--once='));
   const onceSeconds = onceArg ? parseInt(onceArg.split('=')[1], 10) : undefined;
-  const stakeArg = args.find((a) => a.startsWith('--stake='));
-  const stakeSol = stakeArg ? parseFloat(stakeArg.split('=')[1]) : undefined;
+  const stakeArg = args.find((a) => a.startsWith('--stake=') || a.startsWith('--stake-usd='));
+  const stakeUsd = stakeArg ? parseFloat(stakeArg.split('=')[1]) : undefined;
 
   const runner = new FlashSyndicateRunner({
     dryRun,
     onceSeconds,
-    stakeSol,
+    stakeUsd,
   });
 
   const shutdown = async () => {
