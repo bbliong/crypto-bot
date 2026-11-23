@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { FollowerTickRecorder } from '../src/follower-tick-recorder.js';
 import { attachFollowerShutdown } from '../src/follower-capture-shutdown.js';
 import { extractFollowerTicksFromMessage } from '../src/follower-tick-capture.js';
-import { existsSync, readFileSync, appendFileSync, openSync, fstatSync, readSync, closeSync } from 'node:fs';
+import { existsSync, readFileSync, appendFileSync, openSync, fstatSync, readSync, closeSync, mkdirSync } from 'node:fs';
 import { WhaleTokenFocus, mergeFocusedMints } from '../src/whale-token-focus.js';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { WalletFollowerLane, type WalletTradeSignal } from '../src/wallet-follower-lane.js';
@@ -42,6 +42,9 @@ export interface RunnerOptions {
   targetWallet?: string;
   dryRun?: boolean;
   onceSeconds?: number;
+  dataDir?: string;
+  skipSmartMoneyRadar?: boolean;
+  label?: string;
 }
 
 function formatWibDate(dateMs: number): string {
@@ -97,13 +100,19 @@ export class WalletFollowerRunner {
   private apExitMonitor?: ApExitMonitor;
   private apMonitorInterval?: NodeJS.Timeout;
   private cdpEndpoint: string;
-  private targetWallet: string;
+  public readonly targetWallet: string;
+  public readonly label: string;
+  public readonly skipSmartMoneyRadar: boolean;
   private dryRun: boolean;
   public readonly lane: WalletFollowerLane;
   public readonly smartDipLane: SmartDipFollowerLane;
   public readonly multiDryRunEngine: MultiScenarioDryRunEngine;
   public readonly devWatcher: SingleDevWalletWatcher;
-  public readonly smartMoneyRadar: SmartMoneyConvergenceRadar;
+  public readonly smartMoneyRadar?: SmartMoneyConvergenceRadar;
+
+  public get walletPageUrl(): string {
+    return `https://gmgn.ai/sol/address/${this.targetWallet}?chain=sol`;
+  }
   private solConnection: Connection = new Connection(getSolanaRpcUrl());
   private browser: Browser | null = null;
   private page: Page | null = null;
@@ -271,6 +280,13 @@ export class WalletFollowerRunner {
     this.cdpEndpoint = options.cdpEndpoint || CDP_ENDPOINT;
     this.targetWallet = options.targetWallet || TARGET_WALLET;
     this.dryRun = options.dryRun || false;
+    this.skipSmartMoneyRadar = Boolean(options.skipSmartMoneyRadar);
+    this.label = options.label || (this.targetWallet === TARGET_WALLET ? 'WHALE-1' : `WHALE-${this.targetWallet.slice(0, 6)}`);
+
+    if (options.dataDir) {
+      this.dataDir = path.resolve(process.cwd(), options.dataDir);
+      mkdirSync(this.dataDir, { recursive: true });
+    }
 
     const initialCfg = readFollowerLiveConfig(this.dataDir);
     const stakeL1 = initialCfg.stakeUsdLane1 !== undefined ? initialCfg.stakeUsdLane1 : 0.25;
@@ -281,18 +297,18 @@ export class WalletFollowerRunner {
       stakePerEntryUsd: stakeL1,
       maxCapitalExposureUsd: stakeL1 * 10,
       onlyNewTokens: true,
-      positionsFilePath: path.resolve(process.cwd(), 'data/wallet-follower-positions.json'),
-      tradesFilePath: path.resolve(process.cwd(), 'data/wallet-follower-trades.json'),
-      eventsFilePath: path.resolve(process.cwd(), 'data/wallet-follower-events.json'),
+      positionsFilePath: path.resolve(this.dataDir, 'wallet-follower-positions.json'),
+      tradesFilePath: path.resolve(this.dataDir, 'wallet-follower-trades.json'),
+      eventsFilePath: path.resolve(this.dataDir, 'wallet-follower-events.json'),
     });
 
     this.smartDipLane = new SmartDipFollowerLane({
       targetWallet: this.targetWallet,
       stakePerTradeUsd: stakeL2,
       maxCapitalExposureUsd: stakeL2 * 10,
-      positionsFilePath: path.resolve(process.cwd(), 'data/smart-dip-positions.json'),
-      tradesFilePath: path.resolve(process.cwd(), 'data/smart-dip-trades.json'),
-      eventsFilePath: path.resolve(process.cwd(), 'data/smart-dip-events.json'),
+      positionsFilePath: path.resolve(this.dataDir, 'smart-dip-positions.json'),
+      tradesFilePath: path.resolve(this.dataDir, 'smart-dip-trades.json'),
+      eventsFilePath: path.resolve(this.dataDir, 'smart-dip-events.json'),
     });
 
     this.multiDryRunEngine = new MultiScenarioDryRunEngine(this.dataDir);
@@ -316,18 +332,20 @@ export class WalletFollowerRunner {
       this.multiDryRunEngine.handleEarlyRedeployBuy(evt);
     });
 
-    // Radar Smart Money Native: Memantau konvergensi multi-wallet Smart Degen di Solana
-    this.smartMoneyRadar = new SmartMoneyConvergenceRadar({
-      dataDir: this.dataDir,
-      onConvergence: async (signal) => {
-        await this.ensureTokenSubscribed(signal.mint);
-        await this.multiDryRunEngine.handleSmartMoneyConvergence(signal);
-      },
-      onSell: (mint, event) => {
-        this.multiDryRunEngine.abortPendingSmartMoneyGrace(mint, `SMART_MONEY_SELL_DUMP (${event.maker.slice(0, 6)}..)`);
-        this.multiDryRunEngine.handleSmartMoneyCanaryExit(mint, event);
-      }
-    });
+    if (!this.skipSmartMoneyRadar) {
+      // Radar Smart Money Native: Memantau konvergensi multi-wallet Smart Degen di Solana
+      this.smartMoneyRadar = new SmartMoneyConvergenceRadar({
+        dataDir: this.dataDir,
+        onConvergence: async (signal) => {
+          await this.ensureTokenSubscribed(signal.mint);
+          await this.multiDryRunEngine.handleSmartMoneyConvergence(signal);
+        },
+        onSell: (mint, event) => {
+          this.multiDryRunEngine.abortPendingSmartMoneyGrace(mint, `SMART_MONEY_SELL_DUMP (${event.maker.slice(0, 6)}..)`);
+          this.multiDryRunEngine.handleSmartMoneyCanaryExit(mint, event);
+        }
+      });
+    }
 
     this.installScenarioActionHandler();
   }
@@ -383,8 +401,9 @@ export class WalletFollowerRunner {
     const curStakeL2 = curCfg.stakeUsdLane2 !== undefined ? curCfg.stakeUsdLane2 : 0.25;
     const sdStatus = curCfg.smartDipEnabled ? `$${curStakeL2.toFixed(2)}/entry di Lane 2` : `Lane 2 (Smart Dip) [OFF - Fokus AP & Moonshot]`;
 
-    console.log(`[FOLLOWER] Memulai Dedicated Wallet Follower...`);
+    console.log(`[FOLLOWER] Memulai Dedicated Wallet Follower [${this.label}]...`);
     console.log(`[FOLLOWER] Target Wallet: ${this.targetWallet}`);
+    console.log(`[FOLLOWER] Data Directory: ${this.dataDir}`);
     console.log(`[FOLLOWER] Rule: Buy $${curStakeL1.toFixed(2)}/entry di Lane 1 | ${sdStatus}`);
     console.log(`[FOLLOWER] Mode: APPLE-TO-APPLE (Hanya ikut saat target mulai beli token baru dari 0)`);
     console.log(`[FOLLOWER] Chrome CDP: ${this.cdpEndpoint}`);
@@ -484,7 +503,7 @@ export class WalletFollowerRunner {
       if (!targetTab) {
         console.log(`[FOLLOWER] Tab target ${this.targetWallet} belum ada, membuka tab baru...`);
         targetTab = await ctx.newPage();
-        await targetTab.goto(WALLET_PAGE_URL, { waitUntil: 'domcontentloaded', timeout: 45000 });
+        await targetTab.goto(this.walletPageUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
       } else {
         console.log(`[FOLLOWER] Menggunakan tab target yang sudah aktif: ${targetTab.url()}`);
       }
@@ -531,7 +550,9 @@ export class WalletFollowerRunner {
 
       console.log(`[FOLLOWER] CDP & WebSocket GMGN berhasil terhubung! Menunggu trade sinyal...`);
       await this.restoreWhaleTokenFocus();
-      await this.ensureSmartMoneySubscribed();
+      if (this.smartMoneyRadar) {
+        await this.ensureSmartMoneySubscribed();
+      }
     } catch (err: any) {
       console.error(`[FOLLOWER-ERR] Koneksi gagal: ${err?.message}`);
       if (this.isRunning) {
@@ -641,7 +662,7 @@ export class WalletFollowerRunner {
       }
 
       // 4. Tangkap aktivitas Smart Money Global (smartmoney_wallet_activity)
-      if (msg.channel === 'smartmoney_wallet_activity' || msg.c === 'smartmoney_wallet_activity') {
+      if (this.smartMoneyRadar && (msg.channel === 'smartmoney_wallet_activity' || msg.c === 'smartmoney_wallet_activity')) {
         this.smartMoneyRadar.ingestRawMessage(msg);
       }
     } catch {
@@ -1489,7 +1510,7 @@ export class WalletFollowerRunner {
   }
 
   public async ensureSmartMoneySubscribed(): Promise<void> {
-    if (!this.page || this.page.isClosed()) return;
+    if (!this.smartMoneyRadar || !this.page || this.page.isClosed()) return;
     try {
       const deadline = Date.now() + 10000;
       let sent = false;
@@ -1737,7 +1758,7 @@ export class WalletFollowerRunner {
 
     // Watchdog: pastikan tab tetap berada di halaman target wallet
     if (!this.page || this.page.isClosed() || !this.page.url().includes(this.targetWallet)) {
-      console.warn(`[WATCHDOG] ⚠️ Tab target terlepas (${this.page?.url()}). Mengarahkan kembali ke ${WALLET_PAGE_URL}...`);
+      console.warn(`[WATCHDOG] ⚠️ Tab target terlepas (${this.page?.url()}). Mengarahkan kembali ke ${this.walletPageUrl}...`);
       try {
         if (!this.page || this.page.isClosed()) {
           const ctx = this.browser?.contexts()[0];
@@ -1749,7 +1770,7 @@ export class WalletFollowerRunner {
           this.cdp = await this.page.context().newCDPSession(this.page);
           this.attachCapturedSocketFrames(this.cdp);
           await this.cdp.send('Network.enable');
-          await this.page.goto(WALLET_PAGE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+          await this.page.goto(this.walletPageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
           this.captureLifecycle('cdp_reconnected');
           this.markSubscriptionCoverageGap('cdp_reconnected');
           this.devWatcher.setBrowserPage(this.page);
@@ -1813,9 +1834,11 @@ export class WalletFollowerRunner {
       } catch {}
 
       // Pastikan channel Smart Money stream tetap aktif tersubscribe
-      const lastSm = this.smartMoneyRadar.lastEventAt || 0;
-      if (now - lastSm > 60000) {
-        void this.ensureSmartMoneySubscribed();
+      if (this.smartMoneyRadar) {
+        const lastSm = this.smartMoneyRadar.lastEventAt || 0;
+        if (now - lastSm > 60000) {
+          void this.ensureSmartMoneySubscribed();
+        }
       }
 
       // 1. Sinkronisasi subscribe token aktif dan batch price heartbeat
@@ -1926,7 +1949,7 @@ export class WalletFollowerRunner {
         this.multiDryRunEngine.checkSafetyExits(45000, 60000);
       } catch {}
 
-      console.log(`\n[HEARTBEAT] Follower Aktif | Target: ${this.targetWallet.slice(0, 8)}... | Tab: ${this.page?.url()?.slice(0, 45)}...`);
+      console.log(`\n[HEARTBEAT] [${this.label}] Follower Aktif | Target: ${this.targetWallet.slice(0, 8)}... | Tab: ${this.page?.url()?.slice(0, 45)}...`);
       console.log(`--- LANE 1 (Direct Scalper $20 Pool, $2/buy) ---`);
       for (const p of openPositions) {
         const curValue = p.totalTokens * p.lastObservedPriceUsd;
@@ -3176,9 +3199,22 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dryRun = args.includes('--dry-run');
   const onceArg = args.find(a => a.startsWith('--once='));
   const onceSeconds = onceArg ? parseInt(onceArg.split('=')[1], 10) : (args.includes('--once') ? 30 : 0);
+  const targetArg = args.find(a => a.startsWith('--target='));
+  const targetWallet = targetArg ? targetArg.split('=')[1] : undefined;
+  const dataDirArg = args.find(a => a.startsWith('--data-dir='));
+  const dataDir = dataDirArg ? dataDirArg.split('=')[1] : undefined;
+  const skipSmRadar = args.includes('--skip-smartmoney-radar');
+  const labelArg = args.find(a => a.startsWith('--label='));
+  const label = labelArg ? labelArg.split('=')[1] : undefined;
 
-  const runner = new WalletFollowerRunner({ dryRun });
-  attachFollowerShutdown(process,() => runner.stop(),code => process.exit(code));
+  const runner = new WalletFollowerRunner({
+    dryRun,
+    targetWallet,
+    dataDir,
+    skipSmartMoneyRadar: skipSmRadar,
+    label,
+  });
+  attachFollowerShutdown(process, () => runner.stop(), code => process.exit(code));
   runner.start(onceSeconds).catch(async err => {
     console.error('[FATAL] Runner error:', err);
     await runner.stop().catch(() => {});
