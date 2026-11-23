@@ -157,9 +157,13 @@ const server = createServer(async (req, res) => {
   }
 
   // HTML Dashboard (serve on /, /x, /add-syndicate, /add-syncidcate, or any matching path)
-  if (req.method === 'GET') {
+  if (req.method === 'GET' || req.method === 'HEAD') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(renderDashboardHtml());
+    if (req.method === 'HEAD') {
+      res.end();
+    } else {
+      res.end(renderDashboardHtml());
+    }
     return;
   }
 
