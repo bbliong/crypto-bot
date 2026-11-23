@@ -14,6 +14,7 @@ export type FollowerLiveLane = 'LANE_1' | 'LANE_2' | 'BOTH';
 export interface FollowerLiveConfig {
   enabled: boolean;
   activeLane: FollowerLiveLane;
+  smartDipEnabled?: boolean;
   autobuyScenario?: 'OFF' | 'DRY_RUN' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S13' | 'S13_ALPHA' | 'S13_BETA' | 'S13_ALPHA_1' | 'S13_BETA_1' | 'S14' | 'S14_ALPHA' | 'S14_BETA' | 'S15' | 'BOTH' | string;
   stakeUsdLane1: number;
   stakeUsdLane2: number;
@@ -60,6 +61,7 @@ export interface FollowerLiveConfig {
 export const FOLLOWER_LIVE_DEFAULTS: FollowerLiveConfig = {
   enabled: false,
   activeLane: 'LANE_2',
+  smartDipEnabled: false,
   autobuyScenario: 'OFF',
   stakeUsdLane1: 1.0,
   stakeUsdLane2: 1.0,

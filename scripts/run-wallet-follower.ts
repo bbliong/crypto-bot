@@ -381,10 +381,11 @@ export class WalletFollowerRunner {
     const curCfg = readFollowerLiveConfig(this.dataDir);
     const curStakeL1 = curCfg.stakeUsdLane1 !== undefined ? curCfg.stakeUsdLane1 : 0.25;
     const curStakeL2 = curCfg.stakeUsdLane2 !== undefined ? curCfg.stakeUsdLane2 : 0.25;
+    const sdStatus = curCfg.smartDipEnabled ? `$${curStakeL2.toFixed(2)}/entry di Lane 2` : `Lane 2 (Smart Dip) [OFF - Fokus AP & Moonshot]`;
 
     console.log(`[FOLLOWER] Memulai Dedicated Wallet Follower...`);
     console.log(`[FOLLOWER] Target Wallet: ${this.targetWallet}`);
-    console.log(`[FOLLOWER] Rule: Buy $${curStakeL1.toFixed(2)}/entry di Lane 1, $${curStakeL2.toFixed(2)}/entry di Lane 2 (Sinkron Auto-Buy Config)`);
+    console.log(`[FOLLOWER] Rule: Buy $${curStakeL1.toFixed(2)}/entry di Lane 1 | ${sdStatus}`);
     console.log(`[FOLLOWER] Mode: APPLE-TO-APPLE (Hanya ikut saat target mulai beli token baru dari 0)`);
     console.log(`[FOLLOWER] Chrome CDP: ${this.cdpEndpoint}`);
     if (this.dryRun) console.log(`[FOLLOWER] MODE: DRY-RUN (Tidak mengubah posisi file)`);
@@ -1183,6 +1184,11 @@ export class WalletFollowerRunner {
    * Helper: Evaluasi BUY Lane 2 (Smart Dip $5 Stake)
    */
   private async evaluateSmartDipBuy(signal: WalletTradeSignal, isFresh: boolean, tokenAgeMinutes: number | null): Promise<void> {
+    const liveCfg = readFollowerLiveConfig(this.dataDir);
+    if (!liveCfg.smartDipEnabled) {
+      // Lane 2 (Smart Dip) dinonaktifkan per instruksi user - fokus ke skenario AP baru dan Moonshot
+      return;
+    }
     if (this.inFlightBuyMints.has(signal.mint)) {
       return;
     }
@@ -1929,8 +1935,10 @@ export class WalletFollowerRunner {
         console.log(`  -> ${p.symbol}: Stake $${p.remainingCostBasisUsd.toFixed(2)} (${p.entryCount}/5) | CurValue: $${curValue.toFixed(2)} | UnPnl: ${unPnl >= 0 ? '+' : ''}$${unPnl.toFixed(2)} (${roi.toFixed(1)}%)`);
       }
 
+      const liveCfg = readFollowerLiveConfig(this.dataDir);
       const smartSum = this.smartDipLane.getSummary();
-      console.log(`--- LANE 2 (Smart Dip TP + Rebound, $5 Stake) | Invested: $${smartSum.totalCapitalInvested.toFixed(2)} | Realized: $${smartSum.totalRealizedPnlUsd.toFixed(2)} ---`);
+      const sdStatus = liveCfg.smartDipEnabled ? 'ACTIVE' : 'OFF (Fokus AP & Moonshot)';
+      console.log(`--- LANE 2 (Smart Dip TP + Rebound) [${sdStatus}] | Invested: $${smartSum.totalCapitalInvested.toFixed(2)} | Realized: $${smartSum.totalRealizedPnlUsd.toFixed(2)} ---`);
       for (const sp of smartOpen) {
         const curValue = sp.totalTokens * sp.lastObservedPriceUsd;
         const unPnl = curValue - sp.remainingCostBasisUsd;
