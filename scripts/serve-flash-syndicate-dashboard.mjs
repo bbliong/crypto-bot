@@ -561,8 +561,11 @@ function renderDashboardHtml() {
 
   <script>
     function getApiUrl(endpoint) {
-      const p = window.location.pathname.replace(/\/+$/, '');
-      return (p ? p : '') + endpoint;
+      let p = window.location.pathname;
+      while (p.endsWith('/')) {
+        p = p.slice(0, -1);
+      }
+      return (p || '') + endpoint;
     }
 
     async function updateDashboard() {
