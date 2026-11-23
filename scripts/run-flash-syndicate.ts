@@ -88,6 +88,9 @@ export interface FlashPosition {
   wallet: string;
   peakPriceUsd: number;
   peakPnlPercent: number;
+  currentPriceUsd?: number;
+  currentPnlPercent?: number;
+  unrealizedPnlUsd?: number;
   lastQuoteTime: number;
   routeData?: any;
 }
@@ -129,6 +132,7 @@ export interface LaneState {
   openPosition: FlashPosition | null;
   closedTrades: FlashTradeRecord[];
   recentLogs: string[];
+  lastTickLogAt?: number;
 }
 
 export interface FlashMultiLaneState {
@@ -416,26 +420,22 @@ export class FlashSyndicateRunner {
           }
         }
 
-        // 2. ZERO-LAG DUMP PROTECTOR: Tangkap dump dev / bundler saat posisi terbuka di Lane 3
-        const activeMints = new Set(
-          Object.values(this.lanes)
-            .map((l) => l.openPosition?.mint)
-            .filter(Boolean) as string[]
-        );
-
-        if (activeMints.size > 0 && (msg.channel === 'token_activity' || msg.channel === 'token_activity_info_all') && Array.isArray(msg.data)) {
+        // 2. ZERO-LAG DUMP PROTECTOR: Tangkap dump dev / bundler saat posisi terbuka
+        if ((msg.channel === 'token_activity' || msg.channel === 'token_activity_info_all') && Array.isArray(msg.data)) {
           for (const act of msg.data) {
-            if (activeMints.has(act.a) && act.e === 'sell') {
+            if (act.e === 'sell') {
               const makerTags: string[] = [];
               if (Array.isArray(act.tts)) act.tts.forEach((t: any) => makerTags.push(String(t).toLowerCase()));
               if (Array.isArray(act.t)) act.t.forEach((t: any) => makerTags.push(String(t).toLowerCase()));
               const isDevOrBundler = makerTags.some((t) => t === 'dev' || t === 'bundler' || t === 'creator');
               if (isDevOrBundler) {
                 const usd = Number(act.u || 0);
-                // Langsung picu Emergency Exit pada Lane 3 (Sentinel Zero-Lag)
-                if (this.lanes.lane3.openPosition && this.lanes.lane3.openPosition.mint === act.a) {
-                  this.logActivity(`🚨 [ZERO-LAG DUMP PROTECTOR] Lane 3 mendeteksi SELL dari ${makerTags.join('/')} ($${usd.toFixed(0)})! Emergency Cut INSTAN!`, 'lane3');
-                  void this.closeLanePosition('lane3', 'ZERO_LAG_DEV_DUMP', Number(act.p || this.lanes.lane3.openPosition.entryPriceUsd));
+                const price = Number(act.p || 0);
+                for (const [laneId, lane] of Object.entries(this.lanes)) {
+                  if (lane.openPosition && lane.openPosition.mint === act.a) {
+                    this.logActivity(`🚨 [ZERO-LAG DUMP PROTECTOR] ${lane.name} mendeteksi SELL dari ${makerTags.join('/')} ($${usd.toFixed(0)})! Emergency Cut INSTAN!`, laneId);
+                    void this.closeLanePosition(laneId, 'ZERO_LAG_DEV_DUMP', price > 0 ? price : undefined);
+                  }
                 }
                 break;
               }
@@ -443,18 +443,12 @@ export class FlashSyndicateRunner {
           }
         }
 
-        // 3. Sub-second price ticks
+        // 3. Sub-second price ticks dari GMGN WebSocket (Persis seperti add-fol / golden)
         if (msg.channel === 'token_stat' && Array.isArray(msg.data)) {
           for (const stat of msg.data) {
             if (stat.a && stat.p) {
               const p = Number(stat.p);
-              for (const lane of Object.values(this.lanes)) {
-                if (lane.openPosition && lane.openPosition.mint === stat.a) {
-                  if (p > (lane.openPosition.peakPriceUsd || 0)) {
-                    lane.openPosition.peakPriceUsd = p;
-                  }
-                }
-              }
+              this.handlePriceTick(stat.a, p);
             }
           }
         }
@@ -872,6 +866,9 @@ export class FlashSyndicateRunner {
         wallet,
         peakPriceUsd: entryPriceUsd,
         peakPnlPercent: 0,
+        currentPriceUsd: entryPriceUsd,
+        currentPnlPercent: 0,
+        unrealizedPnlUsd: 0,
         lastQuoteTime: Date.now(),
         routeData: buyRoute.routeData,
       };
@@ -923,89 +920,88 @@ export class FlashSyndicateRunner {
   private startPositionMonitoring(): void {
     if (this.positionMonitorTimer) clearInterval(this.positionMonitorTimer);
 
-    this.positionMonitorTimer = setInterval(async () => {
-      const hasAnyOpen = Object.values(this.lanes).some((l) => l.openPosition !== null);
-      if (!hasAnyOpen) {
-        if (this.positionMonitorTimer) clearInterval(this.positionMonitorTimer);
-        return;
+    // Timer murni in-memory (tanpa panggil API / router AMM) untuk mengecek Hard Timeout per lane
+    this.positionMonitorTimer = setInterval(() => {
+      const now = Date.now();
+      let hasAnyOpen = false;
+
+      for (const [laneId, lane] of Object.entries(this.lanes)) {
+        const pos = lane.openPosition;
+        if (!pos) continue;
+        hasAnyOpen = true;
+
+        if (this.closingLanes.has(laneId)) continue;
+        const def = LANES[laneId];
+        const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
+
+        // Hard Timeout Exit
+        if (elapsedSec >= def.hardTimeoutSeconds) {
+          this.logActivity(`⏰ [${def.name}] HARD TIMEOUT ${def.hardTimeoutSeconds}s HABIS! Wajib sell 100% mendahului rug.`, laneId);
+          const currentPrice = pos.currentPriceUsd || pos.peakPriceUsd || pos.entryPriceUsd;
+          const pnlPercent = ((currentPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
+          const pnlSol = (pnlPercent / 100) * pos.stakeSol;
+          void this.closeLanePosition(laneId, `TIMEOUT_${def.hardTimeoutSeconds}S`, currentPrice, pnlPercent, pnlSol);
+        }
       }
-      await this.evaluateActivePositionsTick();
-    }, 1000);
+
+      if (!hasAnyOpen) {
+        if (this.positionMonitorTimer) {
+          clearInterval(this.positionMonitorTimer);
+          this.positionMonitorTimer = null;
+        }
+      }
+    }, 500);
   }
 
-  private async evaluateActivePositionsTick(): Promise<void> {
-    if (!this.page || this.page.isClosed()) return;
-
-    // Ambil sampel koin dari salah satu lane yang masih terbuka
-    const samplePos = Object.values(this.lanes).find((l) => l.openPosition !== null)?.openPosition;
-    if (!samplePos) return;
-
-    const wallet = samplePos.wallet || this.currentWallet || DEFAULT_SWAP_WALLET;
-
-    // Kuotasi Jual Nyata ke AMM (Meteora DYN2 / Raydium) sekali per detik untuk mengevaluasi SEMUA LANE
-    const sellQuote = await getBrowserSellSwapRoute(
-      this.page,
-      samplePos.mint,
-      wallet,
-      samplePos.rawBaseUnits,
-      samplePos.decimals,
-      this.settings.sellSlippagePercent,
-      1,
-      samplePos.poolAddress
-    );
-
-    let currentPriceUsd = samplePos.entryPriceUsd;
-    let pnlPercent = 0;
-    let pnlSol = 0;
-
-    if (sellQuote.ok && sellQuote.quote) {
-      const solOut = Number(sellQuote.quote.outAmount || 0) / 1e9;
-      pnlSol = solOut - samplePos.stakeSol;
-      pnlPercent = (pnlSol / samplePos.stakeSol) * 100;
-      if (sellQuote.impliedPriceUsd && sellQuote.impliedPriceUsd > 0) {
-        currentPriceUsd = sellQuote.impliedPriceUsd;
-      } else {
-        currentPriceUsd = samplePos.entryPriceUsd * (1 + pnlPercent / 100);
-      }
-    } else {
-      const errStr = (sellQuote.error || '').toLowerCase();
-      if (errStr.includes('no route') || errStr.includes('no external pool') || errStr.includes('little pool hit') || errStr.includes('zero liquidity')) {
-        this.logActivity(`🚨 [EARLY RUG DETECTED] Router AMM melaporkan pool kosong / likuiditas ditarik (${sellQuote.error})!`);
-        for (const [laneId, lane] of Object.entries(this.lanes)) {
-          if (lane.openPosition) {
-            await this.closeLanePosition(laneId, 'DEV_EARLY_REMOVE', currentPriceUsd, -100, -lane.openPosition.stakeSol);
-          }
-        }
-        return;
-      }
-    }
-
+  /**
+   * Evaluasi Sub-Detik Posisi Berdasarkan WebSocket GMGN channel 'token_stat'
+   * MURNI EVENT-DRIVEN IN-MEMORY PERSIS SEPERTI ADD-FOL / GOLDEN!
+   * Swap router AMM HANYA dipanggil saat posisi benar-benar di-close (TP / SL / Timeout / Dump).
+   */
+  private handlePriceTick(mint: string, currentPriceUsd: number): void {
+    if (currentPriceUsd <= 0) return;
     const now = Date.now();
 
-    // Evaluasi SEMUA 3 LANE SECARA PARALEL BERDASARKAN ATURAN MASING-MASING
     for (const [laneId, lane] of Object.entries(this.lanes)) {
       const pos = lane.openPosition;
-      if (!pos) continue;
+      if (!pos || pos.mint !== mint) continue;
+      if (this.closingLanes.has(laneId)) continue;
 
       const def = LANES[laneId];
       const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
 
-      if (pnlPercent > pos.peakPnlPercent) {
-        pos.peakPnlPercent = pnlPercent;
+      const pnlPercent = ((currentPriceUsd - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
+      const pnlSol = (pnlPercent / 100) * pos.stakeSol;
+      const pnlUsd = (pnlPercent / 100) * pos.stakeUsd;
+
+      pos.currentPriceUsd = currentPriceUsd;
+      pos.currentPnlPercent = Number(pnlPercent.toFixed(2));
+      pos.unrealizedPnlUsd = Number(pnlUsd.toFixed(2));
+      pos.lastQuoteTime = now;
+
+      if (currentPriceUsd > (pos.peakPriceUsd || 0)) {
         pos.peakPriceUsd = currentPriceUsd;
       }
+      if (pnlPercent > (pos.peakPnlPercent || 0)) {
+        pos.peakPnlPercent = pnlPercent;
+      }
 
-      const pnlUsd = (pnlPercent / 100) * pos.stakeUsd;
-      const sign = pnlPercent >= 0 ? '+' : '';
+      // Throttle tick logging (sekali setiap 3 detik per lane agar log terminal tetap bersih)
+      const lastLog = lane.lastTickLogAt || 0;
+      if (now - lastLog >= 3000) {
+        lane.lastTickLogAt = now;
+        const sign = pnlPercent >= 0 ? '+' : '';
+        this.logActivity(`[TICK ${def.tag}] +${elapsedSec}s | ${pos.symbol} | Price: $${currentPriceUsd.toFixed(8)} | PnL: ${sign}${pnlPercent.toFixed(1)}% (${sign}$${pnlUsd.toFixed(2)}) | Peak: +${pos.peakPnlPercent.toFixed(1)}%`, laneId);
+        this.persistMultiLaneState();
+      }
 
-      this.logActivity(`[TICK ${def.tag}] +${elapsedSec}s | ${pos.symbol} | Price: $${currentPriceUsd.toFixed(8)} | PnL: ${sign}${pnlPercent.toFixed(1)}% (${sign}$${pnlUsd.toFixed(2)}) | Peak: +${pos.peakPnlPercent.toFixed(1)}%`, laneId);
-
-      // Aturan Exit per Skenario Lane:
+      // Aturan Exit per Skenario Lane (Murni In-Memory Event-Driven):
 
       // 1. Take Profit
       if (pnlPercent >= def.tpPercent) {
+        const sign = pnlPercent >= 0 ? '+' : '';
         this.logActivity(`🚀 [${def.name}] TAKE PROFIT +${def.tpPercent}% TERCAPAI (${sign}${pnlPercent.toFixed(1)}%) pada detik ke-${elapsedSec}!`, laneId);
-        await this.closeLanePosition(laneId, 'TAKE_PROFIT', currentPriceUsd, pnlPercent, pnlSol);
+        void this.closeLanePosition(laneId, 'TAKE_PROFIT', currentPriceUsd, pnlPercent, pnlSol);
         continue;
       }
 
@@ -1015,27 +1011,19 @@ export class FlashSyndicateRunner {
           const drawdown = pos.peakPnlPercent - pnlPercent;
           if (drawdown >= def.trailingDistancePercent) {
             this.logActivity(`📉 [${def.name}] TRAILING STOP TRIGGERED (Drawdown ${drawdown.toFixed(1)}% dari puncak +${pos.peakPnlPercent.toFixed(1)}%) pada detik ke-${elapsedSec}!`, laneId);
-            await this.closeLanePosition(laneId, 'TRAILING_STOP', currentPriceUsd, pnlPercent, pnlSol);
+            void this.closeLanePosition(laneId, 'TRAILING_STOP', currentPriceUsd, pnlPercent, pnlSol);
             continue;
           }
         }
       }
 
-      // 3. Hard Timeout Exit
-      if (elapsedSec >= def.hardTimeoutSeconds) {
-        this.logActivity(`⏰ [${def.name}] HARD TIMEOUT ${def.hardTimeoutSeconds}s HABIS! Wajib sell 100% mendahului rug.`, laneId);
-        await this.closeLanePosition(laneId, `TIMEOUT_${def.hardTimeoutSeconds}S`, currentPriceUsd, pnlPercent, pnlSol);
-        continue;
-      }
-
-      // 4. Emergency Stop Loss
+      // 3. Emergency Stop Loss
       if (pnlPercent <= def.stopLossPercent) {
         this.logActivity(`🛑 [${def.name}] STOP LOSS TRIGGERED (${pnlPercent.toFixed(1)}% <= ${def.stopLossPercent}%). Menghentikan kerugian.`, laneId);
-        await this.closeLanePosition(laneId, 'STOP_LOSS', currentPriceUsd, pnlPercent, pnlSol);
+        void this.closeLanePosition(laneId, 'STOP_LOSS', currentPriceUsd, pnlPercent, pnlSol);
         continue;
       }
     }
-
     this.persistMultiLaneState();
   }
 
