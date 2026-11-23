@@ -173,6 +173,9 @@ export class FlashSyndicateRunner {
   private cdp: CDPSession | null = null;
   private isRunning = false;
   private seenAddTxs = new Set<string>();
+  private seenRemoveTxs = new Set<string>();
+  private seenRpcSigs = new Set<string>();
+  private closingLanes = new Set<string>();
 
   // Multi-Lane Parallel States
   private lanes: Record<string, LaneState> = {};
@@ -496,8 +499,16 @@ export class FlashSyndicateRunner {
         try {
           const msg = JSON.parse(data.toString());
           if (msg.method === 'logsNotification') {
-            const logs = msg.params?.result?.value?.logs || [];
             const sig = msg.params?.result?.value?.signature;
+            if (sig) {
+              if (this.seenRpcSigs.has(sig)) return;
+              this.seenRpcSigs.add(sig);
+              if (this.seenRpcSigs.size > 1000) {
+                const first = this.seenRpcSigs.values().next().value;
+                if (first) this.seenRpcSigs.delete(first);
+              }
+            }
+            const logs = msg.params?.result?.value?.logs || [];
             const logStr = logs.join(' ');
             if (
               logStr.includes('Initialize') ||
@@ -701,7 +712,7 @@ export class FlashSyndicateRunner {
       const dev = this.settings.targetDevWallet;
       const res = await this.page.evaluate(async (d) => {
         try {
-          const r = await fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${d}&type=add&limit=5`);
+          const r = await fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${d}&type=add&type=remove&limit=10`);
           return await r.json();
         } catch {
           return null;
@@ -710,9 +721,12 @@ export class FlashSyndicateRunner {
 
       const list = res?.data?.activities || [];
       for (const a of list) {
-        if (a.tx_hash) this.seenAddTxs.add(a.tx_hash);
+        if (a.tx_hash) {
+          if (a.event_type === 'add') this.seenAddTxs.add(a.tx_hash);
+          if (a.event_type === 'remove') this.seenRemoveTxs.add(a.tx_hash);
+        }
       }
-      this.logActivity(`Primer: Mengabaikan ${this.seenAddTxs.size} transaksi Add masa lalu. Menunggu peluncuran token BARU...`);
+      this.logActivity(`Primer: Mengabaikan ${this.seenAddTxs.size} tx Add & ${this.seenRemoveTxs.size} tx Remove masa lalu. Menunggu peluncuran token BARU...`);
     } catch {}
   }
 
@@ -722,7 +736,7 @@ export class FlashSyndicateRunner {
       const dev = this.settings.targetDevWallet;
       const res = await this.page.evaluate(async (d) => {
         try {
-          const r = await fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${d}&type=add&type=remove&limit=4`);
+          const r = await fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${d}&type=add&type=remove&limit=6`);
           return await r.json();
         } catch {
           return null;
@@ -735,13 +749,22 @@ export class FlashSyndicateRunner {
 
         if (a.event_type === 'add' && !this.seenAddTxs.has(a.tx_hash)) {
           this.seenAddTxs.add(a.tx_hash);
+          if (this.seenAddTxs.size > 500) {
+            const first = this.seenAddTxs.values().next().value;
+            if (first) this.seenAddTxs.delete(first);
+          }
           await this.handleNewPoolDetected(a);
-        } else if (a.event_type === 'remove') {
+        } else if (a.event_type === 'remove' && !this.seenRemoveTxs.has(a.tx_hash)) {
+          this.seenRemoveTxs.add(a.tx_hash);
+          if (this.seenRemoveTxs.size > 500) {
+            const first = this.seenRemoveTxs.values().next().value;
+            if (first) this.seenRemoveTxs.delete(first);
+          }
           // Dev menarik likuiditas: Trigger emergency cut di semua lane yang masih menahan koin ini!
           for (const [laneId, lane] of Object.entries(this.lanes)) {
             if (lane.openPosition && a.token?.address === lane.openPosition.mint) {
               this.logActivity(`⚠️ [EARLY DEV REMOVE DETECTED] Likuiditas ditarik dev pada ${lane.name}! Exit darurat...`, laneId);
-              await this.closeLanePosition(laneId, 'DEV_EARLY_REMOVE');
+              await this.closeLanePosition(laneId, 'DEV_EARLY_REMOVE', 0, -100, -lane.openPosition.stakeSol);
             }
           }
         }
@@ -1025,126 +1048,147 @@ export class FlashSyndicateRunner {
   ): Promise<void> {
     const lane = this.lanes[laneId];
     if (!lane || !lane.openPosition) return;
+    if (this.closingLanes.has(laneId)) return;
 
+    this.closingLanes.add(laneId);
     const pos = lane.openPosition;
-    const def = LANES[laneId];
-    const exitTime = Date.now();
-    const elapsedSec = Math.floor((exitTime - pos.entryTime) / 1000);
-    const wallet = pos.wallet || this.currentWallet || DEFAULT_SWAP_WALLET;
-
-    let finalPnlSol = pnlSol ?? 0;
-    let finalPnlPercent = pnlPercent ?? 0;
-    let finalPriceUsd = exitPriceUsd ?? pos.entryPriceUsd;
-
-    if (pnlPercent === undefined && this.page && !this.page.isClosed()) {
-      try {
-        const sellRoute = await getBrowserSellSwapRoute(
-          this.page,
-          pos.mint,
-          wallet,
-          pos.rawBaseUnits,
-          pos.decimals,
-          this.settings.sellSlippagePercent,
-          2,
-          pos.poolAddress
-        );
-        if (sellRoute.ok && sellRoute.quote) {
-          const solOut = Number(sellRoute.quote.outAmount || 0) / 1e9;
-          finalPnlSol = solOut - pos.stakeSol;
-          finalPnlPercent = (finalPnlSol / pos.stakeSol) * 100;
-          finalPriceUsd = sellRoute.impliedPriceUsd || finalPriceUsd;
-        }
-      } catch {}
-    }
-
-    const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
-
-    // Jika ini adalah Lane yang dipilih untuk REAL AUTO-BUY: Kirim real sell order ke GMGN
-    const isRealLane = !this.settings.dryRun && (this.settings.activeRealLane === laneId || this.settings.activeRealLane === 'ALL_REAL');
-    if (isRealLane && this.page && !this.page.isClosed()) {
-      this.logActivity(`⚡ [REAL SELL ORDER] Eksekusi Real Sell On-Chain untuk ${def.name} ($${pos.stakeUsd.toFixed(2)} USD)...`, laneId);
-      try {
-        const sellRoute = await getBrowserSellSwapRoute(
-          this.page,
-          pos.mint,
-          wallet,
-          pos.rawBaseUnits,
-          pos.decimals,
-          this.settings.sellSlippagePercent,
-          3,
-          pos.poolAddress
-        );
-        if (sellRoute.ok && sellRoute.routeData) {
-          const submitSell = await this.liveAdapter.submitSwapOrder(this.page, {
-            side: 'SELL',
-            mint: pos.mint,
-            wallet,
-            amountBaseUnits: pos.rawBaseUnits,
-            routeData: sellRoute.routeData,
-            config: {
-              buySlippagePercent: this.settings.buySlippagePercent,
-              sellSlippagePercent: this.settings.sellSlippagePercent,
-              priorityFeeSol: this.settings.priorityFeeSol,
-              tipFeeSol: this.settings.tipFeeSol,
-            } as any,
-            solUsd: this.solPriceUsd,
-            tokenPriceUsd: finalPriceUsd,
-          });
-          this.logActivity(`[REAL SELL RES] Status: ${submitSell.ok ? 'SUKSES' : 'GAGAL'} | Hash/Order: ${submitSell.hash || submitSell.orderId || submitSell.error}`, laneId);
-        }
-      } catch (err: any) {
-        this.logActivity(`❌ [REAL SELL ERROR] ${err?.message}`, laneId);
-      }
-    }
-
-    const record: FlashTradeRecord = {
-      laneId,
-      laneName: def.name,
-      mint: pos.mint,
-      symbol: pos.symbol,
-      wallet,
-      entryTime: pos.entryTime,
-      exitTime,
-      elapsedSeconds: elapsedSec,
-      entryPriceUsd: pos.entryPriceUsd,
-      exitPriceUsd: finalPriceUsd,
-      stakeUsd: pos.stakeUsd,
-      stakeSol: pos.stakeSol,
-      pnlPercent: Number(finalPnlPercent.toFixed(2)),
-      pnlUsd: Number(finalPnlUsd.toFixed(2)),
-      pnlSol: Number(finalPnlSol.toFixed(4)),
-      exitReason: reason,
-      dryRun: !isRealLane,
-      reclaimRentDone: false,
-    };
-
-    // Update Statistik Lane Masing-Masing
-    lane.totalTrades++;
-    if (finalPnlPercent > 0) {
-      lane.wins++;
-    } else {
-      lane.losses++;
-    }
-    lane.winRate = Math.round((lane.wins / lane.totalTrades) * 100);
-    lane.realizedPnl = Number((lane.realizedPnl + finalPnlUsd).toFixed(2));
-    lane.availableCash = Number((lane.availableCash + pos.stakeUsd + finalPnlUsd).toFixed(2));
-    lane.investedCash = 0;
-    lane.openPosition = null;
-    lane.closedTrades.unshift(record);
-
-    const sign = finalPnlPercent >= 0 ? '+' : '';
-    this.logActivity(`🏁 [${def.name} CLOSED] ${pos.symbol} | Reason: ${reason} | Durasi: ${elapsedSec}s | PnL: ${sign}${finalPnlPercent.toFixed(1)}% (${sign}$${finalPnlUsd.toFixed(2)} USD)`, laneId);
+    lane.openPosition = null; // Kunci & lepas posisi secara instan agar tidak ada trigger concurrent lain yang menduplikasi exit!
 
     try {
-      appendFileSync(join(this.dataDir, 'trades.jsonl'), JSON.stringify(record) + '\n', 'utf8');
-    } catch {}
+      const def = LANES[laneId];
+      const exitTime = Date.now();
+      const elapsedSec = Math.floor((exitTime - pos.entryTime) / 1000);
+      const wallet = pos.wallet || this.currentWallet || DEFAULT_SWAP_WALLET;
 
-    this.persistMultiLaneState();
+      let finalPnlSol = pnlSol ?? 0;
+      let finalPnlPercent = pnlPercent ?? 0;
+      let finalPriceUsd = exitPriceUsd ?? pos.entryPriceUsd;
 
-    // Reclaim Rent jika SEMUA lane telah menutup posisinya
-    const anyLaneStillOpen = Object.values(this.lanes).some((l) => l.openPosition !== null);
-    if (!anyLaneStillOpen && this.settings.autoReclaimRent) {
-      this.reclaimTokenRentAsync(pos.mint, wallet, pos.symbol);
+      // DEV_EARLY_REMOVE: Likuiditas ditarik dev (rugpull) -> total loss (-100%) jika kuotasi tidak ada
+      if (reason === 'DEV_EARLY_REMOVE') {
+        if (pnlPercent === undefined || pnlPercent === 0) {
+          finalPnlPercent = -100;
+          finalPnlSol = -pos.stakeSol;
+          finalPriceUsd = 0;
+        }
+      } else if (pnlPercent === undefined && this.page && !this.page.isClosed()) {
+        try {
+          const sellRoute = await getBrowserSellSwapRoute(
+            this.page,
+            pos.mint,
+            wallet,
+            pos.rawBaseUnits,
+            pos.decimals,
+            this.settings.sellSlippagePercent,
+            2,
+            pos.poolAddress
+          );
+          if (sellRoute.ok && sellRoute.quote) {
+            const solOut = Number(sellRoute.quote.outAmount || 0) / 1e9;
+            finalPnlSol = solOut - pos.stakeSol;
+            finalPnlPercent = (finalPnlSol / pos.stakeSol) * 100;
+            finalPriceUsd = sellRoute.impliedPriceUsd || finalPriceUsd;
+          } else {
+            const errStr = (sellRoute.error || '').toLowerCase();
+            if (errStr.includes('no route') || errStr.includes('no external pool') || errStr.includes('zero liquidity') || errStr.includes('empty')) {
+              finalPnlPercent = -100;
+              finalPnlSol = -pos.stakeSol;
+              finalPriceUsd = 0;
+            }
+          }
+        } catch {}
+      }
+
+      const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
+
+      // Jika ini adalah Lane yang dipilih untuk REAL AUTO-BUY: Kirim real sell order ke GMGN
+      const isRealLane = !this.settings.dryRun && (this.settings.activeRealLane === laneId || this.settings.activeRealLane === 'ALL_REAL');
+      if (isRealLane && this.page && !this.page.isClosed()) {
+        this.logActivity(`⚡ [REAL SELL ORDER] Eksekusi Real Sell On-Chain untuk ${def.name} ($${pos.stakeUsd.toFixed(2)} USD)...`, laneId);
+        try {
+          const sellRoute = await getBrowserSellSwapRoute(
+            this.page,
+            pos.mint,
+            wallet,
+            pos.rawBaseUnits,
+            pos.decimals,
+            this.settings.sellSlippagePercent,
+            3,
+            pos.poolAddress
+          );
+          if (sellRoute.ok && sellRoute.routeData) {
+            const submitSell = await this.liveAdapter.submitSwapOrder(this.page, {
+              side: 'SELL',
+              mint: pos.mint,
+              wallet,
+              amountBaseUnits: pos.rawBaseUnits,
+              routeData: sellRoute.routeData,
+              config: {
+                buySlippagePercent: this.settings.buySlippagePercent,
+                sellSlippagePercent: this.settings.sellSlippagePercent,
+                priorityFeeSol: this.settings.priorityFeeSol,
+                tipFeeSol: this.settings.tipFeeSol,
+              } as any,
+              solUsd: this.solPriceUsd,
+              tokenPriceUsd: finalPriceUsd,
+            });
+            this.logActivity(`[REAL SELL RES] Status: ${submitSell.ok ? 'SUKSES' : 'GAGAL'} | Hash/Order: ${submitSell.hash || submitSell.orderId || submitSell.error}`, laneId);
+          }
+        } catch (err: any) {
+          this.logActivity(`❌ [REAL SELL ERROR] ${err?.message}`, laneId);
+        }
+      }
+
+      const record: FlashTradeRecord = {
+        laneId,
+        laneName: def.name,
+        mint: pos.mint,
+        symbol: pos.symbol,
+        wallet,
+        entryTime: pos.entryTime,
+        exitTime,
+        elapsedSeconds: elapsedSec,
+        entryPriceUsd: pos.entryPriceUsd,
+        exitPriceUsd: finalPriceUsd,
+        stakeUsd: pos.stakeUsd,
+        stakeSol: pos.stakeSol,
+        pnlPercent: Number(finalPnlPercent.toFixed(2)),
+        pnlUsd: Number(finalPnlUsd.toFixed(2)),
+        pnlSol: Number(finalPnlSol.toFixed(4)),
+        exitReason: reason,
+        dryRun: !isRealLane,
+        reclaimRentDone: false,
+      };
+
+      // Update Statistik Lane Masing-Masing
+      lane.totalTrades++;
+      if (finalPnlPercent > 0) {
+        lane.wins++;
+      } else {
+        lane.losses++;
+      }
+      lane.winRate = Math.round((lane.wins / lane.totalTrades) * 100);
+      lane.realizedPnl = Number((lane.realizedPnl + finalPnlUsd).toFixed(2));
+      lane.availableCash = Number(Math.max(0, lane.availableCash + pos.stakeUsd + finalPnlUsd).toFixed(2));
+      lane.investedCash = 0;
+      lane.closedTrades.unshift(record);
+
+      const sign = finalPnlPercent >= 0 ? '+' : '';
+      this.logActivity(`🏁 [${def.name} CLOSED] ${pos.symbol} | Reason: ${reason} | Durasi: ${elapsedSec}s | PnL: ${sign}${finalPnlPercent.toFixed(1)}% (${sign}$${finalPnlUsd.toFixed(2)} USD)`, laneId);
+
+      try {
+        appendFileSync(join(this.dataDir, 'trades.jsonl'), JSON.stringify(record) + '\n', 'utf8');
+      } catch {}
+
+      this.persistMultiLaneState();
+
+      // Reclaim Rent jika SEMUA lane telah menutup posisinya
+      const anyLaneStillOpen = Object.values(this.lanes).some((l) => l.openPosition !== null);
+      if (!anyLaneStillOpen && this.settings.autoReclaimRent) {
+        this.reclaimTokenRentAsync(pos.mint, wallet, pos.symbol);
+      }
+    } finally {
+      this.closingLanes.delete(laneId);
     }
   }
 

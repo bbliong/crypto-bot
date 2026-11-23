@@ -25,7 +25,7 @@ function safeReadJsonl(filePath) {
   try {
     if (existsSync(filePath)) {
       const content = readFileSync(filePath, 'utf8');
-      return content
+      const items = content
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean)
@@ -37,6 +37,21 @@ function safeReadJsonl(filePath) {
           }
         })
         .filter(Boolean);
+
+      // Deduplicate by laneId + mint + entryTime (prefer records with non-zero pnl)
+      const seen = new Map();
+      for (const item of items) {
+        const key = `${item.laneId}_${item.mint}_${item.entryTime}`;
+        if (!seen.has(key)) {
+          seen.set(key, item);
+        } else {
+          const prev = seen.get(key);
+          if (prev.pnlPercent === 0 && item.pnlPercent !== 0) {
+            seen.set(key, item);
+          }
+        }
+      }
+      return Array.from(seen.values());
     }
   } catch {}
   return [];
