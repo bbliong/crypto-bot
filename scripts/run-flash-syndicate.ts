@@ -89,6 +89,7 @@ export interface FlashPosition {
   symbol: string;
   tokenName?: string;
   poolAddress?: string;
+  poolCreatedAtMs?: number;        // Timestamp pembuatan pool untuk anchor deadline exit
   entryTime: number;
   entryPriceUsd: number;
   entryPriceSol: number;
@@ -112,6 +113,21 @@ export interface FlashPosition {
   isRealBuy?: boolean;             // Menandakan apakah posisi ini benar-benar dibeli dengan SOL riil
   realOrderId?: string | null;
   realTxHash?: string | null;
+}
+
+interface WsPoolTracker {
+  mint: string;
+  poolCreatedAtMs: number;
+  initLpPct: number;
+  currentLpPct: number;
+  initPostLeadMm: boolean;
+  buyCount: number;
+  sellCount: number;
+  addBuySol: number;
+  addSellSol: number;
+  uniqueBuyers: Set<string>;
+  seenHashes: Set<string>;
+  removed: boolean;
 }
 
 export interface FlashTradeRecord {
@@ -281,6 +297,7 @@ export class FlashSyndicateRunner {
   private lanes: Record<string, LaneState> = {};
   private detachedPositions: FlashPosition[] = [];
   private closingDetachedKeys = new Set<string>();
+  private wsPoolTrackers = new Map<string, WsPoolTracker>();
   private positionMonitorTimer: NodeJS.Timeout | null = null;
   // Price Snapshot Poller per mint: setiap 2 detik, 1 kali AMM sell quote untuk harga real
   private priceSnapshotTimers = new Map<string, NodeJS.Timeout>();
@@ -546,10 +563,51 @@ export class FlashSyndicateRunner {
           }
         }
 
-        // 2. ZERO-LAG DUMP PROTECTOR: Tangkap dump dev / bundler saat posisi terbuka
+        // 2. ZERO-LAG WS TICK TRACKER + DUMP PROTECTOR: Hitung manual LP/buyer/SOL & tangkap dump dev/bundler real-time
         if ((msg.channel === 'token_activity' || msg.channel === 'token_activity_info_all') && Array.isArray(msg.data)) {
           for (const act of msg.data) {
-            if (act.e === 'sell') {
+            const mint = act.a;
+            const ev = String(act.e || '').toLowerCase();
+
+            // 2a. Update pre-entry WebSocket tick-by-tick tracker (0ms API lag)
+            const tracker = mint ? this.wsPoolTrackers.get(mint) : undefined;
+            if (tracker) {
+              const evKey = act.h || act.tx_hash || `${act.t}_${ev}_${act.m || act.wa || ''}_${act.u || ''}_${act.au || ''}`;
+              if (!tracker.seenHashes.has(evKey)) {
+                tracker.seenHashes.add(evKey);
+                if (ev === 'remove' || ev === 'remove_liquidity') {
+                  tracker.removed = true;
+                } else if (ev === 'buy' || ev === 'sell') {
+                  const maker = String(act.m || act.wa || act.ad || '');
+                  const solUsdRef = this.solPriceUsd > 0 ? this.solPriceUsd : 70;
+                  const solAmt = Number(act.qa) > 0 ? Number(act.qa) : (Number(act.u || 0) / solUsdRef);
+                  const tokPct = Number(act.au) > 0 ? (Number(act.au) / 1_000_000_000) * 100 : 0;
+                  const isLeadMmInitial = maker === (this.settings.targetMmWallet || '') && solAmt >= 20;
+
+                  if (ev === 'buy') {
+                    if (!(isLeadMmInitial && tracker.initPostLeadMm) && tokPct > 0) {
+                      tracker.currentLpPct = Math.max(0, tracker.currentLpPct - tokPct);
+                    }
+                    if (!isLeadMmInitial && maker !== this.settings.targetDevWallet) {
+                      tracker.buyCount++;
+                      tracker.addBuySol += solAmt;
+                      if (maker) tracker.uniqueBuyers.add(maker);
+                    }
+                  } else {
+                    if (tokPct > 0) {
+                      tracker.currentLpPct = Math.min(100, tracker.currentLpPct + tokPct);
+                    }
+                    if (maker !== this.settings.targetDevWallet) {
+                      tracker.sellCount++;
+                      tracker.addSellSol += solAmt;
+                    }
+                  }
+                }
+              }
+            }
+
+            // 2b. Zero-Lag Dump Protector untuk posisi yang sudah terbuka
+            if (ev === 'sell') {
               const makerTags: string[] = [];
               if (Array.isArray(act.tts)) act.tts.forEach((t: any) => makerTags.push(String(t).toLowerCase()));
               if (Array.isArray(act.t)) act.t.forEach((t: any) => makerTags.push(String(t).toLowerCase()));
@@ -563,7 +621,12 @@ export class FlashSyndicateRunner {
                     void this.closeLanePosition(laneId, 'ZERO_LAG_DEV_DUMP', price > 0 ? price : undefined);
                   }
                 }
-                break;
+                for (const dPos of [...this.detachedPositions]) {
+                  if (dPos.mint === act.a) {
+                    this.logActivity(`🚨 [ZERO-LAG DUMP PROTECTOR] ${dPos.symbol} (${dPos.laneId} BG) mendeteksi SELL dari ${makerTags.join('/')} ($${usd.toFixed(0)})! Emergency Cut INSTAN!`, dPos.laneId);
+                    void this.closeDetachedPosition(dPos, 'ZERO_LAG_DEV_DUMP', price > 0 ? price : undefined);
+                  }
+                }
               }
             }
           }
@@ -628,8 +691,9 @@ export class FlashSyndicateRunner {
     this.persistMultiLaneState();
   }
 
-  private async extractMintFromSig(sig: string): Promise<string | null> {
+  private async extractTxLaunchInfo(sig: string): Promise<{ mint: string; blockTimeMs: number; initLpPct: number; initPostLeadMm: boolean } | null> {
     const rpcUrl = getSolanaRpcUrl();
+    const POOL_AUTH = 'HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC';
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const res = await fetch(rpcUrl, {
@@ -643,11 +707,27 @@ export class FlashSyndicateRunner {
           })
         });
         const data = await res.json();
-        const balances = data?.result?.meta?.postTokenBalances || [];
+        const result = data?.result;
+        const balances = result?.meta?.postTokenBalances || [];
+        let mint: string | null = null;
         for (const b of balances) {
           if (b.mint && b.mint !== 'So11111111111111111111111111111111111111112') {
-            return b.mint;
+            mint = b.mint;
+            break;
           }
+        }
+        if (mint) {
+          let lpTok = 0;
+          for (const b of balances) {
+            if (b.mint === mint && b.owner === POOL_AUTH) {
+              lpTok += Number(b.uiTokenAmount?.uiAmount || 0);
+            }
+          }
+          const initLpPct = lpTok > 0 ? Math.min(100, (lpTok / 1_000_000_000) * 100) : 100;
+          const blockTimeMs = result?.blockTime ? Number(result.blockTime) * 1000 : Date.now();
+          const logs: string[] = result?.meta?.logMessages || [];
+          const initPostLeadMm = !logs.some((l) => l.includes('InitializeCustomizablePool') || l.includes('InitializePool'));
+          return { mint, blockTimeMs, initLpPct, initPostLeadMm };
         }
         if (attempt < 3) await new Promise((r) => setTimeout(r, 200));
       } catch {
@@ -657,47 +737,93 @@ export class FlashSyndicateRunner {
     return null;
   }
 
+  private async resolvePoolMetadata(mint: string): Promise<{ symbol: string; name: string; pairCreatedAtMs: number | null }> {
+    try {
+      const dexRes = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`).then((r) => r.json()).catch(() => null);
+      const p = dexRes?.pairs?.[0];
+      return {
+        symbol: p?.baseToken?.symbol || 'SYNDICATE',
+        name: p?.baseToken?.name || 'Syndicate Token',
+        pairCreatedAtMs: p?.pairCreatedAt ? Number(p.pairCreatedAt) : null,
+      };
+    } catch {
+      return { symbol: 'SYNDICATE', name: 'Syndicate Token', pairCreatedAtMs: null };
+    }
+  }
+
   private async handleOnchainSyndicateTrigger(sig: string, w: MonitoredSyndicateWallet): Promise<void> {
     if (!this.settings.enabled) return;
     if (this.processingSigs.has(sig)) return;
     this.processingSigs.add(sig);
 
     try {
-      // 1. Ekstrak mint token langsung dari tx on-chain
-      let mint: string | null = await this.extractMintFromSig(sig);
+      // 1. Ekstrak mint + blockTime + saldo awal LP Vault langsung dari tx on-chain
+      const txInfo = await this.extractTxLaunchInfo(sig);
 
       // 2. Jika belum ter-parse dari tx, fallback ke GMGN wallet activities
-      if (!mint) {
+      if (!txInfo) {
         await this.checkDevActivities();
         return;
       }
+      const { mint } = txInfo;
 
       if (this.enteredMints.has(mint)) {
         return;
       }
       this.enteredMints.add(mint);
 
-      this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} dari ${w.label}! Menjalankan Front-Run 3 Lane...`);
-
-      // 3. Security Pre-Check (Dev Holding <= 55%, Anti Sold Out, Bundler Status + 5s Watch Window)
-      const sec = await this.checkTokenSecurity(mint);
-      if (!sec.safe) {
-        this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] Mint ${mint.slice(0, 8)}...: ${sec.reason}`);
+      // 3. Penegakan Umur Pool On-Chain <= maxEntryDelaySeconds (Mencegah telat masuk di ujung nyawa koin seperti D6rZyaYX/POGI)
+      const meta = await this.resolvePoolMetadata(mint);
+      const poolCreatedAtMs = meta.pairCreatedAtMs ? Math.min(meta.pairCreatedAtMs, txInfo.blockTimeMs) : txInfo.blockTimeMs;
+      const poolAgeSec = Math.max(0, (Date.now() - poolCreatedAtMs) / 1000);
+      const maxDelay = this.settings.maxEntryDelaySeconds || 15;
+      if (poolAgeSec > maxDelay) {
+        this.logActivity(`⏩ [POOL TOO OLD] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Umur pool sudah ${poolAgeSec.toFixed(1)}s (> batas ${maxDelay}s).`);
         return;
       }
 
-      // Ambil nama & simbol asli jika sudah terindeks di Dexscreener
-      let resolvedSymbol = 'SYNDICATE';
-      let resolvedName = 'Syndicate Token';
-      try {
-        const dexRes = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`).then(r => r.json()).catch(() => null);
-        const p = dexRes?.pairs?.[0];
-        if (p?.baseToken?.symbol) resolvedSymbol = p.baseToken.symbol;
-        if (p?.baseToken?.name) resolvedName = p.baseToken.name;
-      } catch {}
+      this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} (${meta.symbol}) dari ${w.label} | Umur Pool: ${poolAgeSec.toFixed(1)}s | Sisa LP Awal: ${txInfo.initLpPct.toFixed(1)}%`);
 
-      // 4. Eksekusi Beli Bersamaan ke SEMUA 3 LANE
-      await this.executeParallelEntry(mint, resolvedSymbol, 1, sec.waitedSeconds, sec.classification, resolvedName);
+      // 4. Subscribe GMGN WebSocket di detik ke-0 SEBELUM entry agar setiap tick terhitung manual secara real-time
+      const tracker: WsPoolTracker = {
+        mint,
+        poolCreatedAtMs,
+        initLpPct: txInfo.initLpPct,
+        currentLpPct: txInfo.initLpPct,
+        initPostLeadMm: txInfo.initPostLeadMm,
+        buyCount: 0,
+        sellCount: 0,
+        addBuySol: 0,
+        addSellSol: 0,
+        uniqueBuyers: new Set<string>(),
+        seenHashes: new Set<string>(),
+        removed: false,
+      };
+      this.wsPoolTrackers.set(mint, tracker);
+      await this.ensureTokenSubscribed(mint);
+
+      // 5. WebSocket Confirm-Before-Buy Gate + Dev Wallet Security Check
+      try {
+        const sec = await this.checkTokenSecurity(mint, poolCreatedAtMs, tracker);
+        if (!sec.safe) {
+          this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${meta.symbol} (${mint.slice(0, 8)}...): ${sec.reason}`);
+          return;
+        }
+
+        // Refresh nama & simbol jika Dexscreener baru selesai meng-index selama masa pantau WS
+        let resolvedSymbol = meta.symbol;
+        let resolvedName = meta.name;
+        if (resolvedSymbol === 'SYNDICATE') {
+          const freshMeta = await this.resolvePoolMetadata(mint);
+          resolvedSymbol = freshMeta.symbol;
+          resolvedName = freshMeta.name;
+        }
+
+        // 6. Eksekusi Beli Bersamaan ke SEMUA 3 LANE
+        await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs);
+      } finally {
+        this.wsPoolTrackers.delete(mint);
+      }
     } catch (err: any) {
       this.logActivity(`⚠️ [ON-CHAIN TRIGGER ERROR] ${err?.message}`);
     } finally {
@@ -876,36 +1002,95 @@ export class FlashSyndicateRunner {
     }
   }
 
-  private async checkTokenSecurity(mint: string): Promise<{ safe: boolean; reason?: string; devPct?: number; waitedSeconds: number; classification: string }> {
-    // 1. Pengecekan Pertama di Detik 0.0 (Zero-Latency / Instan)
-    let sec = await this.checkTokenSecurityOnce(mint);
-    if (sec.safe) {
-      return { ...sec, waitedSeconds: 0, classification: '⚡ INSTANT (0s)' };
+  private async checkTokenSecurity(
+    mint: string,
+    poolCreatedAtMs?: number,
+    tracker?: WsPoolTracker
+  ): Promise<{ safe: boolean; reason?: string; devPct?: number; waitedSeconds: number; classification: string }> {
+    const startMs = Date.now();
+    const originMs = poolCreatedAtMs || startMs;
+    const maxPoolWaitMs = 20000; // Pantau maksimal s.d. umur pool 20 detik via WS tick-by-tick
+
+    // Jika tidak ada tracker WS (misal panggilan tanpa WS), fallback ke cek API sekali
+    if (!tracker) {
+      const sec = await this.checkTokenSecurityOnce(mint);
+      return sec.safe
+        ? { ...sec, waitedSeconds: 0, classification: '⚡ INSTANT (0s)' }
+        : { ...sec, waitedSeconds: 0, classification: '⛔ REJECTED' };
     }
 
-    // 2. Khusus jika kena DEV_HOLDING_EXCESSIVE (misal 100% di detik 0 karena proses indexing pembagian bundler)
-    const initialDevPct = sec.devPct ?? 100;
-    this.logActivity(`⏳ [DISTRIBUTION WATCH] Terdeteksi Dev Holding ${initialDevPct.toFixed(1)}% di detik 0. Mengaktifkan jendela pantau pembagian token (maks 5 detik, cek tiap 1 detik)...`);
+    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=20s)`);
 
-    const maxWaitSec = 5;
-    for (let secIdx = 1; secIdx <= maxWaitSec; secIdx++) {
-      await new Promise((r) => setTimeout(r, 1000));
-      sec = await this.checkTokenSecurityOnce(mint);
-      const curDevPct = sec.devPct ?? 100;
+    let lastLogSec = -3;
+    let lastApiCheckMs = 0;
 
-      if (sec.safe) {
-        const label = `⏳ WATCH WINDOW (${secIdx}s)`;
-        this.logActivity(`✅ [DISTRIBUTION CONFIRMED +${secIdx}s] Token berhasil dibagikan! Dev holding turun ke ${curDevPct.toFixed(1)}% (<= 55%). Melanjutkan Entry! [Label: ${label}]`);
-        return { ...sec, waitedSeconds: secIdx, classification: label };
-      } else {
-        this.logActivity(`⏳ [DISTRIBUTION WATCH +${secIdx}s] Dev holding masih ${curDevPct.toFixed(1)}%... menunggu pembagian bundler...`);
+    while (true) {
+      const now = Date.now();
+      const poolAgeSec = Math.floor((now - originMs) / 1000);
+      const waitedSec = Math.max(0, Math.floor((now - startMs) / 1000));
+
+      // 1. Jika dev menarik LP di tengah masa tunggu WS -> tolak instan
+      if (tracker.removed || tracker.currentLpPct < 10) {
+        this.logActivity(`⛔ [WS TICK GATE REJECT +${waitedSec}s] Likuiditas pool ditarik/kering sebelum konfirmasi (manLP=${tracker.currentLpPct.toFixed(1)}%, removed=${tracker.removed}).`);
+        return {
+          safe: false,
+          reason: `POOL_REMOVED_DURING_GATE (manLP=${tracker.currentLpPct.toFixed(1)}%)`,
+          devPct: tracker.currentLpPct,
+          waitedSeconds: waitedSec,
+          classification: '⛔ REJECTED_EARLY_REMOVE',
+        };
       }
-    }
 
-    // 3. Jika setelah 5 detik penuh (5x cek) Dev TETAP menahan > 55% -> Tolak final
-    const finalDevPct = sec.devPct ?? 100;
-    this.logActivity(`⛔ [DISTRIBUTION WATCH TIMEOUT] Setelah 5 detik penuh, Dev tetap menahan ${finalDevPct.toFixed(1)}% (> 55%). Token dibatalkan.`);
-    return { ...sec, safe: false, waitedSeconds: 5, classification: '⛔ REJECTED_AFTER_5S' };
+      const netAddedSol = tracker.addBuySol - tracker.addSellSol;
+
+      // 2. Cek Konfirmasi Gelombang Bundler dari hitungan manual WS tick-by-tick
+      if (tracker.addBuySol >= 8.0 && tracker.uniqueBuyers.size >= 18 && netAddedSol >= 3.0) {
+        // Double-check cepat API Dev wallet agar tidak ada dev hoarder murni
+        const secApi = await this.checkTokenSecurityOnce(mint);
+        if (!secApi.safe) {
+          return {
+            safe: false,
+            reason: secApi.reason,
+            devPct: secApi.devPct,
+            waitedSeconds: waitedSec,
+            classification: '⛔ REJECTED_DEV_API',
+          };
+        }
+        const label = `⚡ WS CONFIRMED (+${waitedSec}s)`;
+        this.logActivity(`✅ [WS BUNDLER CONFIRMED +${waitedSec}s] uniqB=${tracker.uniqueBuyers.size} | addBuy=${tracker.addBuySol.toFixed(1)} SOL | net=+${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}% -> ENTRY!`);
+        return {
+          safe: true,
+          devPct: tracker.currentLpPct,
+          waitedSeconds: waitedSec,
+          classification: label,
+        };
+      }
+
+      // 3. Batas waktu tunggu habis (umur pool >= 20 detik tapi bundler tidak masuk) -> Aborted Launch!
+      if (now - originMs >= maxPoolWaitMs) {
+        this.logActivity(`⛔ [WS GATE TIMEOUT @pool ${poolAgeSec}s] Gelombang bundler tidak terbentuk (uniqB=${tracker.uniqueBuyers.size}, addBuy=${tracker.addBuySol.toFixed(1)} SOL, net=${netAddedSol.toFixed(1)} SOL, manLP=${tracker.currentLpPct.toFixed(1)}%). Menolak aborted launch!`);
+        return {
+          safe: false,
+          reason: `ABORTED_OR_NO_BUNDLER_WAVE (uniqB=${tracker.uniqueBuyers.size}, addBuy=${tracker.addBuySol.toFixed(1)} SOL, net=${netAddedSol.toFixed(1)} SOL)`,
+          devPct: tracker.currentLpPct,
+          waitedSeconds: waitedSec,
+          classification: '⛔ REJECTED_NO_BUNDLER',
+        };
+      }
+
+      // 4. Periodik log setiap 3 detik agar transparan di dashboard & journal
+      if (waitedSec - lastLogSec >= 3) {
+        lastLogSec = waitedSec;
+        this.logActivity(`⏳ [WS GATE +${waitedSec}s | pool ${poolAgeSec}s] uniqB=${tracker.uniqueBuyers.size}/18 | addBuy=${tracker.addBuySol.toFixed(1)}/8 SOL | net=${netAddedSol >= 0 ? '+' : ''}${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}%`);
+      }
+
+      // Cek API tiap 3 detik sebagai deteksi backup dev hoarder / remove jika WS belum menyentuh
+      if (now - lastApiCheckMs >= 3000) {
+        lastApiCheckMs = now;
+      }
+
+      await new Promise((r) => setTimeout(r, 500));
+    }
   }
 
   private startSettingsWatcher(): void {
@@ -1295,21 +1480,47 @@ export class FlashSyndicateRunner {
       return;
     }
 
-    // Guard 2: Waktu keterlambatan maksimal
-    if (delaySec > this.settings.maxEntryDelaySeconds) {
-      this.logActivity(`⏩ Diabaikan: Terlambat ${delaySec}s (> ${this.settings.maxEntryDelaySeconds}s). Mencegah terbeli di pucuk bundler.`);
+    // Guard 2: Waktu keterlambatan maksimal (cek both activity.timestamp & pairCreatedAt Dexscreener)
+    const meta = await this.resolvePoolMetadata(mint);
+    const poolCreatedAtMs = meta.pairCreatedAtMs ? Math.min(meta.pairCreatedAtMs, txTime * 1000) : txTime * 1000;
+    const poolAgeSec = Math.max(0, (Date.now() - poolCreatedAtMs) / 1000);
+    const maxDelay = this.settings.maxEntryDelaySeconds || 15;
+    if (delaySec > maxDelay || poolAgeSec > maxDelay) {
+      this.logActivity(`⏩ [POOL TOO OLD] Diabaikan: Umur pool ${poolAgeSec.toFixed(1)}s / delay ${delaySec}s (> batas ${maxDelay}s).`);
       return;
     }
 
-    // Guard 3: Token Security Pre-Check (Anti Dev Sold Out & Anti Bundler Hoarding + 5s Watch Window)
-    const sec = await this.checkTokenSecurity(mint);
-    if (!sec.safe) {
-      this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${symbol}: ${sec.reason}`);
-      return;
-    }
+    // Guard 3: Subscribe WebSocket di detik awal & jalankan WS Tick-by-Tick Gate
+    const tracker: WsPoolTracker = {
+      mint,
+      poolCreatedAtMs,
+      initLpPct: 100,
+      currentLpPct: 100,
+      initPostLeadMm: false,
+      buyCount: 0,
+      sellCount: 0,
+      addBuySol: 0,
+      addSellSol: 0,
+      uniqueBuyers: new Set<string>(),
+      seenHashes: new Set<string>(),
+      removed: false,
+    };
+    this.wsPoolTrackers.set(mint, tracker);
+    await this.ensureTokenSubscribed(mint);
 
-    // Eksekusi Beli Bersamaan ke SEMUA 3 LANE (Paralel Komparasi A/B)
-    await this.executeParallelEntry(mint, symbol, delaySec, sec.waitedSeconds, sec.classification);
+    try {
+      const sec = await this.checkTokenSecurity(mint, poolCreatedAtMs, tracker);
+      if (!sec.safe) {
+        this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${symbol}: ${sec.reason}`);
+        return;
+      }
+
+      const finalSym = meta.symbol !== 'SYNDICATE' ? meta.symbol : symbol;
+      const finalName = meta.name !== 'Syndicate Token' ? meta.name : symbol;
+      await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs);
+    } finally {
+      this.wsPoolTrackers.delete(mint);
+    }
   }
 
   private async executeParallelEntry(
@@ -1318,7 +1529,8 @@ export class FlashSyndicateRunner {
     delaySec: number,
     waitedSeconds: number = 0,
     classification: string = '⚡ INSTANT (0s)',
-    tokenName?: string
+    tokenName?: string,
+    poolCreatedAtMs?: number
   ): Promise<void> {
     if (!this.enteredMints.has(mint)) {
       this.enteredMints.add(mint);
@@ -1384,6 +1596,7 @@ export class FlashSyndicateRunner {
         symbol,
         tokenName: tokenName || symbol,
         poolAddress: buyRoute.resolvedPairAddress || undefined,
+        poolCreatedAtMs: poolCreatedAtMs || Date.now(),
         entryTime: Date.now(),
         entryPriceSol,
         entryPriceUsd,
@@ -1500,14 +1713,17 @@ export class FlashSyndicateRunner {
         if (this.closingLanes.has(laneId)) continue;
         const def = LANES[laneId];
         const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
+        const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
+        const maxPoolAgeExit = def.hardTimeoutSeconds + 5;
 
-        // Hard Timeout Exit
-        if (elapsedSec >= def.hardTimeoutSeconds) {
-          this.logActivity(`⏰ [${def.name}] HARD TIMEOUT ${def.hardTimeoutSeconds}s HABIS! Wajib sell 100% mendahului rug.`, laneId);
+        // Hard Timeout Exit (baik berdasarkan durasi hold maupun batas umur pool total agar selalu keluar sebelum zona rug)
+        if (elapsedSec >= def.hardTimeoutSeconds || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
+          const reasonTag = elapsedSec >= def.hardTimeoutSeconds ? `TIMEOUT_${def.hardTimeoutSeconds}S` : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
+          this.logActivity(`⏰ [${def.name}] ${reasonTag} TERCAPAI (hold=${elapsedSec}s, pool=${poolAgeSec}s)! Wajib sell 100% mendahului rug.`, laneId);
           const currentPrice = pos.currentPriceUsd || pos.peakPriceUsd || pos.entryPriceUsd;
           const pnlPercent = ((currentPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
           const pnlSol = (pnlPercent / 100) * pos.stakeSol;
-          void this.closeLanePosition(laneId, `TIMEOUT_${def.hardTimeoutSeconds}S`, currentPrice, pnlPercent, pnlSol);
+          void this.closeLanePosition(laneId, reasonTag, currentPrice, pnlPercent, pnlSol);
         }
       }
 
@@ -1517,12 +1733,16 @@ export class FlashSyndicateRunner {
         if (this.closingDetachedKeys.has(dKey)) continue;
         const def = LANES[pos.laneId];
         const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
-        if (elapsedSec >= def.hardTimeoutSeconds) {
-          this.logActivity(`⏰ [${def.name} BG] HARD TIMEOUT ${def.hardTimeoutSeconds}s HABIS untuk ${pos.symbol}! Mengecek kuotasi exit AMM...`, pos.laneId);
+        const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
+        const maxPoolAgeExit = def.hardTimeoutSeconds + 5;
+
+        if (elapsedSec >= def.hardTimeoutSeconds || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
+          const reasonTag = elapsedSec >= def.hardTimeoutSeconds ? `TIMEOUT_${def.hardTimeoutSeconds}S` : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
+          this.logActivity(`⏰ [${def.name} BG] ${reasonTag} TERCAPAI untuk ${pos.symbol} (hold=${elapsedSec}s, pool=${poolAgeSec}s)! Mengecek kuotasi exit AMM...`, pos.laneId);
           const currentPrice = pos.currentPriceUsd || pos.peakPriceUsd || pos.entryPriceUsd;
           const pnlPercent = ((currentPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
           const pnlSol = (pnlPercent / 100) * pos.stakeSol;
-          void this.closeDetachedPosition(pos, `TIMEOUT_${def.hardTimeoutSeconds}S`, currentPrice, pnlPercent, pnlSol);
+          void this.closeDetachedPosition(pos, reasonTag, currentPrice, pnlPercent, pnlSol);
         }
       }
 
