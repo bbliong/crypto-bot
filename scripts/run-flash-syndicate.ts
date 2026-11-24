@@ -1784,9 +1784,11 @@ export class FlashSyndicateRunner {
     const elapsedSec = Math.floor((exitTime - pos.entryTime) / 1000);
     const wallet = pos.wallet || this.currentWallet || DEFAULT_SWAP_WALLET;
 
-    let finalPnlSol = pnlSol ?? 0;
-    let finalPnlPercent = pnlPercent ?? 0;
-    let finalPriceUsd = exitPriceUsd ?? pos.entryPriceUsd;
+    const lastCurPrice = pos.currentPriceUsd || pos.entryPriceUsd;
+    const lastCurPct = ((lastCurPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
+    let finalPnlSol = pnlSol ?? ((lastCurPct / 100) * pos.stakeSol);
+    let finalPnlPercent = pnlPercent ?? lastCurPct;
+    let finalPriceUsd = exitPriceUsd ?? lastCurPrice;
     let sellRouteData: any = null;
 
     // KETIKA SINYAL EXIT MUNCUL: Wajib panggil Router Swap lagi untuk mendapatkan kuotasi AMM fresh & mendeteksi rugpull (-100% / no route)
@@ -1794,7 +1796,7 @@ export class FlashSyndicateRunner {
       finalPnlPercent = -100;
       finalPnlSol = -pos.stakeSol;
       finalPriceUsd = 0;
-    } else if (reason !== 'RUNNER_SHUTDOWN' && this.page && !this.page.isClosed()) {
+    } else if (this.page && !this.page.isClosed()) {
       try {
         const t0 = Date.now();
         const sellRoute = await getBrowserSellSwapRoute(
