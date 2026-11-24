@@ -261,7 +261,7 @@ export class FlashSyndicateRunner {
   private enteredMints = new Set<string>();
   private subIdToWallet = new Map<number, MonitoredSyndicateWallet>();
   private currentRaceWave: RaceWave | null = null;
-  private isProcessingTrigger = false;
+  private processingSigs = new Set<string>();
 
   // Multi-Lane Parallel States
   private lanes: Record<string, LaneState> = {};
@@ -641,8 +641,8 @@ export class FlashSyndicateRunner {
 
   private async handleOnchainSyndicateTrigger(sig: string, w: MonitoredSyndicateWallet): Promise<void> {
     if (!this.settings.enabled) return;
-    if (this.isProcessingTrigger) return;
-    this.isProcessingTrigger = true;
+    if (this.processingSigs.has(sig)) return;
+    this.processingSigs.add(sig);
 
     try {
       // 1. Ekstrak mint token langsung dari tx on-chain
@@ -673,7 +673,7 @@ export class FlashSyndicateRunner {
     } catch (err: any) {
       this.logActivity(`⚠️ [ON-CHAIN TRIGGER ERROR] ${err?.message}`);
     } finally {
-      this.isProcessingTrigger = false;
+      this.processingSigs.delete(sig);
     }
   }
 
