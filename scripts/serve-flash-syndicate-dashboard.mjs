@@ -21,6 +21,18 @@ function safeReadJson(filePath, fallback) {
   return fallback;
 }
 
+const KNOWN_TOKENS = {
+  '6JYcvBHHGUH6yrKkZKrDrDe9N3qd21kZ97KP2Ar1Ci2v': { name: 'flow state dog', symbol: 'アシㇼ' },
+  'FUnjqihuKxXFU8mquKHfFo8Af2Kueh1VtgMste2onU4y': { name: 'Achicoin', symbol: 'ACHI' },
+  'FaYd6UNd94tgtwGBc8WJ8xvdGbVy44R3NHoFHFWChs8b': { name: 'PORK', symbol: 'PORK' },
+  '86JheRUEtPs1zRQKnwrRncdx3tWPY6PJgNJ2kMzrtWg5': { name: 'PORK', symbol: 'PORK' },
+  'GS12U2Be922adWuuQNaJA4eYof4CGQt4QUZqz5QffV28': { name: 'PORK', symbol: 'PORK' },
+  '89kLXRpFdkqfTBhpQDWr5Jk8wWPiq4Q5nkyk61M6Cc9B': { name: 'Kliptdotfun', symbol: 'KLIPT' },
+  '96dqVNQFsRNKgdcCqytWBYRx93aCuLU8LSwvepDEMQp8': { name: 'Sirius', symbol: 'Sirius' },
+  '26QPAmcKCJ6cVvDAu3EMg9FVZVzoDVWth5dijGxJzWTu': { name: 'SeaMod', symbol: 'SEAMOD' },
+  'AuPYJ1BSrgiTDXL6tAew6wbDpxNrcvmXLUVp19E2VaMX': { name: 'wolfcoin', symbol: 'WOLF' },
+};
+
 function safeReadJsonl(filePath) {
   try {
     if (existsSync(filePath)) {
@@ -31,7 +43,12 @@ function safeReadJsonl(filePath) {
         .filter(Boolean)
         .map((l) => {
           try {
-            return JSON.parse(l);
+            const item = JSON.parse(l);
+            if (item && item.mint && KNOWN_TOKENS[item.mint]) {
+              if (!item.tokenName) item.tokenName = KNOWN_TOKENS[item.mint].name;
+              if (!item.symbol || item.symbol === 'SYNDICATE') item.symbol = KNOWN_TOKENS[item.mint].symbol;
+            }
+            return item;
           } catch {
             return null;
           }
@@ -773,7 +790,7 @@ function renderFullGoldenStyleDashboardHtml() {
           <thead>
             <tr>
               <th>Skenario Lane</th>
-              <th>Token</th>
+              <th>Token & GMGN</th>
               <th>Waktu (WIB)</th>
               <th>Durasi</th>
               <th>Entry &rarr; Exit Price ($)</th>
@@ -1039,9 +1056,32 @@ function renderFullGoldenStyleDashboardHtml() {
               '">' + t.entryClassification + '</span>' 
             : '';
 
+          const tName = t.tokenName || t.name || '';
+          const tSym = (t.symbol && t.symbol !== 'SYNDICATE') ? t.symbol : '';
+          
+          let displayName = tSym || tName || 'Token';
+          if (tName && tSym && tName.toUpperCase() !== tSym.toUpperCase()) {
+            displayName = tName + ' (' + tSym + ')';
+          } else if (tName) {
+            displayName = tName;
+          }
+
+          const gmgnTokenUrl = 'https://gmgn.ai/sol/token/' + t.mint;
+          const tokenDisplay = 
+            '<div>' +
+              '<a href="' + gmgnTokenUrl + '" target="_blank" rel="noopener" style="color: #38bdf8; text-decoration: none; font-weight: 700; font-size: 0.85rem;" title="Buka chart token di GMGN">' +
+                escapeHtml(displayName) + ' <span style="font-size:11px;">↗</span>' +
+              '</a>' +
+              '<br>' +
+              '<a href="' + gmgnTokenUrl + '" target="_blank" rel="noopener" class="mono" style="font-size: 10px; color: #94a3b8; text-decoration: underline;" title="' + t.mint + '">' +
+                (t.mint ? t.mint.slice(0, 6) + '...' + t.mint.slice(-4) : '') +
+              '</a>' +
+              entryBadge +
+            '</div>';
+
           return '<tr>' +
             '<td>' + lTag + '</td>' +
-            '<td><strong>' + t.symbol + '</strong><br><span class="mono" style="font-size:10px; color:#94a3b8;">' + (t.mint ? t.mint.slice(0, 6) + '...' : '') + '</span>' + entryBadge + '</td>' +
+            '<td>' + tokenDisplay + '</td>' +
             '<td class="mono">' + tWib + '</td>' +
             '<td class="mono">' + (t.elapsedSeconds || 0) + 's</td>' +
             '<td class="mono" style="font-size:11px;">$' + (t.entryPriceUsd||0).toFixed(6) + ' &rarr; $' + (t.exitPriceUsd||0).toFixed(6) + '</td>' +

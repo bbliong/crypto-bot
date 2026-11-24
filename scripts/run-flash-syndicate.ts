@@ -85,6 +85,7 @@ export interface FlashPosition {
   laneId: string;
   mint: string;
   symbol: string;
+  tokenName?: string;
   poolAddress?: string;
   entryTime: number;
   entryPriceUsd: number;
@@ -113,6 +114,7 @@ export interface FlashTradeRecord {
   laneName: string;
   mint: string;
   symbol: string;
+  tokenName?: string;
   wallet: string;
   entryTime: number;
   exitTime: number;
@@ -672,8 +674,18 @@ export class FlashSyndicateRunner {
         return;
       }
 
+      // Ambil nama & simbol asli jika sudah terindeks di Dexscreener
+      let resolvedSymbol = 'SYNDICATE';
+      let resolvedName = 'Syndicate Token';
+      try {
+        const dexRes = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`).then(r => r.json()).catch(() => null);
+        const p = dexRes?.pairs?.[0];
+        if (p?.baseToken?.symbol) resolvedSymbol = p.baseToken.symbol;
+        if (p?.baseToken?.name) resolvedName = p.baseToken.name;
+      } catch {}
+
       // 4. Eksekusi Beli Bersamaan ke SEMUA 3 LANE
-      await this.executeParallelEntry(mint, 'SYNDICATE', 1, sec.waitedSeconds, sec.classification);
+      await this.executeParallelEntry(mint, resolvedSymbol, 1, sec.waitedSeconds, sec.classification, resolvedName);
     } catch (err: any) {
       this.logActivity(`⚠️ [ON-CHAIN TRIGGER ERROR] ${err?.message}`);
     } finally {
@@ -1278,7 +1290,8 @@ export class FlashSyndicateRunner {
     symbol: string,
     delaySec: number,
     waitedSeconds: number = 0,
-    classification: string = '⚡ INSTANT (0s)'
+    classification: string = '⚡ INSTANT (0s)',
+    tokenName?: string
   ): Promise<void> {
     if (!this.enteredMints.has(mint)) {
       this.enteredMints.add(mint);
@@ -1331,6 +1344,7 @@ export class FlashSyndicateRunner {
         laneId,
         mint,
         symbol,
+        tokenName: tokenName || symbol,
         poolAddress: buyRoute.resolvedPairAddress || undefined,
         entryTime: Date.now(),
         entryPriceSol,
@@ -1515,6 +1529,19 @@ export class FlashSyndicateRunner {
           // Update harga live jika dari AMM (lebih akurat dari WS tick)
           if (priceSource === 'AMM') {
             pos.currentPriceUsd = realPrice;
+          }
+
+          // Jika simbol belum terindeks, coba ambil nama resmi dari Dexscreener
+          if ((!pos.tokenName || pos.symbol === 'SYNDICATE') && elapsedSec >= 4) {
+            void fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`)
+              .then(r => r.json())
+              .then(d => {
+                const pair = d?.pairs?.[0];
+                if (pair?.baseToken?.symbol) {
+                  pos.symbol = pair.baseToken.symbol;
+                  if (pair.baseToken.name) pos.tokenName = pair.baseToken.name;
+                }
+              }).catch(() => {});
           }
         }
 
@@ -1716,6 +1743,7 @@ export class FlashSyndicateRunner {
         laneName: def.name,
         mint: pos.mint,
         symbol: pos.symbol,
+        tokenName: pos.tokenName,
         wallet,
         entryTime: pos.entryTime,
         exitTime,
