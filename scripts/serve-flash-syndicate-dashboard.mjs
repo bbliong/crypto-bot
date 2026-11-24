@@ -31,6 +31,12 @@ const KNOWN_TOKENS = {
   '96dqVNQFsRNKgdcCqytWBYRx93aCuLU8LSwvepDEMQp8': { name: 'Sirius', symbol: 'Sirius' },
   '26QPAmcKCJ6cVvDAu3EMg9FVZVzoDVWth5dijGxJzWTu': { name: 'SeaMod', symbol: 'SEAMOD' },
   'AuPYJ1BSrgiTDXL6tAew6wbDpxNrcvmXLUVp19E2VaMX': { name: 'wolfcoin', symbol: 'WOLF' },
+  'HUTRsDCFLjLDg267Bcbe6fXEDiXK7N6BrR4qQV8b1TUu': { name: 'Nigga Its Over', symbol: 'NIO' },
+  '6DCLhvae3eFHGA6YxKfb9ubsesVXnNfYF5EBx3WPocfn': { name: 'Nigga Its Over', symbol: 'NIO' },
+  '3Gi4ee9kdEkQkf7gamTdMawqLYSuBJZkChSrxU7TJ3G6': { name: 'Nigga Its Over', symbol: 'NIO' },
+  'BFiSQ7XzmwKhEnhikHYGAeGwieepqBp3Rv86MiKZ8R75': { name: 'The End', symbol: 'End' },
+  '6wkuP5DEpwiNNYnmvFgMPrjEtm3K1AqKMHKb86Rr8fT2': { name: 'The End', symbol: 'End' },
+  '4te5hUAz9LwKNQrpcJUPmGaBmX6KhHUCmVLeFyzN18Ri': { name: 'Justice For Ansem', symbol: 'Ansem' },
 };
 
 function safeReadJsonl(filePath) {
