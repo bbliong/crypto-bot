@@ -1378,10 +1378,10 @@ export class FlashSyndicateRunner {
           (t) => t.type === 'page' && !String(t.url || '').includes(WHALE_TAB_ADDRESS)
         );
         if (!hasLiveNonWhale) {
-          const lightUrl = 'https://gmgn.ai/?chain=sol';
-          this.logActivity(`🆕 [CDP SELF-HEAL] Membuka Tab 2 bersih (${lightUrl}) via CDP /json/new...`);
-          await fetch(`${this.cdpEndpoint}/json/new?${encodeURIComponent(lightUrl)}`, { method: 'PUT', signal: AbortSignal.timeout(3000) }).catch(async () => {
-            await fetch(`${this.cdpEndpoint}/json/new?${lightUrl}`, { signal: AbortSignal.timeout(3000) }).catch(() => {});
+          const devUrl = `https://gmgn.ai/sol/address/${this.settings.targetDevWallet}?chain=sol`;
+          this.logActivity(`🆕 [CDP SELF-HEAL] Membuka Tab 2 bersih (${devUrl}) via CDP /json/new...`);
+          await fetch(`${this.cdpEndpoint}/json/new?${encodeURIComponent(devUrl)}`, { method: 'PUT', signal: AbortSignal.timeout(3000) }).catch(async () => {
+            await fetch(`${this.cdpEndpoint}/json/new?${devUrl}`, { signal: AbortSignal.timeout(3000) }).catch(() => {});
           });
           await new Promise((r) => setTimeout(r, 1500));
         }
@@ -1410,21 +1410,24 @@ export class FlashSyndicateRunner {
       const contexts = this.browser.contexts();
       this.context = contexts[0] || (await this.browser.newContext());
 
+      const devUrl = `https://gmgn.ai/sol/address/${this.settings.targetDevWallet}?chain=sol`;
+      const targetUrlPart = `/sol/address/${this.settings.targetDevWallet}`;
       const pages = this.context.pages();
-      const nonWhaleGmgn = pages.filter((p) => !p.url().includes('3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34') && p.url().includes('gmgn.ai'));
-      let tab = nonWhaleGmgn[0];
+      let tab = pages.find((p) => p.url().includes(targetUrlPart));
 
       if (!tab) {
-        const lightUrl = 'https://gmgn.ai/?chain=sol';
-        const nonWhaleAny = pages.find((p) => !p.url().includes('3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34'));
-        if (nonWhaleAny) {
-          tab = nonWhaleAny;
-          this.logActivity(`Navigasi tab eksisting ke origin GMGN ringan: ${lightUrl}`);
-          await tab.goto(lightUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+        const nonWhalePages = pages.filter((p) => !p.url().includes('3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34') && p.url().includes('gmgn.ai'));
+        if (nonWhalePages.length > 0) {
+          tab = nonWhalePages[0];
+          this.logActivity(`Menggunakan tab GMGN eksisting: ${tab.url()}`);
+          if (!tab.url().includes(this.settings.targetDevWallet)) {
+            this.logActivity(`Navigasi Tab 2 ke Address Lead Dev: ${devUrl}`);
+            await tab.goto(devUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+          }
         } else {
-          this.logActivity(`Tab 2 belum ada. Membuka tab baru di Chrome 9223 (${lightUrl})...`);
+          this.logActivity(`Tab 2 untuk Dev ${this.settings.targetDevWallet.slice(0, 8)}... belum ada. Membuka tab baru (${devUrl})...`);
           tab = await this.context.newPage();
-          await tab.goto(lightUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+          await tab.goto(devUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
         }
       } else {
         this.logActivity(`Menghubungkan ke Tab 2 eksisting: ${tab.url()}`);
