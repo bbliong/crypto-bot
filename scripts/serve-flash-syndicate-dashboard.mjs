@@ -1031,9 +1031,17 @@ function renderFullGoldenStyleDashboardHtml() {
           else if (t.exitReason === 'STOP_LOSS') rClass += ' reason-sl';
           else if (t.exitReason === 'DEV_EARLY_REMOVE' || t.exitReason === 'ZERO_LAG_DEV_DUMP') rClass += ' reason-rug';
 
+          const entryBadge = t.entryClassification 
+            ? '<br><span style="font-size:9px; padding:1px 5px; border-radius:3px; font-weight:600; ' + 
+                (t.entryClassification.includes('INSTANT') 
+                  ? 'background:#064e3b; color:#34d399; border:1px solid #059669;' 
+                  : 'background:#3b0764; color:#c084fc; border:1px solid #7e22ce;') + 
+              '">' + t.entryClassification + '</span>' 
+            : '';
+
           return '<tr>' +
             '<td>' + lTag + '</td>' +
-            '<td><strong>' + t.symbol + '</strong><br><span class="mono" style="font-size:10px; color:#94a3b8;">' + (t.mint ? t.mint.slice(0, 6) + '...' : '') + '</span></td>' +
+            '<td><strong>' + t.symbol + '</strong><br><span class="mono" style="font-size:10px; color:#94a3b8;">' + (t.mint ? t.mint.slice(0, 6) + '...' : '') + '</span>' + entryBadge + '</td>' +
             '<td class="mono">' + tWib + '</td>' +
             '<td class="mono">' + (t.elapsedSeconds || 0) + 's</td>' +
             '<td class="mono" style="font-size:11px;">$' + (t.entryPriceUsd||0).toFixed(6) + ' &rarr; $' + (t.exitPriceUsd||0).toFixed(6) + '</td>' +

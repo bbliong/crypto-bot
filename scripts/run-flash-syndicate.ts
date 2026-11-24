@@ -104,6 +104,8 @@ export interface FlashPosition {
   routeData?: any;
   priceSnapshots: PriceSnapshot[]; // Harga swap real tiap 2 detik
   lastSnapshotSec: number;          // Detik terakhir yang sudah disimpan snapshot-nya
+  distributionWaitSeconds?: number; // Detik menunggu pembagian token (0 = instan)
+  entryClassification?: string;    // Label: '⚡ INSTANT (0s)' atau '⏳ WATCH WINDOW (Xs)'
 }
 
 export interface FlashTradeRecord {
@@ -126,6 +128,8 @@ export interface FlashTradeRecord {
   dryRun: boolean;
   reclaimRentDone?: boolean;
   priceSnapshots?: PriceSnapshot[]; // Harga swap AMM real tiap 2 detik selama posisi aktif
+  distributionWaitSeconds?: number;
+  entryClassification?: string;
 }
 
 export interface LaneState {
@@ -661,7 +665,7 @@ export class FlashSyndicateRunner {
 
       this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} dari ${w.label}! Menjalankan Front-Run 3 Lane...`);
 
-      // 3. Security Pre-Check (Dev Holding <= 55%, Anti Sold Out, Bundler Status)
+      // 3. Security Pre-Check (Dev Holding <= 55%, Anti Sold Out, Bundler Status + 5s Watch Window)
       const sec = await this.checkTokenSecurity(mint);
       if (!sec.safe) {
         this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] Mint ${mint.slice(0, 8)}...: ${sec.reason}`);
@@ -669,7 +673,7 @@ export class FlashSyndicateRunner {
       }
 
       // 4. Eksekusi Beli Bersamaan ke SEMUA 3 LANE
-      await this.executeParallelEntry(mint, 'SYNDICATE', 1);
+      await this.executeParallelEntry(mint, 'SYNDICATE', 1, sec.waitedSeconds, sec.classification);
     } catch (err: any) {
       this.logActivity(`⚠️ [ON-CHAIN TRIGGER ERROR] ${err?.message}`);
     } finally {
@@ -772,36 +776,29 @@ export class FlashSyndicateRunner {
     } catch {}
   }
 
-  private async checkTokenSecurity(mint: string): Promise<{ safe: boolean; reason?: string; devPct?: number }> {
+  private async checkTokenSecurityOnce(mint: string): Promise<{ safe: boolean; reason?: string; devPct?: number }> {
     if (!this.page || this.page.isClosed()) return { safe: true };
     try {
       const devWallet = this.settings.targetDevWallet;
       const res = await this.page.evaluate(async ({ m, devAddr }) => {
         try {
-          const [rDev, rHolders, rBundler] = await Promise.all([
+          const [rDev, rHolders, rBundler, rStat] = await Promise.all([
             fetch('/api/v1/token_dev_info/sol/' + m, { credentials: 'include' }).then(r => r.json()).catch(() => null),
             fetch('/vas/api/v1/token_holders/sol/' + m + '?limit=10', { credentials: 'include' }).then(r => r.json()).catch(() => null),
-            fetch('/api/v1/token_bundler_stat/sol/' + m, { credentials: 'include' }).then(r => r.json()).catch(() => null)
+            fetch('/api/v1/token_bundler_stat/sol/' + m, { credentials: 'include' }).then(r => r.json()).catch(() => null),
+            fetch('/api/v1/token_stat/sol/' + m, { credentials: 'include' }).then(r => r.json()).catch(() => null)
           ]);
-          return { dev: rDev?.data || null, holders: rHolders?.data?.list || [], bundler: rBundler?.data || null };
+          return { dev: rDev?.data || null, holders: rHolders?.data?.list || [], bundler: rBundler?.data || null, stat: rStat?.data || null };
         } catch {
           return null;
         }
       }, { m: mint, devAddr: devWallet });
 
       if (res) {
-        // 1. Cek Kepemilikan Dev (Anti Quick-Dump Filter: Maks 55%)
+        // 1. Cek Kepemilikan Dev Asli (Anti Quick-Dump Filter: Maks 55%)
         let devHoldingPct = 0;
 
-        // Indikator A: Dari GMGN top_10_holder_rate (proporsi dev)
-        if (res.dev?.top_10_holder_rate) {
-          const rate = Number(res.dev.top_10_holder_rate);
-          if (rate > 0) {
-            devHoldingPct = Math.max(devHoldingPct, rate <= 1 ? rate * 100 : rate);
-          }
-        }
-
-        // Indikator B: Dari creator_token_balance (terhadap total supply standar 1 Milyar)
+        // Indikator A: Dari creator_token_balance (terhadap total supply standar 1 Milyar)
         if (res.dev?.creator_token_balance) {
           const bal = Number(res.dev.creator_token_balance);
           if (bal > 0) {
@@ -809,16 +806,32 @@ export class FlashSyndicateRunner {
           }
         }
 
-        // Indikator C: Dari daftar holders on-chain (balance dev terhadap total supply 1 Milyar)
-        // Catatan: h.amount_percentage TIDAK digunakan karena dinormalisasi GMGN hanya ke circulating non-pool holders (selalu 100% di detik 0)
+        // Indikator B: Dari creator_hold_rate (dari token_stat GMGN)
+        if (res.stat?.creator_hold_rate) {
+          const rate = Number(res.stat.creator_hold_rate);
+          if (rate > 0) {
+            devHoldingPct = Math.max(devHoldingPct, rate <= 1 ? rate * 100 : rate);
+          }
+        }
+
+        // Indikator C: Dari daftar holders on-chain (tag creator atau devWallet)
         if (Array.isArray(res.holders) && res.holders.length > 0) {
           for (const h of res.holders) {
-            if (h.address === devWallet || h.is_creator === true) {
+            const isDev = h.address === devWallet || h.is_creator === true || (Array.isArray(h.maker_token_tags) && h.maker_token_tags.includes('creator'));
+            if (isDev) {
               const pctFromBalance = h.balance ? (Number(h.balance) / 1_000_000_000) * 100 : 0;
               if (pctFromBalance > 0) {
                 devHoldingPct = Math.max(devHoldingPct, pctFromBalance);
               }
             }
+          }
+        }
+
+        // Indikator D: Fallback ke top_10_holder_rate HANYA jika data dev murni belum ada sama sekali
+        if (devHoldingPct === 0 && res.dev?.top_10_holder_rate) {
+          const rate = Number(res.dev.top_10_holder_rate);
+          if (rate > 0) {
+            devHoldingPct = rate <= 1 ? rate * 100 : rate;
           }
         }
 
@@ -831,13 +844,44 @@ export class FlashSyndicateRunner {
           };
         }
 
-        // Token aman untuk di-frontrun (Dev holding wajar <= 55%, siap dieksekusi bersama Lead MM & bundlers)
         return { safe: true, devPct: devHoldingPct };
       }
       return { safe: true };
     } catch {
       return { safe: true };
     }
+  }
+
+  private async checkTokenSecurity(mint: string): Promise<{ safe: boolean; reason?: string; devPct?: number; waitedSeconds: number; classification: string }> {
+    // 1. Pengecekan Pertama di Detik 0.0 (Zero-Latency / Instan)
+    let sec = await this.checkTokenSecurityOnce(mint);
+    if (sec.safe) {
+      return { ...sec, waitedSeconds: 0, classification: '⚡ INSTANT (0s)' };
+    }
+
+    // 2. Khusus jika kena DEV_HOLDING_EXCESSIVE (misal 100% di detik 0 karena proses indexing pembagian bundler)
+    const initialDevPct = sec.devPct ?? 100;
+    this.logActivity(`⏳ [DISTRIBUTION WATCH] Terdeteksi Dev Holding ${initialDevPct.toFixed(1)}% di detik 0. Mengaktifkan jendela pantau pembagian token (maks 5 detik, cek tiap 1 detik)...`);
+
+    const maxWaitSec = 5;
+    for (let secIdx = 1; secIdx <= maxWaitSec; secIdx++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      sec = await this.checkTokenSecurityOnce(mint);
+      const curDevPct = sec.devPct ?? 100;
+
+      if (sec.safe) {
+        const label = `⏳ WATCH WINDOW (${secIdx}s)`;
+        this.logActivity(`✅ [DISTRIBUTION CONFIRMED +${secIdx}s] Token berhasil dibagikan! Dev holding turun ke ${curDevPct.toFixed(1)}% (<= 55%). Melanjutkan Entry! [Label: ${label}]`);
+        return { ...sec, waitedSeconds: secIdx, classification: label };
+      } else {
+        this.logActivity(`⏳ [DISTRIBUTION WATCH +${secIdx}s] Dev holding masih ${curDevPct.toFixed(1)}%... menunggu pembagian bundler...`);
+      }
+    }
+
+    // 3. Jika setelah 5 detik penuh (5x cek) Dev TETAP menahan > 55% -> Tolak final
+    const finalDevPct = sec.devPct ?? 100;
+    this.logActivity(`⛔ [DISTRIBUTION WATCH TIMEOUT] Setelah 5 detik penuh, Dev tetap menahan ${finalDevPct.toFixed(1)}% (> 55%). Token dibatalkan.`);
+    return { ...sec, safe: false, waitedSeconds: 5, classification: '⛔ REJECTED_AFTER_5S' };
   }
 
   private startSettingsWatcher(): void {
@@ -1218,7 +1262,7 @@ export class FlashSyndicateRunner {
       return;
     }
 
-    // Guard 3: Token Security Pre-Check (Anti Dev Sold Out & Anti Bundler Hoarding)
+    // Guard 3: Token Security Pre-Check (Anti Dev Sold Out & Anti Bundler Hoarding + 5s Watch Window)
     const sec = await this.checkTokenSecurity(mint);
     if (!sec.safe) {
       this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${symbol}: ${sec.reason}`);
@@ -1226,10 +1270,16 @@ export class FlashSyndicateRunner {
     }
 
     // Eksekusi Beli Bersamaan ke SEMUA 3 LANE (Paralel Komparasi A/B)
-    await this.executeParallelEntry(mint, symbol, delaySec);
+    await this.executeParallelEntry(mint, symbol, delaySec, sec.waitedSeconds, sec.classification);
   }
 
-  private async executeParallelEntry(mint: string, symbol: string, delaySec: number): Promise<void> {
+  private async executeParallelEntry(
+    mint: string,
+    symbol: string,
+    delaySec: number,
+    waitedSeconds: number = 0,
+    classification: string = '⚡ INSTANT (0s)'
+  ): Promise<void> {
     if (!this.enteredMints.has(mint)) {
       this.enteredMints.add(mint);
     }
@@ -1237,7 +1287,7 @@ export class FlashSyndicateRunner {
     const stakeUsd = this.settings.stakeUsd || 5.0;
     const stakeSol = Number((stakeUsd / (this.solPriceUsd > 0 ? this.solPriceUsd : 140.0)).toFixed(4));
 
-    this.logActivity(`⚡ [PARALLEL ENTRY] Meminta kuotasi swap BUY AMM untuk SEMUA 3 LANE...`);
+    this.logActivity(`⚡ [PARALLEL ENTRY] Meminta kuotasi swap BUY AMM untuk SEMUA 3 LANE... [Tipe: ${classification}]`);
     this.logActivity(`   Token: ${symbol} | Mint: ${mint} | Modal: $${stakeUsd.toFixed(2)} USD (${stakeSol} SOL)`);
 
     if (!this.page || this.page.isClosed()) {
@@ -1300,11 +1350,13 @@ export class FlashSyndicateRunner {
         routeData: buyRoute.routeData,
         priceSnapshots: [{ sec: 0, priceUsd: entryPriceUsd, pnlPct: 0, source: 'AMM' }],
         lastSnapshotSec: 0,
+        distributionWaitSeconds: waitedSeconds,
+        entryClassification: classification,
       };
       lane.investedCash = stakeUsd;
       lane.availableCash = Math.max(0, lane.availableCash - stakeUsd);
 
-      this.logActivity(`🎯 [${def.name}] Posisi Terbuka: ${symbol} | Modal: $${stakeUsd.toFixed(2)} | TP: +${def.tpPercent}% | Timeout: ${def.hardTimeoutSeconds}s`, laneId);
+      this.logActivity(`🎯 [${def.name}] Posisi Terbuka: ${symbol} | Modal: $${stakeUsd.toFixed(2)} | TP: +${def.tpPercent}% | Entry: ${classification}`, laneId);
     }
 
     // Eksekusi Real Order jika mode REAL AUTO-BUY pada lane yang dipilih
@@ -1679,6 +1731,8 @@ export class FlashSyndicateRunner {
         dryRun: !isRealLane,
         reclaimRentDone: false,
         priceSnapshots: pos.priceSnapshots || [],
+        distributionWaitSeconds: pos.distributionWaitSeconds || 0,
+        entryClassification: pos.entryClassification || '⚡ INSTANT (0s)',
       };
 
       // Update Statistik Lane Masing-Masing
@@ -1695,7 +1749,7 @@ export class FlashSyndicateRunner {
       lane.closedTrades.unshift(record);
 
       const sign = finalPnlPercent >= 0 ? '+' : '';
-      this.logActivity(`🏁 [${def.name} CLOSED] ${pos.symbol} | Reason: ${reason} | Durasi: ${elapsedSec}s | PnL: ${sign}${finalPnlPercent.toFixed(1)}% (${sign}$${finalPnlUsd.toFixed(2)} USD)`, laneId);
+      this.logActivity(`🏁 [${def.name} CLOSED] ${pos.symbol} | Reason: ${reason} | Durasi: ${elapsedSec}s | PnL: ${sign}${finalPnlPercent.toFixed(1)}% (${sign}$${finalPnlUsd.toFixed(2)} USD) | Entry: ${pos.entryClassification || '⚡ INSTANT (0s)'}`, laneId);
 
       try {
         appendFileSync(join(this.dataDir, 'trades.jsonl'), JSON.stringify(record) + '\n', 'utf8');
