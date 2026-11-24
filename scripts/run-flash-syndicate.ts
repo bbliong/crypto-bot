@@ -1573,16 +1573,16 @@ export class FlashSyndicateRunner {
       let finalPnlSol = pnlSol ?? 0;
       let finalPnlPercent = pnlPercent ?? 0;
       let finalPriceUsd = exitPriceUsd ?? pos.entryPriceUsd;
+      let sellRouteData: any = null;
 
-      // DEV_EARLY_REMOVE: Likuiditas ditarik dev (rugpull) -> total loss (-100%) jika kuotasi tidak ada
+      // KETIKA SINYAL EXIT MUNCUL: Wajib panggil Router Swap lagi untuk mendapatkan kuotasi AMM fresh & routeData riil
       if (reason === 'DEV_EARLY_REMOVE') {
-        if (pnlPercent === undefined || pnlPercent === 0) {
-          finalPnlPercent = -100;
-          finalPnlSol = -pos.stakeSol;
-          finalPriceUsd = 0;
-        }
-      } else if (pnlPercent === undefined && this.page && !this.page.isClosed()) {
+        finalPnlPercent = -100;
+        finalPnlSol = -pos.stakeSol;
+        finalPriceUsd = 0;
+      } else if (reason !== 'NEW_POOL_OVERRIDE' && reason !== 'RUNNER_SHUTDOWN' && this.page && !this.page.isClosed()) {
         try {
+          const t0 = Date.now();
           const sellRoute = await getBrowserSellSwapRoute(
             this.page,
             pos.mint,
@@ -1593,20 +1593,26 @@ export class FlashSyndicateRunner {
             2,
             pos.poolAddress
           );
+          const latency = Date.now() - t0;
           if (sellRoute.ok && sellRoute.quote) {
             const solOut = Number(sellRoute.quote.outAmount || 0) / 1e9;
             finalPnlSol = solOut - pos.stakeSol;
             finalPnlPercent = (finalPnlSol / pos.stakeSol) * 100;
-            finalPriceUsd = sellRoute.impliedPriceUsd || finalPriceUsd;
+            finalPriceUsd = sellRoute.impliedPriceUsd || (solOut * this.solPriceUsd) / (pos.tokenAmount > 0 ? pos.tokenAmount : 1);
+            sellRouteData = sellRoute.routeData;
+            this.logActivity(`⚡ [EXIT SWAP ROUTE] Kuotasi sell didapat: ${solOut.toFixed(4)} SOL ($${(solOut * this.solPriceUsd).toFixed(2)}) | Price: $${finalPriceUsd.toFixed(8)} | Latency: ${latency}ms`, laneId);
           } else {
             const errStr = (sellRoute.error || '').toLowerCase();
+            this.logActivity(`⚠️ [EXIT SWAP ROUTE WARNING] Router gagal (${sellRoute.error || 'Unknown'}). Menggunakan estimasi harga terakhir.`, laneId);
             if (errStr.includes('no route') || errStr.includes('no external pool') || errStr.includes('zero liquidity') || errStr.includes('empty')) {
               finalPnlPercent = -100;
               finalPnlSol = -pos.stakeSol;
               finalPriceUsd = 0;
             }
           }
-        } catch {}
+        } catch (err: any) {
+          this.logActivity(`⚠️ [EXIT SWAP ROUTE ERROR] ${err?.message}`, laneId);
+        }
       }
 
       const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
@@ -1616,23 +1622,27 @@ export class FlashSyndicateRunner {
       if (isRealLane && this.page && !this.page.isClosed()) {
         this.logActivity(`⚡ [REAL SELL ORDER] Eksekusi Real Sell On-Chain untuk ${def.name} ($${pos.stakeUsd.toFixed(2)} USD)...`, laneId);
         try {
-          const sellRoute = await getBrowserSellSwapRoute(
-            this.page,
-            pos.mint,
-            wallet,
-            pos.rawBaseUnits,
-            pos.decimals,
-            this.settings.sellSlippagePercent,
-            3,
-            pos.poolAddress
-          );
-          if (sellRoute.ok && sellRoute.routeData) {
+          let routeDataToUse = sellRouteData;
+          if (!routeDataToUse) {
+            const freshRoute = await getBrowserSellSwapRoute(
+              this.page,
+              pos.mint,
+              wallet,
+              pos.rawBaseUnits,
+              pos.decimals,
+              this.settings.sellSlippagePercent,
+              3,
+              pos.poolAddress
+            );
+            if (freshRoute.ok) routeDataToUse = freshRoute.routeData;
+          }
+          if (routeDataToUse) {
             const submitSell = await this.liveAdapter.submitSwapOrder(this.page, {
               side: 'SELL',
               mint: pos.mint,
               wallet,
               amountBaseUnits: pos.rawBaseUnits,
-              routeData: sellRoute.routeData,
+              routeData: routeDataToUse,
               config: {
                 buySlippagePercent: this.settings.buySlippagePercent,
                 sellSlippagePercent: this.settings.sellSlippagePercent,
