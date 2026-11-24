@@ -1177,11 +1177,13 @@ function renderFullGoldenStyleDashboardHtml() {
       const tbody = document.getElementById('history-tbody');
       if (filteredTrades.length > 0) {
         tbody.innerHTML = filteredTrades.map(t => {
-          const sign = (t.pnlPercent || 0) >= 0 ? '+' : '';
-          const pColor = (t.pnlPercent || 0) >= 0 ? '#10b981' : '#f43f5e';
+          const pnlPct = Number(t.pnlPercent || 0);
+          const sign = pnlPct > 0 ? '+' : '';
+          const pColor = pnlPct > 0 ? '#10b981' : (pnlPct < 0 ? '#f43f5e' : '#94a3b8');
           const tWib = new Date(t.entryTime).toLocaleTimeString('id-ID');
           const tStakeUsd = (t.stakeUsd || 5.0).toFixed(2);
           const tPnlUsd = (t.pnlUsd !== undefined ? t.pnlUsd : ((t.pnlSol || 0) * liveSolUsd)).toFixed(2);
+          const realBadge = t.isRealTrade ? ' <span class="tag-pill" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981; font-size:9px; padding:1px 5px;">⚡ REAL</span>' : '';
           
           let lTag = '<span class="tag-pill" style="background:#1e293b; color:#818cf8; border:1px solid #334155;">⚡ Lane 1</span>';
           if (t.laneId === 'lane2') {
@@ -1191,10 +1193,10 @@ function renderFullGoldenStyleDashboardHtml() {
           }
 
           let rClass = 'tag-pill';
-          if (t.exitReason === 'TAKE_PROFIT') rClass += ' reason-tp';
+          if (pnlPct <= -99 || t.exitReason === 'DEV_EARLY_REMOVE' || t.exitReason === 'ZERO_LAG_DEV_DUMP') rClass += ' reason-rug';
+          else if (t.exitReason === 'TAKE_PROFIT') rClass += ' reason-tp';
           else if (t.exitReason && t.exitReason.includes('TIMEOUT')) rClass += ' reason-to';
           else if (t.exitReason === 'STOP_LOSS') rClass += ' reason-sl';
-          else if (t.exitReason === 'DEV_EARLY_REMOVE' || t.exitReason === 'ZERO_LAG_DEV_DUMP') rClass += ' reason-rug';
 
           const entryBadge = t.entryClassification 
             ? '<br><span style="font-size:9px; padding:1px 5px; border-radius:3px; font-weight:600; ' + 
@@ -1228,7 +1230,7 @@ function renderFullGoldenStyleDashboardHtml() {
             '</div>';
 
           return '<tr>' +
-            '<td>' + lTag + '</td>' +
+            '<td>' + lTag + realBadge + '</td>' +
             '<td>' + tokenDisplay + '</td>' +
             '<td class="mono">' + tWib + '</td>' +
             '<td class="mono">' + (t.elapsedSeconds || 0) + 's</td>' +
