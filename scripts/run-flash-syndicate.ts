@@ -310,6 +310,10 @@ export class FlashSyndicateRunner {
   private rpcWs: WebSocket | null = null;
   private rpcWsPingTimer: NodeJS.Timeout | null = null;
   private subscribedMints = new Set<string>();
+  private isConnecting = false;
+  private devPollInFlight = false;
+  private lastBalanceCheckAt = 0;
+  private lastRentScanAt = 0;
 
   private liveAdapter: FollowerLiveAdapter = new FollowerLiveAdapter();
   private currentWallet: string | null = null;
@@ -1302,32 +1306,125 @@ export class FlashSyndicateRunner {
     return `http://127.0.0.1:${this.proxyPort}`;
   }
 
-  private async connectTab(): Promise<void> {
+  /**
+   * Pastikan tidak ada target tab non-Whale yang hang/crash ("Aw, Snap!") di Chrome CDP.
+   * Tab yang hang membuat Playwright chromium.connectOverCDP timeout terus-menerus.
+   */
+  private async healDeadCdpTabs(): Promise<void> {
     try {
+      const WHALE_TAB_ADDRESS = '3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34';
+      const listRes = await fetch(`${this.cdpEndpoint}/json/list`, { signal: AbortSignal.timeout(3000) });
+      if (!listRes.ok) return;
+      const targets = (await listRes.json()) as Array<{ id: string; type: string; url?: string; webSocketDebuggerUrl?: string }>;
+      const candidatePages = targets.filter(
+        (t) => t.type === 'page' && !String(t.url || '').includes(WHALE_TAB_ADDRESS)
+      );
+
+      let closedAny = false;
+      for (const t of candidatePages) {
+        if (!t.webSocketDebuggerUrl) continue;
+        const alive = await new Promise<boolean>((resolve) => {
+          let settled = false;
+          const finish = (ok: boolean) => {
+            if (settled) return;
+            settled = true;
+            try { ws.close(); } catch {}
+            resolve(ok);
+          };
+          const ws = new WebSocket(t.webSocketDebuggerUrl!);
+          const timer = setTimeout(() => finish(false), 2500);
+          ws.once('open', () => {
+            try {
+              ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: '1+1', returnByValue: true } }));
+            } catch {
+              clearTimeout(timer);
+              finish(false);
+            }
+          });
+          ws.on('message', (raw) => {
+            try {
+              const msg = JSON.parse(raw.toString());
+              if (msg.id === 1) {
+                clearTimeout(timer);
+                finish(Boolean(msg.result?.result?.value === 2));
+              }
+            } catch {}
+          });
+          ws.once('error', () => {
+            clearTimeout(timer);
+            finish(false);
+          });
+          ws.once('close', () => {
+            clearTimeout(timer);
+            finish(false);
+          });
+        });
+
+        if (!alive) {
+          this.logActivity(`🧹 [CDP SELF-HEAL] Menutup tab hang/crash (${t.id.slice(0, 8)}...: ${String(t.url || '').slice(0, 60)}) agar Playwright tidak timeout...`);
+          await fetch(`${this.cdpEndpoint}/json/close/${t.id}`, { signal: AbortSignal.timeout(2000) }).catch(() => {});
+          closedAny = true;
+        }
+      }
+
+      // Pastikan ada minimal 1 tab ringan gmgn.ai jika semua tab non-Whale barusan ditutup
+      if (closedAny) {
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      const afterRes = await fetch(`${this.cdpEndpoint}/json/list`, { signal: AbortSignal.timeout(3000) }).catch(() => null);
+      if (afterRes && afterRes.ok) {
+        const afterTargets = (await afterRes.json()) as Array<{ type: string; url?: string }>;
+        const hasLiveNonWhale = afterTargets.some(
+          (t) => t.type === 'page' && !String(t.url || '').includes(WHALE_TAB_ADDRESS)
+        );
+        if (!hasLiveNonWhale) {
+          const lightUrl = 'https://gmgn.ai/?chain=sol';
+          this.logActivity(`🆕 [CDP SELF-HEAL] Membuka Tab 2 bersih (${lightUrl}) via CDP /json/new...`);
+          await fetch(`${this.cdpEndpoint}/json/new?${encodeURIComponent(lightUrl)}`, { method: 'PUT', signal: AbortSignal.timeout(3000) }).catch(async () => {
+            await fetch(`${this.cdpEndpoint}/json/new?${lightUrl}`, { signal: AbortSignal.timeout(3000) }).catch(() => {});
+          });
+          await new Promise((r) => setTimeout(r, 1500));
+        }
+      }
+    } catch {}
+  }
+
+  private async connectTab(): Promise<void> {
+    if (this.isConnecting || !this.isRunning) return;
+    this.isConnecting = true;
+    try {
+      if (this.cdp) {
+        try { await this.cdp.detach(); } catch {}
+        this.cdp = null;
+      }
+      if (this.browser) {
+        try { await this.browser.close(); } catch {}
+        this.browser = null;
+        this.context = null;
+        this.page = null;
+      }
+
+      await this.healDeadCdpTabs();
       const isolatedEndpoint = await this.ensureCdpIsolationProxy();
       this.browser = await chromium.connectOverCDP(isolatedEndpoint, { timeout: 10000 });
       const contexts = this.browser.contexts();
       this.context = contexts[0] || (await this.browser.newContext());
 
-      const targetUrlPart = `/sol/address/${this.settings.targetDevWallet}`;
       const pages = this.context.pages();
-      let tab = pages.find((p) => p.url().includes(targetUrlPart));
+      const nonWhaleGmgn = pages.filter((p) => !p.url().includes('3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34') && p.url().includes('gmgn.ai'));
+      let tab = nonWhaleGmgn[0];
 
       if (!tab) {
-        // Cari sembarang tab gmgn selain tab Whale 1 (3azG8rmt...)
-        const nonWhalePages = pages.filter((p) => !p.url().includes('3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34') && p.url().includes('gmgn.ai'));
-        if (nonWhalePages.length > 0) {
-          tab = nonWhalePages[0];
-          this.logActivity(`Menggunakan tab GMGN eksisting: ${tab.url()}`);
-          if (!tab.url().includes(this.settings.targetDevWallet)) {
-            this.logActivity(`Navigasi Tab 2 ke Dev aktif: https://gmgn.ai/sol/address/${this.settings.targetDevWallet}?chain=sol`);
-            await tab.goto(`https://gmgn.ai/sol/address/${this.settings.targetDevWallet}?chain=sol`, { waitUntil: 'domcontentloaded', timeout: 45000 });
-          }
+        const lightUrl = 'https://gmgn.ai/?chain=sol';
+        const nonWhaleAny = pages.find((p) => !p.url().includes('3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34'));
+        if (nonWhaleAny) {
+          tab = nonWhaleAny;
+          this.logActivity(`Navigasi tab eksisting ke origin GMGN ringan: ${lightUrl}`);
+          await tab.goto(lightUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
         } else {
-          this.logActivity(`Tab 2 untuk Dev ${this.settings.targetDevWallet.slice(0, 8)}... belum ada. Membuka tab baru di Chrome 9223...`);
+          this.logActivity(`Tab 2 belum ada. Membuka tab baru di Chrome 9223 (${lightUrl})...`);
           tab = await this.context.newPage();
-          const devUrl = `https://gmgn.ai/sol/address/${this.settings.targetDevWallet}?chain=sol`;
-          await tab.goto(devUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+          await tab.goto(lightUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
         }
       } else {
         this.logActivity(`Menghubungkan ke Tab 2 eksisting: ${tab.url()}`);
@@ -1335,14 +1432,16 @@ export class FlashSyndicateRunner {
 
       this.page = tab;
       this.page.on('crash', () => {
-        this.logActivity(`⚠️ [PAGE CRASH DETECTED] Tab 2 crash, mereconnect ke Chrome...`);
+        if (this.page !== tab) return;
+        this.logActivity(`⚠️ [PAGE CRASH DETECTED] Tab 2 crash, membersihkan & reconnect ke Chrome...`);
         this.page = null;
-        setTimeout(() => this.connectTab(), 1000);
+        setTimeout(() => this.connectTab(), 1500);
       });
       this.page.on('close', () => {
+        if (this.page !== tab) return;
         this.logActivity(`⚠️ [PAGE CLOSE DETECTED] Tab 2 tertutup, mereconnect ke Chrome...`);
         this.page = null;
-        setTimeout(() => this.connectTab(), 1000);
+        setTimeout(() => this.connectTab(), 1500);
       });
       this.liveAdapter.attachPageListeners(this.page);
 
@@ -1372,6 +1471,8 @@ export class FlashSyndicateRunner {
       if (this.isRunning) {
         setTimeout(() => this.connectTab(), 5000);
       }
+    } finally {
+      this.isConnecting = false;
     }
   }
 
@@ -1386,20 +1487,27 @@ export class FlashSyndicateRunner {
   private async updateWalletReadiness(): Promise<void> {
     if (!this.page || this.page.isClosed()) return;
     try {
+      const now = Date.now();
       const sess = await this.liveAdapter.detectWalletAndAuth(this.page);
       if (sess.wallet) {
         this.currentWallet = sess.wallet;
-        const bal = await this.liveAdapter.getWalletBalance(sess.wallet);
-        this.currentBalanceSol = bal.balanceSol;
-        if (bal.solUsd && bal.solUsd > 0) {
-          this.solPriceUsd = bal.solUsd;
+        if (now - this.lastBalanceCheckAt >= 60000 || this.currentBalanceSol === null) {
+          this.lastBalanceCheckAt = now;
+          const bal = await this.liveAdapter.getWalletBalance(sess.wallet);
+          this.currentBalanceSol = bal.balanceSol;
+          if (bal.solUsd && bal.solUsd > 0) {
+            this.solPriceUsd = bal.solUsd;
+          }
         }
 
-        try {
-          const scan = await scanEmptyTokenAccounts(undefined, sess.wallet);
-          this.reclaimableRentSol = scan.totalReclaimableSol || 0;
-          this.emptyAccountsCount = scan.emptyCount || 0;
-        } catch {}
+        if (now - this.lastRentScanAt >= 180000) {
+          this.lastRentScanAt = now;
+          try {
+            const scan = await scanEmptyTokenAccounts(undefined, sess.wallet);
+            this.reclaimableRentSol = scan.totalReclaimableSol || 0;
+            this.emptyAccountsCount = scan.emptyCount || 0;
+          } catch {}
+        }
 
         const walletState: FlashWalletState = {
           wallet: this.currentWallet,
@@ -1460,24 +1568,30 @@ export class FlashSyndicateRunner {
   }
 
   private async checkDevActivities(): Promise<void> {
-    if (!this.page || this.page.isClosed()) return;
+    if (!this.page || this.page.isClosed() || this.devPollInFlight) return;
     try {
       const dev = this.settings.targetDevWallet;
       const mm = this.settings.targetMmWallet || 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk';
-      const res = await this.page.evaluate(async ({ d, m }) => {
-        try {
-          const [rDev, rMm] = await Promise.all([
-            fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${d}&type=add&type=remove&limit=6`).then(r => r.json()).catch(() => null),
-            fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${m}&type=buy&limit=6`).then(r => r.json()).catch(() => null)
-          ]);
-          return {
-            devActs: rDev?.data?.activities || [],
-            mmActs: rMm?.data?.activities || []
-          };
-        } catch {
-          return null;
-        }
-      }, { d: dev, m: mm });
+      this.devPollInFlight = true;
+      let res: any = null;
+      try {
+        res = await this.page.evaluate(async ({ d, m }) => {
+          try {
+            const [rDev, rMm] = await Promise.all([
+              fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${d}&type=add&type=remove&limit=6`).then(r => r.json()).catch(() => null),
+              fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${m}&type=buy&limit=6`).then(r => r.json()).catch(() => null)
+            ]);
+            return {
+              devActs: rDev?.data?.activities || [],
+              mmActs: rMm?.data?.activities || []
+            };
+          } catch {
+            return null;
+          }
+        }, { d: dev, m: mm });
+      } finally {
+        this.devPollInFlight = false;
+      }
 
       if (!res) return;
 
@@ -1491,7 +1605,7 @@ export class FlashSyndicateRunner {
             const first = this.seenAddTxs.values().next().value;
             if (first) this.seenAddTxs.delete(first);
           }
-          await this.handleNewPoolDetected(a);
+          void this.handleNewPoolDetected(a);
         } else if (a.event_type === 'remove' && !this.seenRemoveTxs.has(a.tx_hash)) {
           this.seenRemoveTxs.add(a.tx_hash);
           if (this.seenRemoveTxs.size > 500) {
@@ -1524,7 +1638,7 @@ export class FlashSyndicateRunner {
             const quoteSol = Number(a.quote_amount || 0);
             if (quoteSol >= 30) {
               this.logActivity(`🌟 [GMGN LEAD MM SNIPE] Lead MM membeli token ${a.token.symbol} (${mint.slice(0, 8)}...) sebesar ${quoteSol} SOL!`);
-              await this.handleNewPoolDetected({
+              void this.handleNewPoolDetected({
                 ...a,
                 event_type: 'add',
                 quote_amount: quoteSol,
