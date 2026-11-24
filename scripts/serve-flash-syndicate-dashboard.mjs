@@ -269,6 +269,31 @@ function renderFullGoldenStyleDashboardHtml() {
     .nav-btn:hover { background: #334155; color: #fff; }
     .nav-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+    .lane-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #1e293b; color: #cbd5e1; padding: 6px 13px;
+      border-radius: 6px; text-decoration: none; font-size: 0.78rem;
+      font-weight: 600; border: 1px solid #334155; transition: all 0.2s;
+      cursor: pointer;
+    }
+    .lane-btn:hover { background: #334155; color: #fff; }
+    .lane-btn.active {
+      background: #312e81; color: #e0e7ff; border-color: #6366f1;
+      box-shadow: 0 0 10px rgba(99, 102, 241, 0.3);
+    }
+    .lane-btn.active.lane1 {
+      background: #1e1b4b; color: #c7d2fe; border-color: #818cf8;
+      box-shadow: 0 0 10px rgba(129, 140, 248, 0.3);
+    }
+    .lane-btn.active.lane2 {
+      background: #083344; color: #a5f3fc; border-color: #06b6d4;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.3);
+    }
+    .lane-btn.active.lane3 {
+      background: #064e3b; color: #a7f3d0; border-color: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+    }
+
     .live-badge {
       display: inline-flex; align-items: center; gap: 6px;
       background: rgba(16, 185, 129, 0.15); color: var(--emerald);
@@ -773,16 +798,37 @@ function renderFullGoldenStyleDashboardHtml() {
 
     <!-- Riwayat Transaksi Selesai (Semua Lane Ditampilkan dengan Badge) -->
     <div class="history-card">
-      <div class="history-header">
-        <div>
-          <h2 style="font-size: 1.1rem; font-weight: 700; color: #f8fafc;">
-            ✅ Riwayat Lengkap Eksekusi Flash Trade (Komparasi Multi-Lane)
-          </h2>
-          <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 2px;">
-            Menampilkan data kuotasi swap AMM asli dalam Dollar ($ USD), durasi hold, dan alasan exit per skenario
+      <div class="history-header" style="flex-direction: column; gap: 14px; align-items: stretch;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h2 style="font-size: 1.1rem; font-weight: 700; color: #f8fafc;">
+              ✅ Riwayat Lengkap Eksekusi Flash Trade (Komparasi Multi-Lane)
+            </h2>
+            <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 2px;">
+              Menampilkan data kuotasi swap AMM asli dalam Dollar ($ USD), durasi hold, dan alasan exit per skenario
+            </div>
           </div>
+          <span class="tag-pill reason-tp" id="history-counter">0 trade</span>
         </div>
-        <span class="tag-pill reason-tp" id="history-counter">0 trade</span>
+
+        <!-- Lane Filter Bar -->
+        <div class="lane-filter-group" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #0b1120; padding: 8px 12px; border-radius: 10px; border: 1px solid #1e293b;">
+          <span style="font-size: 0.78rem; font-weight: 700; color: #94a3b8; margin-right: 4px; display: inline-flex; align-items: center; gap: 4px;">
+            <span>🎯</span> Filter Lane:
+          </span>
+          <button class="lane-btn active" id="filter-lane-all" onclick="setLaneFilter('all', this)">
+            🌐 Semua Lane (<span id="count-lane-all">0</span>)
+          </button>
+          <button class="lane-btn" id="filter-lane-lane1" onclick="setLaneFilter('lane1', this)">
+            ⚡ Lane 1: Scalper 45s (<span id="count-lane-lane1">0</span>)
+          </button>
+          <button class="lane-btn" id="filter-lane-lane2" onclick="setLaneFilter('lane2', this)">
+            🚀 Lane 2: Moonbag 60s (<span id="count-lane-lane2">0</span>)
+          </button>
+          <button class="lane-btn" id="filter-lane-lane3" onclick="setLaneFilter('lane3', this)">
+            🛡️ Lane 3: Sentinel 18s (<span id="count-lane-lane3">0</span>)
+          </button>
+        </div>
       </div>
 
       <div style="overflow-x: auto;">
@@ -827,6 +873,7 @@ function renderFullGoldenStyleDashboardHtml() {
 
   <script>
     let activeTimeWindow = 'all';
+    let activeLaneFilter = 'all';
     window._lastData = null;
     let liveSolUsd = 140.0;
 
@@ -842,6 +889,20 @@ function renderFullGoldenStyleDashboardHtml() {
       activeTimeWindow = tw;
       document.querySelectorAll('.nav-group .nav-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
+      if (window._lastData) renderDashboardData(window._lastData);
+    }
+
+    function setLaneFilter(lane, btn) {
+      activeLaneFilter = lane;
+      document.querySelectorAll('.lane-filter-group .lane-btn').forEach(b => {
+        b.classList.remove('active', 'lane1', 'lane2', 'lane3');
+      });
+      if (btn) {
+        btn.classList.add('active');
+        if (lane === 'lane1') btn.classList.add('lane1');
+        else if (lane === 'lane2') btn.classList.add('lane2');
+        else if (lane === 'lane3') btn.classList.add('lane3');
+      }
       if (window._lastData) renderDashboardData(window._lastData);
     }
 
@@ -1020,9 +1081,29 @@ function renderFullGoldenStyleDashboardHtml() {
       };
       const cutoff = cutoffMap[activeTimeWindow] || Infinity;
       const now = Date.now();
-      const filteredTrades = cutoff === Infinity 
+      const timeFilteredTrades = cutoff === Infinity 
         ? allTrades 
         : allTrades.filter(t => (now - t.entryTime) <= cutoff);
+
+      // Hitung counter per lane berdasarkan jendela waktu yang aktif
+      const countAll = timeFilteredTrades.length;
+      const countL1 = timeFilteredTrades.filter(t => t.laneId === 'lane1').length;
+      const countL2 = timeFilteredTrades.filter(t => t.laneId === 'lane2').length;
+      const countL3 = timeFilteredTrades.filter(t => t.laneId === 'lane3').length;
+
+      const elCountAll = document.getElementById('count-lane-all');
+      if (elCountAll) elCountAll.innerText = countAll;
+      const elCount1 = document.getElementById('count-lane-lane1');
+      if (elCount1) elCount1.innerText = countL1;
+      const elCount2 = document.getElementById('count-lane-lane2');
+      if (elCount2) elCount2.innerText = countL2;
+      const elCount3 = document.getElementById('count-lane-lane3');
+      if (elCount3) elCount3.innerText = countL3;
+
+      // Filter berdasarkan Lane yang dipilih
+      const filteredTrades = activeLaneFilter === 'all'
+        ? timeFilteredTrades
+        : timeFilteredTrades.filter(t => t.laneId === activeLaneFilter);
 
       document.getElementById('history-counter').innerText = filteredTrades.length + ' trade';
 
