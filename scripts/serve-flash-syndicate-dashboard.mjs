@@ -614,11 +614,17 @@ function renderFullGoldenStyleDashboardHtml() {
       <div class="simple-config-row">
         <div class="cfg-group">
           <span class="cfg-label-clean">💵 Modal per Entry ($ USD):</span>
-          <input type="number" id="cfg-stake-usd" class="cfg-input-stake" step="0.5" min="0.5" max="1000" value="5.00" oninput="syncSolEquivalent(this.value)">
-          <span style="font-size: 0.8rem; color: #94a3b8;" id="disp-stake-sol-eq">(≈ 0.035 SOL)</span>
+          <input type="number" id="cfg-stake-usd" class="cfg-input-stake" step="0.05" min="0.1" max="1000" value="0.25" oninput="syncSolEquivalent(this.value)">
+          <span style="font-size: 0.8rem; color: #94a3b8;" id="disp-stake-sol-eq">(≈ 0.0035 SOL)</span>
+        </div>
+        <div class="cfg-group" style="border-left: 1px solid #1e293b; padding-left: 14px;">
+          <span class="cfg-label-clean">🛡️ Batas Maks Real Buy:</span>
+          <input type="number" id="cfg-max-real-buys" class="cfg-input-stake" style="width: 80px;" min="1" max="20" value="2">
+          <span style="font-size: 0.8rem; color: #38bdf8;" id="disp-real-buys-counter">(0 / 2 Dieksekusi)</span>
+          <button type="button" onclick="resetRealBuysCounter()" style="background: rgba(255,255,255,0.06); border: 1px solid #475569; color: #94a3b8; font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; cursor: pointer; margin-left: 6px;" title="Reset hitungan Real Buy ke 0">🔄 Reset</button>
         </div>
         <button onclick="saveSimpleSettings()" class="btn-stake-save">
-          💾 Simpan Modal ($)
+          💾 Simpan Konfigurasi
         </button>
       </div>
 
@@ -955,20 +961,39 @@ function renderFullGoldenStyleDashboardHtml() {
     async function saveSimpleSettings() {
       const stakeUsd = parseFloat(document.getElementById('cfg-stake-usd').value);
       if (!stakeUsd || stakeUsd <= 0) return alert('Modal stake USD tidak valid');
+      const maxRealBuys = parseInt(document.getElementById('cfg-max-real-buys').value, 10) || 2;
 
       try {
         const res = await fetch(getApiUrl('/api/settings'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ stakeUsd })
+          body: JSON.stringify({ stakeUsd, maxRealBuys })
         });
         const data = await res.json();
         if (data.ok) {
-          alert('✅ Modal $' + stakeUsd.toFixed(2) + ' USD berhasil disimpan!');
+          alert('✅ Pengaturan disimpan: Modal $' + stakeUsd.toFixed(2) + ' USD, Batas Maks ' + maxRealBuys + 'x Real Buy!');
           updateDashboard();
         }
       } catch (err) {
         alert('Gagal menyimpan pengaturan: ' + err.message);
+      }
+    }
+
+    async function resetRealBuysCounter() {
+      if (!confirm('Reset hitungan Real Buy kembali ke 0?')) return;
+      try {
+        const res = await fetch(getApiUrl('/api/settings'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ realBuysCount: 0 })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          alert('✅ Hitungan Real Buy berhasil direset ke 0.');
+          updateDashboard();
+        }
+      } catch (e) {
+        alert('Gagal reset: ' + e.message);
       }
     }
 
@@ -1044,12 +1069,30 @@ function renderFullGoldenStyleDashboardHtml() {
         else cRealL1.classList.add('active');
       }
 
-      // 1.1 Inisialisasi Nilai Stake USD
+      // 1.1 Inisialisasi Nilai Stake USD & Batas Maks Real Buy
       if (!window._formInitialized && s) {
-        const stakeVal = Number(s.stakeUsd) || 5.0;
+        const stakeVal = Number(s.stakeUsd) || 0.25;
         document.getElementById('cfg-stake-usd').value = stakeVal.toFixed(2);
         syncSolEquivalent(stakeVal);
+        const maxBuys = s.maxRealBuys !== undefined ? s.maxRealBuys : 2;
+        const elMax = document.getElementById('cfg-max-real-buys');
+        if (elMax) elMax.value = maxBuys;
         window._formInitialized = true;
+      }
+
+      if (s) {
+        const executed = s.realBuysCount || 0;
+        const maxBuys = s.maxRealBuys !== undefined ? s.maxRealBuys : 2;
+        const elCounter = document.getElementById('disp-real-buys-counter');
+        if (elCounter) {
+          elCounter.innerText = '(' + executed + ' / ' + maxBuys + ' Dieksekusi)';
+          if (executed >= maxBuys) {
+            elCounter.style.color = '#f43f5e';
+            elCounter.innerText += ' [KUOTA PENUH]';
+          } else {
+            elCounter.style.color = '#38bdf8';
+          }
+        }
       }
 
       // 2. Wallet Strip with USD as primary

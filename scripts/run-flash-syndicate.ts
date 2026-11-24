@@ -67,6 +67,8 @@ export interface FlashSettings {
   activeRealLane: 'lane1' | 'lane2' | 'lane3' | 'ALL_REAL' | 'DRY_RUN';
   dryRun: boolean;
   enabled: boolean;
+  maxRealBuys?: number;        // Batas maksimal eksekusi Real Buy sebelum auto-stop ke DRY_RUN
+  realBuysCount?: number;      // Counter real buy yang sudah dieksekusi
   autoReclaimRent: boolean;
   buySlippagePercent: number;
   sellSlippagePercent: number;
@@ -107,6 +109,9 @@ export interface FlashPosition {
   lastSnapshotSec: number;          // Detik terakhir yang sudah disimpan snapshot-nya
   distributionWaitSeconds?: number; // Detik menunggu pembagian token (0 = instan)
   entryClassification?: string;    // Label: '⚡ INSTANT (0s)' atau '⏳ WATCH WINDOW (Xs)'
+  isRealBuy?: boolean;             // Menandakan apakah posisi ini benar-benar dibeli dengan SOL riil
+  realOrderId?: string | null;
+  realTxHash?: string | null;
 }
 
 export interface FlashTradeRecord {
@@ -128,6 +133,7 @@ export interface FlashTradeRecord {
   pnlSol: number;
   exitReason: string;
   dryRun: boolean;
+  isRealTrade?: boolean;
   reclaimRentDone?: boolean;
   priceSnapshots?: PriceSnapshot[]; // Harga swap AMM real tiap 2 detik selama posisi aktif
   distributionWaitSeconds?: number;
@@ -244,6 +250,8 @@ const DEFAULT_SETTINGS: FlashSettings = {
   activeRealLane: 'lane1',
   dryRun: true,
   enabled: true,
+  maxRealBuys: 2,
+  realBuysCount: 0,
   autoReclaimRent: true,
   buySlippagePercent: 15,
   sellSlippagePercent: 20,
@@ -395,6 +403,8 @@ export class FlashSyndicateRunner {
           ...DEFAULT_SETTINGS,
           ...raw,
           stakeUsd: raw.stakeUsd !== undefined ? raw.stakeUsd : (raw.stakeSol ? raw.stakeSol * 140 : 5.0),
+          maxRealBuys: raw.maxRealBuys !== undefined ? raw.maxRealBuys : 2,
+          realBuysCount: raw.realBuysCount !== undefined ? raw.realBuysCount : 0,
         };
       } catch {}
     }
@@ -929,8 +939,16 @@ export class FlashSyndicateRunner {
             this.settings.maxDevHoldingPercent = raw.maxDevHoldingPercent;
             changed = true;
           }
+          if (raw.maxRealBuys !== undefined && raw.maxRealBuys !== this.settings.maxRealBuys) {
+            this.settings.maxRealBuys = raw.maxRealBuys;
+            changed = true;
+          }
+          if (raw.realBuysCount !== undefined && raw.realBuysCount !== this.settings.realBuysCount) {
+            this.settings.realBuysCount = raw.realBuysCount;
+            changed = true;
+          }
           if (changed) {
-            this.logActivity(`🔄 [HOT CONFIG RELOAD] Mode: ${this.settings.dryRun ? 'DRY_RUN' : 'REAL (' + this.settings.activeRealLane.toUpperCase() + ')'} | Enabled: ${this.settings.enabled} | Modal: $${this.settings.stakeUsd} USD | MaxDev: ${this.settings.maxDevHoldingPercent}%`);
+            this.logActivity(`🔄 [HOT CONFIG RELOAD] Mode: ${this.settings.dryRun ? 'DRY_RUN' : 'REAL (' + this.settings.activeRealLane.toUpperCase() + ')'} | Enabled: ${this.settings.enabled} | Modal: $${this.settings.stakeUsd} USD | RealBuy: ${this.settings.realBuysCount || 0}/${this.settings.maxRealBuys || 2} | MaxDev: ${this.settings.maxDevHoldingPercent}%`);
           }
         }
       } catch {}
@@ -1298,7 +1316,7 @@ export class FlashSyndicateRunner {
     }
     const wallet = this.currentWallet || DEFAULT_SWAP_WALLET;
     const stakeUsd = this.settings.stakeUsd || 5.0;
-    const stakeSol = Number((stakeUsd / (this.solPriceUsd > 0 ? this.solPriceUsd : 140.0)).toFixed(4));
+    const stakeSol = Number((stakeUsd / (this.solPriceUsd > 0 ? this.solPriceUsd : 140.0)).toFixed(5));
 
     this.logActivity(`⚡ [PARALLEL ENTRY] Meminta kuotasi swap BUY AMM untuk SEMUA 3 LANE... [Tipe: ${classification}]`);
     this.logActivity(`   Token: ${symbol} | Mint: ${mint} | Modal: $${stakeUsd.toFixed(2)} USD (${stakeSol} SOL)`);
@@ -1375,32 +1393,56 @@ export class FlashSyndicateRunner {
 
     // Eksekusi Real Order jika mode REAL AUTO-BUY pada lane yang dipilih
     if (!this.settings.dryRun) {
-      const targetLane = this.settings.activeRealLane;
-      this.logActivity(`⚡ [REAL BUY ORDER] Mengirim real swap order untuk ${targetLane.toUpperCase()} ($${stakeUsd.toFixed(2)} USD)...`);
-      try {
-        const submitResult = await this.liveAdapter.submitSwapOrder(this.page, {
-          side: 'BUY',
-          mint,
-          wallet,
-          amountBaseUnits: Math.floor(stakeSol * 1_000_000_000).toString(),
-          routeData: buyRoute.routeData,
-          config: {
-            buySlippagePercent: this.settings.buySlippagePercent,
-            sellSlippagePercent: this.settings.sellSlippagePercent,
-            priorityFeeSol: this.settings.priorityFeeSol,
-            tipFeeSol: this.settings.tipFeeSol,
-          } as any,
-          solUsd: this.solPriceUsd,
-          tokenPriceUsd: entryPriceUsd,
-        });
+      const maxBuys = this.settings.maxRealBuys ?? 2;
+      const currentBuys = this.settings.realBuysCount ?? 0;
 
-        if (submitResult.ok) {
-          this.logActivity(`🎉 [REAL BUY SUCCESS] Order Terkirim! OrderId: ${submitResult.orderId} | TxHash: ${submitResult.hash}`);
-        } else {
-          this.logActivity(`❌ [REAL BUY FAILED] Order ditolak: ${submitResult.error}`);
+      if (currentBuys >= maxBuys) {
+        this.logActivity(`🛑 [SAFETY AUTO-STOP] Batas Real Buy (${maxBuys}x) telah tercapai! Mengalihkan ke DRY_RUN secara otomatis.`);
+        this.settings.dryRun = true;
+        this.persistSettings();
+      } else {
+        const targetLane = this.settings.activeRealLane;
+        this.logActivity(`⚡ [REAL BUY ORDER] Mengirim real swap order untuk ${targetLane.toUpperCase()} ($${stakeUsd.toFixed(2)} USD)... (Percobaan ke-${currentBuys + 1} dari maks ${maxBuys}x)`);
+        try {
+          const submitResult = await this.liveAdapter.submitSwapOrder(this.page, {
+            side: 'BUY',
+            mint,
+            wallet,
+            amountBaseUnits: Math.floor(stakeSol * 1_000_000_000).toString(),
+            routeData: buyRoute.routeData,
+            config: {
+              buySlippagePercent: this.settings.buySlippagePercent,
+              sellSlippagePercent: this.settings.sellSlippagePercent,
+              priorityFeeSol: this.settings.priorityFeeSol,
+              tipFeeSol: this.settings.tipFeeSol,
+            } as any,
+            solUsd: this.solPriceUsd,
+            tokenPriceUsd: entryPriceUsd,
+          });
+
+          if (submitResult.ok) {
+            this.settings.realBuysCount = currentBuys + 1;
+            // Tandai posisi lane yang dieksekusi real agar selalu dijual on-chain
+            const activeLaneObj = this.lanes[targetLane === 'ALL_REAL' ? 'lane1' : targetLane];
+            if (activeLaneObj && activeLaneObj.openPosition) {
+              activeLaneObj.openPosition.isRealBuy = true;
+              activeLaneObj.openPosition.realOrderId = submitResult.orderId;
+              activeLaneObj.openPosition.realTxHash = submitResult.hash;
+            }
+
+            this.logActivity(`🎉 [REAL BUY SUCCESS] Order Terkirim! OrderId: ${submitResult.orderId} | TxHash: ${submitResult.hash} | Real Buy Ke: ${this.settings.realBuysCount}/${maxBuys}`);
+
+            if (this.settings.realBuysCount >= maxBuys) {
+              this.logActivity(`🛑 [MAX REAL BUYS REACHED] Kuota ${maxBuys}x Real Auto-Buy ($${stakeUsd.toFixed(2)} USD) terpenuhi! Sistem dikembalikan ke DRY_RUN otomatis demi keamanan modal!`);
+              this.settings.dryRun = true;
+            }
+            this.persistSettings();
+          } else {
+            this.logActivity(`❌ [REAL BUY FAILED] Order ditolak: ${submitResult.error}`);
+          }
+        } catch (err: any) {
+          this.logActivity(`❌ [REAL BUY EXCEPTION] ${err?.message}`);
         }
-      } catch (err: any) {
-        this.logActivity(`❌ [REAL BUY EXCEPTION] ${err?.message}`);
       }
     }
 
@@ -1696,8 +1738,8 @@ export class FlashSyndicateRunner {
 
       const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
 
-      // Jika ini adalah Lane yang dipilih untuk REAL AUTO-BUY: Kirim real sell order ke GMGN
-      const isRealLane = !this.settings.dryRun && (this.settings.activeRealLane === laneId || this.settings.activeRealLane === 'ALL_REAL');
+      // Jika posisi ini dibeli secara nyata (atau mode REAL AUTO-BUY aktif untuk lane ini): Kirim real sell order ke GMGN
+      const isRealLane = pos.isRealBuy === true || (!this.settings.dryRun && (this.settings.activeRealLane === laneId || this.settings.activeRealLane === 'ALL_REAL'));
       if (isRealLane && this.page && !this.page.isClosed()) {
         this.logActivity(`⚡ [REAL SELL ORDER] Eksekusi Real Sell On-Chain untuk ${def.name} ($${pos.stakeUsd.toFixed(2)} USD)...`, laneId);
         try {
@@ -1757,6 +1799,7 @@ export class FlashSyndicateRunner {
         pnlSol: Number(finalPnlSol.toFixed(4)),
         exitReason: reason,
         dryRun: !isRealLane,
+        isRealTrade: isRealLane,
         reclaimRentDone: false,
         priceSnapshots: pos.priceSnapshots || [],
         distributionWaitSeconds: pos.distributionWaitSeconds || 0,
@@ -1787,7 +1830,7 @@ export class FlashSyndicateRunner {
 
       // Reclaim Rent jika SEMUA lane telah menutup posisinya
       const anyLaneStillOpen = Object.values(this.lanes).some((l) => l.openPosition !== null);
-      if (!anyLaneStillOpen && this.settings.autoReclaimRent) {
+      if (!anyLaneStillOpen && (this.settings.autoReclaimRent || pos.isRealBuy)) {
         this.reclaimTokenRentAsync(pos.mint, wallet, pos.symbol);
       }
     } finally {
