@@ -646,6 +646,14 @@ function renderFullGoldenStyleDashboardHtml() {
           </div>
         </div>
 
+        <div class="scenario-radio-card" id="card-real-l2" onclick="setExecutionMode('lane2')">
+          <div class="radio-circle"><div class="radio-circle-inner"></div></div>
+          <div>
+            <div style="font-size: 0.84rem; font-weight: 700; color: #a855f7;">🚀 REAL AUTO-BUY (Lane 2 Moonbag)</div>
+            <div style="font-size: 0.72rem; color: #94a3b8;">Beli nyata di Lane 2 (60s hold/trail), Lane 1 & 3 dry-run</div>
+          </div>
+        </div>
+
         <div class="scenario-radio-card" id="card-real-l3" onclick="setExecutionMode('lane3')">
           <div class="radio-circle"><div class="radio-circle-inner"></div></div>
           <div>
@@ -936,7 +944,7 @@ function renderFullGoldenStyleDashboardHtml() {
       } else if (mode === 'DRY_RUN') {
         isEnabled = true;
         isDry = true;
-      } else if (mode === 'lane1' || mode === 'lane3') {
+      } else if (mode === 'lane1' || mode === 'lane2' || mode === 'lane3') {
         if (!confirm('⚠️ PERINGATAN: Mengaktifkan REAL AUTO-BUY untuk ' + mode.toUpperCase() + '?\\nBot akan menembak transaksi swap on-chain menggunakan saldo nyata wallet!')) return;
         isEnabled = true;
         isDry = false;
@@ -1046,11 +1054,13 @@ function renderFullGoldenStyleDashboardHtml() {
       const pill = document.getElementById('ab-status-pill');
       const cDry = document.getElementById('card-dryrun');
       const cRealL1 = document.getElementById('card-real-l1');
+      const cRealL2 = document.getElementById('card-real-l2');
       const cRealL3 = document.getElementById('card-real-l3');
       const cOff = document.getElementById('card-off');
 
       cDry.classList.remove('active');
       cRealL1.classList.remove('active');
+      if (cRealL2) cRealL2.classList.remove('active');
       cRealL3.classList.remove('active');
       cOff.classList.remove('active');
 
@@ -1065,7 +1075,8 @@ function renderFullGoldenStyleDashboardHtml() {
       } else {
         pill.className = 'status-pill status-real';
         pill.innerText = 'STATUS: REAL ON-CHAIN (' + (s.activeRealLane || 'LANE 1').toUpperCase() + ')';
-        if (s.activeRealLane === 'lane3') cRealL3.classList.add('active');
+        if (s.activeRealLane === 'lane2' && cRealL2) cRealL2.classList.add('active');
+        else if (s.activeRealLane === 'lane3') cRealL3.classList.add('active');
         else cRealL1.classList.add('active');
       }
 
