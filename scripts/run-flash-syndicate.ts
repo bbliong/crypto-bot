@@ -1355,6 +1355,12 @@ export class FlashSyndicateRunner {
       const def = LANES[laneId];
       const lane = this.lanes[laneId];
 
+      // Proteksi Real Position: Jika lane ini sedang memegang posisi riil yang belum selesai, jangan dioverride!
+      if (lane.openPosition && lane.openPosition.isRealBuy) {
+        this.logActivity(`⏳ [LANE REAL BUSY] ${def.name} masih memegang posisi riil ${lane.openPosition.symbol}. Menolak over-ride agar posisi riil selesai sesuai durasi.`);
+        continue;
+      }
+
       if (lane.openPosition) {
         await this.closeLanePosition(laneId, 'NEW_POOL_OVERRIDE', entryPriceUsd, 0, 0);
       }
@@ -1403,6 +1409,14 @@ export class FlashSyndicateRunner {
         this.persistSettings();
       } else {
         const targetLane = this.settings.activeRealLane;
+        const activeLaneObj = this.lanes[targetLane === 'ALL_REAL' ? 'lane1' : targetLane];
+
+        // Jika lane aktif masih memegang posisi riil sebelumnya, lewati order beli ini agar tidak double-entry
+        if (activeLaneObj && activeLaneObj.openPosition && activeLaneObj.openPosition.isRealBuy && activeLaneObj.openPosition.mint !== mint) {
+          this.logActivity(`⏳ [SKIP REAL BUY] Posisi riil sebelumnya (${activeLaneObj.openPosition.symbol}) masih aktif. Menunda entry real token baru.`);
+          return;
+        }
+
         const buyCounterStr = maxBuys > 0 ? `(Transaksi ke-${currentBuys + 1} dari maks ${maxBuys}x)` : `(Transaksi ke-${currentBuys + 1} · Unlimited Mode)`;
         this.logActivity(`⚡ [REAL BUY ORDER] Mengirim real swap order untuk ${targetLane.toUpperCase()} ($${stakeUsd.toFixed(2)} USD)... ${buyCounterStr}`);
         try {
@@ -1425,7 +1439,6 @@ export class FlashSyndicateRunner {
           if (submitResult.ok) {
             this.settings.realBuysCount = currentBuys + 1;
             // Tandai posisi lane yang dieksekusi real agar selalu dijual on-chain
-            const activeLaneObj = this.lanes[targetLane === 'ALL_REAL' ? 'lane1' : targetLane];
             if (activeLaneObj && activeLaneObj.openPosition) {
               activeLaneObj.openPosition.isRealBuy = true;
               activeLaneObj.openPosition.realOrderId = submitResult.orderId;
@@ -1741,8 +1754,8 @@ export class FlashSyndicateRunner {
 
       const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
 
-      // Jika posisi ini dibeli secara nyata (atau mode REAL AUTO-BUY aktif untuk lane ini): Kirim real sell order ke GMGN
-      const isRealLane = pos.isRealBuy === true || (!this.settings.dryRun && (this.settings.activeRealLane === laneId || this.settings.activeRealLane === 'ALL_REAL'));
+      // Jika posisi ini dibeli secara nyata on-chain: Kirim real sell order ke GMGN
+      const isRealLane = pos.isRealBuy === true;
       if (isRealLane && this.page && !this.page.isClosed()) {
         this.logActivity(`⚡ [REAL SELL ORDER] Eksekusi Real Sell On-Chain untuk ${def.name} ($${pos.stakeUsd.toFixed(2)} USD)...`, laneId);
         try {
@@ -1909,7 +1922,7 @@ export class FlashSyndicateRunner {
 // CLI Entrypoint
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  const dryRun = !args.includes('--real');
+  const dryRun = args.includes('--dry-run') ? true : (args.includes('--real') ? false : undefined);
   const onceArg = args.find((a) => a.startsWith('--once='));
   const onceSeconds = onceArg ? parseInt(onceArg.split('=')[1], 10) : undefined;
   const stakeArg = args.find((a) => a.startsWith('--stake=') || a.startsWith('--stake-usd='));
