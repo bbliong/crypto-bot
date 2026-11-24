@@ -831,23 +831,7 @@ export class FlashSyndicateRunner {
           };
         }
 
-        // 2. Cek Creator Status
-        const creatorStatus = res.dev?.creator_token_status;
-        if (creatorStatus === 'creator_close') {
-          return { safe: false, reason: 'DEV_ALREADY_SOLD_OUT (creator_close)', devPct: devHoldingPct };
-        }
-
-        // 3. Cek Bundler Stats
-        const bundlerMaxRatio = Number(res.bundler?.bundler_max_hold_ratio || 0);
-        const bundlerSwapSol = Number(res.bundler?.bundler_swap_quote_amount || 0);
-
-        if (bundlerMaxRatio > 50) {
-          return { safe: false, reason: `BUNDLER_HOARDING_EXCESSIVE (${bundlerMaxRatio.toFixed(1)}% > 50%)`, devPct: devHoldingPct };
-        }
-        if (bundlerSwapSol > 250) {
-          return { safe: false, reason: `BUNDLER_ALREADY_DUMPED (${bundlerSwapSol.toFixed(0)} SOL)`, devPct: devHoldingPct };
-        }
-
+        // Token aman untuk di-frontrun (Dev holding wajar <= 55%, siap dieksekusi bersama Lead MM & bundlers)
         return { safe: true, devPct: devHoldingPct };
       }
       return { safe: true };
