@@ -456,8 +456,8 @@ export const handleFollowerDashboardRequest = (req, res) => {
     return;
   }
 
-  // Dedicated Scenario Detail Timeline (/3scenarios/:id, /add-fol/3scenarios/:id, /golden/:id, etc.)
-  const apPath=pathname.match(/\/(?:3scenarios|4scenarios|scenarios|golden)\/([^/]+)\/?$/);
+  // Dedicated Scenario Detail Timeline (/3scenarios/:id, /add-fol/3scenarios/:id, /golden/:id, /g/:id, etc.)
+  const apPath=pathname.match(/\/(?:3scenarios|4scenarios|scenarios|golden|g)\/([^/]+)\/?$/);
   let apRoute=null;
   try { apRoute=apPath?exactApScenarioId(decodeURIComponent(apPath[1])):null; } catch {}
   if(apRoute && req.method==='GET') {
@@ -747,8 +747,8 @@ export const handleFollowerDashboardRequest = (req, res) => {
     return;
   }
 
-  // Dedicated Live Multi-Scenario Dry-Run Dashboard (/3scenarios, /4scenarios, /scenarios, /golden)
-  if (pathname.includes('/3scenarios') || pathname.includes('/4scenarios') || pathname.includes('/scenarios') || pathname.includes('/golden')) {
+  // Dedicated Live Multi-Scenario Dry-Run Dashboard (/3scenarios, /4scenarios, /scenarios, /golden, /g)
+  if (pathname === '/g' || pathname === '/g/' || pathname.startsWith('/g?') || pathname.includes('/3scenarios') || pathname.includes('/4scenarios') || pathname.includes('/scenarios') || pathname.includes('/golden')) {
     const timeWindow = url.searchParams.get('window') || url.searchParams.get('hours') || 'all';
     const html = render3ScenariosLiveHtml({
       dataDir: process.env.FOLLOWER_DASHBOARD_DATA_DIR || join(ROOT, 'data'),
@@ -1481,7 +1481,7 @@ function renderHtmlDashboard(initialState = {}) {
         <span class="badge badge-live">Live CDP 9223</span>
         <a href="/add-fol/backtest-dynamic" class="badge" style="background: linear-gradient(135deg, rgba(99,102,241,0.3), rgba(16,185,129,0.3)); color: #a5b4fc; border: 1px solid #818cf8; text-decoration: none; font-weight: 800; padding: 4px 10px;">📊 V1 ($5 Cap) ↗</a>
         <a href="/add-fol/backtest-dynamic2" class="badge" style="background: linear-gradient(135deg, rgba(236,72,153,0.3), rgba(168,85,247,0.3)); color: #f472b6; border: 1px solid #c084fc; text-decoration: none; font-weight: 800; padding: 4px 10px;">🚀 V2 ($20 Pool, $1-$5 Tiered) ↗</a>
-        <a href="/add-fol/golden" class="badge" style="background: linear-gradient(135deg, rgba(251,191,36,0.3), rgba(245,158,11,0.3)); color: #fbbf24; border: 1px solid #f59e0b; text-decoration: none; font-weight: 800; padding: 4px 10px;">🏆 Live AP-GOLDEN (Zero-Rug) ↗</a>
+        <a href="/g" class="badge" style="background: linear-gradient(135deg, rgba(251,191,36,0.3), rgba(245,158,11,0.3)); color: #fbbf24; border: 1px solid #f59e0b; text-decoration: none; font-weight: 800; padding: 4px 10px;">🏆 Live AP-GOLDEN (Zero-Rug) ↗</a>
         <a href="/add-fol/liquidity-audit" class="badge" style="background: linear-gradient(135deg, rgba(52,211,153,0.3), rgba(167,139,250,0.3)); color: #6ee7b7; border: 1px solid #34d399; text-decoration: none; font-weight: 800; padding: 4px 10px;">🛡️ Audit Likuiditas ↗</a>
       </div>
     </header>

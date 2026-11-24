@@ -521,7 +521,7 @@ function renderFullGoldenStyleDashboardHtml() {
         <button class="nav-btn" onclick="setTimeWindow('8h', this)">8H</button>
         <button class="nav-btn" onclick="setTimeWindow('4h', this)">4H</button>
         <button class="nav-btn" onclick="setTimeWindow('1h', this)">1H</button>
-        <a href="https://cr.bbliong.io/add-fol/golden" target="_blank" class="nav-btn">🏆 AP-GOLDEN (add-fol) ↗</a>
+        <a href="https://cr.bbliong.io/g" target="_blank" class="nav-btn">🏆 AP-GOLDEN (/g) ↗</a>
       </div>
     </header>
 

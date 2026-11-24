@@ -421,7 +421,7 @@ export async function renderScenarioTimelineHtml({ scenarioId = 'sce4', tokenQue
       </div>
       <div class="nav-group">
         <a href="/add-fol" class="nav-btn">⚡ Live Dashboard</a>
-        <a href="/add-fol/golden" class="nav-btn">🏆 Radar AP-GOLDEN</a>
+        <a href="/g" class="nav-btn">🏆 Radar AP-GOLDEN</a>
         <button onclick="location.reload()" class="nav-btn" style="cursor:pointer; background:#1e293b; color:#38bdf8; border:1px solid #0284c7;">🔄 Refresh</button>
       </div>
       <div class="nav-group" style="margin-top: 8px; font-size: 0.8rem; flex-wrap: wrap; gap: 6px;">

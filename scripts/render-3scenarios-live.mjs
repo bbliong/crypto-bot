@@ -1219,7 +1219,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       </div>
       <div class="nav-group">
         <a href="/add-fol" class="nav-btn">⚡ Live Dashboard</a>
-        <a href="/add-fol/golden" class="nav-btn active">🏆 Live Radar AP-GOLDEN</a>
+        <a href="/g" class="nav-btn active">🏆 Live Radar AP-GOLDEN</a>
         <button onclick="location.reload()" class="nav-btn" style="cursor:pointer; background:#1e293b; color:#38bdf8; border:1px solid #0284c7;">🔄 Refresh Data</button>
       </div>
     </header>
