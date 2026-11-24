@@ -581,13 +581,15 @@ export class FlashSyndicateRunner {
           }
         }
 
-        // Indikator C: Dari daftar holders on-chain
+        // Indikator C: Dari daftar holders on-chain (balance dev terhadap total supply 1 Milyar)
+        // Catatan: h.amount_percentage TIDAK digunakan karena dinormalisasi GMGN hanya ke circulating non-pool holders (selalu 100% di detik 0)
         if (Array.isArray(res.holders) && res.holders.length > 0) {
           for (const h of res.holders) {
             if (h.address === devWallet || h.is_creator === true) {
-              const pctFromAmount = (Number(h.amount_percentage) || 0) * 100;
               const pctFromBalance = h.balance ? (Number(h.balance) / 1_000_000_000) * 100 : 0;
-              devHoldingPct = Math.max(devHoldingPct, pctFromAmount, pctFromBalance);
+              if (pctFromBalance > 0) {
+                devHoldingPct = Math.max(devHoldingPct, pctFromBalance);
+              }
             }
           }
         }
