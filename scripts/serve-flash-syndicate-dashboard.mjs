@@ -619,8 +619,8 @@ function renderFullGoldenStyleDashboardHtml() {
         </div>
         <div class="cfg-group" style="border-left: 1px solid #1e293b; padding-left: 14px;">
           <span class="cfg-label-clean">🛡️ Batas Maks Real Buy:</span>
-          <input type="number" id="cfg-max-real-buys" class="cfg-input-stake" style="width: 80px;" min="1" max="20" value="2">
-          <span style="font-size: 0.8rem; color: #38bdf8;" id="disp-real-buys-counter">(0 / 2 Dieksekusi)</span>
+          <input type="number" id="cfg-max-real-buys" class="cfg-input-stake" style="width: 80px;" min="0" max="999" value="0" placeholder="0 = ∞">
+          <span style="font-size: 0.8rem; color: #38bdf8;" id="disp-real-buys-counter">(0 Dieksekusi · Unlimited ∞)</span>
           <button type="button" onclick="resetRealBuysCounter()" style="background: rgba(255,255,255,0.06); border: 1px solid #475569; color: #94a3b8; font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; cursor: pointer; margin-left: 6px;" title="Reset hitungan Real Buy ke 0">🔄 Reset</button>
         </div>
         <button onclick="saveSimpleSettings()" class="btn-stake-save">
@@ -969,7 +969,8 @@ function renderFullGoldenStyleDashboardHtml() {
     async function saveSimpleSettings() {
       const stakeUsd = parseFloat(document.getElementById('cfg-stake-usd').value);
       if (!stakeUsd || stakeUsd <= 0) return alert('Modal stake USD tidak valid');
-      const maxRealBuys = parseInt(document.getElementById('cfg-max-real-buys').value, 10) || 2;
+      const maxVal = document.getElementById('cfg-max-real-buys').value;
+      const maxRealBuys = (maxVal === '' || isNaN(parseInt(maxVal, 10))) ? 0 : parseInt(maxVal, 10);
 
       try {
         const res = await fetch(getApiUrl('/api/settings'), {
@@ -979,7 +980,8 @@ function renderFullGoldenStyleDashboardHtml() {
         });
         const data = await res.json();
         if (data.ok) {
-          alert('✅ Pengaturan disimpan: Modal $' + stakeUsd.toFixed(2) + ' USD, Batas Maks ' + maxRealBuys + 'x Real Buy!');
+          const limitMsg = maxRealBuys > 0 ? ('Batas Maks ' + maxRealBuys + 'x Real Buy') : 'Mode Unlimited Real Buy (Tanpa Batas)';
+          alert('✅ Pengaturan disimpan: Modal $' + stakeUsd.toFixed(2) + ' USD, ' + limitMsg + '!');
           updateDashboard();
         }
       } catch (err) {
@@ -1082,10 +1084,10 @@ function renderFullGoldenStyleDashboardHtml() {
 
       // 1.1 Inisialisasi Nilai Stake USD & Batas Maks Real Buy
       if (!window._formInitialized && s) {
-        const stakeVal = Number(s.stakeUsd) || 0.25;
+        const stakeVal = Number(s.stakeUsd) || 1.0;
         document.getElementById('cfg-stake-usd').value = stakeVal.toFixed(2);
         syncSolEquivalent(stakeVal);
-        const maxBuys = s.maxRealBuys !== undefined ? s.maxRealBuys : 2;
+        const maxBuys = s.maxRealBuys !== undefined ? s.maxRealBuys : 0;
         const elMax = document.getElementById('cfg-max-real-buys');
         if (elMax) elMax.value = maxBuys;
         window._formInitialized = true;
@@ -1093,14 +1095,19 @@ function renderFullGoldenStyleDashboardHtml() {
 
       if (s) {
         const executed = s.realBuysCount || 0;
-        const maxBuys = s.maxRealBuys !== undefined ? s.maxRealBuys : 2;
+        const maxBuys = s.maxRealBuys !== undefined ? s.maxRealBuys : 0;
         const elCounter = document.getElementById('disp-real-buys-counter');
         if (elCounter) {
-          elCounter.innerText = '(' + executed + ' / ' + maxBuys + ' Dieksekusi)';
-          if (executed >= maxBuys) {
-            elCounter.style.color = '#f43f5e';
-            elCounter.innerText += ' [KUOTA PENUH]';
+          if (maxBuys > 0) {
+            elCounter.innerText = '(' + executed + ' / ' + maxBuys + ' Dieksekusi)';
+            if (executed >= maxBuys) {
+              elCounter.style.color = '#f43f5e';
+              elCounter.innerText += ' [KUOTA PENUH]';
+            } else {
+              elCounter.style.color = '#38bdf8';
+            }
           } else {
+            elCounter.innerText = '(' + executed + ' Dieksekusi · Unlimited ∞)';
             elCounter.style.color = '#38bdf8';
           }
         }

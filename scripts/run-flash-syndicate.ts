@@ -67,7 +67,7 @@ export interface FlashSettings {
   activeRealLane: 'lane1' | 'lane2' | 'lane3' | 'ALL_REAL' | 'DRY_RUN';
   dryRun: boolean;
   enabled: boolean;
-  maxRealBuys?: number;        // Batas maksimal eksekusi Real Buy sebelum auto-stop ke DRY_RUN
+  maxRealBuys?: number;        // Batas maksimal eksekusi Real Buy (0 atau undefined = Tanpa Batas / Unlimited)
   realBuysCount?: number;      // Counter real buy yang sudah dieksekusi
   autoReclaimRent: boolean;
   buySlippagePercent: number;
@@ -250,7 +250,7 @@ const DEFAULT_SETTINGS: FlashSettings = {
   activeRealLane: 'lane1',
   dryRun: true,
   enabled: true,
-  maxRealBuys: 2,
+  maxRealBuys: 0,
   realBuysCount: 0,
   autoReclaimRent: true,
   buySlippagePercent: 15,
@@ -403,7 +403,7 @@ export class FlashSyndicateRunner {
           ...DEFAULT_SETTINGS,
           ...raw,
           stakeUsd: raw.stakeUsd !== undefined ? raw.stakeUsd : (raw.stakeSol ? raw.stakeSol * 140 : 5.0),
-          maxRealBuys: raw.maxRealBuys !== undefined ? raw.maxRealBuys : 2,
+          maxRealBuys: raw.maxRealBuys !== undefined ? raw.maxRealBuys : 0,
           realBuysCount: raw.realBuysCount !== undefined ? raw.realBuysCount : 0,
         };
       } catch {}
@@ -948,7 +948,8 @@ export class FlashSyndicateRunner {
             changed = true;
           }
           if (changed) {
-            this.logActivity(`🔄 [HOT CONFIG RELOAD] Mode: ${this.settings.dryRun ? 'DRY_RUN' : 'REAL (' + this.settings.activeRealLane.toUpperCase() + ')'} | Enabled: ${this.settings.enabled} | Modal: $${this.settings.stakeUsd} USD | RealBuy: ${this.settings.realBuysCount || 0}/${this.settings.maxRealBuys || 2} | MaxDev: ${this.settings.maxDevHoldingPercent}%`);
+            const buyLimitStr = (this.settings.maxRealBuys && this.settings.maxRealBuys > 0) ? `${this.settings.realBuysCount || 0}/${this.settings.maxRealBuys}` : `${this.settings.realBuysCount || 0} (Unlimited)`;
+            this.logActivity(`🔄 [HOT CONFIG RELOAD] Mode: ${this.settings.dryRun ? 'DRY_RUN' : 'REAL (' + this.settings.activeRealLane.toUpperCase() + ')'} | Enabled: ${this.settings.enabled} | Modal: $${this.settings.stakeUsd} USD | RealBuy: ${buyLimitStr} | MaxDev: ${this.settings.maxDevHoldingPercent}%`);
           }
         }
       } catch {}
@@ -1393,16 +1394,17 @@ export class FlashSyndicateRunner {
 
     // Eksekusi Real Order jika mode REAL AUTO-BUY pada lane yang dipilih
     if (!this.settings.dryRun) {
-      const maxBuys = this.settings.maxRealBuys ?? 2;
+      const maxBuys = this.settings.maxRealBuys ?? 0;
       const currentBuys = this.settings.realBuysCount ?? 0;
 
-      if (currentBuys >= maxBuys) {
+      if (maxBuys > 0 && currentBuys >= maxBuys) {
         this.logActivity(`🛑 [SAFETY AUTO-STOP] Batas Real Buy (${maxBuys}x) telah tercapai! Mengalihkan ke DRY_RUN secara otomatis.`);
         this.settings.dryRun = true;
         this.persistSettings();
       } else {
         const targetLane = this.settings.activeRealLane;
-        this.logActivity(`⚡ [REAL BUY ORDER] Mengirim real swap order untuk ${targetLane.toUpperCase()} ($${stakeUsd.toFixed(2)} USD)... (Percobaan ke-${currentBuys + 1} dari maks ${maxBuys}x)`);
+        const buyCounterStr = maxBuys > 0 ? `(Transaksi ke-${currentBuys + 1} dari maks ${maxBuys}x)` : `(Transaksi ke-${currentBuys + 1} · Unlimited Mode)`;
+        this.logActivity(`⚡ [REAL BUY ORDER] Mengirim real swap order untuk ${targetLane.toUpperCase()} ($${stakeUsd.toFixed(2)} USD)... ${buyCounterStr}`);
         try {
           const submitResult = await this.liveAdapter.submitSwapOrder(this.page, {
             side: 'BUY',
@@ -1430,9 +1432,10 @@ export class FlashSyndicateRunner {
               activeLaneObj.openPosition.realTxHash = submitResult.hash;
             }
 
-            this.logActivity(`🎉 [REAL BUY SUCCESS] Order Terkirim! OrderId: ${submitResult.orderId} | TxHash: ${submitResult.hash} | Real Buy Ke: ${this.settings.realBuysCount}/${maxBuys}`);
+            const buyTotalStr = maxBuys > 0 ? `${this.settings.realBuysCount}/${maxBuys}` : `${this.settings.realBuysCount} (Unlimited)`;
+            this.logActivity(`🎉 [REAL BUY SUCCESS] Order Terkirim! OrderId: ${submitResult.orderId} | TxHash: ${submitResult.hash} | Real Buy Ke: ${buyTotalStr}`);
 
-            if (this.settings.realBuysCount >= maxBuys) {
+            if (maxBuys > 0 && this.settings.realBuysCount >= maxBuys) {
               this.logActivity(`🛑 [MAX REAL BUYS REACHED] Kuota ${maxBuys}x Real Auto-Buy ($${stakeUsd.toFixed(2)} USD) terpenuhi! Sistem dikembalikan ke DRY_RUN otomatis demi keamanan modal!`);
               this.settings.dryRun = true;
             }
