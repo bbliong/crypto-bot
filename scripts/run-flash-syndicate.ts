@@ -502,41 +502,124 @@ export class FlashSyndicateRunner {
     });
   }
 
-  private async ensureTokenSubscribed(mint: string): Promise<void> {
-    if (!mint || this.subscribedMints.has(mint) || !this.page || this.page.isClosed()) return;
+  private async ensureFlashGmgnWs(): Promise<boolean> {
+    if (!this.cdp) return false;
     try {
-      const sent = await this.page.evaluate((m) => {
-        const ws = (window as any).__gmgnWs;
+      const expr = `(() => {
+        const cur = window.__flashGmgnWs || window.__gmgnWs;
+        if (cur && cur.readyState === 1) {
+          return Promise.resolve({ ok: true, created: false });
+        }
+        return new Promise((resolve) => {
+          try {
+            if (window.__flashGmgnWs) {
+              try { window.__flashGmgnWs.close(); } catch {}
+            }
+            if (window.__flashGmgnHeartbeat) {
+              clearInterval(window.__flashGmgnHeartbeat);
+            }
+            const uuid = Math.random().toString(16).slice(2, 18);
+            const url = "wss://ws.gmgn.ai/v2/ws?device_id=2d641f4c-9eb7-4dda-8e7e-9a0e273b7757&tab_id=" + uuid.slice(0, 12) + "&fp_did=53b08a7a5aa335d9621f3643748ed83f&client_id=gmgn_web_20261015-5468-4781410&from_app=gmgn&app_ver=20261015-5468-4781410&tz_name=Asia_Jakarta&tz_offset=25200&app_lang=en-US&os=web&worker=0&uuid=" + uuid + "&reconnect=0";
+            const s = new WebSocket(url);
+            const timer = setTimeout(() => {
+              try { s.close(); } catch {}
+              resolve({ ok: false, created: true, reason: "timeout" });
+            }, 4000);
+            s.onopen = () => {
+              clearTimeout(timer);
+              window.__flashGmgnWs = s;
+              window.__gmgnWs = s;
+              window.__flashGmgnHeartbeat = setInterval(() => {
+                if (s.readyState === 1) {
+                  try { s.send(JSON.stringify({ action: "heartbeat" })); } catch {}
+                }
+              }, 25000);
+              resolve({ ok: true, created: true });
+            };
+            s.onerror = () => {
+              clearTimeout(timer);
+              resolve({ ok: false, created: true, reason: "error" });
+            };
+          } catch (err) {
+            resolve({ ok: false, created: false, reason: String(err) });
+          }
+        });
+      })()`;
+
+      const evalRes = await this.cdp.send('Runtime.evaluate', {
+        expression: expr,
+        awaitPromise: true,
+        returnByValue: true,
+      }) as any;
+      const val = evalRes?.result?.value;
+      if (val?.created) {
+        this.subscribedMints.clear();
+        if (val?.ok) {
+          this.logActivity(`🔌 [GMGN WS] Dedicated socket page context tersambung (siap sub-second stream).`);
+        } else {
+          this.logActivity(`⚠️ [GMGN WS] Gagal sambung dedicated socket: ${val?.reason || 'unknown'}`);
+        }
+      }
+      return Boolean(val?.ok);
+    } catch (err: any) {
+      this.logActivity(`⚠️ [GMGN WS] Error ensureFlashGmgnWs: ${err?.message || err}`);
+      return false;
+    }
+  }
+
+  private async ensureTokenSubscribed(mint: string): Promise<void> {
+    if (!mint || !this.cdp) return;
+    const ready = await this.ensureFlashGmgnWs();
+    if (!ready) {
+      this.logActivity(`⚠️ [GMGN WS] Tidak bisa subscribe ${mint.slice(0, 8)}... karena socket belum ready.`);
+      return;
+    }
+    if (this.subscribedMints.has(mint)) return;
+    try {
+      const mSafe = JSON.stringify(mint);
+      const expr = `(() => {
+        const ws = window.__flashGmgnWs || window.__gmgnWs;
         if (!ws || ws.readyState !== 1) return false;
+        const m = ${mSafe};
         ws.send(JSON.stringify({
           action: 'subscribe',
           channel: 'token_activity',
           f: 'w',
-          id: `sub_act_${m.slice(0, 8)}`,
+          id: 'sub_act_' + m.slice(0, 8),
           data: [{ chain: 'sol', addresses: m }]
         }));
         ws.send(JSON.stringify({
           action: 'subscribe',
           channel: 'token_activity_info_all',
           f: 'w',
-          id: `sub_act_all_${m.slice(0, 8)}`,
+          id: 'sub_act_all_' + m.slice(0, 8),
           data: [{ chain: 'sol', addresses: m }]
         }));
         ws.send(JSON.stringify({
           action: 'subscribe',
           channel: 'token_stat',
           f: 'w',
-          id: `sub_stat_${m.slice(0, 8)}`,
+          id: 'sub_stat_' + m.slice(0, 8),
           data: [{ chain: 'sol', addresses: m }]
         }));
         return true;
-      }, mint);
+      })()`;
+
+      const evalRes = await this.cdp.send('Runtime.evaluate', {
+        expression: expr,
+        returnByValue: true,
+      }) as any;
+      const sent = Boolean(evalRes?.result?.value);
 
       if (sent) {
         this.subscribedMints.add(mint);
         this.logActivity(`📡 [GMGN WS] Subscribed sub-second channels (token_activity & token_stat) untuk ${mint.slice(0, 8)}...`);
+      } else {
+        this.logActivity(`⚠️ [GMGN WS] Gagal subscribe ${mint.slice(0, 8)}... (socket readyState != 1).`);
       }
-    } catch {}
+    } catch (err: any) {
+      this.logActivity(`⚠️ [GMGN WS] Exception subscribe ${mint.slice(0, 8)}...: ${err?.message || err}`);
+    }
   }
 
   private attachCdpSocketFrames(cdp: CDPSession): void {
@@ -580,8 +663,9 @@ export class FlashSyndicateRunner {
                 } else if (ev === 'buy' || ev === 'sell') {
                   const maker = String(act.m || act.wa || act.ad || '');
                   const solUsdRef = this.solPriceUsd > 0 ? this.solPriceUsd : 70;
-                  const solAmt = Number(act.qa) > 0 ? Number(act.qa) : (Number(act.u || 0) / solUsdRef);
-                  const tokPct = Number(act.au) > 0 ? (Number(act.au) / 1_000_000_000) * 100 : 0;
+                  const solAmt = Number(act.qa) > 0 ? Number(act.qa) : (Number(act.au || act.u || 0) / solUsdRef);
+                  // Di GMGN WS payload: `ba` = base token qty, `qa` = SOL qty, `au` = nilai USD
+                  const tokPct = Number(act.ba) > 0 ? (Number(act.ba) / 1_000_000_000) * 100 : 0;
                   const isLeadMmInitial = maker === (this.settings.targetMmWallet || '') && solAmt >= 20;
 
                   if (ev === 'buy') {
@@ -613,7 +697,7 @@ export class FlashSyndicateRunner {
               if (Array.isArray(act.t)) act.t.forEach((t: any) => makerTags.push(String(t).toLowerCase()));
               const isDevOrBundler = makerTags.some((t) => t === 'dev' || t === 'bundler' || t === 'creator');
               if (isDevOrBundler) {
-                const usd = Number(act.u || 0);
+                const usd = Number(act.au || act.u || 0);
                 const price = Number(act.p || 0);
                 for (const [laneId, lane] of Object.entries(this.lanes)) {
                   if (lane.openPosition && lane.openPosition.mint === act.a) {
@@ -1022,7 +1106,6 @@ export class FlashSyndicateRunner {
     this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=20s)`);
 
     let lastLogSec = -3;
-    let lastApiCheckMs = 0;
 
     while (true) {
       const now = Date.now();
@@ -1082,11 +1165,6 @@ export class FlashSyndicateRunner {
       if (waitedSec - lastLogSec >= 3) {
         lastLogSec = waitedSec;
         this.logActivity(`⏳ [WS GATE +${waitedSec}s | pool ${poolAgeSec}s] uniqB=${tracker.uniqueBuyers.size}/18 | addBuy=${tracker.addBuySol.toFixed(1)}/8 SOL | net=${netAddedSol >= 0 ? '+' : ''}${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}%`);
-      }
-
-      // Cek API tiap 3 detik sebagai deteksi backup dev hoarder / remove jika WS belum menyentuh
-      if (now - lastApiCheckMs >= 3000) {
-        lastApiCheckMs = now;
       }
 
       await new Promise((r) => setTimeout(r, 500));
@@ -1275,6 +1353,9 @@ export class FlashSyndicateRunner {
       this.cdp = await this.context.newCDPSession(this.page);
       this.attachCdpSocketFrames(this.cdp);
       await this.cdp.send('Network.enable');
+
+      // Buka dedicated GMGN WebSocket di page context segera agar siap sebelum trigger masuk
+      await this.ensureFlashGmgnWs();
 
       // Trigger user_info fetch agar Bearer Token GMGN langsung tertangkap
       this.page.evaluate(() => {
