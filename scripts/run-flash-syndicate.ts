@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
 import { join } from 'node:path';
 import { chromium, type Browser, type BrowserContext, type Page, type CDPSession } from 'playwright';
 import WebSocket from 'ws';
@@ -146,9 +147,73 @@ export interface LaneState {
   lastTickLogAt?: number;
 }
 
+export interface RaceEntrant {
+  wallet: string;
+  label: string;
+  role: 'LEAD_MM' | 'DEV' | 'BUNDLER';
+  sig: string;
+  timestamp: number;
+  offsetMs: number;
+  rank: number;
+}
+
+export interface RaceWave {
+  waveId: string;
+  startTime: number;
+  lastEventTime: number;
+  entrants: RaceEntrant[];
+  seenWallets: string[];
+}
+
+export interface MonitoredSyndicateWallet {
+  addr: string;
+  label: string;
+  role: 'LEAD_MM' | 'DEV' | 'BUNDLER';
+}
+
+export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
+  // Anchor Whales & Leaders
+  { addr: 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk', label: '🌟 Lead MM Whale (Anchor)', role: 'LEAD_MM' },
+
+  // Dev Wallets (Rotational Creators)
+  { addr: 'AJuAEVAJ5z2yyz1R2vxUpo5LaBsfMpkQc4d28agcvSRa', label: '🛠️ Dev 2 (Active Today)', role: 'DEV' },
+  { addr: 'CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG', label: '🛠️ Dev 1 (Old Dormant)', role: 'DEV' },
+  { addr: '7fCCsPR2CosxZSwiSUnrzYzFmMXQ5ShoMLy2nSJ1ep8s', label: '🛠️ Dev 3 (Rotational)', role: 'DEV' },
+
+  // Tier 3 Core Bundlers (Slot 0 Snipers & Census Bundlers)
+  { addr: '24tyPZ6UYfgcqH4z6x7cZsywV2evUBPHwtcWccBJx7FH', label: '📦 Bundler (24tyPZ)', role: 'BUNDLER' },
+  { addr: 'cocoEeheHDDSMmqdH5xJN3QN8ZQpYBQF8tBtTeNtkg4', label: '📦 Bundler (cocoEe)', role: 'BUNDLER' },
+  { addr: 'dE6UV4r1dMejnYpGJofWmTkWN1W1uYkY6YcXWbWDLLF', label: '📦 Bundler (dE6UV4)', role: 'BUNDLER' },
+  { addr: 'DsNKf3BiyJh8UDx4ZkTPd46iWpoczAT1pPBH9iDk8JdB', label: '📦 Bundler (DsNKf3)', role: 'BUNDLER' },
+  { addr: '22CztCPo2JtwZVFEZpiNKM82zBbdKvf2V1wHphdAxi5s', label: '📦 Bundler (22CztC)', role: 'BUNDLER' },
+  { addr: '3hjMEprQebmmXCq28EMxSFwC1fVYfaNtFJuJHHw6uSf5', label: '📦 Bundler (3hjMEp)', role: 'BUNDLER' },
+  { addr: 'c2WV4hAQ5f2teNEkbfNbW1ARou4Mg3pBZ8SjgFWmgYQ', label: '📦 Bundler (c2WV4h)', role: 'BUNDLER' },
+  { addr: 'C997Bg42sazfChubec9hHHdZMdyU2B2EcAE3m45aivKh', label: '📦 Bundler (C997Bg)', role: 'BUNDLER' },
+  { addr: '9ibxSSLWR4Eiz2qJqnB6Wf31jcrC4q1uBUoKZbYDxaya', label: '📦 Bundler (9ibxSS)', role: 'BUNDLER' },
+  { addr: '7SnfJexdm7tCLhuMWgaY1GyRSrFD8Nwod3J55XftLzAe', label: '📦 Bundler (7SnfJe)', role: 'BUNDLER' },
+  { addr: '3ViyJHNUrj18cC3TqYSmzXaQm3KrssQZcLuuWKEPeDGp', label: '📦 Bundler (3ViyJH)', role: 'BUNDLER' },
+  { addr: 'Er5V34VPP3vayWiGvsbxmoXYPa7o66KMhEu2peFf241G', label: '📦 Bundler (Er5V34)', role: 'BUNDLER' },
+  { addr: '6vuQJT7Psjg4JFa4V8U1SvFc8dRCkMYS6LqrugtbGh5t', label: '📦 Bundler (6vuQJT)', role: 'BUNDLER' },
+  { addr: '5BwnTXH9af5SUHTdU7FMW9iJZcYHkviXcgi2hXU6kjBT', label: '📦 Bundler (5BwnTX)', role: 'BUNDLER' },
+  { addr: 'DqdfbDGHLjosiAgTPoCbFnm6Cpg4nbvHP7tQmUe5ivbh', label: '📦 Bundler (DqdfbD)', role: 'BUNDLER' },
+  { addr: '5DcL9VWvThWx1HwmXQAYi4ivxuVan6MsishGpQt9guWZ', label: '📦 Bundler (5DcL9V)', role: 'BUNDLER' },
+  { addr: 'B4F8ShfaGPTrZAc686DBVUg1oJEcvEqSvCF337UcDT32', label: '📦 Bundler (B4F8Sh)', role: 'BUNDLER' },
+  { addr: '7hm4V7g2hfdmhaA2c6KLnnAoYsp8CvY8B5xYhCbNjppR', label: '📦 Bundler (7hm4V7)', role: 'BUNDLER' },
+  { addr: '81AqHk7VWuNoPFRMhUf95hhE6WgFeQ5vfFZRJYfXLybF', label: '📦 Bundler (81AqHk)', role: 'BUNDLER' },
+  { addr: '3DRDih4L2NmNQkj5KtS3Jh4ttDghfVSmVQpNroK9x4oB', label: '📦 Bundler (3DRDih)', role: 'BUNDLER' },
+  { addr: '5g1mwxRCFcB3PeBkpVRJoB1RH7fwY9ttJm4gAYJrzcf9', label: '📦 Bundler (5g1mwx)', role: 'BUNDLER' },
+  { addr: 'YDukYoKDggXdnFzEi3BH1narzRewWRKiFyLRa5JHbFH', label: '📦 Bundler (YDukYo)', role: 'BUNDLER' },
+  { addr: '4nHVwiKMPfiYtp8XNUDG6kunmctFhFrzBJ6xP4JCUC4m', label: '📦 Bundler (4nHVwi)', role: 'BUNDLER' },
+];
+
 export interface FlashMultiLaneState {
   updatedAt: number;
   solPriceUsd: number;
+  latestRaceWave?: {
+    waveId: string;
+    startTime: number;
+    entrants: RaceEntrant[];
+  };
   lanes: Record<string, LaneState>;
 }
 
@@ -163,7 +228,8 @@ export interface FlashWalletState {
 }
 
 const DEFAULT_SETTINGS: FlashSettings = {
-  targetDevWallet: 'CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG',
+  targetDevWallet: 'AJuAEVAJ5z2yyz1R2vxUpo5LaBsfMpkQc4d28agcvSRa',
+  targetMmWallet: 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk',
   minAddSol: 80.0,
   maxAddSol: 95.0,
   maxEntryDelaySeconds: 15,
@@ -192,6 +258,10 @@ export class FlashSyndicateRunner {
   private seenRemoveTxs = new Set<string>();
   private seenRpcSigs = new Set<string>();
   private closingLanes = new Set<string>();
+  private enteredMints = new Set<string>();
+  private subIdToWallet = new Map<number, MonitoredSyndicateWallet>();
+  private currentRaceWave: RaceWave | null = null;
+  private isProcessingTrigger = false;
 
   // Multi-Lane Parallel States
   private lanes: Record<string, LaneState> = {};
@@ -215,6 +285,11 @@ export class FlashSyndicateRunner {
   private reclaimableRentSol: number = 0;
   private emptyAccountsCount: number = 0;
 
+  // CDP Isolation Proxy (Port 9224) untuk memproteksi Tab 1 Whale dari Playwright
+  private proxyServer: Server | null = null;
+  private proxyWss: WebSocket.Server | null = null;
+  private proxyPort: number = 9224;
+
   constructor(options: {
     cdpEndpoint?: string;
     dataDir?: string;
@@ -233,6 +308,18 @@ export class FlashSyndicateRunner {
     if (options.stakeUsd !== undefined) this.settings.stakeUsd = options.stakeUsd;
 
     this.initLanes();
+
+    // Prime enteredMints from trades.jsonl jika sudah ada
+    const tradesPath = join(this.dataDir, 'trades.jsonl');
+    if (existsSync(tradesPath)) {
+      try {
+        const lines = readFileSync(tradesPath, 'utf8').trim().split('\n').filter(Boolean);
+        for (const l of lines) {
+          const t = JSON.parse(l);
+          if (t.mint) this.enteredMints.add(t.mint);
+        }
+      } catch {}
+    }
 
     if (options.onceSeconds && options.onceSeconds > 0) {
       this.onceTimeoutTimer = setTimeout(() => {
@@ -319,6 +406,11 @@ export class FlashSyndicateRunner {
       const state: FlashMultiLaneState = {
         updatedAt: Date.now(),
         solPriceUsd: this.solPriceUsd,
+        latestRaceWave: this.currentRaceWave ? {
+          waveId: this.currentRaceWave.waveId,
+          startTime: this.currentRaceWave.startTime,
+          entrants: this.currentRaceWave.entrants,
+        } : undefined,
         lanes: this.lanes,
       };
       writeFileSync(join(this.dataDir, 'flash-multi-lane-state.json'), JSON.stringify(state, null, 2), 'utf8');
@@ -472,30 +564,144 @@ export class FlashSyndicateRunner {
     });
   }
 
+  private recordBundlerRace(wallet: MonitoredSyndicateWallet, sig: string): void {
+    const now = Date.now();
+    // Wave baru jika belum ada wave atau wave sebelumnya idle > 8000ms
+    if (!this.currentRaceWave || (now - this.currentRaceWave.lastEventTime > 8000)) {
+      this.currentRaceWave = {
+        waveId: `wave_${now}`,
+        startTime: now,
+        lastEventTime: now,
+        entrants: [],
+        seenWallets: [],
+      };
+    }
+
+    const wave = this.currentRaceWave;
+    wave.lastEventTime = now;
+
+    if (wave.seenWallets.includes(wallet.addr)) {
+      return; // Sudah tercatat di wave ini
+    }
+    wave.seenWallets.push(wallet.addr);
+
+    const offsetMs = now - wave.startTime;
+    const rank = wave.entrants.length + 1;
+    const entrant: RaceEntrant = {
+      wallet: wallet.addr,
+      label: wallet.label,
+      role: wallet.role,
+      sig,
+      timestamp: now,
+      offsetMs,
+      rank,
+    };
+    wave.entrants.push(entrant);
+
+    const medal = rank === 1
+      ? '🥇 #1 MASUK PERTAMA'
+      : rank === 2
+      ? `🥈 #2 MENYUSUL (+${offsetMs}ms)`
+      : rank === 3
+      ? `🥉 #3 MENYUSUL (+${offsetMs}ms)`
+      : `🏃 #${rank} MENYUSUL (+${offsetMs}ms)`;
+
+    this.logActivity(`🏁 [BUNDLER RACE TRACKER] ${medal}: ${entrant.label} (${entrant.wallet.slice(0, 8)}...) | Sig: ${sig.slice(0, 16)}...`);
+    this.persistMultiLaneState();
+  }
+
+  private async extractMintFromSig(sig: string): Promise<string | null> {
+    const rpcUrl = getSolanaRpcUrl();
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const res = await fetch(rpcUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getTransaction',
+            params: [sig, { encoding: 'jsonParsed', commitment: 'confirmed', maxSupportedTransactionVersion: 0 }]
+          })
+        });
+        const data = await res.json();
+        const balances = data?.result?.meta?.postTokenBalances || [];
+        for (const b of balances) {
+          if (b.mint && b.mint !== 'So11111111111111111111111111111111111111112') {
+            return b.mint;
+          }
+        }
+        if (attempt < 3) await new Promise((r) => setTimeout(r, 200));
+      } catch {
+        if (attempt < 3) await new Promise((r) => setTimeout(r, 200));
+      }
+    }
+    return null;
+  }
+
+  private async handleOnchainSyndicateTrigger(sig: string, w: MonitoredSyndicateWallet): Promise<void> {
+    if (!this.settings.enabled) return;
+    if (this.isProcessingTrigger) return;
+    this.isProcessingTrigger = true;
+
+    try {
+      // 1. Ekstrak mint token langsung dari tx on-chain
+      let mint: string | null = await this.extractMintFromSig(sig);
+
+      // 2. Jika belum ter-parse dari tx, fallback ke GMGN wallet activities
+      if (!mint) {
+        await this.checkDevActivities();
+        return;
+      }
+
+      if (this.enteredMints.has(mint)) {
+        return;
+      }
+      this.enteredMints.add(mint);
+
+      this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} dari ${w.label}! Menjalankan Front-Run 3 Lane...`);
+
+      // 3. Security Pre-Check (Dev Holding <= 55%, Anti Sold Out, Bundler Status)
+      const sec = await this.checkTokenSecurity(mint);
+      if (!sec.safe) {
+        this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] Mint ${mint.slice(0, 8)}...: ${sec.reason}`);
+        return;
+      }
+
+      // 4. Eksekusi Beli Bersamaan ke SEMUA 3 LANE
+      await this.executeParallelEntry(mint, 'SYNDICATE', 1);
+    } catch (err: any) {
+      this.logActivity(`⚠️ [ON-CHAIN TRIGGER ERROR] ${err?.message}`);
+    } finally {
+      this.isProcessingTrigger = false;
+    }
+  }
+
   private connectSolanaRpcWs(): void {
     if (this.rpcWs) {
       try { this.rpcWs.terminate(); } catch {}
       this.rpcWs = null;
     }
     const wsUrl = getSolanaRpcWsUrl();
-    const devWallet = this.settings.targetDevWallet;
-    if (!devWallet) return;
+    const wallets = KNOWN_SYNDICATE_WALLETS;
 
     try {
       this.rpcWs = new WebSocket(wsUrl);
+      this.subIdToWallet.clear();
 
       this.rpcWs.on('open', () => {
-        this.logActivity(`🟢 [SOLANA RPC WS] Terhubung ke ${wsUrl}. logsSubscribe aktif ke Dev: ${devWallet.slice(0, 8)}...`);
-        const subReq = {
-          jsonrpc: '2.0',
-          id: Date.now(),
-          method: 'logsSubscribe',
-          params: [
-            { mentions: [devWallet] },
-            { commitment: 'processed' }
-          ]
-        };
-        this.rpcWs?.send(JSON.stringify(subReq));
+        this.logActivity(`🟢 [SOLANA RPC WS] Terhubung ke ${wsUrl}. Subscribing ${wallets.length} wallet jaringan sindikat (Lead MM, Devs, & Core Bundlers)...`);
+        wallets.forEach((w, idx) => {
+          this.rpcWs?.send(JSON.stringify({
+            jsonrpc: '2.0',
+            id: idx + 1,
+            method: 'logsSubscribe',
+            params: [
+              { mentions: [w.addr] },
+              { commitment: 'processed' }
+            ]
+          }));
+        });
 
         if (this.rpcWsPingTimer) clearInterval(this.rpcWsPingTimer);
         this.rpcWsPingTimer = setInterval(() => {
@@ -508,27 +714,49 @@ export class FlashSyndicateRunner {
       this.rpcWs.on('message', async (data: WebSocket.Data) => {
         try {
           const msg = JSON.parse(data.toString());
+          if (msg.result !== undefined && typeof msg.id === 'number') {
+            const w = wallets[msg.id - 1];
+            if (w) {
+              this.subIdToWallet.set(msg.result, w);
+            }
+            return;
+          }
+
           if (msg.method === 'logsNotification') {
+            const subId = msg.params?.subscription;
+            const w = this.subIdToWallet.get(subId);
             const sig = msg.params?.result?.value?.signature;
             if (sig) {
               if (this.seenRpcSigs.has(sig)) return;
               this.seenRpcSigs.add(sig);
-              if (this.seenRpcSigs.size > 1000) {
+              if (this.seenRpcSigs.size > 2000) {
                 const first = this.seenRpcSigs.values().next().value;
                 if (first) this.seenRpcSigs.delete(first);
               }
             }
-            const logs = msg.params?.result?.value?.logs || [];
-            const logStr = logs.join(' ');
-            if (
-              logStr.includes('Initialize') ||
-              logStr.includes('AddLiquidity') ||
-              logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') ||
-              logStr.includes('Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB') ||
-              logStr.includes('675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8')
-            ) {
-              this.logActivity(`⚡ [SOLANA RPC 0ms EVENT] Terdeteksi genesis pool AMM dari Dev! Sig: ${sig?.slice(0, 8)}...`);
-              void this.checkDevActivities();
+
+            if (w && sig) {
+              // Catat urutan balapan bundler
+              this.recordBundlerRace(w, sig);
+
+              // Cek apakah ini genesis pool dari Dev atau Lead MM 50 SOL snipe
+              const logs = msg.params?.result?.value?.logs || [];
+              const logStr = logs.join(' ');
+
+              const isDevGenesis = w.role === 'DEV' && (
+                logStr.includes('Initialize') ||
+                logStr.includes('AddLiquidity') ||
+                logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') ||
+                logStr.includes('Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB') ||
+                logStr.includes('675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8')
+              );
+
+              const isLeadMmSnipe = w.role === 'LEAD_MM';
+
+              if (isDevGenesis || isLeadMmSnipe) {
+                this.logActivity(`⚡ [SOLANA RPC TRIGGER] Terdeteksi aksi ${w.label}! Sig: ${sig.slice(0, 16)}...`);
+                void this.handleOnchainSyndicateTrigger(sig, w);
+              }
             }
           }
         } catch {}
@@ -669,9 +897,91 @@ export class FlashSyndicateRunner {
     }, 3000);
   }
 
+  private async ensureCdpIsolationProxy(): Promise<string> {
+    if (this.proxyServer) {
+      return `http://127.0.0.1:${this.proxyPort}`;
+    }
+
+    const verRes = await fetch(`${this.cdpEndpoint}/json/version`);
+    const verData = await verRes.json();
+    const chromeBrowserWsUrl = verData.webSocketDebuggerUrl;
+    const WHALE_TAB_ADDRESS = '3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34';
+
+    await new Promise<void>((resolve) => {
+      this.proxyServer = createServer((req, res) => {
+        if (req.url && req.url.startsWith('/json/version')) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ...verData, webSocketDebuggerUrl: `ws://127.0.0.1:${this.proxyPort}/devtools/browser/isolated` }));
+          return;
+        }
+        res.writeHead(404).end();
+      });
+
+      this.proxyWss = new WebSocket.Server({ server: this.proxyServer });
+      this.proxyWss.on('connection', (clientWs) => {
+        const targetWs = new WebSocket(chromeBrowserWsUrl);
+        const clientQueue: WebSocket.Data[] = [];
+        let targetOpen = false;
+
+        targetWs.on('open', () => {
+          targetOpen = true;
+          while (clientQueue.length > 0) {
+            const q = clientQueue.shift();
+            if (q) targetWs.send(q);
+          }
+        });
+
+        clientWs.on('message', (msg) => {
+          if (targetOpen && targetWs.readyState === WebSocket.OPEN) {
+            targetWs.send(msg);
+          } else {
+            clientQueue.push(msg);
+          }
+        });
+        targetWs.on('message', (msg) => {
+          try {
+            const data = JSON.parse(msg.toString());
+            // Filter target Whale 1 dan Omnibox Popup agar Playwright hanya mengontrol Tab 2
+            if (data.result?.targetInfos && Array.isArray(data.result.targetInfos)) {
+              for (const info of data.result.targetInfos) {
+                if (String(info.url).includes(WHALE_TAB_ADDRESS) || info.type === 'browser_ui') {
+                  info.type = 'other';
+                }
+              }
+              if (clientWs.readyState === WebSocket.OPEN) clientWs.send(JSON.stringify(data));
+              return;
+            }
+
+            if (data.method === 'Target.attachedToTarget' || data.method === 'Target.targetCreated' || data.method === 'Target.targetInfoChanged') {
+              const info = data.params?.targetInfo;
+              if (info && (String(info.url).includes(WHALE_TAB_ADDRESS) || info.type === 'browser_ui')) {
+                info.type = 'other'; // Masking menjadi other agar Playwright tidak mengirim Page.enable
+                if (clientWs.readyState === WebSocket.OPEN) clientWs.send(JSON.stringify(data));
+                return;
+              }
+            }
+          } catch {}
+          if (clientWs.readyState === WebSocket.OPEN) clientWs.send(msg);
+        });
+        clientWs.on('close', () => targetWs.close());
+        targetWs.on('close', () => clientWs.close());
+        clientWs.on('error', () => {});
+        targetWs.on('error', () => {});
+      });
+
+      this.proxyServer.listen(this.proxyPort, () => {
+        this.logActivity(`🛡️ [CDP ISOLATION PROXY] Port ${this.proxyPort} aktif. Memproteksi Tab 1 Whale & Omnibox.`);
+        resolve();
+      });
+    });
+
+    return `http://127.0.0.1:${this.proxyPort}`;
+  }
+
   private async connectTab(): Promise<void> {
     try {
-      this.browser = await chromium.connectOverCDP(this.cdpEndpoint);
+      const isolatedEndpoint = await this.ensureCdpIsolationProxy();
+      this.browser = await chromium.connectOverCDP(isolatedEndpoint, { timeout: 10000 });
       const contexts = this.browser.contexts();
       this.context = contexts[0] || (await this.browser.newContext());
 
@@ -680,15 +990,36 @@ export class FlashSyndicateRunner {
       let tab = pages.find((p) => p.url().includes(targetUrlPart));
 
       if (!tab) {
-        this.logActivity(`Tab 2 untuk Dev ${this.settings.targetDevWallet.slice(0, 8)}... belum ada. Membuka tab baru di Chrome 9223...`);
-        tab = await this.context.newPage();
-        const devUrl = `https://gmgn.ai/sol/address/${this.settings.targetDevWallet}?chain=sol`;
-        await tab.goto(devUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+        // Cari sembarang tab gmgn selain tab Whale 1 (3azG8rmt...)
+        const nonWhalePages = pages.filter((p) => !p.url().includes('3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34') && p.url().includes('gmgn.ai'));
+        if (nonWhalePages.length > 0) {
+          tab = nonWhalePages[0];
+          this.logActivity(`Menggunakan tab GMGN eksisting: ${tab.url()}`);
+          if (!tab.url().includes(this.settings.targetDevWallet)) {
+            this.logActivity(`Navigasi Tab 2 ke Dev aktif: https://gmgn.ai/sol/address/${this.settings.targetDevWallet}?chain=sol`);
+            await tab.goto(`https://gmgn.ai/sol/address/${this.settings.targetDevWallet}?chain=sol`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+          }
+        } else {
+          this.logActivity(`Tab 2 untuk Dev ${this.settings.targetDevWallet.slice(0, 8)}... belum ada. Membuka tab baru di Chrome 9223...`);
+          tab = await this.context.newPage();
+          const devUrl = `https://gmgn.ai/sol/address/${this.settings.targetDevWallet}?chain=sol`;
+          await tab.goto(devUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+        }
       } else {
         this.logActivity(`Menghubungkan ke Tab 2 eksisting: ${tab.url()}`);
       }
 
       this.page = tab;
+      this.page.on('crash', () => {
+        this.logActivity(`⚠️ [PAGE CRASH DETECTED] Tab 2 crash, mereconnect ke Chrome...`);
+        this.page = null;
+        setTimeout(() => this.connectTab(), 1000);
+      });
+      this.page.on('close', () => {
+        this.logActivity(`⚠️ [PAGE CLOSE DETECTED] Tab 2 tertutup, mereconnect ke Chrome...`);
+        this.page = null;
+        setTimeout(() => this.connectTab(), 1000);
+      });
       this.liveAdapter.attachPageListeners(this.page);
 
       // Injeksi GMGN WebSocket hook
@@ -772,21 +1103,30 @@ export class FlashSyndicateRunner {
     if (!this.page || this.page.isClosed()) return;
     try {
       const dev = this.settings.targetDevWallet;
-      const res = await this.page.evaluate(async (d) => {
+      const mm = this.settings.targetMmWallet || 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk';
+      const res = await this.page.evaluate(async ({ d, m }) => {
         try {
-          const r = await fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${d}&type=add&type=remove&limit=10`);
-          return await r.json();
+          const [rDev, rMm] = await Promise.all([
+            fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${d}&type=add&type=remove&limit=10`).then(r => r.json()).catch(() => null),
+            fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${m}&type=buy&limit=10`).then(r => r.json()).catch(() => null)
+          ]);
+          return {
+            devActs: rDev?.data?.activities || [],
+            mmActs: rMm?.data?.activities || []
+          };
         } catch {
           return null;
         }
-      }, dev);
+      }, { d: dev, m: mm });
 
-      const list = res?.data?.activities || [];
-      for (const a of list) {
+      for (const a of res?.devActs || []) {
         if (a.tx_hash) {
           if (a.event_type === 'add') this.seenAddTxs.add(a.tx_hash);
           if (a.event_type === 'remove') this.seenRemoveTxs.add(a.tx_hash);
         }
+      }
+      for (const a of res?.mmActs || []) {
+        if (a.tx_hash) this.seenAddTxs.add(a.tx_hash);
       }
       this.logActivity(`Primer: Mengabaikan ${this.seenAddTxs.size} tx Add & ${this.seenRemoveTxs.size} tx Remove masa lalu. Menunggu peluncuran token BARU...`);
     } catch {}
@@ -796,17 +1136,26 @@ export class FlashSyndicateRunner {
     if (!this.page || this.page.isClosed()) return;
     try {
       const dev = this.settings.targetDevWallet;
-      const res = await this.page.evaluate(async (d) => {
+      const mm = this.settings.targetMmWallet || 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk';
+      const res = await this.page.evaluate(async ({ d, m }) => {
         try {
-          const r = await fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${d}&type=add&type=remove&limit=6`);
-          return await r.json();
+          const [rDev, rMm] = await Promise.all([
+            fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${d}&type=add&type=remove&limit=6`).then(r => r.json()).catch(() => null),
+            fetch(`https://gmgn.ai/vas/api/v1/wallet_activity/sol?wallet=${m}&type=buy&limit=6`).then(r => r.json()).catch(() => null)
+          ]);
+          return {
+            devActs: rDev?.data?.activities || [],
+            mmActs: rMm?.data?.activities || []
+          };
         } catch {
           return null;
         }
-      }, dev);
+      }, { d: dev, m: mm });
 
-      const list = res?.data?.activities || [];
-      for (const a of list) {
+      if (!res) return;
+
+      // 1. Cek aktivitas Dev (Add pool & Remove liquidity)
+      for (const a of res.devActs) {
         if (!a.tx_hash) continue;
 
         if (a.event_type === 'add' && !this.seenAddTxs.has(a.tx_hash)) {
@@ -831,6 +1180,26 @@ export class FlashSyndicateRunner {
           }
         }
       }
+
+      // 2. Cek aktivitas Lead MM (Buy snipe backup trigger)
+      for (const a of res.mmActs) {
+        if (!a.tx_hash || !a.token?.address) continue;
+        if (!this.seenAddTxs.has(a.tx_hash)) {
+          this.seenAddTxs.add(a.tx_hash);
+          const mint = a.token.address;
+          if (!this.enteredMints.has(mint)) {
+            const quoteSol = Number(a.quote_amount || 0);
+            if (quoteSol >= 30) {
+              this.logActivity(`🌟 [GMGN LEAD MM SNIPE] Lead MM membeli token ${a.token.symbol} (${mint.slice(0, 8)}...) sebesar ${quoteSol} SOL!`);
+              await this.handleNewPoolDetected({
+                ...a,
+                event_type: 'add',
+                quote_amount: quoteSol,
+              });
+            }
+          }
+        }
+      }
     } catch {}
   }
 
@@ -848,11 +1217,14 @@ export class FlashSyndicateRunner {
     const symbol = activity.token?.symbol || 'UNKNOWN';
     const quoteSol = Number(activity.quote_amount || 0);
 
-    this.logActivity(`🚨 [NEW POOL DETECTED] Token: ${symbol} (${mint?.slice(0, 8)}...) | Injeksi: ${quoteSol} SOL | Delay: ${delaySec}s`);
+    if (!mint || this.enteredMints.has(mint)) return;
+    this.enteredMints.add(mint);
 
-    // Guard 1: Injeksi SOL harus sesuai karakteristik sindikat (~85 SOL)
-    if (quoteSol < this.settings.minAddSol || quoteSol > this.settings.maxAddSol) {
-      this.logActivity(`⏩ Diabaikan: Injeksi ${quoteSol} SOL di luar rentang sindikat (${this.settings.minAddSol}–${this.settings.maxAddSol} SOL)`);
+    this.logActivity(`🚨 [NEW POOL DETECTED] Token: ${symbol} (${mint.slice(0, 8)}...) | Injeksi/Trade: ${quoteSol} SOL | Delay: ${delaySec}s`);
+
+    // Guard 1: Injeksi/Trade SOL harus sesuai karakteristik sindikat (~85 SOL pool add, atau >= 35 SOL MM snipe)
+    if (quoteSol > 0 && (quoteSol < 35.0 || quoteSol > 115.0)) {
+      this.logActivity(`⏩ Diabaikan: Injeksi/Trade ${quoteSol} SOL di luar rentang sindikat (35–115 SOL)`);
       return;
     }
 
@@ -874,6 +1246,9 @@ export class FlashSyndicateRunner {
   }
 
   private async executeParallelEntry(mint: string, symbol: string, delaySec: number): Promise<void> {
+    if (!this.enteredMints.has(mint)) {
+      this.enteredMints.add(mint);
+    }
     const wallet = this.currentWallet || DEFAULT_SWAP_WALLET;
     const stakeUsd = this.settings.stakeUsd || 5.0;
     const stakeSol = Number((stakeUsd / (this.solPriceUsd > 0 ? this.solPriceUsd : 140.0)).toFixed(4));
@@ -1394,6 +1769,15 @@ export class FlashSyndicateRunner {
       try {
         await this.browser.close();
       } catch {}
+    }
+
+    if (this.proxyWss) {
+      try { this.proxyWss.close(); } catch {}
+      this.proxyWss = null;
+    }
+    if (this.proxyServer) {
+      try { this.proxyServer.close(); } catch {}
+      this.proxyServer = null;
     }
 
     this.logActivity(`🛑 Flash Syndicate Multi-Lane Runner berhenti.`);
