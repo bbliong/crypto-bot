@@ -1181,13 +1181,19 @@ export class FlashSyndicateRunner {
                 void this.handleOnchainRemoveLiquidity(sig, w);
               }
 
-              const isDevGenesis = w.role === 'DEV' && !isDevRemoveLiquidity && (
-                logStr.includes('Initialize') ||
-                logStr.includes('AddLiquidity') ||
-                logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') ||
-                logStr.includes('Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB') ||
-                logStr.includes('675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8')
-              );
+              // Catatan: Dev 4 (7J3b2sru) hanya dipakai untuk pantau RemoveAllLiquidity/Withdraw,
+              // JANGAN dipakai sebagai trigger isDevGenesis karena ia membuat pool Mode A di LP=100% (1s sebelum F393 beli 30 SOL -> LP=73.9%)
+              const isDevGenesis =
+                w.role === 'DEV' &&
+                w.addr !== '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx' &&
+                !isDevRemoveLiquidity &&
+                (
+                  logStr.includes('Initialize') ||
+                  logStr.includes('AddLiquidity') ||
+                  logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') ||
+                  logStr.includes('Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB') ||
+                  logStr.includes('675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8')
+                );
 
               const isLeadMmSnipe = w.role === 'LEAD_MM';
 
@@ -1331,8 +1337,9 @@ export class FlashSyndicateRunner {
         };
       }
 
-      // 1b. Mode B Anti-Late-Entry Guard: cegah telat masuk di depan peluru 3azG8rmt (seperti 7ewWriQ1 wait=4s, age=35s)
-      if (isModeB && (waitedSec >= 3 || poolAgeSec > 30)) {
+      // 1b. Mode B Anti-Late-Entry Guard: cegah telat masuk di depan peluru 3azG8rmt (seperti 7ewWriQ1 age=35s, wait=4s)
+      // Pastikan hanya menolak jika umur mint asli sudah tua (>=25s dgn wait>=3s, atau >30s), BUKAN saat pool baru lahir 3-4 detik!
+      if (isModeB && (poolAgeSec > 30 || (poolAgeSec >= 25 && waitedSec >= 3))) {
         this.logActivity(`⛔ [MODE B ANTI-LATE REJECT +${waitedSec}s | pool ${poolAgeSec}s] Terlambat masuk di pool migrated (risiko tabrak shakeout 3azG8rmt @0s). Menolak entry!`);
         return {
           safe: false,
