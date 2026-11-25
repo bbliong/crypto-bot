@@ -219,6 +219,7 @@ export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   { addr: 'CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG', label: '🛠️ Dev 1 (Old Dormant)', role: 'DEV' },
   { addr: '7fCCsPR2CosxZSwiSUnrzYzFmMXQ5ShoMLy2nSJ1ep8s', label: '🛠️ Dev 3 (Rotational)', role: 'DEV' },
   { addr: '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx', label: '🛠️ Dev 4 (DAMM v2 Creator)', role: 'DEV' },
+  { addr: 'BvhEc2FphKVWCXuo4zVHUCDjNynZPr4DeR5qurumLBH7', label: '🛠️ Dev 5 (DAMM v2 Night Creator)', role: 'DEV' },
 
   // Tier 3 Core Bundlers (Slot 0 Snipers & Census Bundlers)
   { addr: '24tyPZ6UYfgcqH4z6x7cZsywV2evUBPHwtcWccBJx7FH', label: '📦 Bundler (24tyPZ)', role: 'BUNDLER' },
@@ -1195,20 +1196,24 @@ export class FlashSyndicateRunner {
               const logs = msg.params?.result?.value?.logs || [];
               const logStr = logs.join(' ');
 
-              // Emergency Rug Monitor: jika Dev memanggil RemoveAllLiquidity pada DAMM v2, segera cek mint & cut posisi terbuka
+              // Emergency Rug Monitor: jika Dev memanggil RemoveAllLiquidity / RemoveLiquidity / Withdraw pada DAMM v2, segera cek mint & cut posisi terbuka
               const isDevRemoveLiquidity =
                 w.role === 'DEV' &&
                 (logStr.includes('RemoveAllLiquidity') ||
+                  logStr.includes('RemoveLiquidity') ||
                   (logStr.includes('Instruction: Withdraw') && logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG')));
               if (isDevRemoveLiquidity) {
                 void this.handleOnchainRemoveLiquidity(sig, w);
               }
 
-              // Catatan: Dev 4 (7J3b2sru) hanya dipakai untuk pantau RemoveAllLiquidity/Withdraw,
-              // JANGAN dipakai sebagai trigger isDevGenesis karena ia membuat pool Mode A di LP=100% (1s sebelum F393 beli 30 SOL -> LP=73.9%)
+              // Catatan: Dev 4 (7J3b2sru) & Dev 5 (BvhEc2Fp) hanya dipakai untuk pantau RemoveAllLiquidity/RemoveLiquidity/Withdraw,
+              // JANGAN dipakai sebagai trigger isDevGenesis karena mereka membuat pool Mode A di LP=100% (1-3s sebelum F393 snipe)
+              const isRemoveOnlyDev =
+                w.addr === '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx' ||
+                w.addr === 'BvhEc2FphKVWCXuo4zVHUCDjNynZPr4DeR5qurumLBH7';
               const isDevGenesis =
                 w.role === 'DEV' &&
-                w.addr !== '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx' &&
+                !isRemoveOnlyDev &&
                 !isDevRemoveLiquidity &&
                 (
                   logStr.includes('Initialize') ||
@@ -2395,6 +2400,32 @@ export class FlashSyndicateRunner {
         this.logActivity(
           `📸 [AMM SNAPSHOT +${elapsedSec}s] ${refPos.symbol} | $${realPrice.toFixed(8)} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%) [${priceSource}]`
         );
+
+        // Guard Momentum Stall +4s (Mode A): jika harga AMM riil di +4s macet/turun dibanding +2s (Δ(4-2) <= +0.3% & < +12%),
+        // indikasi gelombang pancingan sepi / pasukan Dev langsung flip jual -> exit cepat sebelum fast-rug!
+        if (priceSource === 'AMM' && refPos.poolMode === 'MODE_A' && elapsedSec >= 4 && elapsedSec <= 5 && snap.pnlPct < 12.0) {
+          const snap2 = refPos.priceSnapshots?.find((s) => s.sec >= 2 && s.sec <= 3 && s.source === 'AMM');
+          if (snap2) {
+            const delta42 = Number((snap.pnlPct - snap2.pnlPct).toFixed(2));
+            if (delta42 <= 0.3) {
+              this.logActivity(
+                `🛑 [MOMENTUM STALL +4s] ${refPos.symbol} (${mint.slice(0, 8)}...) Mode A macet: +2s=${snap2.pnlPct >= 0 ? '+' : ''}${snap2.pnlPct.toFixed(1)}% -> +4s=${snap.pnlPct >= 0 ? '+' : ''}${snap.pnlPct.toFixed(1)}% (Δ=${delta42 >= 0 ? '+' : ''}${delta42.toFixed(1)}% <= +0.3%). Exit cepat SEMUA lane!`
+              );
+              for (const pos of matchingTargets) {
+                const isDetached = this.detachedPositions.includes(pos);
+                if (isDetached) {
+                  if (!this.closingDetachedKeys.has(`${pos.laneId}:${pos.mint}`)) {
+                    void this.closeDetachedPosition(pos, 'MOMENTUM_STALL_4S', realPrice);
+                  }
+                } else {
+                  if (!this.closingLanes.has(pos.laneId)) {
+                    void this.closeLanePosition(pos.laneId, 'MOMENTUM_STALL_4S', realPrice);
+                  }
+                }
+              }
+            }
+          }
+        }
       } catch {}
 
       this.snapshotInFlight.delete(mint);
