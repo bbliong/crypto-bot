@@ -2619,18 +2619,21 @@ export class FlashSyndicateRunner {
 
     const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
 
-    // Jika posisi ini dibeli secara nyata on-chain: Kirim real sell order ke GMGN
+    // Jika posisi ini dibeli secara nyata on-chain: Kirim real sell order ke GMGN dengan saldo token RIIL on-chain
     const isRealLane = pos.isRealBuy === true;
+    let realSellSucceeded = false;
     if (isRealLane && this.page && !this.page.isClosed()) {
       this.logActivity(`⚡ [REAL SELL ORDER] Eksekusi Real Sell On-Chain untuk ${def.name} ($${pos.stakeUsd.toFixed(2)} USD)...`, laneId);
       try {
-        let routeDataToUse = sellRouteData;
+        const realBal = await this.fetchRealTokenBalanceRaw(wallet, pos.mint);
+        const sellAmountRaw = realBal && realBal !== '0' ? realBal : pos.rawBaseUnits;
+        let routeDataToUse = (realBal && realBal !== pos.rawBaseUnits) ? null : sellRouteData;
         if (!routeDataToUse) {
           const freshRoute = await getBrowserSellSwapRoute(
             this.page,
             pos.mint,
             wallet,
-            pos.rawBaseUnits,
+            sellAmountRaw,
             pos.decimals,
             this.settings.sellSlippagePercent,
             3,
@@ -2643,7 +2646,7 @@ export class FlashSyndicateRunner {
             side: 'SELL',
             mint: pos.mint,
             wallet,
-            amountBaseUnits: pos.rawBaseUnits,
+            amountBaseUnits: sellAmountRaw,
             routeData: routeDataToUse,
             config: {
               buySlippagePercent: this.settings.buySlippagePercent,
@@ -2654,7 +2657,10 @@ export class FlashSyndicateRunner {
             solUsd: this.solPriceUsd,
             tokenPriceUsd: finalPriceUsd,
           });
-          this.logActivity(`[REAL SELL RES] Status: ${submitSell.ok ? 'SUKSES' : 'GAGAL'} | Hash/Order: ${submitSell.hash || submitSell.orderId || submitSell.error}`, laneId);
+          realSellSucceeded = Boolean(submitSell.ok);
+          this.logActivity(`[REAL SELL RES] Status: ${submitSell.ok ? 'SUKSES' : 'GAGAL'} | Qty: ${sellAmountRaw} | Hash/Order: ${submitSell.hash || submitSell.orderId || submitSell.error}`, laneId);
+        } else {
+          this.logActivity(`❌ [REAL SELL ABORT] Tidak ada rute sell untuk saldo riil ${sellAmountRaw}.`, laneId);
         }
       } catch (err: any) {
         this.logActivity(`❌ [REAL SELL ERROR] ${err?.message}`, laneId);
@@ -2711,14 +2717,47 @@ export class FlashSyndicateRunner {
 
     this.persistMultiLaneState();
 
-    // Reclaim Rent jika posisi riil sudah tidak ada yang menahan mint ini
+    // Reclaim Rent HANYA jika real sell benar-benar SUKSES atau memang rugpull (-100%) — JANGAN PERNAH burn token yang gagal terjual!
     const mintStillHeld = Object.values(this.lanes).some((l) => l.openPosition?.mint === pos.mint) || this.detachedPositions.some((p) => p.mint === pos.mint);
     if (!mintStillHeld && isRealLane && (this.settings.autoReclaimRent || pos.isRealBuy)) {
-      this.reclaimTokenRentAsync(pos.mint, wallet, pos.symbol);
+      const allowBurn = realSellSucceeded || finalPnlPercent <= -99;
+      if (allowBurn) {
+        this.reclaimTokenRentAsync(pos.mint, wallet, pos.symbol, true);
+      } else {
+        this.logActivity(`⚠️ [BURN DIBATALKAN] Real Sell ${pos.symbol} GAGAL — token TIDAK dibakar agar tidak hangus!`, laneId);
+      }
     }
   }
 
-  private async reclaimTokenRentAsync(mint: string, wallet: string, symbol: string): Promise<void> {
+  private async fetchRealTokenBalanceRaw(wallet: string, mint: string): Promise<string | null> {
+    const rpcUrls = [getSolanaRpcUrl(), 'https://solana-rpc.publicnode.com'];
+    for (const url of rpcUrls) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getTokenAccountsByOwner',
+            params: [wallet, { mint }, { encoding: 'jsonParsed', commitment: 'confirmed' }],
+          }),
+          signal: AbortSignal.timeout(3000),
+        });
+        const j: any = await res.json();
+        const accounts = j?.result?.value || [];
+        let total = 0n;
+        for (const acc of accounts) {
+          const amt = acc?.account?.data?.parsed?.info?.tokenAmount?.amount;
+          if (amt) total += BigInt(amt);
+        }
+        if (total > 0n) return total.toString();
+      } catch {}
+    }
+    return null;
+  }
+
+  private async reclaimTokenRentAsync(mint: string, wallet: string, symbol: string, allowBurn: boolean = false): Promise<void> {
     try {
       this.logActivity(`♻️ [RENT RECLAIM] Memulai reclaim rent untuk akun token ${symbol} (${mint.slice(0, 8)}...)...`);
       setTimeout(async () => {
@@ -2726,7 +2765,7 @@ export class FlashSyndicateRunner {
           const reclaim = await reclaimRentForMint(mint, wallet);
           if (reclaim.ok && reclaim.reclaimedSol > 0) {
             this.logActivity(`♻️ [RENT RECLAIM SUCCESS] Berhasil me-reclaim +${reclaim.reclaimedSol.toFixed(4)} SOL dari akun kosong ${symbol}!`);
-          } else {
+          } else if (allowBurn) {
             this.logActivity(`♻️ [RENT RECLAIM] Akun masih memiliki sisa debu token. Menjalankan burnAndCloseTokenAccount...`);
             const burnRes = await burnAndCloseTokenAccount(mint, wallet);
             if (burnRes.ok && burnRes.reclaimedSol > 0) {
