@@ -1716,12 +1716,13 @@ export class FlashSyndicateRunner {
     try {
       const now = Date.now();
       const sess = await this.liveAdapter.detectWalletAndAuth(this.page);
-      if (sess.wallet) {
-        this.currentWallet = sess.wallet;
+      const effectiveWallet = sess.wallet || this.currentWallet || DEFAULT_SWAP_WALLET;
+      if (effectiveWallet) {
+        this.currentWallet = effectiveWallet;
         if (now - this.lastBalanceCheckAt >= 60000 || this.currentBalanceSol === null) {
           this.lastBalanceCheckAt = now;
-          const bal = await this.liveAdapter.getWalletBalance(sess.wallet);
-          this.currentBalanceSol = bal.balanceSol;
+          const bal = await this.liveAdapter.getWalletBalance(effectiveWallet);
+          if (bal.balanceSol !== null) this.currentBalanceSol = bal.balanceSol;
           if (bal.solUsd && bal.solUsd > 0) {
             this.solPriceUsd = bal.solUsd;
           }
@@ -1730,7 +1731,7 @@ export class FlashSyndicateRunner {
         if (now - this.lastRentScanAt >= 180000) {
           this.lastRentScanAt = now;
           try {
-            const scan = await scanEmptyTokenAccounts(undefined, sess.wallet);
+            const scan = await scanEmptyTokenAccounts(undefined, effectiveWallet);
             this.reclaimableRentSol = scan.totalReclaimableSol || 0;
             this.emptyAccountsCount = scan.emptyCount || 0;
           } catch {}
