@@ -682,7 +682,7 @@ function renderFullGoldenStyleDashboardHtml() {
             <span class="status-pill status-real" id="l1-mode-pill">SCALPER +35%</span>
           </div>
           <div class="panel-desc">
-            Inflow 80–95 SOL terdeteksi dari Dev. Fast entry detik 5–10 dengan kuotasi swap asli. Take Profit +35%, hard timeout exit detik 45 sebelum Dev rug.
+            Fast entry paralel + Two-Tier SL Mode B (Soft SL -15% + 6s Shakeout Watch, Hard SL -28%). Take Profit +35%, timeout 45s (Mode A) / 60s (Mode B).
           </div>
         </div>
 
@@ -729,7 +729,7 @@ function renderFullGoldenStyleDashboardHtml() {
             <span class="status-pill status-dryrun" id="l2-mode-pill">TRAILING RUNNER</span>
           </div>
           <div class="panel-desc">
-            Berjalan paralel dengan Lane 1. Tahan posisi melampaui +35%, aktifkan trailing stop 8% dari puncak setelah gain &ge; +25%. Max target +100%, timeout detik 60.
+            Berjalan paralel + Two-Tier SL Mode B (6s Shakeout Watch, Hard SL -28%). Trailing stop 8% post-25%, target +100%, timeout 60s (Mode A) / 90s (Mode B).
           </div>
         </div>
 
@@ -776,7 +776,7 @@ function renderFullGoldenStyleDashboardHtml() {
             <span class="status-pill status-off" id="l3-mode-pill" style="color: #10b981; border-color: rgba(16, 185, 129, 0.4);">ZERO-LAG GUARD</span>
           </div>
           <div class="panel-desc">
-            Berjalan paralel. Zero-Lag Dump Protector mendeteksi dev/bundler sell di WebSocket (<100ms) untuk exit instan. Target TP +18%, timeout cepat 18 detik.
+            Berjalan paralel. Zero-Lag Dump Protector + Emergency LP Remove (<100ms). Target TP cepat +14% (0-rug harvester), SL -12%, timeout 18 detik.
           </div>
         </div>
 

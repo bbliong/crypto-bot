@@ -111,6 +111,13 @@ export interface FlashPosition {
   distributionWaitSeconds?: number; // Detik menunggu pembagian token (0 = instan)
   entryClassification?: string;    // Label: '⚡ INSTANT (0s)' atau '⏳ WATCH WINDOW (Xs)'
   poolMode?: 'MODE_A' | 'MODE_B';  // MODE_A = DAMM v2 Direct (LP <95%), MODE_B = Migrated 55 SOL (LP >=95%)
+  shakeoutWatchStartMs?: number;   // Timestamp mulai 6s Shakeout Confirmation setelah tembus Soft SL (-15%)
+  shakeoutLowPnlPercent?: number;  // Titik PnL terendah selama 6s Shakeout Watch
+  shakeoutBundlerNetSol?: number;  // Net buy/sell SOL bundler sindikat selama 6s Shakeout Watch
+  shakeoutLeadSoldSol?: number;    // Total SOL yang dijual Lead MM selama 6s Shakeout Watch
+  shakeoutTriggeredBySniper?: boolean;
+  lastSniperDumpAtMs?: number;     // Timestamp dump besar (>=5 SOL) dari sniper 3azG8rmt
+  lastSniperDumpSol?: number;
   isRealBuy?: boolean;             // Menandakan apakah posisi ini benar-benar dibeli dengan SOL riil
   realOrderId?: string | null;
   realTxHash?: string | null;
@@ -235,6 +242,14 @@ export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   { addr: 'YDukYoKDggXdnFzEi3BH1narzRewWRKiFyLRa5JHbFH', label: '📦 Bundler (YDukYo)', role: 'BUNDLER' },
   { addr: '4nHVwiKMPfiYtp8XNUDG6kunmctFhFrzBJ6xP4JCUC4m', label: '📦 Bundler (4nHVwi)', role: 'BUNDLER' },
 ];
+
+const SNIPER_3AZ_WALLET = '3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34';
+const LEAD_MM_WALLET = 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk';
+const SYNDICATE_BUNDLER_SET = new Set(
+  KNOWN_SYNDICATE_WALLETS.filter((w) => w.role === 'BUNDLER').map((w) => w.addr)
+);
+const MODE_B_HARD_SL_PERCENT = -28.0;
+const SHAKEOUT_WATCH_MS = 6000;
 
 export interface FlashMultiLaneState {
   updatedAt: number;
@@ -710,6 +725,51 @@ export class FlashSyndicateRunner {
                 if (dPos.mint === mint && !this.closingDetachedKeys.has(dKey)) {
                   this.logActivity(`🚨 [EMERGENCY LP REMOVE] ${dPos.symbol} (${dPos.laneId} BG) mendeteksi ${ev.toUpperCase()} via WS! Cut darurat INSTAN!`, dPos.laneId);
                   void this.closeDetachedPosition(dPos, 'EMERGENCY_LP_REMOVE');
+                }
+              }
+            }
+
+            // 2a-ter. Tracking Sniper 3azG8rmt & Flow Bundler/Lead untuk posisi aktif (Two-Tier Shakeout Watch Mode B)
+            if (mint && (ev === 'buy' || ev === 'sell')) {
+              const maker = String(act.m || act.wa || act.ad || '');
+              const solUsdRef = this.solPriceUsd > 0 ? this.solPriceUsd : 70;
+              const solAmt = Number(act.qa) > 0 ? Number(act.qa) : (Number(act.au || act.u || 0) / solUsdRef);
+              if (maker && solAmt > 0) {
+                const openMatching: FlashPosition[] = [];
+                for (const lane of Object.values(this.lanes)) {
+                  if (lane.openPosition && lane.openPosition.mint === mint) openMatching.push(lane.openPosition);
+                }
+                for (const dPos of this.detachedPositions) {
+                  if (dPos.mint === mint) openMatching.push(dPos);
+                }
+                if (openMatching.length > 0) {
+                  if (maker === SNIPER_3AZ_WALLET && ev === 'sell' && solAmt >= 5.0) {
+                    const nowMs = Date.now();
+                    let loggedSniper = false;
+                    for (const pos of openMatching) {
+                      if (!pos.lastSniperDumpAtMs || nowMs - pos.lastSniperDumpAtMs > 1500) {
+                        pos.lastSniperDumpAtMs = nowMs;
+                        pos.lastSniperDumpSol = solAmt;
+                        if (!loggedSniper) {
+                          loggedSniper = true;
+                          this.logActivity(`🐋 [SNIPER 3azG8r DUMP] ${pos.symbol}: 3azG8rmt menjual -${solAmt.toFixed(1)} SOL (siaga Shakeout Watch 6s jika menyentuh Soft SL).`);
+                        }
+                      }
+                    }
+                  }
+                  const isBundler = SYNDICATE_BUNDLER_SET.has(maker);
+                  const isLead = maker === LEAD_MM_WALLET;
+                  if (isBundler || isLead) {
+                    for (const pos of openMatching) {
+                      if (!pos.shakeoutWatchStartMs) continue;
+                      if (isBundler) {
+                        pos.shakeoutBundlerNetSol = (pos.shakeoutBundlerNetSol || 0) + (ev === 'buy' ? solAmt : -solAmt);
+                      }
+                      if (isLead && ev === 'sell') {
+                        pos.shakeoutLeadSoldSol = (pos.shakeoutLeadSoldSol || 0) + solAmt;
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -2070,11 +2130,31 @@ export class FlashSyndicateRunner {
         const def = LANES[laneId];
         const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
-        const maxPoolAgeExit = def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15);
+        const isModeBRunner = pos.poolMode === 'MODE_B' && (laneId === 'lane1' || laneId === 'lane2');
+        const effectiveHardTimeout = isModeBRunner ? (laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds;
+        const maxPoolAgeExit = isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15);
+
+        // Evaluasi timeout 6s Shakeout Watch (berjalan walau tick WS sedang sepi)
+        if (pos.shakeoutWatchStartMs && now - pos.shakeoutWatchStartMs >= SHAKEOUT_WATCH_MS) {
+          const curPnl = pos.currentPnlPercent ?? 0;
+          const bundNet = pos.shakeoutBundlerNetSol || 0;
+          const leadSold = pos.shakeoutLeadSoldSol || 0;
+          if (bundNet >= 0 && leadSold < 0.5 && curPnl > -24.0) {
+            this.logActivity(`💪 [${def.name}] SHAKEOUT 6s BERTAHAN (PnL ${curPnl.toFixed(1)}%, Bundler Net +${bundNet.toFixed(1)} SOL). Melanjutkan hold runner!`, laneId);
+            pos.shakeoutWatchStartMs = undefined;
+          } else {
+            this.logActivity(`🛑 [${def.name}] STOP LOSS CONFIRMED (6s watch gagal rebound: ${curPnl.toFixed(1)}%, Bundler Net ${bundNet.toFixed(1)} SOL, Lead Sell ${leadSold.toFixed(1)} SOL).`, laneId);
+            pos.shakeoutWatchStartMs = undefined;
+            const currentPrice = pos.currentPriceUsd || pos.entryPriceUsd;
+            const pnlSol = (curPnl / 100) * pos.stakeSol;
+            void this.closeLanePosition(laneId, 'STOP_LOSS', currentPrice, curPnl, pnlSol);
+            continue;
+          }
+        }
 
         // Hard Timeout Exit (baik berdasarkan durasi hold maupun batas umur pool total agar selalu keluar sebelum zona rug)
-        if (elapsedSec >= def.hardTimeoutSeconds || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
-          const reasonTag = elapsedSec >= def.hardTimeoutSeconds ? `TIMEOUT_${def.hardTimeoutSeconds}S` : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
+        if (elapsedSec >= effectiveHardTimeout || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
+          const reasonTag = elapsedSec >= effectiveHardTimeout ? `TIMEOUT_${effectiveHardTimeout}S` : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
           this.logActivity(`⏰ [${def.name}] ${reasonTag} TERCAPAI (hold=${elapsedSec}s, pool=${poolAgeSec}s)! Wajib sell 100% mendahului rug.`, laneId);
           const currentPrice = pos.currentPriceUsd || pos.peakPriceUsd || pos.entryPriceUsd;
           const pnlPercent = ((currentPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
@@ -2090,10 +2170,29 @@ export class FlashSyndicateRunner {
         const def = LANES[pos.laneId];
         const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
-        const maxPoolAgeExit = def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15);
+        const isModeBRunner = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2');
+        const effectiveHardTimeout = isModeBRunner ? (pos.laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds;
+        const maxPoolAgeExit = isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15);
 
-        if (elapsedSec >= def.hardTimeoutSeconds || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
-          const reasonTag = elapsedSec >= def.hardTimeoutSeconds ? `TIMEOUT_${def.hardTimeoutSeconds}S` : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
+        if (pos.shakeoutWatchStartMs && now - pos.shakeoutWatchStartMs >= SHAKEOUT_WATCH_MS) {
+          const curPnl = pos.currentPnlPercent ?? 0;
+          const bundNet = pos.shakeoutBundlerNetSol || 0;
+          const leadSold = pos.shakeoutLeadSoldSol || 0;
+          if (bundNet >= 0 && leadSold < 0.5 && curPnl > -24.0) {
+            this.logActivity(`💪 [${def.name} BG] SHAKEOUT 6s BERTAHAN untuk ${pos.symbol} (Bundler Net +${bundNet.toFixed(1)} SOL). Hold runner!`, pos.laneId);
+            pos.shakeoutWatchStartMs = undefined;
+          } else {
+            this.logActivity(`🛑 [${def.name} BG] STOP LOSS CONFIRMED untuk ${pos.symbol} (6s watch gagal: ${curPnl.toFixed(1)}%).`, pos.laneId);
+            pos.shakeoutWatchStartMs = undefined;
+            const currentPrice = pos.currentPriceUsd || pos.entryPriceUsd;
+            const pnlSol = (curPnl / 100) * pos.stakeSol;
+            void this.closeDetachedPosition(pos, 'STOP_LOSS', currentPrice, curPnl, pnlSol);
+            continue;
+          }
+        }
+
+        if (elapsedSec >= effectiveHardTimeout || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
+          const reasonTag = elapsedSec >= effectiveHardTimeout ? `TIMEOUT_${effectiveHardTimeout}S` : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
           this.logActivity(`⏰ [${def.name} BG] ${reasonTag} TERCAPAI untuk ${pos.symbol} (hold=${elapsedSec}s, pool=${poolAgeSec}s)! Mengecek kuotasi exit AMM...`, pos.laneId);
           const currentPrice = pos.currentPriceUsd || pos.peakPriceUsd || pos.entryPriceUsd;
           const pnlPercent = ((currentPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
@@ -2286,7 +2385,66 @@ export class FlashSyndicateRunner {
       }
     }
 
-    if (pnlPercent <= def.stopLossPercent) {
+    const useTwoTierShakeout = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2');
+    if (useTwoTierShakeout) {
+      // 1. Hard SL darurat (-28%): cut instan tanpa tunggu
+      if (pnlPercent <= MODE_B_HARD_SL_PERCENT) {
+        this.logActivity(`🛑 [${def.name}${isDetached ? ' BG' : ''}] HARD STOP LOSS TRIGGERED (${pnlPercent.toFixed(1)}% <= ${MODE_B_HARD_SL_PERCENT}%). Cut instan!`, pos.laneId);
+        pos.shakeoutWatchStartMs = undefined;
+        return 'STOP_LOSS';
+      }
+
+      // 2. Jika sedang dalam 6s Shakeout Watch: pantau rebound atau kegagalan serapan
+      if (pos.shakeoutWatchStartMs) {
+        if (pnlPercent < (pos.shakeoutLowPnlPercent ?? pnlPercent)) {
+          pos.shakeoutLowPnlPercent = pnlPercent;
+        }
+        const bundNet = pos.shakeoutBundlerNetSol || 0;
+        const reboundFromLow = pnlPercent - (pos.shakeoutLowPnlPercent ?? pnlPercent);
+
+        // Gagal cepat jika bundler ikut net-sell >= 1.5 SOL sambil harga tetap di bawah Soft SL (pola 3_7ewWriQ1)
+        if (bundNet <= -1.5 && pnlPercent <= def.stopLossPercent) {
+          this.logActivity(`🛑 [${def.name}${isDetached ? ' BG' : ''}] SHAKEOUT GAGAL (Bundler ikut jual ${bundNet.toFixed(1)} SOL, PnL ${pnlPercent.toFixed(1)}%). Cut segera!`, pos.laneId);
+          pos.shakeoutWatchStartMs = undefined;
+          return 'STOP_LOSS';
+        }
+
+        // Berhasil terserap jika pulih di atas Soft SL atau memantul >= +3% dari titik dasar (pola FxN1Fuoh/6DZBNgyt/3PeQHXGF)
+        if (pnlPercent > def.stopLossPercent || reboundFromLow >= 3.0) {
+          this.logActivity(`💪 [${def.name}${isDetached ? ' BG' : ''}] SHAKEOUT TERSERAP! Rebound ke ${pnlPercent.toFixed(1)}% (+${reboundFromLow.toFixed(1)}% dari low, Bundler Net ${bundNet >= 0 ? '+' : ''}${bundNet.toFixed(1)} SOL). Hold runner!`, pos.laneId);
+          pos.shakeoutWatchStartMs = undefined;
+          return null;
+        }
+
+        // Belum 6s: tetap tahan dalam jendela konfirmasi
+        if (now - pos.shakeoutWatchStartMs < SHAKEOUT_WATCH_MS) {
+          return null;
+        }
+
+        // Sudah >= 6s: evaluasi final
+        const leadSold = pos.shakeoutLeadSoldSol || 0;
+        if (bundNet >= 0 && leadSold < 0.5 && pnlPercent > -24.0) {
+          this.logActivity(`💪 [${def.name}${isDetached ? ' BG' : ''}] SHAKEOUT 6s BERTAHAN (Bundler Net +${bundNet.toFixed(1)} SOL). Melanjutkan hold!`, pos.laneId);
+          pos.shakeoutWatchStartMs = undefined;
+          return null;
+        }
+        this.logActivity(`🛑 [${def.name}${isDetached ? ' BG' : ''}] STOP LOSS CONFIRMED (6s watch gagal: ${pnlPercent.toFixed(1)}%, Bundler Net ${bundNet.toFixed(1)} SOL).`, pos.laneId);
+        pos.shakeoutWatchStartMs = undefined;
+        return 'STOP_LOSS';
+      }
+
+      // 3. Baru menyentuh Soft SL (-15%): mulai 6s Shakeout Watch (tahan 1x shakeout 3azG8rmt)
+      if (pnlPercent <= def.stopLossPercent) {
+        pos.shakeoutWatchStartMs = now;
+        pos.shakeoutLowPnlPercent = pnlPercent;
+        pos.shakeoutBundlerNetSol = 0;
+        pos.shakeoutLeadSoldSol = 0;
+        pos.shakeoutTriggeredBySniper = Boolean(pos.lastSniperDumpAtMs && now - pos.lastSniperDumpAtMs <= 5000);
+        const sniperNote = pos.shakeoutTriggeredBySniper ? ` · Sniper 3azG8r -${(pos.lastSniperDumpSol || 0).toFixed(1)} SOL` : '';
+        this.logActivity(`🛡️ [${def.name}${isDetached ? ' BG' : ''}] SHAKEOUT WATCH 6s AKTIF (${pnlPercent.toFixed(1)}% <= ${def.stopLossPercent}%${sniperNote}). Memantau serapan bundler/rebound...`, pos.laneId);
+        return null;
+      }
+    } else if (pnlPercent <= def.stopLossPercent) {
       this.logActivity(`🛑 [${def.name}${isDetached ? ' BG' : ''}] STOP LOSS TRIGGERED (${pnlPercent.toFixed(1)}% <= ${def.stopLossPercent}%). Menghentikan kerugian.`, pos.laneId);
       return 'STOP_LOSS';
     }
