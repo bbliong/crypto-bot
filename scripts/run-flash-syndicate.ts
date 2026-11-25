@@ -827,16 +827,94 @@ export class FlashSyndicateRunner {
 
   private async resolvePoolMetadata(mint: string): Promise<{ symbol: string; name: string; pairCreatedAtMs: number | null }> {
     try {
-      const dexRes = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`).then((r) => r.json()).catch(() => null);
-      const p = dexRes?.pairs?.[0];
+      const dexRes = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`, { signal: AbortSignal.timeout(2500) })
+        .then((r) => r.json())
+        .catch(() => null);
+      const pairs: any[] = Array.isArray(dexRes?.pairs) ? dexRes.pairs : [];
+      const firstPair = pairs[0];
+      const createdTimes = pairs
+        .map((p) => (p?.pairCreatedAt ? Number(p.pairCreatedAt) : 0))
+        .filter((t) => Number.isFinite(t) && t > 0);
       return {
-        symbol: p?.baseToken?.symbol || 'SYNDICATE',
-        name: p?.baseToken?.name || 'Syndicate Token',
-        pairCreatedAtMs: p?.pairCreatedAt ? Number(p.pairCreatedAt) : null,
+        symbol: firstPair?.baseToken?.symbol || 'SYNDICATE',
+        name: firstPair?.baseToken?.name || 'Syndicate Token',
+        pairCreatedAtMs: createdTimes.length > 0 ? Math.min(...createdTimes) : null,
       };
     } catch {
       return { symbol: 'SYNDICATE', name: 'Syndicate Token', pairCreatedAtMs: null };
     }
+  }
+
+  /**
+   * Cari timestamp genesis on-chain paling awal dari mint (maks 2 panggilan RPC ringan),
+   * agar ketika Dexscreener belum ter-index, tx swap susulan (seperti kasus 7ewWriQ1 t+28s)
+   * tidak pernah menyamar menjadi umur pool 0.9s.
+   */
+  private async fetchOnchainMintBirthMs(mint: string, maxDelaySec: number): Promise<{ birthMs: number | null; definiteTooOld: boolean }> {
+    const endpoints = ['https://solana-rpc.publicnode.com', getSolanaRpcUrl()];
+    const fetchSigs = async (before?: string) => {
+      const params: any[] = [mint, before ? { limit: 100, before } : { limit: 100 }];
+      for (const rpc of endpoints) {
+        try {
+          const res = await fetch(rpc, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getSignaturesForAddress', params }),
+            signal: AbortSignal.timeout(2000),
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (Array.isArray(data?.result)) return data.result as Array<{ signature: string; blockTime?: number | null }>;
+        } catch {}
+      }
+      return null;
+    };
+
+    try {
+      const page1 = await fetchSigs();
+      if (!page1 || page1.length === 0) return { birthMs: null, definiteTooOld: false };
+
+      const oldest1 = page1[page1.length - 1];
+      const oldest1Ms = oldest1?.blockTime ? Number(oldest1.blockTime) * 1000 : null;
+      if (page1.length < 100) {
+        return {
+          birthMs: oldest1Ms,
+          definiteTooOld: oldest1Ms ? (Date.now() - oldest1Ms) / 1000 > maxDelaySec : false,
+        };
+      }
+
+      if (oldest1Ms && (Date.now() - oldest1Ms) / 1000 > maxDelaySec) {
+        return { birthMs: oldest1Ms, definiteTooOld: true };
+      }
+
+      const page2 = await fetchSigs(oldest1.signature);
+      if (!page2 || page2.length === 0) {
+        return { birthMs: oldest1Ms, definiteTooOld: false };
+      }
+      const oldest2 = page2[page2.length - 1];
+      const oldest2Ms = oldest2?.blockTime ? Number(oldest2.blockTime) * 1000 : oldest1Ms;
+      const reachedTooOld = page2.length >= 100 || (oldest2Ms ? (Date.now() - oldest2Ms) / 1000 > maxDelaySec : false);
+      return { birthMs: oldest2Ms, definiteTooOld: reachedTooOld };
+    } catch {
+      return { birthMs: null, definiteTooOld: false };
+    }
+  }
+
+  private async resolveTruePoolOrigin(
+    mint: string,
+    fallbackTxMs: number,
+    maxDelaySec: number
+  ): Promise<{ meta: { symbol: string; name: string; pairCreatedAtMs: number | null }; poolCreatedAtMs: number; poolAgeSec: number; definiteTooOld: boolean }> {
+    const [meta, onchain] = await Promise.all([
+      this.resolvePoolMetadata(mint),
+      this.fetchOnchainMintBirthMs(mint, maxDelaySec),
+    ]);
+    const candidates = [fallbackTxMs];
+    if (meta.pairCreatedAtMs) candidates.push(meta.pairCreatedAtMs);
+    if (onchain.birthMs) candidates.push(onchain.birthMs);
+    const poolCreatedAtMs = Math.min(...candidates);
+    const poolAgeSec = Math.max(0, (Date.now() - poolCreatedAtMs) / 1000);
+    return { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld: onchain.definiteTooOld || poolAgeSec > maxDelaySec };
   }
 
   private async handleOnchainSyndicateTrigger(sig: string, w: MonitoredSyndicateWallet): Promise<void> {
@@ -860,13 +938,11 @@ export class FlashSyndicateRunner {
       }
       this.enteredMints.add(mint);
 
-      // 3. Penegakan Umur Pool On-Chain <= maxEntryDelaySeconds (Mencegah telat masuk di ujung nyawa koin seperti D6rZyaYX/POGI)
-      const meta = await this.resolvePoolMetadata(mint);
-      const poolCreatedAtMs = meta.pairCreatedAtMs ? Math.min(meta.pairCreatedAtMs, txInfo.blockTimeMs) : txInfo.blockTimeMs;
-      const poolAgeSec = Math.max(0, (Date.now() - poolCreatedAtMs) / 1000);
+      // 3. Penegakan Umur Pool On-Chain <= maxEntryDelaySeconds (cek genesis mint on-chain + Dexscreener)
       const maxDelay = this.settings.maxEntryDelaySeconds || 15;
-      if (poolAgeSec > maxDelay) {
-        this.logActivity(`⏩ [POOL TOO OLD] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Umur pool sudah ${poolAgeSec.toFixed(1)}s (> batas ${maxDelay}s).`);
+      const { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld } = await this.resolveTruePoolOrigin(mint, txInfo.blockTimeMs, maxDelay);
+      if (definiteTooOld || poolAgeSec > maxDelay) {
+        this.logActivity(`⏩ [POOL TOO OLD] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Umur pool aslinya sudah ${poolAgeSec.toFixed(1)}s (> batas ${maxDelay}s).`);
         return;
       }
 
@@ -1680,12 +1756,10 @@ export class FlashSyndicateRunner {
       return;
     }
 
-    // Guard 2: Waktu keterlambatan maksimal (cek both activity.timestamp & pairCreatedAt Dexscreener)
-    const meta = await this.resolvePoolMetadata(mint);
-    const poolCreatedAtMs = meta.pairCreatedAtMs ? Math.min(meta.pairCreatedAtMs, txTime * 1000) : txTime * 1000;
-    const poolAgeSec = Math.max(0, (Date.now() - poolCreatedAtMs) / 1000);
+    // Guard 2: Waktu keterlambatan maksimal (cek genesis on-chain + activity.timestamp + pairCreatedAt Dexscreener)
     const maxDelay = this.settings.maxEntryDelaySeconds || 15;
-    if (delaySec > maxDelay || poolAgeSec > maxDelay) {
+    const { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld } = await this.resolveTruePoolOrigin(mint, txTime * 1000, maxDelay);
+    if (delaySec > maxDelay || definiteTooOld || poolAgeSec > maxDelay) {
       this.logActivity(`⏩ [POOL TOO OLD] Diabaikan: Umur pool ${poolAgeSec.toFixed(1)}s / delay ${delaySec}s (> batas ${maxDelay}s).`);
       return;
     }
