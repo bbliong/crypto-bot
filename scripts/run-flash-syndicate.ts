@@ -162,6 +162,12 @@ interface ShadowRejectedWatch {
   lastPriceUsd: number | null;
   lastSnapSec: number;
   priceSnapshots: Array<{ sec: number; priceUsd: number; pnlPct: number }>;
+  firstAmmPriceUsd: number | null;
+  peakAmmPriceUsd: number;
+  ammSnapshots: Array<{ sec: number; priceUsd: number; pnlPct: number; error?: string }>;
+  ammPoller: NodeJS.Timeout | null;
+  ammInFlight: boolean;
+  ammNoRouteCount: number;
   removed: boolean;
   removedAtSec: number | null;
   timer: NodeJS.Timeout;
@@ -998,6 +1004,12 @@ export class FlashSyndicateRunner {
       lastPriceUsd: null,
       lastSnapSec: -2,
       priceSnapshots: [],
+      firstAmmPriceUsd: null,
+      peakAmmPriceUsd: 0,
+      ammSnapshots: [],
+      ammPoller: null,
+      ammInFlight: false,
+      ammNoRouteCount: 0,
       removed: alreadyRemoved,
       removedAtSec: alreadyRemoved ? Math.max(0, Math.round((rejectedAtMs - poolCreatedAtMs) / 1000)) : null,
       timer,
@@ -1009,7 +1021,71 @@ export class FlashSyndicateRunner {
       return;
     }
 
-    this.logActivity(`👁️ [SHADOW WATCH] Tetap memantau data WS token ditolak ${symbol} (${mint.slice(0, 8)}...) sampai Lead ganti token / LP ditarik.`);
+    const pollShadowAmm = async () => {
+      if (!this.shadowRejectedWatches.has(mint)) return;
+      if (watch.ammInFlight || !this.page || this.page.isClosed()) return;
+      // Prioritas penuh untuk posisi live: skip poll shadow saat ada lane aktif
+      const hasActiveLive = Object.values(this.lanes).some((l) => Boolean(l.openPosition)) || this.detachedPositions.length > 0;
+      if (hasActiveLive) return;
+
+      watch.ammInFlight = true;
+      try {
+        const wallet = this.currentWallet || DEFAULT_SWAP_WALLET;
+        const stakeUsd = this.settings.stakeUsd || 0.25;
+        const solUsd = this.solPriceUsd > 0 ? this.solPriceUsd : 70;
+        const route = await getBrowserBuySwapRoute(
+          this.page,
+          mint,
+          wallet,
+          stakeUsd,
+          solUsd,
+          this.settings.buySlippagePercent,
+          1
+        );
+        if (!this.shadowRejectedWatches.has(mint)) return;
+        const sec = Math.max(0, Math.floor((Date.now() - watch.poolCreatedAtMs) / 1000));
+
+        if (route.ok && route.impliedPriceUsd && route.impliedPriceUsd > 0) {
+          watch.ammNoRouteCount = 0;
+          const p = route.impliedPriceUsd;
+          if (watch.firstAmmPriceUsd === null) watch.firstAmmPriceUsd = p;
+          if (p > watch.peakAmmPriceUsd) watch.peakAmmPriceUsd = p;
+          const pnlPct = watch.firstAmmPriceUsd > 0 ? Number((((p - watch.firstAmmPriceUsd) / watch.firstAmmPriceUsd) * 100).toFixed(2)) : 0;
+          if (watch.ammSnapshots.length < 150) {
+            watch.ammSnapshots.push({ sec, priceUsd: p, pnlPct });
+          }
+          if (watch.firstPriceUsd === null) this.recordShadowPriceTick(watch, p);
+        } else {
+          const errStr = (route.error || '').toLowerCase();
+          const isNoLiq =
+            errStr.includes('no route') ||
+            errStr.includes('little pool hit') ||
+            errStr.includes('zero liquidity') ||
+            errStr.includes('no external pool') ||
+            errStr.includes('insufficient liquidity') ||
+            errStr.includes('empty');
+          if (isNoLiq) {
+            watch.ammNoRouteCount++;
+            if (watch.ammSnapshots.length < 150) {
+              watch.ammSnapshots.push({ sec, priceUsd: 0, pnlPct: -100, error: errStr.slice(0, 60) });
+            }
+            if (watch.ammNoRouteCount >= 2) {
+              watch.removed = true;
+              watch.removedAtSec = sec;
+              this.finalizeShadowRejectedWatch(mint, 'AMM_NO_ROUTE_2X');
+              return;
+            }
+          }
+        }
+      } catch {} finally {
+        watch.ammInFlight = false;
+      }
+    };
+
+    watch.ammPoller = setInterval(() => { void pollShadowAmm(); }, 5000);
+    void pollShadowAmm();
+
+    this.logActivity(`👁️ [SHADOW WATCH] Tetap memantau data WS + kuotasi AMM (tiap 5s) token ditolak ${symbol} (${mint.slice(0, 8)}...) sampai Lead ganti token / LP ditarik.`);
     void this.ensureTokenSubscribed(mint);
   }
 
@@ -1035,6 +1111,7 @@ export class FlashSyndicateRunner {
     const watch = this.shadowRejectedWatches.get(mint);
     if (!watch) return;
     clearTimeout(watch.timer);
+    if (watch.ammPoller) clearInterval(watch.ammPoller);
     this.shadowRejectedWatches.delete(mint);
 
     const now = Date.now();
@@ -1042,6 +1119,10 @@ export class FlashSyndicateRunner {
     const peakGainPct =
       watch.firstPriceUsd && watch.firstPriceUsd > 0
         ? Number((((watch.peakPriceUsd - watch.firstPriceUsd) / watch.firstPriceUsd) * 100).toFixed(2))
+        : 0;
+    const peakAmmGainPct =
+      watch.firstAmmPriceUsd && watch.firstAmmPriceUsd > 0
+        ? Number((((watch.peakAmmPriceUsd - watch.firstAmmPriceUsd) / watch.firstAmmPriceUsd) * 100).toFixed(2))
         : 0;
     const netAddedSol = Number((watch.addBuySol - watch.addSellSol).toFixed(2));
 
@@ -1068,9 +1149,13 @@ export class FlashSyndicateRunner {
       peakPriceUsd: watch.peakPriceUsd,
       lastPriceUsd: watch.lastPriceUsd,
       peakGainPct,
+      firstAmmPriceUsd: watch.firstAmmPriceUsd,
+      peakAmmPriceUsd: watch.peakAmmPriceUsd,
+      peakAmmGainPct,
       removed: watch.removed,
       removedAtSec: watch.removedAtSec,
       priceSnapshots: watch.priceSnapshots,
+      ammSnapshots: watch.ammSnapshots,
     };
 
     try {
@@ -1078,7 +1163,7 @@ export class FlashSyndicateRunner {
     } catch {}
 
     this.logActivity(
-      `👁️ [SHADOW WATCH SAVED] ${watch.symbol} (${watch.mint.slice(0, 8)}...) | End: ${endReason} (${watchDurationSec}s) | uniqB=${watch.uniqueBuyers.size} | synBund=${watch.syndicateBundlers.size} | addBuy=${watch.addBuySol.toFixed(1)} SOL | Peak: ${peakGainPct >= 0 ? '+' : ''}${peakGainPct.toFixed(1)}% | removed=${watch.removed}`
+      `👁️ [SHADOW WATCH SAVED] ${watch.symbol} (${watch.mint.slice(0, 8)}...) | End: ${endReason} (${watchDurationSec}s) | uniqB=${watch.uniqueBuyers.size} | synBund=${watch.syndicateBundlers.size} | addBuy=${watch.addBuySol.toFixed(1)} SOL | PeakWS: ${peakGainPct >= 0 ? '+' : ''}${peakGainPct.toFixed(1)}% | PeakAMM: ${peakAmmGainPct >= 0 ? '+' : ''}${peakAmmGainPct.toFixed(1)}% (${watch.ammSnapshots.length}q) | removed=${watch.removed}`
     );
   }
 
