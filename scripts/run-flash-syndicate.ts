@@ -220,6 +220,7 @@ export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   { addr: '7fCCsPR2CosxZSwiSUnrzYzFmMXQ5ShoMLy2nSJ1ep8s', label: '🛠️ Dev 3 (Rotational)', role: 'DEV' },
   { addr: '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx', label: '🛠️ Dev 4 (DAMM v2 Creator)', role: 'DEV' },
   { addr: 'BvhEc2FphKVWCXuo4zVHUCDjNynZPr4DeR5qurumLBH7', label: '🛠️ Dev 5 (DAMM v2 Night Creator)', role: 'DEV' },
+  { addr: 'GiCw479Kttyqt1iqPAaiVMP2cEXGLHqEXcPZNp2ctVc2', label: '🛠️ Dev 6 (DAMM v2 Late-Night Creator)', role: 'DEV' },
 
   // Tier 3 Core Bundlers (Slot 0 Snipers & Census Bundlers)
   { addr: '24tyPZ6UYfgcqH4z6x7cZsywV2evUBPHwtcWccBJx7FH', label: '📦 Bundler (24tyPZ)', role: 'BUNDLER' },
@@ -1044,9 +1045,9 @@ export class FlashSyndicateRunner {
 
       this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} (${meta.symbol}) dari ${w.label} | Umur Pool: ${poolAgeSec.toFixed(1)}s | Sisa LP Awal: ${txInfo.initLpPct.toFixed(1)}%`);
 
-      // 3b. Guard Anti-Trap Berbasis Rasio LP <= 64% (SOL-agnostic: tetap bekerja berapa pun nominal SOL Dev/Lead MM)
-      if (txInfo.initLpPct <= 64.0) {
-        this.logActivity(`⛔ [LOW INIT LP REJECT] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Rasio Sisa LP Awal hanya ${txInfo.initLpPct.toFixed(1)}% (<= 64.0% batas aman rasio LP).`);
+      // 3b. Guard Anti-Trap Berbasis Rasio LP <= 55% (SOL-agnostic: tetap izinkan varian 63% yang dijaga Guard Stall +4s)
+      if (txInfo.initLpPct <= 55.0) {
+        this.logActivity(`⛔ [LOW INIT LP REJECT] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Rasio Sisa LP Awal hanya ${txInfo.initLpPct.toFixed(1)}% (<= 55.0% batas aman rasio LP).`);
         return;
       }
 
@@ -1206,11 +1207,12 @@ export class FlashSyndicateRunner {
                 void this.handleOnchainRemoveLiquidity(sig, w);
               }
 
-              // Catatan: Dev 4 (7J3b2sru) & Dev 5 (BvhEc2Fp) hanya dipakai untuk pantau RemoveAllLiquidity/RemoveLiquidity/Withdraw,
+              // Catatan: Dev 4 (7J3b2sru), Dev 5 (BvhEc2Fp), & Dev 6 (GiCw479K) hanya dipakai untuk pantau RemoveAllLiquidity/RemoveLiquidity/Withdraw,
               // JANGAN dipakai sebagai trigger isDevGenesis karena mereka membuat pool Mode A di LP=100% (1-3s sebelum F393 snipe)
               const isRemoveOnlyDev =
                 w.addr === '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx' ||
-                w.addr === 'BvhEc2FphKVWCXuo4zVHUCDjNynZPr4DeR5qurumLBH7';
+                w.addr === 'BvhEc2FphKVWCXuo4zVHUCDjNynZPr4DeR5qurumLBH7' ||
+                w.addr === 'GiCw479Kttyqt1iqPAaiVMP2cEXGLHqEXcPZNp2ctVc2';
               const isDevGenesis =
                 w.role === 'DEV' &&
                 !isRemoveOnlyDev &&
@@ -1366,9 +1368,9 @@ export class FlashSyndicateRunner {
         };
       }
 
-      // 1a. Anti-Trap Berbasis Rasio LP <= 64% (SOL-agnostic: menangkap dominasi supply Lead MM >= 36% berapa pun modal SOL-nya)
-      if (tracker.initLpPct <= 64.0 || (tracker.currentLpPct <= 64.0 && tracker.addBuySol < 20.0)) {
-        this.logActivity(`⛔ [LOW LP RATIO REJECT +${waitedSec}s | pool ${poolAgeSec}s] Rasio LP tipis terdeteksi (manLP=${tracker.currentLpPct.toFixed(1)}%, initLP=${tracker.initLpPct.toFixed(1)}%, leadMM=${tracker.leadMmBuySol.toFixed(1)} SOL, addBuy=${tracker.addBuySol.toFixed(1)} SOL). Menolak entry!`);
+      // 1a. Anti-Trap Berbasis Rasio LP <= 55% (SOL-agnostic: izinkan varian 63% yang dijaga WS Gate + Guard Stall +4s)
+      if (tracker.initLpPct <= 55.0 || (tracker.currentLpPct <= 55.0 && tracker.addBuySol < 20.0)) {
+        this.logActivity(`⛔ [LOW LP RATIO REJECT +${waitedSec}s | pool ${poolAgeSec}s] Rasio LP terlalu tipis terdeteksi (manLP=${tracker.currentLpPct.toFixed(1)}%, initLP=${tracker.initLpPct.toFixed(1)}%, leadMM=${tracker.leadMmBuySol.toFixed(1)} SOL, addBuy=${tracker.addBuySol.toFixed(1)} SOL). Menolak entry!`);
         return {
           safe: false,
           reason: `LOW_LP_RATIO_TRAP (manLP=${tracker.currentLpPct.toFixed(1)}%, initLP=${tracker.initLpPct.toFixed(1)}%)`,
@@ -1959,8 +1961,8 @@ export class FlashSyndicateRunner {
 
     const initLpPct = txInfo ? txInfo.initLpPct : 100;
     const initPostLeadMm = txInfo ? txInfo.initPostLeadMm : false;
-    if (initLpPct <= 64.0) {
-      this.logActivity(`⛔ [LOW INIT LP REJECT] ${symbol} (${mint.slice(0, 8)}...) ditolak! Rasio Sisa LP Awal on-chain hanya ${initLpPct.toFixed(1)}% (<= 64.0% batas aman rasio LP).`);
+    if (initLpPct <= 55.0) {
+      this.logActivity(`⛔ [LOW INIT LP REJECT] ${symbol} (${mint.slice(0, 8)}...) ditolak! Rasio Sisa LP Awal on-chain hanya ${initLpPct.toFixed(1)}% (<= 55.0% batas aman rasio LP).`);
       return;
     }
 
