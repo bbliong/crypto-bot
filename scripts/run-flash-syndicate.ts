@@ -48,8 +48,8 @@ export const LANES: Record<string, FlashLaneDefinition> = {
     id: 'lane3',
     name: '🛡️ Lane 3: Anti-Rug Sentinel',
     tag: 'ZERO_LAG_GUARD',
-    description: 'Zero-Lag Dump Protector (<100ms) · TP +18% · Fast Timeout 18s',
-    tpPercent: 18.0,
+    description: 'Zero-Lag Dump Protector (<100ms) · TP +14% · Fast Timeout 18s',
+    tpPercent: 14.0,
     hardTimeoutSeconds: 18,
     stopLossPercent: -12.0,
     zeroLagDevDumpCut: true,
@@ -110,6 +110,7 @@ export interface FlashPosition {
   lastSnapshotSec: number;          // Detik terakhir yang sudah disimpan snapshot-nya
   distributionWaitSeconds?: number; // Detik menunggu pembagian token (0 = instan)
   entryClassification?: string;    // Label: '⚡ INSTANT (0s)' atau '⏳ WATCH WINDOW (Xs)'
+  poolMode?: 'MODE_A' | 'MODE_B';  // MODE_A = DAMM v2 Direct (LP <95%), MODE_B = Migrated 55 SOL (LP >=95%)
   isRealBuy?: boolean;             // Menandakan apakah posisi ini benar-benar dibeli dengan SOL riil
   realOrderId?: string | null;
   realTxHash?: string | null;
@@ -1003,7 +1004,8 @@ export class FlashSyndicateRunner {
         }
 
         // 6. Eksekusi Beli Bersamaan ke SEMUA 3 LANE
-        await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs);
+        const poolMode: 'MODE_A' | 'MODE_B' = tracker.initLpPct >= 95 ? 'MODE_B' : 'MODE_A';
+        await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode);
       } finally {
         this.wsPoolTrackers.delete(mint);
       }
@@ -1241,14 +1243,21 @@ export class FlashSyndicateRunner {
         : { ...sec, waitedSeconds: 0, classification: '⛔ REJECTED' };
     }
 
-    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=35s)`);
+    const isModeB = tracker.initLpPct >= 95;
+    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (Mode: ${isModeB ? 'B/Migrated' : 'A/Direct'} | LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=${isModeB ? '30s & wait <3s' : '35s'})`);
 
     let lastLogSec = -3;
+    let prefetchedSecPromise: Promise<{ safe: boolean; reason?: string; devPct?: number }> | null = null;
 
     while (true) {
       const now = Date.now();
       const poolAgeSec = Math.floor((now - originMs) / 1000);
       const waitedSec = Math.max(0, Math.floor((now - startMs) / 1000));
+
+      // Pre-fetch security API di background lebih awal agar 0ms delay saat gate tembus
+      if (!prefetchedSecPromise && (tracker.uniqueBuyers.size >= 10 || waitedSec >= 1)) {
+        prefetchedSecPromise = this.checkTokenSecurityOnce(mint);
+      }
 
       // 1. Jika dev menarik LP di tengah masa tunggu WS -> tolak instan
       if (tracker.removed || tracker.currentLpPct < 10) {
@@ -1262,12 +1271,24 @@ export class FlashSyndicateRunner {
         };
       }
 
+      // 1b. Mode B Anti-Late-Entry Guard: cegah telat masuk di depan peluru 3azG8rmt (seperti 7ewWriQ1 wait=4s, age=35s)
+      if (isModeB && (waitedSec >= 3 || poolAgeSec > 30)) {
+        this.logActivity(`⛔ [MODE B ANTI-LATE REJECT +${waitedSec}s | pool ${poolAgeSec}s] Terlambat masuk di pool migrated (risiko tabrak shakeout 3azG8rmt @0s). Menolak entry!`);
+        return {
+          safe: false,
+          reason: `MODE_B_LATE_ENTRY_SHAKEOUT_RISK (wait=${waitedSec}s, poolAge=${poolAgeSec}s)`,
+          devPct: tracker.currentLpPct,
+          waitedSeconds: waitedSec,
+          classification: '⛔ REJECTED_MODE_B_LATE',
+        };
+      }
+
       const netAddedSol = tracker.addBuySol - tracker.addSellSol;
 
       // 2. Cek Konfirmasi Gelombang Bundler dari hitungan manual WS tick-by-tick
       if (tracker.addBuySol >= 8.0 && tracker.uniqueBuyers.size >= 18 && netAddedSol >= 3.0) {
-        // Double-check cepat API Dev wallet agar tidak ada dev hoarder murni
-        const secApi = await this.checkTokenSecurityOnce(mint);
+        // Double-check cepat API Dev wallet menggunakan hasil pre-fetch paralel
+        const secApi = await (prefetchedSecPromise || this.checkTokenSecurityOnce(mint));
         if (!secApi.safe) {
           return {
             safe: false,
@@ -1849,7 +1870,8 @@ export class FlashSyndicateRunner {
 
       const finalSym = meta.symbol !== 'SYNDICATE' ? meta.symbol : symbol;
       const finalName = meta.name !== 'Syndicate Token' ? meta.name : symbol;
-      await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs);
+      const poolMode: 'MODE_A' | 'MODE_B' = tracker.initLpPct >= 95 ? 'MODE_B' : 'MODE_A';
+      await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode);
     } finally {
       this.wsPoolTrackers.delete(mint);
     }
@@ -1862,7 +1884,8 @@ export class FlashSyndicateRunner {
     waitedSeconds: number = 0,
     classification: string = '⚡ INSTANT (0s)',
     tokenName?: string,
-    poolCreatedAtMs?: number
+    poolCreatedAtMs?: number,
+    poolMode: 'MODE_A' | 'MODE_B' = 'MODE_B'
   ): Promise<void> {
     if (!this.enteredMints.has(mint)) {
       this.enteredMints.add(mint);
@@ -1949,6 +1972,7 @@ export class FlashSyndicateRunner {
         lastSnapshotSec: 0,
         distributionWaitSeconds: waitedSeconds,
         entryClassification: classification,
+        poolMode,
       };
       lane.investedCash = stakeUsd;
       lane.availableCash = Math.max(0, lane.availableCash - stakeUsd);
