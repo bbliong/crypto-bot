@@ -119,6 +119,7 @@ export interface FlashPosition {
   lastSniperDumpAtMs?: number;     // Timestamp dump besar (>=5 SOL) dari sniper 3azG8rmt
   lastSniperDumpSol?: number;
   isRealBuy?: boolean;             // Menandakan apakah posisi ini benar-benar dibeli dengan SOL riil
+  realBalanceSynced?: boolean;     // True jika saldo token riil on-chain pasca-buy sudah tersinkron di background
   realOrderId?: string | null;
   realTxHash?: string | null;
 }
@@ -2094,8 +2095,10 @@ export class FlashSyndicateRunner {
             // Tandai posisi lane yang dieksekusi real agar selalu dijual on-chain
             if (activeLaneObj && activeLaneObj.openPosition) {
               activeLaneObj.openPosition.isRealBuy = true;
+              activeLaneObj.openPosition.realBalanceSynced = false;
               activeLaneObj.openPosition.realOrderId = submitResult.orderId;
               activeLaneObj.openPosition.realTxHash = submitResult.hash;
+              void this.syncRealTokenBalanceAfterBuy(wallet, mint);
             }
 
             const buyTotalStr = maxBuys > 0 ? `${this.settings.realBuysCount}/${maxBuys}` : `${this.settings.realBuysCount} (Unlimited)`;
@@ -2625,9 +2628,16 @@ export class FlashSyndicateRunner {
     if (isRealLane && this.page && !this.page.isClosed()) {
       this.logActivity(`⚡ [REAL SELL ORDER] Eksekusi Real Sell On-Chain untuk ${def.name} ($${pos.stakeUsd.toFixed(2)} USD)...`, laneId);
       try {
-        const realBal = await this.fetchRealTokenBalanceRaw(wallet, pos.mint);
-        const sellAmountRaw = realBal && realBal !== '0' ? realBal : pos.rawBaseUnits;
-        let routeDataToUse = (realBal && realBal !== pos.rawBaseUnits) ? null : sellRouteData;
+        // Jika saldo riil pasca-buy sudah tersinkron di background, 0ms delay! Hanya query RPC jika belum sempat sinkron.
+        let sellAmountRaw = pos.rawBaseUnits;
+        let routeDataToUse = sellRouteData;
+        if (!pos.realBalanceSynced) {
+          const realBal = await this.fetchRealTokenBalanceRaw(wallet, pos.mint);
+          if (realBal && realBal !== '0') {
+            sellAmountRaw = realBal;
+            if (realBal !== pos.rawBaseUnits) routeDataToUse = null;
+          }
+        }
         if (!routeDataToUse) {
           const freshRoute = await getBrowserSellSwapRoute(
             this.page,
@@ -2725,6 +2735,38 @@ export class FlashSyndicateRunner {
         this.reclaimTokenRentAsync(pos.mint, wallet, pos.symbol, true);
       } else {
         this.logActivity(`⚠️ [BURN DIBATALKAN] Real Sell ${pos.symbol} GAGAL — token TIDAK dibakar agar tidak hangus!`, laneId);
+      }
+    }
+  }
+
+  private async syncRealTokenBalanceAfterBuy(wallet: string, mint: string): Promise<void> {
+    const delays = [1500, 2000, 2500];
+    for (const ms of delays) {
+      await new Promise((r) => setTimeout(r, ms));
+      const realBal = await this.fetchRealTokenBalanceRaw(wallet, mint);
+      if (realBal && realBal !== '0') {
+        let updated = false;
+        for (const lane of Object.values(this.lanes)) {
+          const p = lane.openPosition;
+          if (p && p.mint === mint && p.isRealBuy) {
+            p.rawBaseUnits = realBal;
+            p.tokenAmount = Number(realBal) / 10 ** p.decimals;
+            p.realBalanceSynced = true;
+            updated = true;
+          }
+        }
+        for (const dPos of this.detachedPositions) {
+          if (dPos.mint === mint && dPos.isRealBuy) {
+            dPos.rawBaseUnits = realBal;
+            dPos.tokenAmount = Number(realBal) / 10 ** dPos.decimals;
+            dPos.realBalanceSynced = true;
+            updated = true;
+          }
+        }
+        if (updated) {
+          this.logActivity(`✅ [REAL BALANCE SYNC] Saldo riil on-chain ${mint.slice(0, 8)}... tersimpan (${realBal} base units) — 0ms delay saat sell!`);
+        }
+        return;
       }
     }
   }
