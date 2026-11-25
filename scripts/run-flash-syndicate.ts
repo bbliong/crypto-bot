@@ -130,11 +130,13 @@ interface WsPoolTracker {
   initLpPct: number;
   currentLpPct: number;
   initPostLeadMm: boolean;
+  leadMmBuySol: number;
   buyCount: number;
   sellCount: number;
   addBuySol: number;
   addSellSol: number;
   uniqueBuyers: Set<string>;
+  syndicateBundlers: Set<string>;
   seenHashes: Set<string>;
   removed: boolean;
 }
@@ -689,16 +691,25 @@ export class FlashSyndicateRunner {
                   const solAmt = Number(act.qa) > 0 ? Number(act.qa) : (Number(act.au || act.u || 0) / solUsdRef);
                   // Di GMGN WS payload: `ba` = base token qty, `qa` = SOL qty, `au` = nilai USD
                   const tokPct = Number(act.ba) > 0 ? (Number(act.ba) / 1_000_000_000) * 100 : 0;
-                  const isLeadMmInitial = maker === (this.settings.targetMmWallet || '') && solAmt >= 20;
+                  const leadMmAddr = this.settings.targetMmWallet || LEAD_MM_WALLET;
+                  const isLeadMmInitial = maker === leadMmAddr && solAmt >= 20;
 
                   if (ev === 'buy') {
+                    if (isLeadMmInitial) {
+                      tracker.leadMmBuySol = Math.max(tracker.leadMmBuySol, solAmt);
+                    }
                     if (!(isLeadMmInitial && tracker.initPostLeadMm) && tokPct > 0) {
                       tracker.currentLpPct = Math.max(0, tracker.currentLpPct - tokPct);
                     }
                     if (!isLeadMmInitial && maker !== this.settings.targetDevWallet) {
                       tracker.buyCount++;
                       tracker.addBuySol += solAmt;
-                      if (maker) tracker.uniqueBuyers.add(maker);
+                      if (maker) {
+                        tracker.uniqueBuyers.add(maker);
+                        if (SYNDICATE_BUNDLER_SET.has(maker)) {
+                          tracker.syndicateBundlers.add(maker);
+                        }
+                      }
                     }
                   } else {
                     if (tokPct > 0) {
@@ -1032,6 +1043,12 @@ export class FlashSyndicateRunner {
 
       this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} (${meta.symbol}) dari ${w.label} | Umur Pool: ${poolAgeSec.toFixed(1)}s | Sisa LP Awal: ${txInfo.initLpPct.toFixed(1)}%`);
 
+      // 3b. Guard Anti-Trap Varian LP <= 64% (contoh: Dev 85 SOL + F393 50 SOL -> LP 63.0%, 0/4 win & rawan rugpull)
+      if (txInfo.initLpPct <= 64.0) {
+        this.logActivity(`⛔ [LOW INIT LP REJECT] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Sisa LP Awal hanya ${txInfo.initLpPct.toFixed(1)}% (<= 64.0% batas aman varian LP 73.9% / F393 >= 40 SOL).`);
+        return;
+      }
+
       // 4. Subscribe GMGN WebSocket di detik ke-0 SEBELUM entry agar setiap tick terhitung manual secara real-time
       const tracker: WsPoolTracker = {
         mint,
@@ -1039,11 +1056,13 @@ export class FlashSyndicateRunner {
         initLpPct: txInfo.initLpPct,
         currentLpPct: txInfo.initLpPct,
         initPostLeadMm: txInfo.initPostLeadMm,
+        leadMmBuySol: 0,
         buyCount: 0,
         sellCount: 0,
         addBuySol: 0,
         addSellSol: 0,
         uniqueBuyers: new Set<string>(),
+        syndicateBundlers: new Set<string>(),
         seenHashes: new Set<string>(),
         removed: false,
       };
@@ -1067,8 +1086,8 @@ export class FlashSyndicateRunner {
           resolvedName = freshMeta.name;
         }
 
-        // 6. Eksekusi Beli Bersamaan ke SEMUA 3 LANE
-        const poolMode: 'MODE_A' | 'MODE_B' = tracker.initLpPct >= 95 ? 'MODE_B' : 'MODE_A';
+        // 6. Eksekusi Beli Bersamaan ke SEMUA 3 LANE (klasifikasi dinamis memakai currentLpPct)
+        const poolMode: 'MODE_A' | 'MODE_B' = (tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
         await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode);
       } finally {
         this.wsPoolTrackers.delete(mint);
@@ -1313,8 +1332,8 @@ export class FlashSyndicateRunner {
         : { ...sec, waitedSeconds: 0, classification: '⛔ REJECTED' };
     }
 
-    const isModeB = tracker.initLpPct >= 95;
-    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (Mode: ${isModeB ? 'B/Migrated' : 'A/Direct'} | LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=${isModeB ? '30s & wait <3s' : '35s'})`);
+    const initModeB = tracker.initLpPct >= 95 && tracker.currentLpPct >= 90;
+    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (Mode: ${initModeB ? 'B/Migrated' : 'A/Direct'} | LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=${initModeB ? '30s & wait <3s' : '35s'})`);
 
     let lastLogSec = -3;
     let prefetchedSecPromise: Promise<{ safe: boolean; reason?: string; devPct?: number }> | null = null;
@@ -1323,6 +1342,7 @@ export class FlashSyndicateRunner {
       const now = Date.now();
       const poolAgeSec = Math.floor((now - originMs) / 1000);
       const waitedSec = Math.max(0, Math.floor((now - startMs) / 1000));
+      const isModeB = tracker.initLpPct >= 95 && tracker.currentLpPct >= 90;
 
       // Pre-fetch security API di background lebih awal agar 0ms delay saat gate tembus
       if (!prefetchedSecPromise && (tracker.uniqueBuyers.size >= 10 || waitedSec >= 1)) {
@@ -1338,6 +1358,18 @@ export class FlashSyndicateRunner {
           devPct: tracker.currentLpPct,
           waitedSeconds: waitedSec,
           classification: '⛔ REJECTED_EARLY_REMOVE',
+        };
+      }
+
+      // 1a. Anti-Trap Varian LP <= 64% / Lead MM Snipe >= 40 SOL (misal 50 SOL -> manLP jatuh ke 63.0% sebelum buyer masuk)
+      if (tracker.leadMmBuySol >= 40.0 || tracker.initLpPct <= 64.0 || (tracker.currentLpPct <= 64.0 && tracker.addBuySol < 20.0)) {
+        this.logActivity(`⛔ [LOW LP TRAP REJECT +${waitedSec}s | pool ${poolAgeSec}s] Varian LP tipis / Lead MM berat terdeteksi (manLP=${tracker.currentLpPct.toFixed(1)}%, initLP=${tracker.initLpPct.toFixed(1)}%, leadMM=${tracker.leadMmBuySol.toFixed(1)} SOL, addBuy=${tracker.addBuySol.toFixed(1)} SOL). Menolak entry!`);
+        return {
+          safe: false,
+          reason: `LOW_LP_TRAP_VARIANT (manLP=${tracker.currentLpPct.toFixed(1)}%, leadMM=${tracker.leadMmBuySol.toFixed(1)} SOL)`,
+          devPct: tracker.currentLpPct,
+          waitedSeconds: waitedSec,
+          classification: '⛔ REJECTED_LOW_LP_TRAP',
         };
       }
 
@@ -1370,7 +1402,7 @@ export class FlashSyndicateRunner {
           };
         }
         const label = `⚡ WS CONFIRMED (+${waitedSec}s)`;
-        this.logActivity(`✅ [WS BUNDLER CONFIRMED +${waitedSec}s] uniqB=${tracker.uniqueBuyers.size} | addBuy=${tracker.addBuySol.toFixed(1)} SOL | net=+${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}% -> ENTRY!`);
+        this.logActivity(`✅ [WS BUNDLER CONFIRMED +${waitedSec}s] uniqB=${tracker.uniqueBuyers.size} | synBund=${tracker.syndicateBundlers.size} | addBuy=${tracker.addBuySol.toFixed(1)} SOL | net=+${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}% | mode=${isModeB ? 'B' : 'A'} -> ENTRY!`);
         return {
           safe: true,
           devPct: tracker.currentLpPct,
@@ -1379,12 +1411,12 @@ export class FlashSyndicateRunner {
         };
       }
 
-      // 3. Batas waktu tunggu habis (umur pool >= 20 detik tapi bundler tidak masuk) -> Aborted Launch!
+      // 3. Batas waktu tunggu habis (umur pool >= 35 detik tapi gelombang tidak terbentuk) -> Aborted Launch!
       if (now - originMs >= maxPoolWaitMs) {
-        this.logActivity(`⛔ [WS GATE TIMEOUT @pool ${poolAgeSec}s] Gelombang bundler tidak terbentuk (uniqB=${tracker.uniqueBuyers.size}, addBuy=${tracker.addBuySol.toFixed(1)} SOL, net=${netAddedSol.toFixed(1)} SOL, manLP=${tracker.currentLpPct.toFixed(1)}%). Menolak aborted launch!`);
+        this.logActivity(`⛔ [WS GATE TIMEOUT @pool ${poolAgeSec}s] Gelombang bundler tidak terbentuk (uniqB=${tracker.uniqueBuyers.size}, synBund=${tracker.syndicateBundlers.size}, addBuy=${tracker.addBuySol.toFixed(1)} SOL, net=${netAddedSol.toFixed(1)} SOL, manLP=${tracker.currentLpPct.toFixed(1)}%). Menolak aborted launch!`);
         return {
           safe: false,
-          reason: `ABORTED_OR_NO_BUNDLER_WAVE (uniqB=${tracker.uniqueBuyers.size}, addBuy=${tracker.addBuySol.toFixed(1)} SOL, net=${netAddedSol.toFixed(1)} SOL)`,
+          reason: `ABORTED_OR_NO_BUNDLER_WAVE (uniqB=${tracker.uniqueBuyers.size}, synBund=${tracker.syndicateBundlers.size}, addBuy=${tracker.addBuySol.toFixed(1)} SOL, net=${netAddedSol.toFixed(1)} SOL)`,
           devPct: tracker.currentLpPct,
           waitedSeconds: waitedSec,
           classification: '⛔ REJECTED_NO_BUNDLER',
@@ -1394,7 +1426,7 @@ export class FlashSyndicateRunner {
       // 4. Periodik log setiap 3 detik agar transparan di dashboard & journal
       if (waitedSec - lastLogSec >= 3) {
         lastLogSec = waitedSec;
-        this.logActivity(`⏳ [WS GATE +${waitedSec}s | pool ${poolAgeSec}s] uniqB=${tracker.uniqueBuyers.size}/18 | addBuy=${tracker.addBuySol.toFixed(1)}/8 SOL | net=${netAddedSol >= 0 ? '+' : ''}${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}%`);
+        this.logActivity(`⏳ [WS GATE +${waitedSec}s | pool ${poolAgeSec}s] uniqB=${tracker.uniqueBuyers.size}/18 | synBund=${tracker.syndicateBundlers.size} | addBuy=${tracker.addBuySol.toFixed(1)}/8 SOL | net=${netAddedSol >= 0 ? '+' : ''}${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}%`);
       }
 
       await new Promise((r) => setTimeout(r, 500));
@@ -1868,12 +1900,16 @@ export class FlashSyndicateRunner {
           const mint = a.token.address;
           if (!this.enteredMints.has(mint)) {
             const quoteSol = Number(a.quote_amount || 0);
-            if (quoteSol >= 30) {
+            if (quoteSol >= 40) {
+              this.enteredMints.add(mint);
+              this.logActivity(`⛔ [LEAD MM TRAP REJECT] Lead MM membeli ${a.token.symbol} (${mint.slice(0, 8)}...) sebesar ${quoteSol} SOL (>= 40 SOL -> varian LP <= 64% rawan rugpull). Ditolak!`);
+            } else if (quoteSol >= 30) {
               this.logActivity(`🌟 [GMGN LEAD MM SNIPE] Lead MM membeli token ${a.token.symbol} (${mint.slice(0, 8)}...) sebesar ${quoteSol} SOL!`);
               void this.handleNewPoolDetected({
                 ...a,
                 event_type: 'add',
                 quote_amount: quoteSol,
+                isLeadMmSnipe: true,
               });
             }
           }
@@ -1922,11 +1958,13 @@ export class FlashSyndicateRunner {
       initLpPct: 100,
       currentLpPct: 100,
       initPostLeadMm: false,
+      leadMmBuySol: activity.isLeadMmSnipe ? quoteSol : 0,
       buyCount: 0,
       sellCount: 0,
       addBuySol: 0,
       addSellSol: 0,
       uniqueBuyers: new Set<string>(),
+      syndicateBundlers: new Set<string>(),
       seenHashes: new Set<string>(),
       removed: false,
     };
@@ -1942,7 +1980,7 @@ export class FlashSyndicateRunner {
 
       const finalSym = meta.symbol !== 'SYNDICATE' ? meta.symbol : symbol;
       const finalName = meta.name !== 'Syndicate Token' ? meta.name : symbol;
-      const poolMode: 'MODE_A' | 'MODE_B' = tracker.initLpPct >= 95 ? 'MODE_B' : 'MODE_A';
+      const poolMode: 'MODE_A' | 'MODE_B' = (tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
       await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode);
     } finally {
       this.wsPoolTrackers.delete(mint);
