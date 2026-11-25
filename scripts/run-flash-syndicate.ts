@@ -207,6 +207,7 @@ export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   { addr: 'AJuAEVAJ5z2yyz1R2vxUpo5LaBsfMpkQc4d28agcvSRa', label: '🛠️ Dev 2 (Active Today)', role: 'DEV' },
   { addr: 'CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG', label: '🛠️ Dev 1 (Old Dormant)', role: 'DEV' },
   { addr: '7fCCsPR2CosxZSwiSUnrzYzFmMXQ5ShoMLy2nSJ1ep8s', label: '🛠️ Dev 3 (Rotational)', role: 'DEV' },
+  { addr: '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx', label: '🛠️ Dev 4 (DAMM v2 Creator)', role: 'DEV' },
 
   // Tier 3 Core Bundlers (Slot 0 Snipers & Census Bundlers)
   { addr: '24tyPZ6UYfgcqH4z6x7cZsywV2evUBPHwtcWccBJx7FH', label: '📦 Bundler (24tyPZ)', role: 'BUNDLER' },
@@ -310,6 +311,7 @@ export class FlashSyndicateRunner {
   private rpcWs: WebSocket | null = null;
   private rpcWsPingTimer: NodeJS.Timeout | null = null;
   private subscribedMints = new Set<string>();
+  private consecutiveNoRouteMap = new Map<string, number>();
   private isConnecting = false;
   private devPollInFlight = false;
   private lastBalanceCheckAt = 0;
@@ -694,6 +696,23 @@ export class FlashSyndicateRunner {
               }
             }
 
+            // 2a-bis. EMERGENCY LP REMOVE: jika event remove/remove_liquidity masuk untuk posisi aktif, langsung cut SEMUA lane!
+            if (mint && (ev === 'remove' || ev === 'remove_liquidity')) {
+              for (const [laneId, lane] of Object.entries(this.lanes)) {
+                if (lane.openPosition && lane.openPosition.mint === mint && !this.closingLanes.has(laneId)) {
+                  this.logActivity(`🚨 [EMERGENCY LP REMOVE] ${lane.name} mendeteksi ${ev.toUpperCase()} via WS pada ${lane.openPosition.symbol}! Cut darurat INSTAN!`, laneId);
+                  void this.closeLanePosition(laneId, 'EMERGENCY_LP_REMOVE');
+                }
+              }
+              for (const dPos of [...this.detachedPositions]) {
+                const dKey = `${dPos.laneId}:${dPos.mint}`;
+                if (dPos.mint === mint && !this.closingDetachedKeys.has(dKey)) {
+                  this.logActivity(`🚨 [EMERGENCY LP REMOVE] ${dPos.symbol} (${dPos.laneId} BG) mendeteksi ${ev.toUpperCase()} via WS! Cut darurat INSTAN!`, dPos.laneId);
+                  void this.closeDetachedPosition(dPos, 'EMERGENCY_LP_REMOVE');
+                }
+              }
+            }
+
             // 2b. Zero-Lag Dump Protector untuk posisi yang sudah terbuka
             if (ev === 'sell') {
               const makerTags: string[] = [];
@@ -995,6 +1014,36 @@ export class FlashSyndicateRunner {
     }
   }
 
+  private async handleOnchainRemoveLiquidity(sig: string, w: MonitoredSyndicateWallet): Promise<void> {
+    try {
+      const openMints = new Set<string>();
+      for (const lane of Object.values(this.lanes)) {
+        if (lane.openPosition) openMints.add(lane.openPosition.mint);
+      }
+      for (const dPos of this.detachedPositions) {
+        openMints.add(dPos.mint);
+      }
+      if (openMints.size === 0) return;
+
+      const txInfo = await this.extractTxLaunchInfo(sig);
+      const removedMint = txInfo?.mint;
+      if (!removedMint || !openMints.has(removedMint)) return;
+
+      this.logActivity(`🚨 [RPC REMOVE_LIQUIDITY] Terdeteksi ${w.label} menarik LP pada ${removedMint.slice(0, 8)}... (Sig: ${sig.slice(0, 14)}...)! Cut darurat SEMUA lane!`);
+      for (const [laneId, lane] of Object.entries(this.lanes)) {
+        if (lane.openPosition && lane.openPosition.mint === removedMint && !this.closingLanes.has(laneId)) {
+          void this.closeLanePosition(laneId, 'EMERGENCY_LP_REMOVE');
+        }
+      }
+      for (const dPos of [...this.detachedPositions]) {
+        const dKey = `${dPos.laneId}:${dPos.mint}`;
+        if (dPos.mint === removedMint && !this.closingDetachedKeys.has(dKey)) {
+          void this.closeDetachedPosition(dPos, 'EMERGENCY_LP_REMOVE');
+        }
+      }
+    } catch {}
+  }
+
   private connectSolanaRpcWs(): void {
     if (this.rpcWs) {
       try { this.rpcWs.terminate(); } catch {}
@@ -1061,7 +1110,16 @@ export class FlashSyndicateRunner {
               const logs = msg.params?.result?.value?.logs || [];
               const logStr = logs.join(' ');
 
-              const isDevGenesis = w.role === 'DEV' && (
+              // Emergency Rug Monitor: jika Dev memanggil RemoveAllLiquidity pada DAMM v2, segera cek mint & cut posisi terbuka
+              const isDevRemoveLiquidity =
+                w.role === 'DEV' &&
+                (logStr.includes('RemoveAllLiquidity') ||
+                  (logStr.includes('Instruction: Withdraw') && logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG')));
+              if (isDevRemoveLiquidity) {
+                void this.handleOnchainRemoveLiquidity(sig, w);
+              }
+
+              const isDevGenesis = w.role === 'DEV' && !isDevRemoveLiquidity && (
                 logStr.includes('Initialize') ||
                 logStr.includes('AddLiquidity') ||
                 logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') ||
@@ -2082,6 +2140,34 @@ export class FlashSyndicateRunner {
             if (sellRoute.ok && sellRoute.impliedPriceUsd && sellRoute.impliedPriceUsd > 0) {
               realPrice = sellRoute.impliedPriceUsd;
               priceSource = 'AMM';
+              this.consecutiveNoRouteMap.set(mint, 0);
+            } else {
+              const errStr = (sellRoute.error || '').toLowerCase();
+              const isNoLiq =
+                errStr.includes('no route') ||
+                errStr.includes('little pool hit') ||
+                errStr.includes('zero liquidity') ||
+                errStr.includes('no external pool') ||
+                errStr.includes('insufficient liquidity') ||
+                errStr.includes('empty');
+              if (isNoLiq) {
+                const count = (this.consecutiveNoRouteMap.get(mint) || 0) + 1;
+                this.consecutiveNoRouteMap.set(mint, count);
+                if (count >= 2) {
+                  this.logActivity(`🚨 [LP DEAD / NO ROUTE 2x] ${refPos.symbol} (${mint.slice(0, 8)}...) gagal rute jual 2x berturut-turut (${sellRoute.error}). Memotong posisi sebagai RUGPULL!`);
+                  this.consecutiveNoRouteMap.delete(mint);
+                  for (const pos of matchingTargets) {
+                    const isDetached = this.detachedPositions.includes(pos);
+                    if (isDetached) {
+                      void this.closeDetachedPosition(pos, 'LP_DEAD_NO_ROUTE', 0, -100, -pos.stakeSol);
+                    } else {
+                      void this.closeLanePosition(pos.laneId, 'LP_DEAD_NO_ROUTE', 0, -100, -pos.stakeSol);
+                    }
+                  }
+                  this.snapshotInFlight.delete(mint);
+                  return;
+                }
+              }
             }
           } catch {}
         }

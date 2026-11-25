@@ -44,7 +44,7 @@ async function resolveBiggestPoolAddress(page: Page, mint: string): Promise<stri
   const entry: PoolResolutionCacheEntry = { expiresAt: now + BIGGEST_POOL_CACHE_TTL_MS };
   entry.pending = page.evaluate(async (tokenMint: string) => {
     try {
-      const response = await fetch(`/api/v1/token_info/sol/${tokenMint}`, { credentials: 'include' });
+      const response = await fetch(`/api/v1/token_info/sol/${tokenMint}`, { credentials: 'include', signal: AbortSignal.timeout(3000) });
       const body = await response.json();
       return { status: response.status, code: body?.code, address: body?.data?.biggest_pool_address };
     } catch {
@@ -130,7 +130,7 @@ export async function getBrowserBuySwapRoute(
           }
           const t0 = performance.now();
           try {
-            const res = await fetch(`/txproxy/v1/get_swap_route?${params}`, { credentials: 'include' });
+            const res = await fetch(`/txproxy/v1/get_swap_route?${params}`, { credentials: 'include', signal: AbortSignal.timeout(4500) });
             const latency = Math.round(performance.now() - t0);
             const body = await res.json().catch(() => null);
             if (res.status === 200 && body?.code === 0 && body?.data?.quote) {
@@ -266,7 +266,7 @@ export async function getBrowserSellSwapRoute(
           }
           const t0 = performance.now();
           try {
-            const res = await fetch(`/txproxy/v1/get_swap_route?${params}`, { credentials: 'include' });
+            const res = await fetch(`/txproxy/v1/get_swap_route?${params}`, { credentials: 'include', signal: AbortSignal.timeout(4500) });
             const latency = Math.round(performance.now() - t0);
             const body = await res.json().catch(() => null);
             if (res.status === 200 && body?.code === 0 && body?.data?.quote) {
