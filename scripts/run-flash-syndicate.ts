@@ -2313,11 +2313,24 @@ export class FlashSyndicateRunner {
           this.logActivity(`⚡ [EXIT SWAP ROUTE] Kuotasi sell didapat: ${solOut.toFixed(4)} SOL ($${(solOut * this.solPriceUsd).toFixed(2)}) | Price: $${finalPriceUsd.toFixed(8)} | Latency: ${latency}ms`, laneId);
         } else {
           const errStr = (sellRoute.error || '').toLowerCase();
-          this.logActivity(`⚠️ [EXIT SWAP ROUTE WARNING] Router gagal (${sellRoute.error || 'Unknown'}). Menggunakan estimasi harga terakhir.`, laneId);
-          if (errStr.includes('no route') || errStr.includes('no external pool') || errStr.includes('zero liquidity') || errStr.includes('empty')) {
+          const isNoLiquidityRug =
+            errStr.includes('no route') ||
+            errStr.includes('no external pool') ||
+            errStr.includes('zero liquidity') ||
+            errStr.includes('little pool hit') ||
+            errStr.includes('insufficient liquidity') ||
+            errStr.includes('pool not found') ||
+            errStr.includes('route not found') ||
+            errStr.includes('cannot swap') ||
+            errStr.includes('empty');
+          if (isNoLiquidityRug) {
+            this.logActivity(`🚨 [EXIT SWAP ROUTE RUGPULL] Router gagal karena pool kosong/mati (${sellRoute.error || 'Unknown'}). Memaksa PnL -100%!`, laneId);
             finalPnlPercent = -100;
             finalPnlSol = -pos.stakeSol;
             finalPriceUsd = 0;
+            reason = `RUGPULL_${reason}`;
+          } else {
+            this.logActivity(`⚠️ [EXIT SWAP ROUTE WARNING] Router gagal sementara (${sellRoute.error || 'Unknown'}). Menggunakan estimasi harga terakhir.`, laneId);
           }
         }
       } catch (err: any) {

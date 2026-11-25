@@ -1132,12 +1132,7 @@ function renderFullGoldenStyleDashboardHtml() {
       const rentUsd = (rentSol * liveSolUsd).toFixed(2);
       document.getElementById('wb-rent').innerText = '$' + rentUsd + ' USD (' + rentSol.toFixed(4) + ' SOL)';
 
-      // 3. Render Setiap Lane (Lane 1, Lane 2, Lane 3)
-      renderLaneCard('lane1', lanes.lane1, s, 'l1', 'SCALPER +35%');
-      renderLaneCard('lane2', lanes.lane2, s, 'l2', 'TRAILING RUNNER');
-      renderLaneCard('lane3', lanes.lane3, s, 'l3', 'ZERO-LAG GUARD');
-
-      // 4. History Table
+      // 3. History Filter (dihitung dulu agar Lane Card selalu 100% sinkron dengan trades.jsonl yang terverifikasi)
       const allTrades = data.trades || [];
       const cutoffMap = {
         '1h': 1 * 3600 * 1000,
@@ -1151,6 +1146,11 @@ function renderFullGoldenStyleDashboardHtml() {
       const timeFilteredTrades = cutoff === Infinity 
         ? allTrades 
         : allTrades.filter(t => (now - t.entryTime) <= cutoff);
+
+      // 4. Render Setiap Lane (Lane 1, Lane 2, Lane 3) dengan statistik akurat dari trades.jsonl
+      renderLaneCard('lane1', lanes.lane1, timeFilteredTrades.filter(t => t.laneId === 'lane1'), s, 'l1', 'SCALPER +35%');
+      renderLaneCard('lane2', lanes.lane2, timeFilteredTrades.filter(t => t.laneId === 'lane2'), s, 'l2', 'TRAILING RUNNER');
+      renderLaneCard('lane3', lanes.lane3, timeFilteredTrades.filter(t => t.laneId === 'lane3'), s, 'l3', 'ZERO-LAG GUARD');
 
       // Hitung counter per lane berdasarkan jendela waktu yang aktif
       const countAll = timeFilteredTrades.length;
@@ -1192,11 +1192,13 @@ function renderFullGoldenStyleDashboardHtml() {
             lTag = '<span class="tag-pill" style="background:#0f172a; color:#10b981; border:1px solid #059669;">🛡️ Lane 3</span>';
           }
 
+          const isRugTrade = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
           let rClass = 'tag-pill';
-          if (pnlPct <= -99 || t.exitReason === 'DEV_EARLY_REMOVE' || t.exitReason === 'ZERO_LAG_DEV_DUMP') rClass += ' reason-rug';
+          if (isRugTrade || t.exitReason === 'ZERO_LAG_DEV_DUMP') rClass += ' reason-rug';
           else if (t.exitReason === 'TAKE_PROFIT') rClass += ' reason-tp';
           else if (t.exitReason && t.exitReason.includes('TIMEOUT')) rClass += ' reason-to';
           else if (t.exitReason === 'STOP_LOSS') rClass += ' reason-sl';
+          const reasonLabel = isRugTrade ? ('🚨 RUGPULL (' + (t.exitReason || '-100%') + ')') : (t.exitReason || '-');
 
           const entryBadge = t.entryClassification 
             ? '<br><span style="font-size:9px; padding:1px 5px; border-radius:3px; font-weight:600; ' + 
@@ -1238,7 +1240,7 @@ function renderFullGoldenStyleDashboardHtml() {
             '<td class="mono">$' + tStakeUsd + '</td>' +
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + (t.pnlPercent||0).toFixed(1) + '%</td>' +
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + '$' + tPnlUsd + '</td>' +
-            '<td><span class="' + rClass + '">' + (t.exitReason || '-') + '</span></td>' +
+            '<td><span class="' + rClass + '">' + reasonLabel + '</span></td>' +
           '</tr>';
         }).join('');
       } else {
@@ -1254,9 +1256,16 @@ function renderFullGoldenStyleDashboardHtml() {
       }
     }
 
-    function renderLaneCard(laneId, laneData, settings, prefix, defaultTag) {
+    function renderLaneCard(laneId, laneData, laneTrades, settings, prefix, defaultTag) {
       const l = laneData || { wins: 0, losses: 0, totalTrades: 0, winRate: 0, realizedPnl: 0, openPosition: null, recentLogs: [] };
       const stakeVal = Number(settings.stakeUsd) || 5.0;
+      const tList = Array.isArray(laneTrades) ? laneTrades : [];
+      const totalTrades = tList.length;
+      const wins = tList.filter(t => Number(t.pnlPercent || 0) > 0 && Number(t.exitPriceUsd || 0) > 0).length;
+      const rugs = tList.filter(t => Number(t.pnlPercent || 0) <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && t.exitReason.includes('RUG'))).length;
+      const losses = totalTrades - wins;
+      const winRate = totalTrades > 0 ? Math.round((wins / totalTrades) * 100) : 0;
+      const realizedPnl = tList.reduce((acc, t) => acc + (t.pnlUsd !== undefined ? Number(t.pnlUsd) : ((Number(t.pnlPercent || 0) / 100) * Number(t.stakeUsd || 1))), 0);
 
       // Status Pill
       const pill = document.getElementById(prefix + '-mode-pill');
@@ -1273,27 +1282,31 @@ function renderFullGoldenStyleDashboardHtml() {
         }
       }
 
-      // Stats
+      // Stats (disinkronkan langsung dari trades.jsonl agar rugpull tidak pernah dianggap profit)
       document.getElementById(prefix + '-stake').innerText = '$' + stakeVal.toFixed(2);
-      document.getElementById(prefix + '-winrate').innerText = (l.winRate || 0) + '%';
-      document.getElementById(prefix + '-trades-count').innerText = (l.totalTrades || 0) + ' Trade (' + (l.wins || 0) + 'W/' + (l.losses || 0) + 'L)';
+      document.getElementById(prefix + '-winrate').innerText = winRate + '%';
+      document.getElementById(prefix + '-trades-count').innerText = totalTrades + ' Trade (' + wins + 'W/' + losses + 'L' + (rugs > 0 ? ' · ' + rugs + ' RUG' : '') + ')';
       
-      const pnlSign = (l.realizedPnl || 0) >= 0 ? '+' : '';
+      const pnlSign = realizedPnl >= 0 ? '+' : '';
       const pnlEl = document.getElementById(prefix + '-pnl');
-      pnlEl.innerText = pnlSign + '$' + (l.realizedPnl || 0).toFixed(2);
-      pnlEl.className = 'mini-val mono ' + ((l.realizedPnl || 0) >= 0 ? 'val-emerald' : 'val-rose');
+      pnlEl.innerText = pnlSign + '$' + realizedPnl.toFixed(2);
+      pnlEl.className = 'mini-val mono ' + (realizedPnl >= 0 ? 'val-emerald' : 'val-rose');
       
-      const pnlSolEst = (l.realizedPnl / liveSolUsd).toFixed(4);
+      const pnlSolEst = (realizedPnl / liveSolUsd).toFixed(4);
       document.getElementById(prefix + '-pnl-sol').innerText = pnlSign + pnlSolEst + ' SOL';
 
-      // Open Position
+      // Open Position (gunakan harga & PnL LIVE saat ini, bukan peak)
       const pos = l.openPosition;
       const openCont = document.getElementById(prefix + '-open-container');
       const openCount = document.getElementById(prefix + '-open-count');
 
       if (pos) {
         openCount.innerText = '1';
-        const curPnl = pos.peakPnlPercent || 0;
+        const curPrice = pos.currentPriceUsd || pos.entryPriceUsd || 0;
+        const curPnl = pos.currentPnlPercent !== undefined
+          ? Number(pos.currentPnlPercent)
+          : (pos.entryPriceUsd > 0 ? ((curPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100 : 0);
+        const peakPnl = Number(pos.peakPnlPercent || 0);
         const sign = curPnl >= 0 ? '+' : '';
         const elapsedSec = Math.floor((Date.now() - pos.entryTime) / 1000);
         const maxSec = laneId === 'lane2' ? 60 : (laneId === 'lane3' ? 18 : 45);
@@ -1305,7 +1318,7 @@ function renderFullGoldenStyleDashboardHtml() {
           '<tbody><tr>' +
             '<td><strong>' + pos.symbol + '</strong><br><span style="font-size:10px; color:#94a3b8;">' + (pos.mint ? pos.mint.slice(0, 6) + '...' : '') + '</span></td>' +
             '<td class="mono">$' + (pos.entryPriceUsd||0).toFixed(6) + '</td>' +
-            '<td class="mono">$' + (pos.peakPriceUsd||0).toFixed(6) + '</td>' +
+            '<td class="mono">$' + curPrice.toFixed(6) + '<br><span style="font-size:10px; color:#94a3b8;">Peak +' + peakPnl.toFixed(1) + '%</span></td>' +
             '<td class="mono ' + (curPnl >= 0 ? 'val-emerald' : 'val-rose') + '" style="font-weight:700;">' + sign + curPnl.toFixed(1) + '%<br><span style="font-size:10px;">(' + sign + '$' + pnlUsdEst + ')</span></td>' +
           '</tr></tbody>' +
         '</table>' +
