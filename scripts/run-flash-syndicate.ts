@@ -1018,11 +1018,14 @@ export class FlashSyndicateRunner {
       }
       this.enteredMints.add(mint);
 
-      // 3. Penegakan Umur Pool On-Chain <= maxEntryDelaySeconds (cek genesis mint on-chain + Dexscreener)
-      const maxDelay = this.settings.maxEntryDelaySeconds || 15;
-      const { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld } = await this.resolveTruePoolOrigin(mint, txInfo.blockTimeMs, maxDelay);
-      if (definiteTooOld || poolAgeSec > maxDelay) {
-        this.logActivity(`⏩ [POOL TOO OLD] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Umur pool aslinya sudah ${poolAgeSec.toFixed(1)}s (> batas ${maxDelay}s).`);
+      // 3. Penegakan Umur Pool On-Chain:
+      // Mode A (Direct DAMM v2, LP <95%) selalu lahir 2-4s -> batas 15s.
+      // Mode B (VirtualPool -> Migrasi 55 SOL, LP >=95%) saat bundler/Dev3 masuk umur genesis mint aslinya 22-30s -> batas 32s!
+      const baseMaxDelay = this.settings.maxEntryDelaySeconds || 15;
+      const effectiveMaxDelay = txInfo.initLpPct >= 95 ? Math.max(baseMaxDelay, 32) : baseMaxDelay;
+      const { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld } = await this.resolveTruePoolOrigin(mint, txInfo.blockTimeMs, effectiveMaxDelay);
+      if (definiteTooOld || poolAgeSec > effectiveMaxDelay) {
+        this.logActivity(`⏩ [POOL TOO OLD] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Umur pool aslinya sudah ${poolAgeSec.toFixed(1)}s (> batas ${effectiveMaxDelay}s).`);
         return;
       }
 
@@ -1338,8 +1341,8 @@ export class FlashSyndicateRunner {
       }
 
       // 1b. Mode B Anti-Late-Entry Guard: cegah telat masuk di depan peluru 3azG8rmt (seperti 7ewWriQ1 age=35s, wait=4s)
-      // Pastikan hanya menolak jika umur mint asli sudah tua (>=25s dgn wait>=3s, atau >30s), BUKAN saat pool baru lahir 3-4 detik!
-      if (isModeB && (poolAgeSec > 30 || (poolAgeSec >= 25 && waitedSec >= 3))) {
+      // Pastikan hanya menolak jika umur mint asli sudah tua (>=25s dgn wait>=3s, atau >32s), BUKAN saat pool baru lahir!
+      if (isModeB && (poolAgeSec > 32 || (poolAgeSec >= 25 && waitedSec >= 3))) {
         this.logActivity(`⛔ [MODE B ANTI-LATE REJECT +${waitedSec}s | pool ${poolAgeSec}s] Terlambat masuk di pool migrated (risiko tabrak shakeout 3azG8rmt @0s). Menolak entry!`);
         return {
           safe: false,
