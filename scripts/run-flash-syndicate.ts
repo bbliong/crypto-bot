@@ -1097,7 +1097,7 @@ export class FlashSyndicateRunner {
   ): Promise<{ safe: boolean; reason?: string; devPct?: number; waitedSeconds: number; classification: string }> {
     const startMs = Date.now();
     const originMs = poolCreatedAtMs || startMs;
-    const maxPoolWaitMs = 20000; // Pantau maksimal s.d. umur pool 20 detik via WS tick-by-tick
+    const maxPoolWaitMs = 35000; // Pantau maksimal s.d. umur pool 35 detik via WS tick-by-tick (antisipasi delayed wave t=22-30s)
 
     // Jika tidak ada tracker WS (misal panggilan tanpa WS), fallback ke cek API sekali
     if (!tracker) {
@@ -1107,7 +1107,7 @@ export class FlashSyndicateRunner {
         : { ...sec, waitedSeconds: 0, classification: '⛔ REJECTED' };
     }
 
-    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=20s)`);
+    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=35s)`);
 
     let lastLogSec = -3;
 
@@ -1914,7 +1914,7 @@ export class FlashSyndicateRunner {
         const def = LANES[laneId];
         const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
-        const maxPoolAgeExit = def.hardTimeoutSeconds + 5;
+        const maxPoolAgeExit = def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15);
 
         // Hard Timeout Exit (baik berdasarkan durasi hold maupun batas umur pool total agar selalu keluar sebelum zona rug)
         if (elapsedSec >= def.hardTimeoutSeconds || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
@@ -1934,7 +1934,7 @@ export class FlashSyndicateRunner {
         const def = LANES[pos.laneId];
         const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
-        const maxPoolAgeExit = def.hardTimeoutSeconds + 5;
+        const maxPoolAgeExit = def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15);
 
         if (elapsedSec >= def.hardTimeoutSeconds || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
           const reasonTag = elapsedSec >= def.hardTimeoutSeconds ? `TIMEOUT_${def.hardTimeoutSeconds}S` : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
