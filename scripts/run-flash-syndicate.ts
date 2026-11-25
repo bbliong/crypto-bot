@@ -1043,9 +1043,9 @@ export class FlashSyndicateRunner {
 
       this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} (${meta.symbol}) dari ${w.label} | Umur Pool: ${poolAgeSec.toFixed(1)}s | Sisa LP Awal: ${txInfo.initLpPct.toFixed(1)}%`);
 
-      // 3b. Guard Anti-Trap Varian LP <= 64% (contoh: Dev 85 SOL + F393 50 SOL -> LP 63.0%, 0/4 win & rawan rugpull)
+      // 3b. Guard Anti-Trap Berbasis Rasio LP <= 64% (SOL-agnostic: tetap bekerja berapa pun nominal SOL Dev/Lead MM)
       if (txInfo.initLpPct <= 64.0) {
-        this.logActivity(`⛔ [LOW INIT LP REJECT] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Sisa LP Awal hanya ${txInfo.initLpPct.toFixed(1)}% (<= 64.0% batas aman varian LP 73.9% / F393 >= 40 SOL).`);
+        this.logActivity(`⛔ [LOW INIT LP REJECT] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Rasio Sisa LP Awal hanya ${txInfo.initLpPct.toFixed(1)}% (<= 64.0% batas aman rasio LP).`);
         return;
       }
 
@@ -1361,15 +1361,15 @@ export class FlashSyndicateRunner {
         };
       }
 
-      // 1a. Anti-Trap Varian LP <= 64% / Lead MM Snipe >= 40 SOL (misal 50 SOL -> manLP jatuh ke 63.0% sebelum buyer masuk)
-      if (tracker.leadMmBuySol >= 40.0 || tracker.initLpPct <= 64.0 || (tracker.currentLpPct <= 64.0 && tracker.addBuySol < 20.0)) {
-        this.logActivity(`⛔ [LOW LP TRAP REJECT +${waitedSec}s | pool ${poolAgeSec}s] Varian LP tipis / Lead MM berat terdeteksi (manLP=${tracker.currentLpPct.toFixed(1)}%, initLP=${tracker.initLpPct.toFixed(1)}%, leadMM=${tracker.leadMmBuySol.toFixed(1)} SOL, addBuy=${tracker.addBuySol.toFixed(1)} SOL). Menolak entry!`);
+      // 1a. Anti-Trap Berbasis Rasio LP <= 64% (SOL-agnostic: menangkap dominasi supply Lead MM >= 36% berapa pun modal SOL-nya)
+      if (tracker.initLpPct <= 64.0 || (tracker.currentLpPct <= 64.0 && tracker.addBuySol < 20.0)) {
+        this.logActivity(`⛔ [LOW LP RATIO REJECT +${waitedSec}s | pool ${poolAgeSec}s] Rasio LP tipis terdeteksi (manLP=${tracker.currentLpPct.toFixed(1)}%, initLP=${tracker.initLpPct.toFixed(1)}%, leadMM=${tracker.leadMmBuySol.toFixed(1)} SOL, addBuy=${tracker.addBuySol.toFixed(1)} SOL). Menolak entry!`);
         return {
           safe: false,
-          reason: `LOW_LP_TRAP_VARIANT (manLP=${tracker.currentLpPct.toFixed(1)}%, leadMM=${tracker.leadMmBuySol.toFixed(1)} SOL)`,
+          reason: `LOW_LP_RATIO_TRAP (manLP=${tracker.currentLpPct.toFixed(1)}%, initLP=${tracker.initLpPct.toFixed(1)}%)`,
           devPct: tracker.currentLpPct,
           waitedSeconds: waitedSec,
-          classification: '⛔ REJECTED_LOW_LP_TRAP',
+          classification: '⛔ REJECTED_LOW_LP_RATIO',
         };
       }
 
@@ -1892,7 +1892,7 @@ export class FlashSyndicateRunner {
         }
       }
 
-      // 2. Cek aktivitas Lead MM (Buy snipe backup trigger)
+      // 2. Cek aktivitas Lead MM (Buy snipe backup trigger - evaluasi keamanan murni memakai rasio LP on-chain, bukan nominal SOL mati)
       for (const a of res.mmActs) {
         if (!a.tx_hash || !a.token?.address) continue;
         if (!this.seenAddTxs.has(a.tx_hash)) {
@@ -1900,10 +1900,7 @@ export class FlashSyndicateRunner {
           const mint = a.token.address;
           if (!this.enteredMints.has(mint)) {
             const quoteSol = Number(a.quote_amount || 0);
-            if (quoteSol >= 40) {
-              this.enteredMints.add(mint);
-              this.logActivity(`⛔ [LEAD MM TRAP REJECT] Lead MM membeli ${a.token.symbol} (${mint.slice(0, 8)}...) sebesar ${quoteSol} SOL (>= 40 SOL -> varian LP <= 64% rawan rugpull). Ditolak!`);
-            } else if (quoteSol >= 30) {
+            if (quoteSol >= 20) {
               this.logActivity(`🌟 [GMGN LEAD MM SNIPE] Lead MM membeli token ${a.token.symbol} (${mint.slice(0, 8)}...) sebesar ${quoteSol} SOL!`);
               void this.handleNewPoolDetected({
                 ...a,
@@ -1937,17 +1934,28 @@ export class FlashSyndicateRunner {
 
     this.logActivity(`🚨 [NEW POOL DETECTED] Token: ${symbol} (${mint.slice(0, 8)}...) | Injeksi/Trade: ${quoteSol} SOL | Delay: ${delaySec}s`);
 
-    // Guard 1: Injeksi/Trade SOL harus sesuai karakteristik sindikat (~85 SOL pool add, atau >= 35 SOL MM snipe)
-    if (quoteSol > 0 && (quoteSol < 35.0 || quoteSol > 115.0)) {
-      this.logActivity(`⏩ Diabaikan: Injeksi/Trade ${quoteSol} SOL di luar rentang sindikat (35–115 SOL)`);
+    // Guard 1: Sanity range SOL longgar (tidak mengunci angka mati Dev, penyaringan utama memakai rasio LP on-chain <= 64%)
+    if (quoteSol > 0 && (quoteSol < 15.0 || quoteSol > 500.0)) {
+      this.logActivity(`⏩ Diabaikan: Injeksi/Trade ${quoteSol} SOL di luar rentang wajar (15–500 SOL)`);
       return;
     }
 
-    // Guard 2: Waktu keterlambatan maksimal (cek genesis on-chain + activity.timestamp + pairCreatedAt Dexscreener)
+    // Guard 2: Waktu keterlambatan maksimal + baca rasio LP on-chain asli secara paralel dari tx_hash
     const maxDelay = this.settings.maxEntryDelaySeconds || 15;
-    const { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld } = await this.resolveTruePoolOrigin(mint, txTime * 1000, maxDelay);
+    const [originInfo, txInfo] = await Promise.all([
+      this.resolveTruePoolOrigin(mint, txTime * 1000, maxDelay),
+      activity.tx_hash ? this.extractTxLaunchInfo(activity.tx_hash).catch(() => null) : Promise.resolve(null),
+    ]);
+    const { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld } = originInfo;
     if (delaySec > maxDelay || definiteTooOld || poolAgeSec > maxDelay) {
       this.logActivity(`⏩ [POOL TOO OLD] Diabaikan: Umur pool ${poolAgeSec.toFixed(1)}s / delay ${delaySec}s (> batas ${maxDelay}s).`);
+      return;
+    }
+
+    const initLpPct = txInfo ? txInfo.initLpPct : 100;
+    const initPostLeadMm = txInfo ? txInfo.initPostLeadMm : false;
+    if (initLpPct <= 64.0) {
+      this.logActivity(`⛔ [LOW INIT LP REJECT] ${symbol} (${mint.slice(0, 8)}...) ditolak! Rasio Sisa LP Awal on-chain hanya ${initLpPct.toFixed(1)}% (<= 64.0% batas aman rasio LP).`);
       return;
     }
 
@@ -1955,9 +1963,9 @@ export class FlashSyndicateRunner {
     const tracker: WsPoolTracker = {
       mint,
       poolCreatedAtMs,
-      initLpPct: 100,
-      currentLpPct: 100,
-      initPostLeadMm: false,
+      initLpPct,
+      currentLpPct: initLpPct,
+      initPostLeadMm,
       leadMmBuySol: activity.isLeadMmSnipe ? quoteSol : 0,
       buyCount: 0,
       sellCount: 0,
