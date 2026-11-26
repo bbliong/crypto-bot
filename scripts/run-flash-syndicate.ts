@@ -58,7 +58,7 @@ export const LANES: Record<string, FlashLaneDefinition> = {
     id: 'lane4',
     name: '🧪 Lane 4: Scalper No-Stale-Dev',
     tag: 'SCALPER_NO_DEV_STALE',
-    description: 'A/B Test Lane 1 · Abaikan Stale Dev 100% (LP >55%) · TP +35% · SL -15% · DRY-RUN',
+    description: 'A/B Test Lane 1 · Abaikan Stale Dev 100% (LP >55%) · TP +35% · SL -15% · Timeout 45s',
     tpPercent: 35.0,
     hardTimeoutSeconds: 45,
     stopLossPercent: -15.0,
@@ -74,7 +74,7 @@ export interface FlashSettings {
   maxEntryDelaySeconds: number;
   maxDevHoldingPercent: number; // Batas maksimal kepemilikan Dev (default 55.0%)
   stakeUsd: number;
-  activeRealLane: 'lane1' | 'lane2' | 'lane3' | 'ALL_REAL' | 'DRY_RUN';
+  activeRealLane: 'lane1' | 'lane2' | 'lane3' | 'lane4' | 'ALL_REAL' | 'DRY_RUN';
   dryRun: boolean;
   enabled: boolean;
   maxRealBuys?: number;        // Batas maksimal eksekusi Real Buy (0 atau undefined = Tanpa Batas / Unlimited)
@@ -1397,7 +1397,7 @@ export class FlashSyndicateRunner {
               resolvedSymbol = freshMeta.symbol;
               resolvedName = freshMeta.name;
             }
-            this.logActivity(`🧪 [LANE 4 A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), Lane 4 masuk DRY-RUN untuk perbandingan (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
+            this.logActivity(`🧪 [LANE 4 A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), Lane 4 masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
             await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, ['lane4']);
           }
           return;
@@ -2362,7 +2362,7 @@ export class FlashSyndicateRunner {
         this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${symbol}: ${sec.reason}`);
         this.startShadowRejectedWatch({ mint, symbol, poolCreatedAtMs, rejectReason: sec.reason || 'REJECTED', initLpPct: tracker.initLpPct, tracker });
         if (sec.staleDevOnly) {
-          this.logActivity(`🧪 [LANE 4 A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), Lane 4 masuk DRY-RUN untuk perbandingan (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
+          this.logActivity(`🧪 [LANE 4 A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), Lane 4 masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
           await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, ['lane4']);
         }
         return;
@@ -2478,10 +2478,10 @@ export class FlashSyndicateRunner {
       this.logActivity(`🎯 [${def.name}] Posisi Terbuka: ${symbol} | Modal: $${stakeUsd.toFixed(2)} | TP: +${def.tpPercent}% | Entry: ${classification}`, laneId);
     }
 
-    // Eksekusi Real Order jika mode REAL AUTO-BUY pada lane yang dipilih (Lane 4 SELALU DRY-RUN, tidak pernah eksekusi real)
+    // Eksekusi Real Order jika mode REAL AUTO-BUY pada lane yang dipilih (termasuk Lane 4 bila activeRealLane === 'lane4')
     const shouldTriggerReal =
       !this.settings.dryRun &&
-      targetLaneIds.some((id) => id !== 'lane4' && (this.settings.activeRealLane === 'ALL_REAL' || this.settings.activeRealLane === id));
+      targetLaneIds.some((id) => this.settings.activeRealLane === 'ALL_REAL' || this.settings.activeRealLane === id);
     if (shouldTriggerReal) {
       const maxBuys = this.settings.maxRealBuys ?? 0;
       const currentBuys = this.settings.realBuysCount ?? 0;
@@ -2492,7 +2492,7 @@ export class FlashSyndicateRunner {
         this.persistSettings();
       } else {
         const targetLane = this.settings.activeRealLane;
-        const activeLaneObj = this.lanes[targetLane === 'ALL_REAL' ? 'lane1' : targetLane];
+        const activeLaneObj = this.lanes[targetLane === 'ALL_REAL' ? targetLaneIds[0] : targetLane];
 
         // Jika lane aktif masih memegang posisi riil sebelumnya, lewati order beli ini agar tidak double-entry
         if (activeLaneObj && activeLaneObj.openPosition && activeLaneObj.openPosition.isRealBuy && activeLaneObj.openPosition.mint !== mint) {

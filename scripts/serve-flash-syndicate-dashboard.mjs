@@ -662,7 +662,15 @@ function renderFullGoldenStyleDashboardHtml() {
           <div class="radio-circle"><div class="radio-circle-inner"></div></div>
           <div>
             <div style="font-size: 0.84rem; font-weight: 700; color: var(--cyan);">🛡️ REAL AUTO-BUY (Lane 3 Sentinel Guard)</div>
-            <div style="font-size: 0.72rem; color: #94a3b8;">Beli nyata di Lane 3 (<100ms dump guard), Lane 1 & 2 dry-run</div>
+            <div style="font-size: 0.72rem; color: #94a3b8;">Beli nyata di Lane 3 (<100ms dump guard), lane lain dry-run</div>
+          </div>
+        </div>
+
+        <div class="scenario-radio-card" id="card-real-l4" onclick="setExecutionMode('lane4')">
+          <div class="radio-circle"><div class="radio-circle-inner"></div></div>
+          <div>
+            <div style="font-size: 0.84rem; font-weight: 700; color: #c084fc;">🧪 REAL AUTO-BUY (Lane 4 No-Stale-Dev)</div>
+            <div style="font-size: 0.72rem; color: #94a3b8;">Beli nyata di Lane 4 (abaikan stale Dev 100% jika LP >55%), lane lain dry-run</div>
           </div>
         </div>
 
@@ -827,7 +835,7 @@ function renderFullGoldenStyleDashboardHtml() {
             <span class="status-pill status-off" id="l4-mode-pill" style="color: #c084fc; border-color: rgba(168, 85, 247, 0.45);">A/B NO-DEV-STALE</span>
           </div>
           <div class="panel-desc">
-            A/B test langsung vs Lane 1 (TP +35%, SL -15%, Timeout 45s, Stall +4s). Khusus DRY-RUN · mengabaikan false-reject DEV_HOLDING 100% jika LP on-chain >55%.
+            A/B test langsung vs Lane 1 (TP +35%, SL -15%, Timeout 45s, Stall +4s). Mengabaikan false-reject DEV_HOLDING 100% jika LP on-chain >55%. Bisa dipilih untuk Real Auto-Buy.
           </div>
         </div>
 
@@ -835,7 +843,7 @@ function renderFullGoldenStyleDashboardHtml() {
           <div class="mini-stat">
             <div class="mini-label">Modal Lane</div>
             <div class="mini-val mono val-primary" id="l4-stake">$5.00</div>
-            <div class="mini-sub">A/B vs Lane 1 (DRY)</div>
+            <div class="mini-sub">A/B vs Lane 1 (+35% TP)</div>
           </div>
           <div class="mini-stat">
             <div class="mini-label">Win Rate</div>
@@ -999,7 +1007,7 @@ function renderFullGoldenStyleDashboardHtml() {
       } else if (mode === 'DRY_RUN') {
         isEnabled = true;
         isDry = true;
-      } else if (mode === 'lane1' || mode === 'lane2' || mode === 'lane3') {
+      } else if (mode === 'lane1' || mode === 'lane2' || mode === 'lane3' || mode === 'lane4') {
         if (!confirm('⚠️ PERINGATAN: Mengaktifkan REAL AUTO-BUY untuk ' + mode.toUpperCase() + '?\\nBot akan menembak transaksi swap on-chain menggunakan saldo nyata wallet!')) return;
         isEnabled = true;
         isDry = false;
@@ -1113,12 +1121,14 @@ function renderFullGoldenStyleDashboardHtml() {
       const cRealL1 = document.getElementById('card-real-l1');
       const cRealL2 = document.getElementById('card-real-l2');
       const cRealL3 = document.getElementById('card-real-l3');
+      const cRealL4 = document.getElementById('card-real-l4');
       const cOff = document.getElementById('card-off');
 
       cDry.classList.remove('active');
       cRealL1.classList.remove('active');
       if (cRealL2) cRealL2.classList.remove('active');
       cRealL3.classList.remove('active');
+      if (cRealL4) cRealL4.classList.remove('active');
       cOff.classList.remove('active');
 
       if (!s.enabled) {
@@ -1134,6 +1144,7 @@ function renderFullGoldenStyleDashboardHtml() {
         pill.innerText = 'STATUS: REAL ON-CHAIN (' + (s.activeRealLane || 'LANE 1').toUpperCase() + ')';
         if (s.activeRealLane === 'lane2' && cRealL2) cRealL2.classList.add('active');
         else if (s.activeRealLane === 'lane3') cRealL3.classList.add('active');
+        else if (s.activeRealLane === 'lane4' && cRealL4) cRealL4.classList.add('active');
         else cRealL1.classList.add('active');
       }
 
