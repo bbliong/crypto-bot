@@ -31,6 +31,9 @@ export interface AdaptiveLanePolicy {
   allowNoDevStale: boolean;
   allowModeA?: boolean;
   allowModeB?: boolean;
+  enableStall4sGuard?: boolean;
+  zeroLagMinBundlerDumpUsd?: number;
+  ignorePartialRemoveMinSol?: number;
   tpPercent: number;
   trailingTriggerPercent?: number;
   trailingDistancePercent?: number;
@@ -42,7 +45,7 @@ export interface AdaptiveLanePolicy {
 }
 
 export const DEFAULT_ADAPTIVE_POLICY: AdaptiveLanePolicy = {
-  regime: 'FAST_RUG_DEFENSE',
+  regime: 'EXTENDED_RUNNER',
   updatedAtMs: Date.now(),
   updatedAtWib: '-',
   updatedBy: 'Default Policy',
@@ -50,14 +53,17 @@ export const DEFAULT_ADAPTIVE_POLICY: AdaptiveLanePolicy = {
   allowNoDevStale: true,
   allowModeA: true,
   allowModeB: true,
-  tpPercent: 22.0,
-  trailingTriggerPercent: 15.0,
-  trailingDistancePercent: 5.5,
-  hardTimeoutSeconds: 22,
-  maxPoolAgeSeconds: 34,
-  stopLossPercent: -14.0,
-  reason: 'Default adaptive fast-rug defense policy',
-  planSummary: 'TP +22%, Trail +15%/-5.5%, Timeout 22s (PoolCap 34s)',
+  enableStall4sGuard: false,
+  zeroLagMinBundlerDumpUsd: 1000,
+  ignorePartialRemoveMinSol: 15,
+  tpPercent: 45.0,
+  trailingTriggerPercent: 22.0,
+  trailingDistancePercent: 8.0,
+  hardTimeoutSeconds: 110,
+  maxPoolAgeSeconds: 150,
+  stopLossPercent: -18.0,
+  reason: 'Default 3h extended runner policy (Partial Remove <15 SOL ignored, Stall 4s disabled)',
+  planSummary: 'TP +45%, Trail +22%/-8%, Timeout 110s (Cap 150s), Stall4s OFF, ZLD >=$1000',
 };
 
 export const LANES: Record<string, FlashLaneDefinition> = {
@@ -406,6 +412,7 @@ export class FlashSyndicateRunner {
   private isRunning = false;
   private seenAddTxs = new Set<string>();
   private seenRemoveTxs = new Set<string>();
+  private seenWsRemoveKeys = new Set<string>();
   private seenRpcSigs = new Set<string>();
   private closingLanes = new Set<string>();
   private enteredMints = new Set<string>();
@@ -785,46 +792,42 @@ export class FlashSyndicateRunner {
 
             // 2a. Update pre-entry WebSocket tick-by-tick tracker (0ms API lag)
             const tracker = mint ? this.wsPoolTrackers.get(mint) : undefined;
-            if (tracker) {
+            if (tracker && (ev === 'buy' || ev === 'sell')) {
               const evKey = act.h || act.tx_hash || `${act.t}_${ev}_${act.m || act.wa || ''}_${act.u || ''}_${act.au || ''}`;
               if (!tracker.seenHashes.has(evKey)) {
                 tracker.seenHashes.add(evKey);
-                if (ev === 'remove' || ev === 'remove_liquidity') {
-                  tracker.removed = true;
-                } else if (ev === 'buy' || ev === 'sell') {
-                  const maker = String(act.m || act.wa || act.ad || '');
-                  const solUsdRef = this.solPriceUsd > 0 ? this.solPriceUsd : 70;
-                  const solAmt = Number(act.qa) > 0 ? Number(act.qa) : (Number(act.au || act.u || 0) / solUsdRef);
-                  // Di GMGN WS payload: `ba` = base token qty, `qa` = SOL qty, `au` = nilai USD
-                  const tokPct = Number(act.ba) > 0 ? (Number(act.ba) / 1_000_000_000) * 100 : 0;
-                  const leadMmAddr = this.settings.targetMmWallet || LEAD_MM_WALLET;
-                  const isLeadMmInitial = maker === leadMmAddr && solAmt >= 20;
+                const maker = String(act.m || act.wa || act.ad || '');
+                const solUsdRef = this.solPriceUsd > 0 ? this.solPriceUsd : 70;
+                const solAmt = Number(act.qa) > 0 ? Number(act.qa) : (Number(act.au || act.u || 0) / solUsdRef);
+                // Di GMGN WS payload: `ba` = base token qty, `qa` = SOL qty, `au` = nilai USD
+                const tokPct = Number(act.ba) > 0 ? (Number(act.ba) / 1_000_000_000) * 100 : 0;
+                const leadMmAddr = this.settings.targetMmWallet || LEAD_MM_WALLET;
+                const isLeadMmInitial = maker === leadMmAddr && solAmt >= 20;
 
-                  if (ev === 'buy') {
-                    if (isLeadMmInitial) {
-                      tracker.leadMmBuySol = Math.max(tracker.leadMmBuySol, solAmt);
-                    }
-                    if (!(isLeadMmInitial && tracker.initPostLeadMm) && tokPct > 0) {
-                      tracker.currentLpPct = Math.max(0, tracker.currentLpPct - tokPct);
-                    }
-                    if (!isLeadMmInitial && maker !== this.settings.targetDevWallet) {
-                      tracker.buyCount++;
-                      tracker.addBuySol += solAmt;
-                      if (maker) {
-                        tracker.uniqueBuyers.add(maker);
-                        if (SYNDICATE_BUNDLER_SET.has(maker)) {
-                          tracker.syndicateBundlers.add(maker);
-                        }
+                if (ev === 'buy') {
+                  if (isLeadMmInitial) {
+                    tracker.leadMmBuySol = Math.max(tracker.leadMmBuySol, solAmt);
+                  }
+                  if (!(isLeadMmInitial && tracker.initPostLeadMm) && tokPct > 0) {
+                    tracker.currentLpPct = Math.max(0, tracker.currentLpPct - tokPct);
+                  }
+                  if (!isLeadMmInitial && maker !== this.settings.targetDevWallet) {
+                    tracker.buyCount++;
+                    tracker.addBuySol += solAmt;
+                    if (maker) {
+                      tracker.uniqueBuyers.add(maker);
+                      if (SYNDICATE_BUNDLER_SET.has(maker)) {
+                        tracker.syndicateBundlers.add(maker);
                       }
                     }
-                  } else {
-                    if (tokPct > 0) {
-                      tracker.currentLpPct = Math.min(100, tracker.currentLpPct + tokPct);
-                    }
-                    if (maker !== this.settings.targetDevWallet) {
-                      tracker.sellCount++;
-                      tracker.addSellSol += solAmt;
-                    }
+                  }
+                } else {
+                  if (tokPct > 0) {
+                    tracker.currentLpPct = Math.min(100, tracker.currentLpPct + tokPct);
+                  }
+                  if (maker !== this.settings.targetDevWallet) {
+                    tracker.sellCount++;
+                    tracker.addSellSol += solAmt;
                   }
                 }
               }
@@ -832,62 +835,44 @@ export class FlashSyndicateRunner {
 
             // 2a-shadow. Update passive Shadow Watch untuk token yang ditolak (0ms overhead, untuk backtest akurat)
             const shadow = mint ? this.shadowRejectedWatches.get(mint) : undefined;
-            if (shadow) {
+            if (shadow && (ev === 'buy' || ev === 'sell')) {
               const evKey = act.h || act.tx_hash || `${act.t}_${ev}_${act.m || act.wa || ''}_${act.u || ''}_${act.au || ''}`;
               if (!shadow.seenHashes.has(evKey)) {
                 shadow.seenHashes.add(evKey);
-                if (ev === 'remove' || ev === 'remove_liquidity') {
-                  shadow.removed = true;
-                  shadow.removedAtSec = Math.max(0, Math.round((Date.now() - shadow.poolCreatedAtMs) / 1000));
-                  this.finalizeShadowRejectedWatch(mint);
-                } else if (ev === 'buy' || ev === 'sell') {
-                  const maker = String(act.m || act.wa || act.ad || '');
-                  const solUsdRef = this.solPriceUsd > 0 ? this.solPriceUsd : 70;
-                  const solAmt = Number(act.qa) > 0 ? Number(act.qa) : (Number(act.au || act.u || 0) / solUsdRef);
-                  const tokPct = Number(act.ba) > 0 ? (Number(act.ba) / 1_000_000_000) * 100 : 0;
-                  const leadMmAddr = this.settings.targetMmWallet || LEAD_MM_WALLET;
-                  const isLeadMmInitial = maker === leadMmAddr && solAmt >= 20;
-                  if (ev === 'buy') {
-                    if (tokPct > 0) {
-                      shadow.currentLpPct = Math.max(0, shadow.currentLpPct - tokPct);
-                      shadow.minLpPct = Math.min(shadow.minLpPct, shadow.currentLpPct);
-                    }
-                    if (!isLeadMmInitial && maker !== this.settings.targetDevWallet) {
-                      shadow.buyCount++;
-                      shadow.addBuySol += solAmt;
-                      if (maker) {
-                        shadow.uniqueBuyers.add(maker);
-                        if (SYNDICATE_BUNDLER_SET.has(maker)) shadow.syndicateBundlers.add(maker);
-                      }
-                    }
-                  } else {
-                    if (tokPct > 0) shadow.currentLpPct = Math.min(100, shadow.currentLpPct + tokPct);
-                    if (maker !== this.settings.targetDevWallet) {
-                      shadow.sellCount++;
-                      shadow.addSellSol += solAmt;
+                const maker = String(act.m || act.wa || act.ad || '');
+                const solUsdRef = this.solPriceUsd > 0 ? this.solPriceUsd : 70;
+                const solAmt = Number(act.qa) > 0 ? Number(act.qa) : (Number(act.au || act.u || 0) / solUsdRef);
+                const tokPct = Number(act.ba) > 0 ? (Number(act.ba) / 1_000_000_000) * 100 : 0;
+                const leadMmAddr = this.settings.targetMmWallet || LEAD_MM_WALLET;
+                const isLeadMmInitial = maker === leadMmAddr && solAmt >= 20;
+                if (ev === 'buy') {
+                  if (tokPct > 0) {
+                    shadow.currentLpPct = Math.max(0, shadow.currentLpPct - tokPct);
+                    shadow.minLpPct = Math.min(shadow.minLpPct, shadow.currentLpPct);
+                  }
+                  if (!isLeadMmInitial && maker !== this.settings.targetDevWallet) {
+                    shadow.buyCount++;
+                    shadow.addBuySol += solAmt;
+                    if (maker) {
+                      shadow.uniqueBuyers.add(maker);
+                      if (SYNDICATE_BUNDLER_SET.has(maker)) shadow.syndicateBundlers.add(maker);
                     }
                   }
-                  const actPrice = Number(act.p || 0);
-                  if (actPrice > 0) this.recordShadowPriceTick(shadow, actPrice);
+                } else {
+                  if (tokPct > 0) shadow.currentLpPct = Math.min(100, shadow.currentLpPct + tokPct);
+                  if (maker !== this.settings.targetDevWallet) {
+                    shadow.sellCount++;
+                    shadow.addSellSol += solAmt;
+                  }
                 }
+                const actPrice = Number(act.p || 0);
+                if (actPrice > 0) this.recordShadowPriceTick(shadow, actPrice);
               }
             }
 
-            // 2a-bis. EMERGENCY LP REMOVE: jika event remove/remove_liquidity masuk untuk posisi aktif, langsung cut SEMUA lane!
+            // 2a-bis. EMERGENCY LP REMOVE (Anti Partial-Decoy): verifikasi apakah tarikan LP benar-benar Full Rug (>= 15 SOL / RemoveAllLiquidity)
             if (mint && (ev === 'remove' || ev === 'remove_liquidity')) {
-              for (const [laneId, lane] of Object.entries(this.lanes)) {
-                if (lane.openPosition && lane.openPosition.mint === mint && !this.closingLanes.has(laneId)) {
-                  this.logActivity(`🚨 [EMERGENCY LP REMOVE] ${lane.name} mendeteksi ${ev.toUpperCase()} via WS pada ${lane.openPosition.symbol}! Cut darurat INSTAN!`, laneId);
-                  void this.closeLanePosition(laneId, 'EMERGENCY_LP_REMOVE');
-                }
-              }
-              for (const dPos of [...this.detachedPositions]) {
-                const dKey = `${dPos.laneId}:${dPos.mint}`;
-                if (dPos.mint === mint && !this.closingDetachedKeys.has(dKey)) {
-                  this.logActivity(`🚨 [EMERGENCY LP REMOVE] ${dPos.symbol} (${dPos.laneId} BG) mendeteksi ${ev.toUpperCase()} via WS! Cut darurat INSTAN!`, dPos.laneId);
-                  void this.closeDetachedPosition(dPos, 'EMERGENCY_LP_REMOVE');
-                }
-              }
+              void this.handleWsRemoveLiquidityEvent(mint, ev, act);
             }
 
             // 2a-ter. Tracking Sniper 3azG8rmt & Flow Bundler/Lead untuk posisi aktif (Two-Tier Shakeout Watch Mode B)
@@ -935,25 +920,38 @@ export class FlashSyndicateRunner {
               }
             }
 
-            // 2b. Zero-Lag Dump Protector untuk posisi yang sudah terbuka
+            // 2b. Zero-Lag Dump Protector untuk posisi yang sudah terbuka (hindari cut pada ping-pong bundler receh)
             if (ev === 'sell') {
               const makerTags: string[] = [];
               if (Array.isArray(act.tts)) act.tts.forEach((t: any) => makerTags.push(String(t).toLowerCase()));
               if (Array.isArray(act.t)) act.t.forEach((t: any) => makerTags.push(String(t).toLowerCase()));
-              const isDevOrBundler = makerTags.some((t) => t === 'dev' || t === 'bundler' || t === 'creator');
-              if (isDevOrBundler) {
+              const isDevCreator = makerTags.some((t) => t === 'dev' || t === 'creator');
+              const isBundlerTag = makerTags.some((t) => t === 'bundler');
+              if (isDevCreator || isBundlerTag) {
                 const usd = Number(act.au || act.u || 0);
                 const price = Number(act.p || 0);
+                const minBundlerUsdForLane = (laneId: string): number => {
+                  if (laneId === 'lane3') return 50;
+                  if (laneId === 'lane5') return Number(this.adaptivePolicy.zeroLagMinBundlerDumpUsd ?? 1000);
+                  return 500; // Lane 1/2/4: abaikan ping-pong $26-$499, cut hanya dump besar >=$500 (~7 SOL)
+                };
                 for (const [laneId, lane] of Object.entries(this.lanes)) {
-                  if (lane.openPosition && lane.openPosition.mint === act.a) {
-                    this.logActivity(`🚨 [ZERO-LAG DUMP PROTECTOR] ${lane.name} mendeteksi SELL dari ${makerTags.join('/')} ($${usd.toFixed(0)})! Emergency Cut INSTAN!`, laneId);
-                    void this.closeLanePosition(laneId, 'ZERO_LAG_DEV_DUMP', price > 0 ? price : undefined);
+                  if (lane.openPosition && lane.openPosition.mint === act.a && !this.closingLanes.has(laneId)) {
+                    const reqUsd = minBundlerUsdForLane(laneId);
+                    if (isDevCreator || usd >= reqUsd) {
+                      this.logActivity(`🚨 [ZERO-LAG DUMP PROTECTOR] ${lane.name} mendeteksi SELL dari ${makerTags.join('/')} ($${usd.toFixed(0)})! Emergency Cut INSTAN!`, laneId);
+                      void this.closeLanePosition(laneId, 'ZERO_LAG_DEV_DUMP', price > 0 ? price : undefined);
+                    }
                   }
                 }
                 for (const dPos of [...this.detachedPositions]) {
-                  if (dPos.mint === act.a) {
-                    this.logActivity(`🚨 [ZERO-LAG DUMP PROTECTOR] ${dPos.symbol} (${dPos.laneId} BG) mendeteksi SELL dari ${makerTags.join('/')} ($${usd.toFixed(0)})! Emergency Cut INSTAN!`, dPos.laneId);
-                    void this.closeDetachedPosition(dPos, 'ZERO_LAG_DEV_DUMP', price > 0 ? price : undefined);
+                  const dKey = `${dPos.laneId}:${dPos.mint}`;
+                  if (dPos.mint === act.a && !this.closingDetachedKeys.has(dKey)) {
+                    const reqUsd = minBundlerUsdForLane(dPos.laneId);
+                    if (isDevCreator || usd >= reqUsd) {
+                      this.logActivity(`🚨 [ZERO-LAG DUMP PROTECTOR] ${dPos.symbol} (${dPos.laneId} BG) mendeteksi SELL dari ${makerTags.join('/')} ($${usd.toFixed(0)})! Emergency Cut INSTAN!`, dPos.laneId);
+                      void this.closeDetachedPosition(dPos, 'ZERO_LAG_DEV_DUMP', price > 0 ? price : undefined);
+                    }
                   }
                 }
               }
@@ -1238,7 +1236,7 @@ export class FlashSyndicateRunner {
     );
   }
 
-  private async extractTxLaunchInfo(sig: string): Promise<{ mint: string; blockTimeMs: number; initLpPct: number; initPostLeadMm: boolean } | null> {
+  private async extractTxLaunchInfo(sig: string): Promise<{ mint: string; blockTimeMs: number; initLpPct: number; initPostLeadMm: boolean; isRemoveAll: boolean; solExtracted: number } | null> {
     const rpcUrl = getSolanaRpcUrl();
     const POOL_AUTH = 'HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC';
     for (let attempt = 1; attempt <= 3; attempt++) {
@@ -1256,11 +1254,22 @@ export class FlashSyndicateRunner {
         const data = await res.json();
         const result = data?.result;
         const balances = result?.meta?.postTokenBalances || [];
+        const preBalancesSol = result?.meta?.preBalances || [];
+        const postBalancesSol = result?.meta?.postBalances || [];
         let mint: string | null = null;
         for (const b of balances) {
           if (b.mint && b.mint !== 'So11111111111111111111111111111111111111112') {
             mint = b.mint;
             break;
+          }
+        }
+        if (!mint) {
+          const preToks = result?.meta?.preTokenBalances || [];
+          for (const b of preToks) {
+            if (b.mint && b.mint !== 'So11111111111111111111111111111111111111112') {
+              mint = b.mint;
+              break;
+            }
           }
         }
         if (mint) {
@@ -1274,7 +1283,12 @@ export class FlashSyndicateRunner {
           const blockTimeMs = result?.blockTime ? Number(result.blockTime) * 1000 : Date.now();
           const logs: string[] = result?.meta?.logMessages || [];
           const initPostLeadMm = !logs.some((l) => l.includes('InitializeCustomizablePool') || l.includes('InitializePool'));
-          return { mint, blockTimeMs, initLpPct, initPostLeadMm };
+          const isRemoveAll = logs.some((l) => l.includes('RemoveAllLiquidity'));
+          const feePayerSolDelta = (preBalancesSol.length && postBalancesSol.length)
+            ? (Number(postBalancesSol[0]) - Number(preBalancesSol[0])) / 1e9
+            : 0;
+          const solExtracted = Math.max(0, Number(feePayerSolDelta.toFixed(4)));
+          return { mint, blockTimeMs, initLpPct, initPostLeadMm, isRemoveAll, solExtracted };
         }
         if (attempt < 3) await new Promise((r) => setTimeout(r, 200));
       } catch {
@@ -1493,7 +1507,94 @@ export class FlashSyndicateRunner {
     }
   }
 
-  private async handleOnchainRemoveLiquidity(sig: string, w: MonitoredSyndicateWallet): Promise<void> {
+  private triggerEmergencyLpRemove(mint: string, sourceLabel: string): void {
+    const tracker = this.wsPoolTrackers.get(mint);
+    if (tracker) tracker.removed = true;
+
+    const shadow = this.shadowRejectedWatches.get(mint);
+    if (shadow) {
+      shadow.removed = true;
+      shadow.removedAtSec = Math.max(0, Math.round((Date.now() - shadow.poolCreatedAtMs) / 1000));
+      this.finalizeShadowRejectedWatch(mint, 'LP_REMOVED');
+    }
+
+    for (const [laneId, lane] of Object.entries(this.lanes)) {
+      if (lane.openPosition && lane.openPosition.mint === mint && !this.closingLanes.has(laneId)) {
+        this.logActivity(`🚨 [EMERGENCY LP REMOVE] ${lane.name} mendeteksi FULL RUG (${sourceLabel}) pada ${lane.openPosition.symbol}! Cut darurat INSTAN!`, laneId);
+        void this.closeLanePosition(laneId, 'EMERGENCY_LP_REMOVE');
+      }
+    }
+    for (const dPos of [...this.detachedPositions]) {
+      const dKey = `${dPos.laneId}:${dPos.mint}`;
+      if (dPos.mint === mint && !this.closingDetachedKeys.has(dKey)) {
+        this.logActivity(`🚨 [EMERGENCY LP REMOVE] ${dPos.symbol} (${dPos.laneId} BG) mendeteksi FULL RUG (${sourceLabel})! Cut darurat INSTAN!`, dPos.laneId);
+        void this.closeDetachedPosition(dPos, 'EMERGENCY_LP_REMOVE');
+      }
+    }
+  }
+
+  private async handleWsRemoveLiquidityEvent(mint: string, ev: string, act: any): Promise<void> {
+    const txHash = String(act.h || act.tx_hash || '');
+    const dedupKey = `${mint}:${txHash || Math.floor(Date.now() / 1500)}`;
+    if (this.seenWsRemoveKeys.has(dedupKey)) return;
+    this.seenWsRemoveKeys.add(dedupKey);
+    if (this.seenWsRemoveKeys.size > 500) {
+      const first = this.seenWsRemoveKeys.values().next().value;
+      if (first) this.seenWsRemoveKeys.delete(first);
+    }
+
+    const minFullSol = Number(this.adaptivePolicy.ignorePartialRemoveMinSol ?? 15);
+    const solUsdRef = this.solPriceUsd > 0 ? this.solPriceUsd : 70;
+    const wsSolAmt = Number(act.qa) > 0 ? Number(act.qa) : (Number(act.au || act.u || 0) / solUsdRef);
+
+    // 1. Jika payload WS langsung menginformasikan penarikan mini (< 15 SOL), abaikan instan!
+    if (wsSolAmt > 0 && wsSolAmt < minFullSol) {
+      this.logActivity(`⚠️ [WS PARTIAL REMOVE DIABAIKAN] ${mint.slice(0, 8)}... hanya menarik ${wsSolAmt.toFixed(2)} SOL (<${minFullSol} SOL decoy). Posisi TETAP HOLD!`);
+      return;
+    }
+
+    // 2. Jika payload WS jelas menarik >= 15 SOL, cut darurat instan!
+    if (wsSolAmt >= minFullSol) {
+      this.triggerEmergencyLpRemove(mint, `WS ${ev.toUpperCase()} ${wsSolAmt.toFixed(1)} SOL`);
+      return;
+    }
+
+    // 3. Jika payload WS tidak mencantumkan nilai SOL (wsSolAmt == 0), verifikasi tx on-chain (~150ms) sebelum panic sell!
+    const hasConcernedTarget =
+      this.wsPoolTrackers.has(mint) ||
+      this.shadowRejectedWatches.has(mint) ||
+      Object.values(this.lanes).some((l) => l.openPosition?.mint === mint) ||
+      this.detachedPositions.some((p) => p.mint === mint);
+    if (!hasConcernedTarget) return;
+
+    if (txHash) {
+      const txInfo = await this.extractTxLaunchInfo(txHash);
+      if (txInfo) {
+        if (!txInfo.isRemoveAll && txInfo.solExtracted < minFullSol) {
+          this.logActivity(`⚠️ [WS PARTIAL REMOVE VERIFIED] ${mint.slice(0, 8)}... on-chain hanya menarik +${txInfo.solExtracted.toFixed(2)} SOL (bukan RemoveAllLiquidity). Posisi TETAP HOLD!`);
+          return;
+        }
+        this.triggerEmergencyLpRemove(mint, txInfo.isRemoveAll ? 'WS RemoveAllLiquidity' : `WS Remove +${txInfo.solExtracted.toFixed(1)} SOL`);
+        return;
+      }
+    }
+
+    // Fallback verifikasi AMM cepat jika RPC tx belum terindeks
+    if (this.page && !this.page.isClosed()) {
+      try {
+        const wallet = this.currentWallet || DEFAULT_SWAP_WALLET;
+        const routeCheck = await getBrowserBuySwapRoute(this.page, mint, wallet, 0.25, solUsdRef, this.settings.buySlippagePercent, 1);
+        if (routeCheck.ok && routeCheck.impliedPriceUsd && routeCheck.impliedPriceUsd > 0) {
+          this.logActivity(`⚠️ [WS REMOVE PALSU / PARTIAL] ${mint.slice(0, 8)}... pool masih likuid di AMM ($${routeCheck.impliedPriceUsd.toFixed(7)}). Abaikan panic sell!`);
+          return;
+        }
+      } catch {}
+    }
+
+    this.triggerEmergencyLpRemove(mint, `WS ${ev.toUpperCase()}`);
+  }
+
+  private async handleOnchainRemoveLiquidity(sig: string, w: MonitoredSyndicateWallet, logStr: string = ''): Promise<void> {
     try {
       const openMints = new Set<string>();
       for (const lane of Object.values(this.lanes)) {
@@ -1502,24 +1603,24 @@ export class FlashSyndicateRunner {
       for (const dPos of this.detachedPositions) {
         openMints.add(dPos.mint);
       }
-      if (openMints.size === 0) return;
+      if (openMints.size === 0 && this.shadowRejectedWatches.size === 0 && this.wsPoolTrackers.size === 0) return;
 
+      const isRemoveAllLog = logStr.includes('RemoveAllLiquidity');
       const txInfo = await this.extractTxLaunchInfo(sig);
       const removedMint = txInfo?.mint;
-      if (!removedMint || !openMints.has(removedMint)) return;
+      if (!removedMint) return;
 
-      this.logActivity(`🚨 [RPC REMOVE_LIQUIDITY] Terdeteksi ${w.label} menarik LP pada ${removedMint.slice(0, 8)}... (Sig: ${sig.slice(0, 14)}...)! Cut darurat SEMUA lane!`);
-      for (const [laneId, lane] of Object.entries(this.lanes)) {
-        if (lane.openPosition && lane.openPosition.mint === removedMint && !this.closingLanes.has(laneId)) {
-          void this.closeLanePosition(laneId, 'EMERGENCY_LP_REMOVE');
-        }
+      const isTracked = openMints.has(removedMint) || this.shadowRejectedWatches.has(removedMint) || this.wsPoolTrackers.has(removedMint);
+      if (!isTracked) return;
+
+      const minFullSol = Number(this.adaptivePolicy.ignorePartialRemoveMinSol ?? 15);
+      const isFullRug = isRemoveAllLog || txInfo.isRemoveAll || txInfo.solExtracted >= minFullSol;
+      if (!isFullRug) {
+        this.logActivity(`⚠️ [RPC PARTIAL REMOVE DIABAIKAN] ${w.label} hanya menarik +${txInfo.solExtracted.toFixed(2)} SOL (<${minFullSol} SOL decoy) pada ${removedMint.slice(0, 8)}... Posisi TETAP HOLD!`);
+        return;
       }
-      for (const dPos of [...this.detachedPositions]) {
-        const dKey = `${dPos.laneId}:${dPos.mint}`;
-        if (dPos.mint === removedMint && !this.closingDetachedKeys.has(dKey)) {
-          void this.closeDetachedPosition(dPos, 'EMERGENCY_LP_REMOVE');
-        }
-      }
+
+      this.triggerEmergencyLpRemove(removedMint, `RPC ${w.label} (${isRemoveAllLog || txInfo.isRemoveAll ? 'RemoveAllLiquidity' : `+${txInfo.solExtracted.toFixed(1)} SOL`})`);
     } catch {}
   }
 
@@ -1596,7 +1697,7 @@ export class FlashSyndicateRunner {
                   logStr.includes('RemoveLiquidity') ||
                   (logStr.includes('Instruction: Withdraw') && logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG')));
               if (isDevRemoveLiquidity) {
-                void this.handleOnchainRemoveLiquidity(sig, w);
+                void this.handleOnchainRemoveLiquidity(sig, w, logStr);
               }
 
               // Catatan: Dev 4..9 (DAMM v2 creators) hanya dipakai untuk pantau RemoveAllLiquidity/RemoveLiquidity/Withdraw,
@@ -1861,7 +1962,10 @@ export class FlashSyndicateRunner {
         prev.hardTimeoutSeconds !== next.hardTimeoutSeconds ||
         prev.maxPoolAgeSeconds !== next.maxPoolAgeSeconds ||
         prev.stopLossPercent !== next.stopLossPercent ||
-        prev.allowNoDevStale !== next.allowNoDevStale;
+        prev.allowNoDevStale !== next.allowNoDevStale ||
+        prev.enableStall4sGuard !== next.enableStall4sGuard ||
+        prev.zeroLagMinBundlerDumpUsd !== next.zeroLagMinBundlerDumpUsd ||
+        prev.ignorePartialRemoveMinSol !== next.ignorePartialRemoveMinSol;
 
       this.adaptivePolicy = next;
 
@@ -1869,7 +1973,8 @@ export class FlashSyndicateRunner {
       const trailStr = next.trailingTriggerPercent && next.trailingDistancePercent
         ? `Trail +${next.trailingTriggerPercent}%/-${next.trailingDistancePercent}%`
         : 'No-Trail';
-      const desc = `[${next.regime}] ${next.pauseEntries ? '⏸️ STANDBY' : `TP +${next.tpPercent}% · ${trailStr} · TO ${next.hardTimeoutSeconds}s (Cap ${next.maxPoolAgeSeconds}s) · SL ${next.stopLossPercent}%`}`;
+      const stallStr = next.enableStall4sGuard === false ? 'Stall4s OFF' : 'Stall4s ON';
+      const desc = `[${next.regime}] ${next.pauseEntries ? '⏸️ STANDBY' : `TP +${next.tpPercent}% · ${trailStr} · TO ${next.hardTimeoutSeconds}s (Cap ${next.maxPoolAgeSeconds}s) · ${stallStr} · SL ${next.stopLossPercent}%`}`;
       LANES.lane5.tpPercent = Number(next.tpPercent) || 22.0;
       LANES.lane5.trailingTriggerPercent = next.trailingTriggerPercent;
       LANES.lane5.trailingDistancePercent = next.trailingDistancePercent;
@@ -2929,10 +3034,16 @@ export class FlashSyndicateRunner {
           if (snap2) {
             const delta42 = Number((snap.pnlPct - snap2.pnlPct).toFixed(2));
             if (delta42 <= 0.3) {
-              this.logActivity(
-                `🛑 [MOMENTUM STALL +4s] ${refPos.symbol} (${mint.slice(0, 8)}...) Mode A macet: +2s=${snap2.pnlPct >= 0 ? '+' : ''}${snap2.pnlPct.toFixed(1)}% -> +4s=${snap.pnlPct >= 0 ? '+' : ''}${snap.pnlPct.toFixed(1)}% (Δ=${delta42 >= 0 ? '+' : ''}${delta42.toFixed(1)}% <= +0.3%). Exit cepat SEMUA lane!`
+              const stallTargets = matchingTargets.filter((pos) =>
+                pos.laneId === 'lane5' ? this.adaptivePolicy.enableStall4sGuard !== false : true
               );
-              for (const pos of matchingTargets) {
+              const skippedLane5 = matchingTargets.some(
+                (pos) => pos.laneId === 'lane5' && this.adaptivePolicy.enableStall4sGuard === false
+              );
+              this.logActivity(
+                `🛑 [MOMENTUM STALL +4s] ${refPos.symbol} (${mint.slice(0, 8)}...) Mode A macet: +2s=${snap2.pnlPct >= 0 ? '+' : ''}${snap2.pnlPct.toFixed(1)}% -> +4s=${snap.pnlPct >= 0 ? '+' : ''}${snap.pnlPct.toFixed(1)}% (Δ=${delta42 >= 0 ? '+' : ''}${delta42.toFixed(1)}% <= +0.3%). Exit ${stallTargets.length} lane${skippedLane5 ? ' (Lane 5 hold adaptif!)' : '!'}`
+              );
+              for (const pos of stallTargets) {
                 const isDetached = this.detachedPositions.includes(pos);
                 if (isDetached) {
                   if (!this.closingDetachedKeys.has(`${pos.laneId}:${pos.mint}`)) {

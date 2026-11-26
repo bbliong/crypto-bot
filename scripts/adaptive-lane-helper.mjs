@@ -53,15 +53,24 @@ if (cmd === 'report') {
   const trades = readJsonl(TRADES_FILE);
   const cutoff15m = now - 15 * 60 * 1000;
   const cutoff60m = now - 60 * 60 * 1000;
+  const cutoff3h = now - 3 * 3600 * 1000;
 
   const byLaneLast15 = {};
   const byLane15m = {};
   const byLane60m = {};
+  const byLane3h = {};
   for (const lid of ['lane1', 'lane2', 'lane3', 'lane4', 'lane5']) {
     const lTrades = trades.filter((t) => t.laneId === lid);
     byLaneLast15[lid] = summarizeLane(lTrades.slice(-15));
     byLane15m[lid] = summarizeLane(lTrades.filter((t) => t.entryTime >= cutoff15m));
     byLane60m[lid] = summarizeLane(lTrades.filter((t) => t.entryTime >= cutoff60m));
+    byLane3h[lid] = summarizeLane(lTrades.filter((t) => t.entryTime >= cutoff3h));
+  }
+
+  const l4_3h = trades.filter((t) => t.laneId === 'lane4' && t.entryTime >= cutoff3h);
+  const reasons3h = {};
+  for (const t of l4_3h) {
+    reasons3h[t.exitReason] = (reasons3h[t.exitReason] || 0) + 1;
   }
 
   const rej15m = readJsonl(REJECTED_FILE, 30).filter((r) => (r.savedAt || r.startedAt || 0) >= cutoff60m);
@@ -83,6 +92,8 @@ if (cmd === 'report') {
     last15TradesPerLane: byLaneLast15,
     last15MinTradesPerLane: byLane15m,
     last60MinTradesPerLane: byLane60m,
+    last3HourTradesPerLane: byLane3h,
+    last3HourExitReasonsLane4: reasons3h,
     recentLane4And5Trades: trades.filter((t) => t.laneId === 'lane4' || t.laneId === 'lane5').slice(-10).map((t) => ({
       timeWib: fmtWib(t.entryTime).slice(11),
       lane: t.laneId,
@@ -131,6 +142,9 @@ if (cmd === 'report') {
     updatedBy: next.updatedBy,
     pauseEntries: next.pauseEntries,
     allowNoDevStale: next.allowNoDevStale,
+    enableStall4sGuard: next.enableStall4sGuard,
+    zeroLagMinBundlerDumpUsd: next.zeroLagMinBundlerDumpUsd,
+    ignorePartialRemoveMinSol: next.ignorePartialRemoveMinSol,
     tpPercent: next.tpPercent,
     trailingTriggerPercent: next.trailingTriggerPercent,
     trailingDistancePercent: next.trailingDistancePercent,
