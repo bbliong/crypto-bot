@@ -280,6 +280,7 @@ function renderFullGoldenStyleDashboardHtml() {
     }
     .nav-btn:hover { background: #334155; color: #fff; }
     .nav-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    html, body { max-width: 100%; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
 
     .lane-btn {
       display: inline-flex; align-items: center; gap: 6px;
@@ -576,6 +577,50 @@ function renderFullGoldenStyleDashboardHtml() {
       width: 0%;
       transition: width 0.5s ease;
     }
+
+    /* Mobile-First Responsive Adjustments (<= 768px & <= 480px) */
+    .ws-divider { border-left: 1px solid #1e293b; padding-left: 14px; }
+    .table-scroll-touch { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    @media (max-width: 768px) {
+      body { padding: 12px 10px 28px; }
+      .header { gap: 10px; margin-bottom: 14px; padding-bottom: 12px; }
+      .header-title h1 { font-size: 1.2rem; gap: 6px; flex-wrap: wrap; }
+      .header-subtitle { font-size: 0.78rem; }
+      .nav-group { width: 100%; gap: 6px; }
+      .nav-btn { padding: 8px 11px; font-size: 0.78rem; min-height: 38px; justify-content: center; flex: 1 1 auto; }
+      .live-badge { font-size: 0.7rem; padding: 5px 10px; }
+      .autobuy-bar { padding: 14px 12px; margin-bottom: 16px; gap: 12px; }
+      .autobuy-title { font-size: 0.9rem; flex-wrap: wrap; gap: 6px; }
+      .autobuy-sub { font-size: 0.78rem; }
+      .wallet-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+      .ws-divider { border-left: none; padding-left: 0; }
+      .ws-item { flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+      .ws-val { font-size: 0.82rem; word-break: break-word; }
+      .simple-config-row { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+      .cfg-group { flex-wrap: wrap; justify-content: space-between; gap: 8px; width: 100%; border-left: none !important; padding-left: 0 !important; }
+      .cfg-label-clean { font-size: 0.76rem; width: 100%; }
+      .cfg-input-stake { width: 120px !important; min-height: 42px; font-size: 1rem; padding: 8px 10px; }
+      .btn-stake-save { width: 100%; min-height: 44px; font-size: 0.86rem; }
+      .scenario-radio-grid { grid-template-columns: 1fr; gap: 8px; }
+      .scenario-radio-card { padding: 12px; min-height: 52px; }
+      .scenarios-grid-3col { grid-template-columns: 1fr; gap: 12px; margin-bottom: 16px; }
+      .scenario-panel { padding: 13px 12px; gap: 10px; }
+      .panel-title { flex-wrap: wrap; gap: 6px; font-size: 0.92rem; }
+      .stat-mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .mini-stat { padding: 7px 8px; min-width: 0; }
+      .mini-val { font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; }
+      .mini-sub { font-size: 0.62rem; }
+      .adaptive-plan-box { padding: 9px 10px; font-size: 0.75rem; }
+      .history-card { padding: 12px; margin-bottom: 16px; }
+      .lane-filter-group { padding: 8px !important; gap: 6px !important; }
+      .lane-btn { padding: 7px 10px; font-size: 0.74rem; min-height: 36px; flex: 1 1 calc(50% - 6px); justify-content: center; }
+      .pos-table th, .pos-table td { padding: 6px 6px; font-size: 0.73rem; }
+      .console-box { height: 210px; font-size: 10.5px; padding: 9px; }
+    }
+    @media (max-width: 420px) {
+      .wallet-strip { grid-template-columns: 1fr; }
+      .lane-btn { flex: 1 1 100%; }
+    }
   </style>
 </head>
 <body>
@@ -585,17 +630,18 @@ function renderFullGoldenStyleDashboardHtml() {
       <div class="header-title">
         <h1>⚡ FLASH SYNDICATE (Zero-Rug Scalper)</h1>
         <div class="header-subtitle">
-          Sistem Otomatis Front-Run Sindikat Bundler & Komparasi 3 Lane Paralel Bersamaan (100% Flow Dollar add-fol)
+          Sistem Otomatis Front-Run Sindikat Bundler & Komparasi 5 Lane Paralel Bersamaan (termasuk Lane 5 AI Adaptive)
         </div>
       </div>
       <div class="nav-group">
         <span class="live-badge" id="sol-price-pill" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">⚡ SOL/USD: $--</span>
-        <span class="live-badge"><span class="live-dot"></span> 3 LANE PARALEL AKTIF</span>
+        <span class="live-badge"><span class="live-dot"></span> 5 LANE AKTIF</span>
         <button class="nav-btn active" onclick="setTimeWindow('all', this)">ALL</button>
         <button class="nav-btn" onclick="setTimeWindow('24h', this)">24H</button>
         <button class="nav-btn" onclick="setTimeWindow('8h', this)">8H</button>
         <button class="nav-btn" onclick="setTimeWindow('4h', this)">4H</button>
         <button class="nav-btn" onclick="setTimeWindow('1h', this)">1H</button>
+        <a href="https://cr.bbliong.io/s" target="_blank" class="nav-btn">🕸️ Radar (/s) ↗</a>
         <a href="https://cr.bbliong.io/g" target="_blank" class="nav-btn">🏆 AP-GOLDEN (/g) ↗</a>
       </div>
     </header>
@@ -609,7 +655,7 @@ function renderFullGoldenStyleDashboardHtml() {
             <span id="ab-status-pill" class="status-pill status-dryrun">STATUS: DRY_RUN</span>
           </div>
           <div class="autobuy-sub">
-            Ketiga lane berjalan <strong>paralel bersamaan</strong> sebagai komparasi A/B test live. Pilih mode eksekusi nyata untuk menentukan lane mana yang menembak saldo on-chain.
+            Kelima lane berjalan <strong>paralel bersamaan</strong> sebagai komparasi A/B test live. Pilih mode eksekusi nyata untuk menentukan lane mana yang menembak saldo on-chain.
           </div>
         </div>
       </div>
@@ -620,20 +666,22 @@ function renderFullGoldenStyleDashboardHtml() {
           <span class="ws-label">💳 Wallet Aktif:</span>
           <span class="ws-val val-primary" id="wb-address">Mencari sesi...</span>
         </div>
-        <div class="ws-item" style="border-left: 1px solid #1e293b; padding-left: 14px;">
+        <div class="ws-item ws-divider">
           <span class="ws-label">Saldo Wallet:</span>
           <span class="ws-val val-emerald" id="wb-balance">$0.00 USD (0.0000 SOL)</span>
         </div>
-        <div class="ws-item" style="border-left: 1px solid #1e293b; padding-left: 14px;">
+        <div class="ws-item ws-divider">
           <span class="ws-label">Rent Tersandera:</span>
-          <span class="ws-val val-amber" id="wb-rent">$0.00 USD (0.0000 SOL)</span>
-          <button id="btn-reclaim-rent" onclick="triggerReclaimRent()" class="btn-stake-save" style="padding: 2px 8px; font-size: 0.72rem; background: #eab308; color: #000; border: none;" title="Tutup token account kosong dan kembalikan SOL rent">
-            ♻️ Reclaim
-          </button>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="ws-val val-amber" id="wb-rent">$0.00 USD (0.0000 SOL)</span>
+            <button id="btn-reclaim-rent" onclick="triggerReclaimRent()" class="btn-stake-save" style="width:auto; min-height:30px; padding: 3px 10px; font-size: 0.74rem; background: #eab308; color: #000; border: none;" title="Tutup token account kosong dan kembalikan SOL rent">
+              ♻️ Reclaim
+            </button>
+          </div>
         </div>
-        <div class="ws-item" style="border-left: 1px solid #1e293b; padding-left: 14px;">
+        <div class="ws-item ws-divider">
           <span class="ws-label">Sistem Paralel:</span>
-          <span class="ws-val val-cyan" style="font-size: 0.8rem;">3 Lane Simultan</span>
+          <span class="ws-val val-cyan" style="font-size: 0.8rem;">5 Lane Simultan</span>
         </div>
       </div>
 
@@ -1006,8 +1054,8 @@ function renderFullGoldenStyleDashboardHtml() {
         </div>
       </div>
 
-      <div style="overflow-x: auto;">
-        <table class="pos-table" style="font-size: 0.82rem;">
+      <div class="table-scroll-touch">
+        <table class="pos-table" style="font-size: 0.82rem; min-width: 720px;">
           <thead>
             <tr>
               <th>Skenario Lane</th>
