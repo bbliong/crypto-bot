@@ -362,6 +362,9 @@ export class FlashSyndicateRunner {
   private walletCheckTimer: NodeJS.Timeout | null = null;
   private onceTimeoutTimer: NodeJS.Timeout | null = null;
   private settingsWatcherTimer: NodeJS.Timeout | null = null;
+  private tabReloadTimer: NodeJS.Timeout | null = null;
+  private lastTabReloadAt = Date.now();
+  private tabReloadInFlight = false;
   private rpcWs: WebSocket | null = null;
   private rpcWsPingTimer: NodeJS.Timeout | null = null;
   private subscribedMints = new Set<string>();
@@ -2101,6 +2104,41 @@ export class FlashSyndicateRunner {
       if (!this.isRunning || !this.page || this.page.isClosed()) return;
       await this.checkDevActivities();
     }, 1200);
+
+    // Auto-reload Tab 2 berkala setiap 90 menit HANYA saat benar-benar 0 posisi terbuka (cegah Chrome RAM leak / swap freeze)
+    if (this.tabReloadTimer) clearInterval(this.tabReloadTimer);
+    this.lastTabReloadAt = Date.now();
+    this.tabReloadTimer = setInterval(async () => {
+      const RELOAD_INTERVAL_MS = 90 * 60 * 1000;
+      if (Date.now() - this.lastTabReloadAt < RELOAD_INTERVAL_MS) return;
+      if (!this.isRunning || this.tabReloadInFlight || !this.page || this.page.isClosed()) return;
+
+      const hasOpenLane = Object.values(this.lanes).some((l) => Boolean(l.openPosition));
+      const hasDetached = this.detachedPositions.length > 0;
+      const isClosing = this.closingLanes.size > 0 || this.closingDetachedKeys.size > 0;
+      const inWsGate = this.wsPoolTrackers.size > 0;
+      if (hasOpenLane || hasDetached || isClosing || inWsGate) {
+        return; // Tunda sampai benar-benar 0 posisi terbuka & tidak sedang WS Gate
+      }
+
+      this.tabReloadInFlight = true;
+      try {
+        for (const m of [...this.shadowRejectedWatches.keys()]) {
+          this.finalizeShadowRejectedWatch(m, 'TAB_RELOAD_GC');
+        }
+        this.logActivity(`♻️ [AUTO-RELOAD TAB 2] Memulai reload berkala Tab 2 (90m, 0 posisi terbuka) untuk membebaskan memori Chrome...`);
+        await this.page.reload({ waitUntil: 'domcontentloaded', timeout: 25000 });
+        this.subscribedMints.clear();
+        this.lastTabReloadAt = Date.now();
+        await this.ensureFlashGmgnWs();
+        this.logActivity(`✅ [AUTO-RELOAD TAB 2] Reload selesai & WebSocket GMGN tersambung kembali.`);
+      } catch (err: any) {
+        this.logActivity(`⚠️ [AUTO-RELOAD TAB 2] Gagal reload: ${err?.message || err}`);
+        this.lastTabReloadAt = Date.now() - RELOAD_INTERVAL_MS + 5 * 60 * 1000; // coba lagi 5 menit lagi
+      } finally {
+        this.tabReloadInFlight = false;
+      }
+    }, 60000);
   }
 
   private async primeExistingAddTxs(): Promise<void> {
@@ -2137,7 +2175,7 @@ export class FlashSyndicateRunner {
   }
 
   private async checkDevActivities(): Promise<void> {
-    if (!this.page || this.page.isClosed() || this.devPollInFlight) return;
+    if (!this.page || this.page.isClosed() || this.devPollInFlight || this.tabReloadInFlight || this.closingLanes.size > 0 || this.closingDetachedKeys.size > 0) return;
     try {
       const dev = this.settings.targetDevWallet;
       const mm = this.settings.targetMmWallet || 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk';
@@ -2606,8 +2644,8 @@ export class FlashSyndicateRunner {
         return;
       }
 
-      // Mutex: hindari concurrent query untuk mint yang sama
-      if (this.snapshotInFlight.has(mint)) return;
+      // Mutex & prioritas exit: hindari concurrent query dan beri prioritas 100% jika ada lane sedang closing
+      if (this.snapshotInFlight.has(mint) || this.closingLanes.size > 0 || this.closingDetachedKeys.size > 0 || this.tabReloadInFlight) return;
       this.snapshotInFlight.add(mint);
 
       try {
@@ -3214,6 +3252,7 @@ export class FlashSyndicateRunner {
     if (this.walletCheckTimer) clearInterval(this.walletCheckTimer);
     if (this.onceTimeoutTimer) clearTimeout(this.onceTimeoutTimer);
     if (this.settingsWatcherTimer) clearInterval(this.settingsWatcherTimer);
+    if (this.tabReloadTimer) clearInterval(this.tabReloadTimer);
     if (this.rpcWsPingTimer) clearInterval(this.rpcWsPingTimer);
 
     if (this.rpcWs) {

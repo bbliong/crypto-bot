@@ -28,6 +28,14 @@ const BIGGEST_POOL_CACHE_TTL_MS = 2_000;
 type PoolResolutionCacheEntry = { address?: string; expiresAt: number; pending?: Promise<string | null> };
 const biggestPoolResolutionCache = new WeakMap<object, Map<string, PoolResolutionCacheEntry>>();
 
+function withNodeTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const timeoutPromise = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(fallback), ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
+}
+
 async function resolveBiggestPoolAddress(page: Page, mint: string): Promise<string | null> {
   let byMint = biggestPoolResolutionCache.get(page);
   if (!byMint) {
@@ -42,18 +50,22 @@ async function resolveBiggestPoolAddress(page: Page, mint: string): Promise<stri
   }
 
   const entry: PoolResolutionCacheEntry = { expiresAt: now + BIGGEST_POOL_CACHE_TTL_MS };
-  entry.pending = page.evaluate(async (tokenMint: string) => {
-    try {
-      const response = await fetch(`/api/v1/token_info/sol/${tokenMint}`, { credentials: 'include', signal: AbortSignal.timeout(3000) });
-      const body = await response.json();
-      return { status: response.status, code: body?.code, address: body?.data?.biggest_pool_address };
-    } catch {
-      return null;
-    }
-  }, mint).then((result: any) => {
-    if (result?.status !== 200 || result?.code !== 0 || typeof result?.address !== 'string' || !result.address.trim()) return null;
-    return result.address;
-  }).catch(() => null);
+  entry.pending = withNodeTimeout(
+    page.evaluate(async (tokenMint: string) => {
+      try {
+        const response = await fetch(`/api/v1/token_info/sol/${tokenMint}`, { credentials: 'include', signal: AbortSignal.timeout(2200) });
+        const body = await response.json();
+        return { status: response.status, code: body?.code, address: body?.data?.biggest_pool_address };
+      } catch {
+        return null;
+      }
+    }, mint).then((result: any) => {
+      if (result?.status !== 200 || result?.code !== 0 || typeof result?.address !== 'string' || !result.address.trim()) return null;
+      return result.address;
+    }).catch(() => null),
+    2500,
+    null
+  );
   byMint.set(mint, entry);
 
   const address = await entry.pending;
@@ -108,7 +120,8 @@ export async function getBrowserBuySwapRoute(
     const curSlippage = attempt === 1 ? slippage : Math.min(30, slippage + (attempt - 1) * 5);
 
     try {
-      lastResult = await page.evaluate(
+      lastResult = await withNodeTimeout(
+        page.evaluate(
         async ({ mint, fromAddress, inputLamports, curSlippage, SOL_MINT, resolvedPair }) => {
           const params = new URLSearchParams({
             web_from_source: 'token_poll',
@@ -182,6 +195,9 @@ export async function getBrowserBuySwapRoute(
           }
         },
         { mint, fromAddress, inputLamports, curSlippage, SOL_MINT, resolvedPair: resolvedPairAddress }
+      ),
+      5500,
+      { status: 408, latencyMs: 5500, ok: false, error: 'BROWSER_EVAL_TIMEOUT_5500MS', resolvedPairAddress: resolvedPairAddress ?? null }
       );
 
       if (lastResult.ok) {
@@ -244,7 +260,8 @@ export async function getBrowserSellSwapRoute(
     const curSlippage = attempt === 1 ? slippage : Math.min(35, slippage + (attempt - 1) * 5);
 
     try {
-      lastResult = await page.evaluate(
+      lastResult = await withNodeTimeout(
+        page.evaluate(
         async ({ mint, fromAddress, inputTokenAmountBaseUnits, tokenDecimals, curSlippage, SOL_MINT, resolvedPair }) => {
           const params = new URLSearchParams({
             web_from_source: 'token_poll',
@@ -318,6 +335,9 @@ export async function getBrowserSellSwapRoute(
           }
         },
         { mint, fromAddress, inputTokenAmountBaseUnits, tokenDecimals, curSlippage, SOL_MINT, resolvedPair: resolvedPairAddress }
+      ),
+      5000,
+      { status: 408, latencyMs: 5000, ok: false, error: 'BROWSER_EVAL_TIMEOUT_5000MS', resolvedPairAddress: resolvedPairAddress ?? null }
       );
 
       if (lastResult.ok) {
