@@ -27,6 +27,13 @@ cr.bbliong.io {
         reverse_proxy 127.0.0.1:4193
     }
 
+    # Standalone Syndicate Hierarchy & Rotation Intelligence Dashboard (/s)
+    @hierarchy path /s /s/*
+    handle @hierarchy {
+        uri strip_prefix /s
+        reverse_proxy 127.0.0.1:4194
+    }
+
     handle /3scenarios* {
         reverse_proxy 127.0.0.1:4192
     }

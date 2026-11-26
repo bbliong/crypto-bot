@@ -174,7 +174,7 @@ function renderHtml() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🕸️ SYNDICATE HIERARCHY & ROTATION RADAR (30m Intel)</title>
+  <title>🕸️ SYNDICATE HIERARCHY & ROTATION RADAR | cr.bbliong.io/s</title>
   <style>
     :root {
       --bg: #090d16;
@@ -696,9 +696,15 @@ function renderHtml() {
         : '<tr><td colspan="7" style="color:var(--muted); text-align:center;">Belum ada snapshot 30 menit.</td></tr>';
     }
 
+    function getApiUrl(endpoint) {
+      let p = window.location.pathname;
+      while (p.endsWith('/')) p = p.slice(0, -1);
+      return (p || '') + endpoint;
+    }
+
     async function fetchState() {
       try {
-        const res = await fetch('/api/state');
+        const res = await fetch(getApiUrl('/api/state'));
         const data = await res.json();
         if (data.ok) renderAll(data);
       } catch (e) {
@@ -711,7 +717,7 @@ function renderHtml() {
       btn.disabled = true;
       btn.textContent = '⏳ Memulai Scan...';
       try {
-        await fetch('/api/scan', { method: 'POST' });
+        await fetch(getApiUrl('/api/scan'), { method: 'POST' });
         setTimeout(fetchState, 2000);
         setTimeout(fetchState, 6000);
         setTimeout(fetchState, 11000);
