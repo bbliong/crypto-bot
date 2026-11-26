@@ -11,6 +11,8 @@ const MULTI_STATE_FILE = join(DATA_DIR, 'flash-multi-lane-state.json');
 const TRADES_FILE = join(DATA_DIR, 'trades.jsonl');
 const LOG_FILE = join(DATA_DIR, 'activity.log');
 const WALLET_FILE = join(DATA_DIR, 'flash-wallet.json');
+const POLICY_FILE = join(DATA_DIR, 'flash-adaptive-policy.json');
+const POLICY_HISTORY_FILE = join(DATA_DIR, 'adaptive-policy-history.jsonl');
 
 function safeReadJson(filePath, fallback) {
   try {
@@ -142,6 +144,8 @@ const server = createServer(async (req, res) => {
     });
     const trades = safeReadJsonl(TRADES_FILE).reverse(); // latest first
     const recentLogs = safeReadLastLogs(LOG_FILE, 60);
+    const adaptivePolicy = safeReadJson(POLICY_FILE, multiState.adaptivePolicy || null);
+    const adaptiveHistory = safeReadJsonl(POLICY_HISTORY_FILE).slice(-10).reverse();
     const isServiceActive = getServiceStatus();
     const pid = getServicePid();
 
@@ -157,6 +161,8 @@ const server = createServer(async (req, res) => {
         wallet,
         settings,
         multiState,
+        adaptivePolicy,
+        adaptiveHistory,
         trades,
         recentLogs,
         timestamp: Date.now(),
@@ -302,6 +308,23 @@ function renderFullGoldenStyleDashboardHtml() {
     .lane-btn.active.lane4 {
       background: #4c1d95; color: #ede9fe; border-color: #a855f7;
       box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+    }
+    .lane-btn.active.lane5 {
+      background: #0f172a; color: #38bdf8; border-color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+    .panel-lane5-full {
+      grid-column: 1 / -1;
+      border-color: rgba(56, 189, 248, 0.45) !important;
+      background: linear-gradient(180deg, rgba(14, 30, 56, 0.92), rgba(15, 23, 42, 0.96)) !important;
+    }
+    .adaptive-plan-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 10px 13px;
+      margin-bottom: 12px;
+      font-size: 0.78rem;
     }
 
     .live-badge {
@@ -674,6 +697,14 @@ function renderFullGoldenStyleDashboardHtml() {
           </div>
         </div>
 
+        <div class="scenario-radio-card" id="card-real-l5" onclick="setExecutionMode('lane5')">
+          <div class="radio-circle"><div class="radio-circle-inner"></div></div>
+          <div>
+            <div style="font-size: 0.84rem; font-weight: 700; color: #38bdf8;">🧠 REAL AUTO-BUY (Lane 5 AI Adaptive)</div>
+            <div style="font-size: 0.72rem; color: #94a3b8;">Beli nyata di Lane 5 (parameter adaptif direview AI tiap 15m), lane lain dry-run</div>
+          </div>
+        </div>
+
         <div class="scenario-radio-card" id="card-off" onclick="setExecutionMode('OFF')">
           <div class="radio-circle"><div class="radio-circle-inner"></div></div>
           <div>
@@ -873,6 +904,65 @@ function renderFullGoldenStyleDashboardHtml() {
           </div>
         </div>
       </div>
+
+      <!-- Lane 5: AI Adaptive Regime (15-Minute Supervised) -->
+      <div class="scenario-panel panel-lane5-full" id="panel-lane5">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>🧠 Lane 5: AI Adaptive Regime (15m Auto-Review)</span>
+            <span class="status-pill status-dryrun" id="l5-mode-pill" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.5);">🧠 ADAPTIVE</span>
+          </div>
+          <div class="panel-desc" id="l5-desc">
+            Parameter (TP, Trailing Stop, Timeout, PoolCap, Standby) disetel ulang otomatis setiap 15 menit oleh AI Supervisor sesuai rezim Dev/Lead terbaru.
+          </div>
+        </div>
+
+        <div class="adaptive-plan-box" id="l5-policy-box">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <div>
+              <span style="color:#94a3b8; font-weight:700;">Regime Aktif:</span>
+              <span id="l5-regime-badge" class="tag-pill" style="background:rgba(56,189,248,0.18); color:#38bdf8; border:1px solid #0284c7; margin-left:6px;">LOADING...</span>
+            </div>
+            <div class="mono" style="font-size:0.73rem; color:#94a3b8;" id="l5-review-time">Update: - · Next: -</div>
+          </div>
+          <div style="color:#e2e8f0; margin-bottom:4px;" id="l5-plan-summary">Memuat rencana adaptif...</div>
+          <div style="color:#94a3b8; font-size:0.74rem;" id="l5-plan-reason"></div>
+        </div>
+
+        <div class="stat-mini-grid">
+          <div class="mini-stat">
+            <div class="mini-label">Modal Lane</div>
+            <div class="mini-val mono val-primary" id="l5-stake">$5.00</div>
+            <div class="mini-sub" id="l5-param-sub">FAST_RUG_DEFENSE</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Win Rate</div>
+            <div class="mini-val val-cyan" id="l5-winrate">0%</div>
+            <div class="mini-sub" id="l5-trades-count">0 Trade</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Realized PnL</div>
+            <div class="mini-val mono val-cyan" id="l5-pnl">+$0.00</div>
+            <div class="mini-sub" id="l5-pnl-sol">+0.000 SOL</div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
+          <div class="sub-section" style="margin-bottom:0;">
+            <h5>🟡 Posisi Sedang Berjalan (<span id="l5-open-count">0</span>)</h5>
+            <div id="l5-open-container">
+              <div class="empty-hint">Tidak ada posisi terbuka</div>
+            </div>
+          </div>
+
+          <div class="sub-section" style="margin-bottom:0;">
+            <h5>📜 Aktivitas & Riwayat Plan AI 15m</h5>
+            <div id="l5-recent-logs" style="font-size: 0.74rem;">
+              <div class="empty-hint">Menunggu sinyal Lane 5...</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Riwayat Transaksi Selesai (Semua Lane Ditampilkan dengan Badge) -->
@@ -909,6 +999,9 @@ function renderFullGoldenStyleDashboardHtml() {
           </button>
           <button class="lane-btn" id="filter-lane-lane4" onclick="setLaneFilter('lane4', this)">
             🧪 Lane 4: No-Stale-Dev (<span id="count-lane-lane4">0</span>)
+          </button>
+          <button class="lane-btn" id="filter-lane-lane5" onclick="setLaneFilter('lane5', this)">
+            🧠 Lane 5: AI Adaptive (<span id="count-lane-lane5">0</span>)
           </button>
         </div>
       </div>
@@ -977,7 +1070,7 @@ function renderFullGoldenStyleDashboardHtml() {
     function setLaneFilter(lane, btn) {
       activeLaneFilter = lane;
       document.querySelectorAll('.lane-filter-group .lane-btn').forEach(b => {
-        b.classList.remove('active', 'lane1', 'lane2', 'lane3', 'lane4');
+        b.classList.remove('active', 'lane1', 'lane2', 'lane3', 'lane4', 'lane5');
       });
       if (btn) {
         btn.classList.add('active');
@@ -985,6 +1078,7 @@ function renderFullGoldenStyleDashboardHtml() {
         else if (lane === 'lane2') btn.classList.add('lane2');
         else if (lane === 'lane3') btn.classList.add('lane3');
         else if (lane === 'lane4') btn.classList.add('lane4');
+        else if (lane === 'lane5') btn.classList.add('lane5');
       }
       if (window._lastData) renderDashboardData(window._lastData);
     }
@@ -1007,7 +1101,7 @@ function renderFullGoldenStyleDashboardHtml() {
       } else if (mode === 'DRY_RUN') {
         isEnabled = true;
         isDry = true;
-      } else if (mode === 'lane1' || mode === 'lane2' || mode === 'lane3' || mode === 'lane4') {
+      } else if (mode === 'lane1' || mode === 'lane2' || mode === 'lane3' || mode === 'lane4' || mode === 'lane5') {
         if (!confirm('⚠️ PERINGATAN: Mengaktifkan REAL AUTO-BUY untuk ' + mode.toUpperCase() + '?\\nBot akan menembak transaksi swap on-chain menggunakan saldo nyata wallet!')) return;
         isEnabled = true;
         isDry = false;
@@ -1122,6 +1216,7 @@ function renderFullGoldenStyleDashboardHtml() {
       const cRealL2 = document.getElementById('card-real-l2');
       const cRealL3 = document.getElementById('card-real-l3');
       const cRealL4 = document.getElementById('card-real-l4');
+      const cRealL5 = document.getElementById('card-real-l5');
       const cOff = document.getElementById('card-off');
 
       cDry.classList.remove('active');
@@ -1129,6 +1224,7 @@ function renderFullGoldenStyleDashboardHtml() {
       if (cRealL2) cRealL2.classList.remove('active');
       cRealL3.classList.remove('active');
       if (cRealL4) cRealL4.classList.remove('active');
+      if (cRealL5) cRealL5.classList.remove('active');
       cOff.classList.remove('active');
 
       if (!s.enabled) {
@@ -1145,6 +1241,7 @@ function renderFullGoldenStyleDashboardHtml() {
         if (s.activeRealLane === 'lane2' && cRealL2) cRealL2.classList.add('active');
         else if (s.activeRealLane === 'lane3') cRealL3.classList.add('active');
         else if (s.activeRealLane === 'lane4' && cRealL4) cRealL4.classList.add('active');
+        else if (s.activeRealLane === 'lane5' && cRealL5) cRealL5.classList.add('active');
         else cRealL1.classList.add('active');
       }
 
@@ -1213,11 +1310,33 @@ function renderFullGoldenStyleDashboardHtml() {
         ? allTrades 
         : allTrades.filter(t => (now - t.entryTime) <= cutoff);
 
-      // 4. Render Setiap Lane (Lane 1, Lane 2, Lane 3, Lane 4) dengan statistik akurat dari trades.jsonl
+      // 4. Render Setiap Lane (Lane 1..5) dengan statistik akurat dari trades.jsonl
       renderLaneCard('lane1', lanes.lane1, timeFilteredTrades.filter(t => t.laneId === 'lane1'), s, 'l1', 'SCALPER +35%');
       renderLaneCard('lane2', lanes.lane2, timeFilteredTrades.filter(t => t.laneId === 'lane2'), s, 'l2', 'TRAILING RUNNER');
       renderLaneCard('lane3', lanes.lane3, timeFilteredTrades.filter(t => t.laneId === 'lane3'), s, 'l3', 'ZERO-LAG GUARD');
       renderLaneCard('lane4', lanes.lane4, timeFilteredTrades.filter(t => t.laneId === 'lane4'), s, 'l4', 'A/B NO-DEV-STALE');
+      const pol = data.adaptivePolicy || multi.adaptivePolicy || null;
+      renderLaneCard('lane5', lanes.lane5, timeFilteredTrades.filter(t => t.laneId === 'lane5'), s, 'l5', pol?.regime || 'AI_ADAPTIVE');
+
+      // Render Panel AI Adaptive Policy di Lane 5
+      if (pol) {
+        const regEl = document.getElementById('l5-regime-badge');
+        if (regEl) {
+          regEl.innerText = (pol.pauseEntries ? '⏸️ ' : '🧠 ') + (pol.regime || 'AI_ADAPTIVE');
+          regEl.style.color = pol.pauseEntries ? '#fbbf24' : '#38bdf8';
+        }
+        const revEl = document.getElementById('l5-review-time');
+        if (revEl) revEl.innerText = 'Update: ' + (pol.updatedAtWib || '-') + ' · Next 15m: ' + (pol.nextReviewWib || '-');
+        const sumEl = document.getElementById('l5-plan-summary');
+        if (sumEl) sumEl.innerText = '📋 Plan: ' + (pol.planSummary || '-');
+        const rsnEl = document.getElementById('l5-plan-reason');
+        if (rsnEl) rsnEl.innerText = 'Analisa AI: ' + (pol.reason || '-');
+        const subEl = document.getElementById('l5-param-sub');
+        if (subEl) {
+          const trailTxt = pol.trailingTriggerPercent ? (' · Trail +' + pol.trailingTriggerPercent + '%/-' + pol.trailingDistancePercent + '%') : '';
+          subEl.innerText = 'TP +' + (pol.tpPercent || 22) + '%' + trailTxt + ' · Cap ' + (pol.maxPoolAgeSeconds || 34) + 's';
+        }
+      }
 
       // Hitung counter per lane berdasarkan jendela waktu yang aktif
       const countAll = timeFilteredTrades.length;
@@ -1225,6 +1344,7 @@ function renderFullGoldenStyleDashboardHtml() {
       const countL2 = timeFilteredTrades.filter(t => t.laneId === 'lane2').length;
       const countL3 = timeFilteredTrades.filter(t => t.laneId === 'lane3').length;
       const countL4 = timeFilteredTrades.filter(t => t.laneId === 'lane4').length;
+      const countL5 = timeFilteredTrades.filter(t => t.laneId === 'lane5').length;
 
       const elCountAll = document.getElementById('count-lane-all');
       if (elCountAll) elCountAll.innerText = countAll;
@@ -1236,6 +1356,8 @@ function renderFullGoldenStyleDashboardHtml() {
       if (elCount3) elCount3.innerText = countL3;
       const elCount4 = document.getElementById('count-lane-lane4');
       if (elCount4) elCount4.innerText = countL4;
+      const elCount5 = document.getElementById('count-lane-lane5');
+      if (elCount5) elCount5.innerText = countL5;
 
       // Filter berdasarkan Lane yang dipilih
       const filteredTrades = activeLaneFilter === 'all'
@@ -1262,6 +1384,8 @@ function renderFullGoldenStyleDashboardHtml() {
             lTag = '<span class="tag-pill" style="background:#0f172a; color:#10b981; border:1px solid #059669;">🛡️ Lane 3</span>';
           } else if (t.laneId === 'lane4') {
             lTag = '<span class="tag-pill" style="background:#2e1065; color:#d8b4fe; border:1px solid #9333ea;">🧪 Lane 4</span>';
+          } else if (t.laneId === 'lane5') {
+            lTag = '<span class="tag-pill" style="background:#0c4a6e; color:#38bdf8; border:1px solid #0284c7;">🧠 Lane 5</span>';
           }
 
           const isRugTrade = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
@@ -1381,7 +1505,8 @@ function renderFullGoldenStyleDashboardHtml() {
         const peakPnl = Number(pos.peakPnlPercent || 0);
         const sign = curPnl >= 0 ? '+' : '';
         const elapsedSec = Math.floor((Date.now() - pos.entryTime) / 1000);
-        const maxSec = laneId === 'lane2' ? 60 : (laneId === 'lane3' ? 18 : 45);
+        const adaptiveTimeout = (window._lastData?.adaptivePolicy?.hardTimeoutSeconds) || 22;
+        const maxSec = laneId === 'lane2' ? 60 : (laneId === 'lane3' ? 18 : (laneId === 'lane5' ? adaptiveTimeout : 45));
         const pct = Math.min(100, Math.round((elapsedSec / maxSec) * 100));
         const pnlUsdEst = ((curPnl / 100) * pos.stakeUsd).toFixed(2);
 

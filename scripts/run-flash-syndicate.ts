@@ -9,7 +9,7 @@ import { scanEmptyTokenAccounts, reclaimRentForMint, burnAndCloseTokenAccount } 
 import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 
 export interface FlashLaneDefinition {
-  id: 'lane1' | 'lane2' | 'lane3' | 'lane4';
+  id: 'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5';
   name: string;
   tag: string;
   description: string;
@@ -20,6 +20,45 @@ export interface FlashLaneDefinition {
   stopLossPercent: number;
   zeroLagDevDumpCut: boolean;
 }
+
+export interface AdaptiveLanePolicy {
+  regime: string;
+  updatedAtMs: number;
+  updatedAtWib: string;
+  nextReviewWib?: string;
+  updatedBy: string;
+  pauseEntries: boolean;
+  allowNoDevStale: boolean;
+  allowModeA?: boolean;
+  allowModeB?: boolean;
+  tpPercent: number;
+  trailingTriggerPercent?: number;
+  trailingDistancePercent?: number;
+  hardTimeoutSeconds: number;
+  maxPoolAgeSeconds: number;
+  stopLossPercent: number;
+  reason: string;
+  planSummary: string;
+}
+
+export const DEFAULT_ADAPTIVE_POLICY: AdaptiveLanePolicy = {
+  regime: 'FAST_RUG_DEFENSE',
+  updatedAtMs: Date.now(),
+  updatedAtWib: '-',
+  updatedBy: 'Default Policy',
+  pauseEntries: false,
+  allowNoDevStale: true,
+  allowModeA: true,
+  allowModeB: true,
+  tpPercent: 22.0,
+  trailingTriggerPercent: 15.0,
+  trailingDistancePercent: 5.5,
+  hardTimeoutSeconds: 22,
+  maxPoolAgeSeconds: 34,
+  stopLossPercent: -14.0,
+  reason: 'Default adaptive fast-rug defense policy',
+  planSummary: 'TP +22%, Trail +15%/-5.5%, Timeout 22s (PoolCap 34s)',
+};
 
 export const LANES: Record<string, FlashLaneDefinition> = {
   lane1: {
@@ -64,6 +103,18 @@ export const LANES: Record<string, FlashLaneDefinition> = {
     stopLossPercent: -15.0,
     zeroLagDevDumpCut: false,
   },
+  lane5: {
+    id: 'lane5',
+    name: '🧠 Lane 5: AI Adaptive Regime',
+    tag: 'AI_ADAPTIVE',
+    description: 'Adaptif dikendalikan AI Model tiap 15m (FAST_RUG / AGGRESSIVE / DBC / STANDBY)',
+    tpPercent: DEFAULT_ADAPTIVE_POLICY.tpPercent,
+    trailingTriggerPercent: DEFAULT_ADAPTIVE_POLICY.trailingTriggerPercent,
+    trailingDistancePercent: DEFAULT_ADAPTIVE_POLICY.trailingDistancePercent,
+    hardTimeoutSeconds: DEFAULT_ADAPTIVE_POLICY.hardTimeoutSeconds,
+    stopLossPercent: DEFAULT_ADAPTIVE_POLICY.stopLossPercent,
+    zeroLagDevDumpCut: true,
+  },
 };
 
 export interface FlashSettings {
@@ -74,7 +125,7 @@ export interface FlashSettings {
   maxEntryDelaySeconds: number;
   maxDevHoldingPercent: number; // Batas maksimal kepemilikan Dev (default 55.0%)
   stakeUsd: number;
-  activeRealLane: 'lane1' | 'lane2' | 'lane3' | 'lane4' | 'ALL_REAL' | 'DRY_RUN';
+  activeRealLane: 'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5' | 'ALL_REAL' | 'DRY_RUN';
   dryRun: boolean;
   enabled: boolean;
   maxRealBuys?: number;        // Batas maksimal eksekusi Real Buy (0 atau undefined = Tanpa Batas / Unlimited)
@@ -304,6 +355,7 @@ const SHAKEOUT_WATCH_MS = 6000;
 export interface FlashMultiLaneState {
   updatedAt: number;
   solPriceUsd: number;
+  adaptivePolicy?: AdaptiveLanePolicy;
   latestRaceWave?: {
     waveId: string;
     startTime: number;
@@ -346,6 +398,7 @@ export class FlashSyndicateRunner {
   private cdpEndpoint: string;
   private dataDir: string;
   private settings: FlashSettings;
+  private adaptivePolicy: AdaptiveLanePolicy = { ...DEFAULT_ADAPTIVE_POLICY };
   private browser: Browser | null = null;
   private context: BrowserContext | null = null;
   private page: Page | null = null;
@@ -416,6 +469,7 @@ export class FlashSyndicateRunner {
     if (options.dryRun !== undefined) this.settings.dryRun = options.dryRun;
     if (options.stakeUsd !== undefined) this.settings.stakeUsd = options.stakeUsd;
 
+    this.loadAdaptivePolicy(false);
     this.initLanes();
 
     // Prime enteredMints from trades.jsonl jika sudah ada
@@ -517,6 +571,7 @@ export class FlashSyndicateRunner {
       const state: FlashMultiLaneState = {
         updatedAt: Date.now(),
         solPriceUsd: this.solPriceUsd,
+        adaptivePolicy: this.adaptivePolicy,
         latestRaceWave: this.currentRaceWave ? {
           waveId: this.currentRaceWave.waveId,
           startTime: this.currentRaceWave.startTime,
@@ -1400,8 +1455,13 @@ export class FlashSyndicateRunner {
               resolvedSymbol = freshMeta.symbol;
               resolvedName = freshMeta.name;
             }
-            this.logActivity(`🧪 [LANE 4 A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), Lane 4 masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
-            await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, ['lane4']);
+            const staleTargets: Array<'lane4' | 'lane5'> = ['lane4'];
+            if (this.isLane5Eligible(poolMode, true)) staleTargets.push('lane5');
+            this.logActivity(`🧪 [LANE 4${staleTargets.includes('lane5') ? '+5' : ''} A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), ${staleTargets.join('+')} masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
+            if (!staleTargets.includes('lane5') && this.adaptivePolicy.pauseEntries) {
+              this.logActivity(`⏸️ [LANE 5 STANDBY] Menunda entry ${resolvedSymbol} (Regime: ${this.adaptivePolicy.regime})`, 'lane5');
+            }
+            await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, staleTargets);
           }
           return;
         }
@@ -1415,8 +1475,14 @@ export class FlashSyndicateRunner {
           resolvedName = freshMeta.name;
         }
 
-        // 6. Eksekusi Beli Bersamaan ke SEMUA 4 LANE (Lane 1-3 + Lane 4 A/B)
-        await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, ['lane1', 'lane2', 'lane3', 'lane4']);
+        // 6. Eksekusi Beli Bersamaan ke SEMUA LANE (Lane 1-4 + Lane 5 Adaptif jika eligible)
+        const normalTargets: Array<'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5'> = ['lane1', 'lane2', 'lane3', 'lane4'];
+        if (this.isLane5Eligible(poolMode, false)) {
+          normalTargets.push('lane5');
+        } else {
+          this.logActivity(`⏸️ [LANE 5 SKIP] Entry ${resolvedSymbol} (${poolMode}) ditahan oleh Regime ${this.adaptivePolicy.regime}`, 'lane5');
+        }
+        await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, normalTargets);
       } finally {
         this.wsPoolTrackers.delete(mint);
       }
@@ -1774,10 +1840,69 @@ export class FlashSyndicateRunner {
     }
   }
 
+  private loadAdaptivePolicy(logChanges: boolean = false): void {
+    const p = join(this.dataDir, 'flash-adaptive-policy.json');
+    if (!existsSync(p)) return;
+    try {
+      const raw = JSON.parse(readFileSync(p, 'utf8'));
+      const next: AdaptiveLanePolicy = {
+        ...DEFAULT_ADAPTIVE_POLICY,
+        ...raw,
+      };
+      const prev = this.adaptivePolicy;
+      const changed =
+        !prev ||
+        prev.updatedAtMs !== next.updatedAtMs ||
+        prev.regime !== next.regime ||
+        prev.pauseEntries !== next.pauseEntries ||
+        prev.tpPercent !== next.tpPercent ||
+        prev.trailingTriggerPercent !== next.trailingTriggerPercent ||
+        prev.trailingDistancePercent !== next.trailingDistancePercent ||
+        prev.hardTimeoutSeconds !== next.hardTimeoutSeconds ||
+        prev.maxPoolAgeSeconds !== next.maxPoolAgeSeconds ||
+        prev.stopLossPercent !== next.stopLossPercent ||
+        prev.allowNoDevStale !== next.allowNoDevStale;
+
+      this.adaptivePolicy = next;
+
+      // Sinkronkan ke LANES.lane5 dan lane object agar UI & executor selalu 1 sumber kebenaran
+      const trailStr = next.trailingTriggerPercent && next.trailingDistancePercent
+        ? `Trail +${next.trailingTriggerPercent}%/-${next.trailingDistancePercent}%`
+        : 'No-Trail';
+      const desc = `[${next.regime}] ${next.pauseEntries ? '⏸️ STANDBY' : `TP +${next.tpPercent}% · ${trailStr} · TO ${next.hardTimeoutSeconds}s (Cap ${next.maxPoolAgeSeconds}s) · SL ${next.stopLossPercent}%`}`;
+      LANES.lane5.tpPercent = Number(next.tpPercent) || 22.0;
+      LANES.lane5.trailingTriggerPercent = next.trailingTriggerPercent;
+      LANES.lane5.trailingDistancePercent = next.trailingDistancePercent;
+      LANES.lane5.hardTimeoutSeconds = Number(next.hardTimeoutSeconds) || 22;
+      LANES.lane5.stopLossPercent = Number(next.stopLossPercent) || -14.0;
+      LANES.lane5.description = desc;
+
+      if (this.lanes.lane5) {
+        this.lanes.lane5.description = desc;
+      }
+
+      if (changed) {
+        if (logChanges) {
+          this.logActivity(`🧠 [ADAPTIVE POLICY RELOAD] Regime: ${next.regime} | ${desc} | Alasan: ${next.planSummary || next.reason}`, 'lane5');
+        }
+        this.persistMultiLaneState();
+      }
+    } catch {}
+  }
+
+  private isLane5Eligible(poolMode: 'MODE_A' | 'MODE_B', isStaleDev: boolean): boolean {
+    if (this.adaptivePolicy.pauseEntries) return false;
+    if (isStaleDev && !this.adaptivePolicy.allowNoDevStale) return false;
+    if (poolMode === 'MODE_A' && this.adaptivePolicy.allowModeA === false) return false;
+    if (poolMode === 'MODE_B' && this.adaptivePolicy.allowModeB === false) return false;
+    return true;
+  }
+
   private startSettingsWatcher(): void {
     if (this.settingsWatcherTimer) clearInterval(this.settingsWatcherTimer);
     this.settingsWatcherTimer = setInterval(() => {
       try {
+        this.loadAdaptivePolicy(true);
         const p = join(this.dataDir, 'flash-settings.json');
         if (existsSync(p)) {
           const raw = JSON.parse(readFileSync(p, 'utf8'));
@@ -2368,13 +2493,17 @@ export class FlashSyndicateRunner {
         this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${symbol}: ${sec.reason}`);
         this.startShadowRejectedWatch({ mint, symbol, poolCreatedAtMs, rejectReason: sec.reason || 'REJECTED', initLpPct: tracker.initLpPct, tracker });
         if (sec.staleDevOnly) {
-          this.logActivity(`🧪 [LANE 4 A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), Lane 4 masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
-          await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, ['lane4']);
+          const staleTargets: Array<'lane4' | 'lane5'> = ['lane4'];
+          if (this.isLane5Eligible(poolMode, true)) staleTargets.push('lane5');
+          this.logActivity(`🧪 [LANE 4${staleTargets.includes('lane5') ? '+5' : ''} A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), ${staleTargets.join('+')} masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
+          await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, staleTargets);
         }
         return;
       }
 
-      await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, ['lane1', 'lane2', 'lane3', 'lane4']);
+      const normalTargets: Array<'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5'> = ['lane1', 'lane2', 'lane3', 'lane4'];
+      if (this.isLane5Eligible(poolMode, false)) normalTargets.push('lane5');
+      await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, normalTargets);
     } finally {
       this.wsPoolTrackers.delete(mint);
     }
@@ -2389,7 +2518,7 @@ export class FlashSyndicateRunner {
     tokenName?: string,
     poolCreatedAtMs?: number,
     poolMode: 'MODE_A' | 'MODE_B' = 'MODE_B',
-    targetLaneIds: Array<'lane1' | 'lane2' | 'lane3' | 'lane4'> = ['lane1', 'lane2', 'lane3', 'lane4']
+    targetLaneIds: Array<'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5'> = ['lane1', 'lane2', 'lane3', 'lane4', 'lane5']
   ): Promise<void> {
     if (!this.enteredMints.has(mint)) {
       this.enteredMints.add(mint);
@@ -2580,8 +2709,12 @@ export class FlashSyndicateRunner {
         const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
         const isModeBRunner = pos.poolMode === 'MODE_B' && (laneId === 'lane1' || laneId === 'lane2' || laneId === 'lane4');
-        const effectiveHardTimeout = isModeBRunner ? (laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds;
-        const maxPoolAgeExit = isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15);
+        const effectiveHardTimeout = laneId === 'lane5'
+          ? def.hardTimeoutSeconds
+          : (isModeBRunner ? (laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds);
+        const maxPoolAgeExit = laneId === 'lane5'
+          ? (this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
+          : (isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15));
 
         // Evaluasi timeout 6s Shakeout Watch (berjalan walau tick WS sedang sepi)
         if (pos.shakeoutWatchStartMs && now - pos.shakeoutWatchStartMs >= SHAKEOUT_WATCH_MS) {
@@ -2620,8 +2753,12 @@ export class FlashSyndicateRunner {
         const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
         const isModeBRunner = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2' || pos.laneId === 'lane4');
-        const effectiveHardTimeout = isModeBRunner ? (pos.laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds;
-        const maxPoolAgeExit = isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15);
+        const effectiveHardTimeout = pos.laneId === 'lane5'
+          ? def.hardTimeoutSeconds
+          : (isModeBRunner ? (pos.laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds);
+        const maxPoolAgeExit = pos.laneId === 'lane5'
+          ? (this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
+          : (isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15));
 
         if (pos.shakeoutWatchStartMs && now - pos.shakeoutWatchStartMs >= SHAKEOUT_WATCH_MS) {
           const curPnl = pos.currentPnlPercent ?? 0;
@@ -2860,7 +2997,7 @@ export class FlashSyndicateRunner {
       }
     }
 
-    const useTwoTierShakeout = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2' || pos.laneId === 'lane4');
+    const useTwoTierShakeout = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2' || pos.laneId === 'lane4' || pos.laneId === 'lane5');
     if (useTwoTierShakeout) {
       // 1. Hard SL darurat (-28%): cut instan tanpa tunggu
       if (pnlPercent <= MODE_B_HARD_SL_PERCENT) {

@@ -1,0 +1,147 @@
+#!/usr/bin/env node
+/**
+ * Helper untuk Evaluasi & Update Kebijakan Lane 5 (AI Adaptive Regime).
+ *
+ * Commands:
+ *   node scripts/adaptive-lane-helper.mjs report   -> Cetak ringkasan metrik live 15m/30m/15-trade terakhir
+ *   node scripts/adaptive-lane-helper.mjs apply '<json>' -> Simpan flash-adaptive-policy.json + log history
+ */
+
+import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const FLASH_DIR = join(ROOT, 'data', 'follower-flash');
+const HIER_FILE = join(ROOT, 'data', 'syndicate-hierarchy', 'state.json');
+const TRADES_FILE = join(FLASH_DIR, 'trades.jsonl');
+const REJECTED_FILE = join(FLASH_DIR, 'rejected-watches.jsonl');
+const POLICY_FILE = join(FLASH_DIR, 'flash-adaptive-policy.json');
+const HISTORY_FILE = join(FLASH_DIR, 'adaptive-policy-history.jsonl');
+const SETTINGS_FILE = join(FLASH_DIR, 'flash-settings.json');
+const WALLET_FILE = join(FLASH_DIR, 'flash-wallet.json');
+
+function fmtWib(ms) {
+  return new Date(ms + 7 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19);
+}
+
+function readJsonl(path, limit = 0) {
+  if (!existsSync(path)) return [];
+  const lines = readFileSync(path, 'utf8').trim().split('\n').filter(Boolean);
+  const sliced = limit > 0 ? lines.slice(-limit) : lines;
+  return sliced.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+}
+
+function summarizeLane(list) {
+  if (!list.length) return { count: 0 };
+  const wins = list.filter((t) => t.pnlPercent > 0).length;
+  const rugs = list.filter((t) => t.pnlPercent <= -90 || /RUG/i.test(t.exitReason || '')).length;
+  const tp = list.filter((t) => t.exitReason === 'TAKE_PROFIT').length;
+  const lpRem = list.filter((t) => /LP_REMOVE|REAL_SELL_FAILED/i.test(t.exitReason || '')).length;
+  const stall = list.filter((t) => t.exitReason === 'MOMENTUM_STALL_4S').length;
+  const trail = list.filter((t) => t.exitReason === 'TRAILING_STOP').length;
+  const sumPct = +list.reduce((a, b) => a + (b.pnlPercent || 0), 0).toFixed(2);
+  const avgHold = +(list.reduce((a, b) => a + (b.elapsedSeconds || 0), 0) / list.length).toFixed(1);
+  const avgPoolAge = +(list.reduce((a, b) => a + (b.elapsedSeconds || 0) + (b.distributionWaitSeconds || 0), 0) / list.length).toFixed(1);
+  return { count: list.length, wins, rugs, tp, lpRem, stall, trail, sumPct, avgHold, avgPoolAge };
+}
+
+const cmd = process.argv[2] || 'report';
+
+if (cmd === 'report') {
+  const now = Date.now();
+  const trades = readJsonl(TRADES_FILE);
+  const cutoff15m = now - 15 * 60 * 1000;
+  const cutoff60m = now - 60 * 60 * 1000;
+
+  const byLaneLast15 = {};
+  const byLane15m = {};
+  const byLane60m = {};
+  for (const lid of ['lane1', 'lane2', 'lane3', 'lane4', 'lane5']) {
+    const lTrades = trades.filter((t) => t.laneId === lid);
+    byLaneLast15[lid] = summarizeLane(lTrades.slice(-15));
+    byLane15m[lid] = summarizeLane(lTrades.filter((t) => t.entryTime >= cutoff15m));
+    byLane60m[lid] = summarizeLane(lTrades.filter((t) => t.entryTime >= cutoff60m));
+  }
+
+  const rej15m = readJsonl(REJECTED_FILE, 30).filter((r) => (r.savedAt || r.startedAt || 0) >= cutoff60m);
+  const hierarchy = existsSync(HIER_FILE) ? JSON.parse(readFileSync(HIER_FILE, 'utf8')) : null;
+  const currentPolicy = existsSync(POLICY_FILE) ? JSON.parse(readFileSync(POLICY_FILE, 'utf8')) : null;
+  const settings = existsSync(SETTINGS_FILE) ? JSON.parse(readFileSync(SETTINGS_FILE, 'utf8')) : null;
+  const wallet = existsSync(WALLET_FILE) ? JSON.parse(readFileSync(WALLET_FILE, 'utf8')) : null;
+
+  console.log(JSON.stringify({
+    nowWib: fmtWib(now),
+    settings: settings ? { dryRun: settings.dryRun, activeRealLane: settings.activeRealLane, stakeUsd: settings.stakeUsd, realBuysCount: settings.realBuysCount } : null,
+    wallet: wallet ? { balanceSol: wallet.balanceSol, emptyAccountsCount: wallet.emptyAccountsCount, sessionReady: wallet.sessionReady } : null,
+    currentPolicy,
+    laneComparisonAll: {
+      lane1: summarizeLane(trades.filter((t) => t.laneId === 'lane1')),
+      lane4: summarizeLane(trades.filter((t) => t.laneId === 'lane4')),
+      lane5: summarizeLane(trades.filter((t) => t.laneId === 'lane5')),
+    },
+    last15TradesPerLane: byLaneLast15,
+    last15MinTradesPerLane: byLane15m,
+    last60MinTradesPerLane: byLane60m,
+    recentLane4And5Trades: trades.filter((t) => t.laneId === 'lane4' || t.laneId === 'lane5').slice(-10).map((t) => ({
+      timeWib: fmtWib(t.entryTime).slice(11),
+      lane: t.laneId,
+      sym: t.symbol,
+      wait: t.distributionWaitSeconds,
+      hold: t.elapsedSeconds,
+      pnl: t.pnlPercent,
+      reason: t.exitReason,
+      real: t.isRealTrade,
+    })),
+    rejectedLast60m: rej15m.map((r) => ({
+      sym: r.symbol,
+      reason: r.rejectReason,
+      end: r.endReason,
+      lp: r.initLpPct,
+      peakAmm: r.peakAmmPnlPct,
+    })),
+    hierarchy: hierarchy ? {
+      updatedAtWib: hierarchy.updatedAtWib,
+      shiftStatus: hierarchy.shiftStatus,
+      activeDev: hierarchy.summary?.activeDev,
+      activeLead: hierarchy.summary?.activeLead,
+      primaryRelayer: hierarchy.summary?.primaryRelayer,
+      bundlers: hierarchy.summary?.bundlers,
+      alerts: hierarchy.alerts,
+    } : null,
+  }, null, 2));
+} else if (cmd === 'apply') {
+  const payload = JSON.parse(process.argv[3] || '{}');
+  const now = Date.now();
+  const prev = existsSync(POLICY_FILE) ? JSON.parse(readFileSync(POLICY_FILE, 'utf8')) : {};
+  const next = {
+    ...prev,
+    ...payload,
+    updatedAtMs: now,
+    updatedAtWib: fmtWib(now),
+    nextReviewWib: fmtWib(now + 15 * 60 * 1000),
+    updatedBy: payload.updatedBy || 'Antigravity AI (15m Adaptive Supervisor)',
+  };
+  writeFileSync(POLICY_FILE, JSON.stringify(next, null, 2) + '\n', 'utf8');
+  appendFileSync(HISTORY_FILE, JSON.stringify({
+    regime: next.regime,
+    updatedAtMs: next.updatedAtMs,
+    updatedAtWib: next.updatedAtWib,
+    nextReviewWib: next.nextReviewWib,
+    updatedBy: next.updatedBy,
+    pauseEntries: next.pauseEntries,
+    allowNoDevStale: next.allowNoDevStale,
+    tpPercent: next.tpPercent,
+    trailingTriggerPercent: next.trailingTriggerPercent,
+    trailingDistancePercent: next.trailingDistancePercent,
+    hardTimeoutSeconds: next.hardTimeoutSeconds,
+    maxPoolAgeSeconds: next.maxPoolAgeSeconds,
+    stopLossPercent: next.stopLossPercent,
+    reason: next.reason,
+    planSummary: next.planSummary,
+  }) + '\n', 'utf8');
+  console.log('✅ Applied Lane 5 adaptive policy:', next.regime, '|', next.updatedAtWib);
+} else {
+  console.error('Unknown command:', cmd);
+  process.exit(1);
+}
