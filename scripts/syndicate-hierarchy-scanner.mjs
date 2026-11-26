@@ -36,10 +36,7 @@ const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 
 // ── Seeded Verified On-Chain Hierarchy ──────────────────────────────────────
 const SEED_DEVS = [
-  { addr: 'CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG', gen: 1, label: 'Dev 1 (Legacy)', note: 'Historical Pump/DAMM creator' },
-  { addr: 'AJuAEVAJ5z2yyz1R2vxUpo5LaBsfMpkQc4d28agcvSRa', gen: 2, label: 'Dev 2 (Legacy)', note: 'Early rotation creator' },
-  { addr: '7fCCsPR2CosxZSwiSUnrzYzFmMXQ5ShoMLy2nSJ1ep8s', gen: 3, label: 'Dev 3 (Legacy)', note: 'Rotational creator' },
-  { addr: '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx', gen: 4, label: 'Dev 4 (25 Nov Siang)', note: 'Funded 3azG8rmt (30 SOL) & F393sG5z' },
+  { addr: '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx', gen: 4, label: 'Dev 4 (25 Nov Siang)', note: 'Funded 3azG8rmt (30 SOL) & F393sG5z via GWMHifiB' },
   { addr: 'BvhEc2FphKVWCXuo4zVHUCDjNynZPr4DeR5qurumLBH7', gen: 5, label: 'Dev 5 (25 Nov Malam)', note: 'Funded 3azG8rmt + F393sG5z + 2-SOL army' },
   { addr: 'GiCw479Kttyqt1iqPAaiVMP2cEXGLHqEXcPZNp2ctVc2', gen: 6, label: 'Dev 6 (26 Nov Dini Hari)', note: 'Estafet 260.14 SOL -> Dev 7 (04:05 WIB)' },
   { addr: 'B7ghADk8orw7uxoNRtzyyzpoVbNs3q9CuDW4TivFSPoc', gen: 7, label: 'Dev 7 (26 Nov Pagi)', note: 'Estafet 369.65 SOL -> Dev 8 (09:41 WIB)' },
@@ -96,6 +93,7 @@ const SEED_LEADS = [
 ];
 
 const SEED_CORE_BUNDLERS = [
+  { addr: '7fCCsPR2CosxZSwiSUnrzYzFmMXQ5ShoMLy2nSJ1ep8s', label: 'Core Bundler (7fCCsP)', tier: 'CORE' },
   { addr: '5DcL9VWvThWx1HwmXQAYi4ivxuVan6MsishGpQt9guWZ', label: 'Core Bundler (5DcL9V)', tier: 'CORE' },
   { addr: '81AqHk7VWuNoPFRMhUf95hhE6WgFeQ5vfFZRJYfXLybF', label: 'Core Bundler (81AqHk)', tier: 'CORE' },
   { addr: '9ibxSSLWR4Eiz2qJqnB6Wf31jcrC4q1uBUoKZbYDxaya', label: 'Core Bundler (9ibxSS)', tier: 'CORE' },
@@ -277,7 +275,7 @@ export async function runHierarchyScan(reason = 'scheduled') {
   // Merge seeded + previously auto-discovered wallets
   const devMap = new Map(SEED_DEVS.map((d) => [d.addr, { ...d, discovered: false }]));
   for (const d of prevState?.devs || []) {
-    if (d.addr && !devMap.has(d.addr)) {
+    if (d.addr && d.discovered && !devMap.has(d.addr)) {
       devMap.set(d.addr, {
         addr: d.addr,
         gen: d.gen || devMap.size + 1,
