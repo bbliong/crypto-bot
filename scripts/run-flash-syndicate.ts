@@ -263,7 +263,8 @@ export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   { addr: 'BvhEc2FphKVWCXuo4zVHUCDjNynZPr4DeR5qurumLBH7', label: '🛠️ Dev 5 (DAMM v2 Night Creator)', role: 'DEV' },
   { addr: 'GiCw479Kttyqt1iqPAaiVMP2cEXGLHqEXcPZNp2ctVc2', label: '🛠️ Dev 6 (DAMM v2 Late-Night Creator)', role: 'DEV' },
   { addr: 'B7ghADk8orw7uxoNRtzyyzpoVbNs3q9CuDW4TivFSPoc', label: '🛠️ Dev 7 (DAMM v2 Morning Creator)', role: 'DEV' },
-  { addr: '9E1A9N841pexJxw6mfD5dvsa5aDDBGR2hCoj9TVjoMqR', label: '🛠️ Dev 8 (DAMM v2 Active Creator)', role: 'DEV' },
+  { addr: '9E1A9N841pexJxw6mfD5dvsa5aDDBGR2hCoj9TVjoMqR', label: '🛠️ Dev 8 (DAMM v2 Evening Creator)', role: 'DEV' },
+  { addr: '8oasXgKUNY8d7erp9Ldq2GEiVfwGthnE8p89iGa16Rrb', label: '🛠️ Dev 9 (DAMM v2 Night Creator)', role: 'DEV' },
 
   // Tier 3 Core Bundlers (Slot 0 Snipers & Census Bundlers)
   { addr: '7fCCsPR2CosxZSwiSUnrzYzFmMXQ5ShoMLy2nSJ1ep8s', label: '📦 Bundler (7fCCsP)', role: 'BUNDLER' },
@@ -1532,14 +1533,15 @@ export class FlashSyndicateRunner {
                 void this.handleOnchainRemoveLiquidity(sig, w);
               }
 
-              // Catatan: Dev 4..8 (DAMM v2 creators) hanya dipakai untuk pantau RemoveAllLiquidity/RemoveLiquidity/Withdraw,
+              // Catatan: Dev 4..9 (DAMM v2 creators) hanya dipakai untuk pantau RemoveAllLiquidity/RemoveLiquidity/Withdraw,
               // JANGAN dipakai sebagai trigger isDevGenesis karena mereka membuat pool Mode A di LP=100% (1-3s sebelum F393 snipe)
               const isRemoveOnlyDev =
                 w.addr === '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx' ||
                 w.addr === 'BvhEc2FphKVWCXuo4zVHUCDjNynZPr4DeR5qurumLBH7' ||
                 w.addr === 'GiCw479Kttyqt1iqPAaiVMP2cEXGLHqEXcPZNp2ctVc2' ||
                 w.addr === 'B7ghADk8orw7uxoNRtzyyzpoVbNs3q9CuDW4TivFSPoc' ||
-                w.addr === '9E1A9N841pexJxw6mfD5dvsa5aDDBGR2hCoj9TVjoMqR';
+                w.addr === '9E1A9N841pexJxw6mfD5dvsa5aDDBGR2hCoj9TVjoMqR' ||
+                w.addr === '8oasXgKUNY8d7erp9Ldq2GEiVfwGthnE8p89iGa16Rrb';
               const isDevGenesis =
                 w.role === 'DEV' &&
                 !isRemoveOnlyDev &&
