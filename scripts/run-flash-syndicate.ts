@@ -9,7 +9,7 @@ import { scanEmptyTokenAccounts, reclaimRentForMint, burnAndCloseTokenAccount } 
 import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 
 export interface FlashLaneDefinition {
-  id: 'lane1' | 'lane2' | 'lane3';
+  id: 'lane1' | 'lane2' | 'lane3' | 'lane4';
   name: string;
   tag: string;
   description: string;
@@ -53,6 +53,16 @@ export const LANES: Record<string, FlashLaneDefinition> = {
     hardTimeoutSeconds: 18,
     stopLossPercent: -12.0,
     zeroLagDevDumpCut: true,
+  },
+  lane4: {
+    id: 'lane4',
+    name: '🧪 Lane 4: Scalper No-Stale-Dev',
+    tag: 'SCALPER_NO_DEV_STALE',
+    description: 'A/B Test Lane 1 · Abaikan Stale Dev 100% (LP >55%) · TP +35% · SL -15% · DRY-RUN',
+    tpPercent: 35.0,
+    hardTimeoutSeconds: 45,
+    stopLossPercent: -15.0,
+    zeroLagDevDumpCut: false,
   },
 };
 
@@ -1374,9 +1384,22 @@ export class FlashSyndicateRunner {
       // 5. WebSocket Confirm-Before-Buy Gate + Dev Wallet Security Check
       try {
         const sec = await this.checkTokenSecurity(mint, poolCreatedAtMs, tracker);
+        const poolMode: 'MODE_A' | 'MODE_B' = (tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
+
         if (!sec.safe) {
           this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${meta.symbol} (${mint.slice(0, 8)}...): ${sec.reason}`);
           this.startShadowRejectedWatch({ mint, symbol: meta.symbol, poolCreatedAtMs, rejectReason: sec.reason || 'REJECTED', initLpPct: tracker.initLpPct, tracker });
+          if (sec.staleDevOnly) {
+            let resolvedSymbol = meta.symbol;
+            let resolvedName = meta.name;
+            if (resolvedSymbol === 'SYNDICATE') {
+              const freshMeta = await this.resolvePoolMetadata(mint);
+              resolvedSymbol = freshMeta.symbol;
+              resolvedName = freshMeta.name;
+            }
+            this.logActivity(`🧪 [LANE 4 A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), Lane 4 masuk DRY-RUN untuk perbandingan (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
+            await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, ['lane4']);
+          }
           return;
         }
 
@@ -1389,9 +1412,8 @@ export class FlashSyndicateRunner {
           resolvedName = freshMeta.name;
         }
 
-        // 6. Eksekusi Beli Bersamaan ke SEMUA 3 LANE (klasifikasi dinamis memakai currentLpPct)
-        const poolMode: 'MODE_A' | 'MODE_B' = (tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
-        await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode);
+        // 6. Eksekusi Beli Bersamaan ke SEMUA 4 LANE (Lane 1-3 + Lane 4 A/B)
+        await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, ['lane1', 'lane2', 'lane3', 'lane4']);
       } finally {
         this.wsPoolTrackers.delete(mint);
       }
@@ -1627,7 +1649,7 @@ export class FlashSyndicateRunner {
     mint: string,
     poolCreatedAtMs?: number,
     tracker?: WsPoolTracker
-  ): Promise<{ safe: boolean; reason?: string; devPct?: number; waitedSeconds: number; classification: string }> {
+  ): Promise<{ safe: boolean; staleDevOnly?: boolean; reason?: string; devPct?: number; waitedSeconds: number; classification: string }> {
     const startMs = Date.now();
     const originMs = poolCreatedAtMs || startMs;
     const maxPoolWaitMs = 35000; // Pantau maksimal s.d. umur pool 35 detik via WS tick-by-tick (antisipasi delayed wave t=22-30s)
@@ -1701,12 +1723,17 @@ export class FlashSyndicateRunner {
         // Double-check cepat API Dev wallet menggunakan hasil pre-fetch paralel
         const secApi = await (prefetchedSecPromise || this.checkTokenSecurityOnce(mint));
         if (!secApi.safe) {
+          const isStaleDev100 =
+            Boolean(secApi.reason && secApi.reason.includes('DEV_HOLDING_EXCESSIVE')) &&
+            tracker.initLpPct > 55.0 &&
+            (secApi.devPct ?? 0) >= 95.0;
           return {
             safe: false,
+            staleDevOnly: isStaleDev100,
             reason: secApi.reason,
             devPct: secApi.devPct,
             waitedSeconds: waitedSec,
-            classification: '⛔ REJECTED_DEV_API',
+            classification: isStaleDev100 ? `🧪 NO-DEV-STALE (+${waitedSec}s)` : '⛔ REJECTED_DEV_API',
           };
         }
         const label = `⚡ WS CONFIRMED (+${waitedSec}s)`;
@@ -2327,16 +2354,21 @@ export class FlashSyndicateRunner {
 
     try {
       const sec = await this.checkTokenSecurity(mint, poolCreatedAtMs, tracker);
-      if (!sec.safe) {
-        this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${symbol}: ${sec.reason}`);
-        this.startShadowRejectedWatch({ mint, symbol, poolCreatedAtMs, rejectReason: sec.reason || 'REJECTED', initLpPct: tracker.initLpPct, tracker });
-        return;
-      }
-
       const finalSym = meta.symbol !== 'SYNDICATE' ? meta.symbol : symbol;
       const finalName = meta.name !== 'Syndicate Token' ? meta.name : symbol;
       const poolMode: 'MODE_A' | 'MODE_B' = (tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
-      await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode);
+
+      if (!sec.safe) {
+        this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${symbol}: ${sec.reason}`);
+        this.startShadowRejectedWatch({ mint, symbol, poolCreatedAtMs, rejectReason: sec.reason || 'REJECTED', initLpPct: tracker.initLpPct, tracker });
+        if (sec.staleDevOnly) {
+          this.logActivity(`🧪 [LANE 4 A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), Lane 4 masuk DRY-RUN untuk perbandingan (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
+          await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, ['lane4']);
+        }
+        return;
+      }
+
+      await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, ['lane1', 'lane2', 'lane3', 'lane4']);
     } finally {
       this.wsPoolTrackers.delete(mint);
     }
@@ -2350,7 +2382,8 @@ export class FlashSyndicateRunner {
     classification: string = '⚡ INSTANT (0s)',
     tokenName?: string,
     poolCreatedAtMs?: number,
-    poolMode: 'MODE_A' | 'MODE_B' = 'MODE_B'
+    poolMode: 'MODE_A' | 'MODE_B' = 'MODE_B',
+    targetLaneIds: Array<'lane1' | 'lane2' | 'lane3' | 'lane4'> = ['lane1', 'lane2', 'lane3', 'lane4']
   ): Promise<void> {
     if (!this.enteredMints.has(mint)) {
       this.enteredMints.add(mint);
@@ -2390,8 +2423,8 @@ export class FlashSyndicateRunner {
 
     this.logActivity(`✅ [BUY QUOTE SUCCESS] Diterima ${tokenAmount.toLocaleString()} tokens | Price: $${entryPriceUsd.toFixed(8)} | Exchange: ${buyRoute.quote.exchange || 'AMM'} | Latency: ${buyRoute.latencyMs}ms`);
 
-    // Buka posisi secara PARALEL di SEMUA 3 LANE
-    for (const laneId of ['lane1', 'lane2', 'lane3'] as const) {
+    // Buka posisi secara PARALEL di target lanes (Lane 1-4 atau khusus Lane 4 A/B)
+    for (const laneId of targetLaneIds) {
       const def = LANES[laneId];
       const lane = this.lanes[laneId];
 
@@ -2445,8 +2478,11 @@ export class FlashSyndicateRunner {
       this.logActivity(`🎯 [${def.name}] Posisi Terbuka: ${symbol} | Modal: $${stakeUsd.toFixed(2)} | TP: +${def.tpPercent}% | Entry: ${classification}`, laneId);
     }
 
-    // Eksekusi Real Order jika mode REAL AUTO-BUY pada lane yang dipilih
-    if (!this.settings.dryRun) {
+    // Eksekusi Real Order jika mode REAL AUTO-BUY pada lane yang dipilih (Lane 4 SELALU DRY-RUN, tidak pernah eksekusi real)
+    const shouldTriggerReal =
+      !this.settings.dryRun &&
+      targetLaneIds.some((id) => id !== 'lane4' && (this.settings.activeRealLane === 'ALL_REAL' || this.settings.activeRealLane === id));
+    if (shouldTriggerReal) {
       const maxBuys = this.settings.maxRealBuys ?? 0;
       const currentBuys = this.settings.realBuysCount ?? 0;
 
@@ -2537,7 +2573,7 @@ export class FlashSyndicateRunner {
         const def = LANES[laneId];
         const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
-        const isModeBRunner = pos.poolMode === 'MODE_B' && (laneId === 'lane1' || laneId === 'lane2');
+        const isModeBRunner = pos.poolMode === 'MODE_B' && (laneId === 'lane1' || laneId === 'lane2' || laneId === 'lane4');
         const effectiveHardTimeout = isModeBRunner ? (laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds;
         const maxPoolAgeExit = isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15);
 
@@ -2577,7 +2613,7 @@ export class FlashSyndicateRunner {
         const def = LANES[pos.laneId];
         const elapsedSec = Math.floor((now - pos.entryTime) / 1000);
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
-        const isModeBRunner = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2');
+        const isModeBRunner = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2' || pos.laneId === 'lane4');
         const effectiveHardTimeout = isModeBRunner ? (pos.laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds;
         const maxPoolAgeExit = isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15);
 
@@ -2818,7 +2854,7 @@ export class FlashSyndicateRunner {
       }
     }
 
-    const useTwoTierShakeout = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2');
+    const useTwoTierShakeout = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2' || pos.laneId === 'lane4');
     if (useTwoTierShakeout) {
       // 1. Hard SL darurat (-28%): cut instan tanpa tunggu
       if (pnlPercent <= MODE_B_HARD_SL_PERCENT) {

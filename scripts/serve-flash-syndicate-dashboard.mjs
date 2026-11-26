@@ -299,6 +299,10 @@ function renderFullGoldenStyleDashboardHtml() {
       background: #064e3b; color: #a7f3d0; border-color: #10b981;
       box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
     }
+    .lane-btn.active.lane4 {
+      background: #4c1d95; color: #ede9fe; border-color: #a855f7;
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+    }
 
     .live-badge {
       display: inline-flex; align-items: center; gap: 6px;
@@ -426,10 +430,10 @@ function renderFullGoldenStyleDashboardHtml() {
     }
     .cfg-input-stake:focus { border-color: var(--emerald); }
 
-    /* 3 Columns Scenario Grid */
+    /* 2x2 Scenario Grid (4 Lanes A/B Comparison) */
     .scenarios-grid-3col {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
       margin-bottom: 24px;
     }
@@ -814,6 +818,53 @@ function renderFullGoldenStyleDashboardHtml() {
           </div>
         </div>
       </div>
+
+      <!-- Lane 4: Scalper No-Stale-Dev (A/B Test) -->
+      <div class="scenario-panel" id="panel-lane4">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>🧪 Lane 4: Scalper No-Stale-Dev</span>
+            <span class="status-pill status-off" id="l4-mode-pill" style="color: #c084fc; border-color: rgba(168, 85, 247, 0.45);">A/B NO-DEV-STALE</span>
+          </div>
+          <div class="panel-desc">
+            A/B test langsung vs Lane 1 (TP +35%, SL -15%, Timeout 45s, Stall +4s). Khusus DRY-RUN · mengabaikan false-reject DEV_HOLDING 100% jika LP on-chain >55%.
+          </div>
+        </div>
+
+        <div class="stat-mini-grid">
+          <div class="mini-stat">
+            <div class="mini-label">Modal Lane</div>
+            <div class="mini-val mono val-primary" id="l4-stake">$5.00</div>
+            <div class="mini-sub">A/B vs Lane 1 (DRY)</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Win Rate</div>
+            <div class="mini-val val-amber" id="l4-winrate">0%</div>
+            <div class="mini-sub" id="l4-trades-count">0 Trade</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Realized PnL</div>
+            <div class="mini-val mono val-amber" id="l4-pnl">+$0.00</div>
+            <div class="mini-sub" id="l4-pnl-sol">+0.000 SOL</div>
+          </div>
+        </div>
+
+        <!-- Open Positions -->
+        <div class="sub-section">
+          <h5>🟡 Posisi Sedang Berjalan (<span id="l4-open-count">0</span>)</h5>
+          <div id="l4-open-container">
+            <div class="empty-hint">Tidak ada posisi terbuka</div>
+          </div>
+        </div>
+
+        <!-- Recent Logs -->
+        <div class="sub-section">
+          <h5>📜 Aktivitas Terkini Lane 4</h5>
+          <div id="l4-recent-logs" style="font-size: 0.74rem;">
+            <div class="empty-hint">Menunggu sinyal A/B Lane 4...</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Riwayat Transaksi Selesai (Semua Lane Ditampilkan dengan Badge) -->
@@ -847,6 +898,9 @@ function renderFullGoldenStyleDashboardHtml() {
           </button>
           <button class="lane-btn" id="filter-lane-lane3" onclick="setLaneFilter('lane3', this)">
             🛡️ Lane 3: Sentinel 18s (<span id="count-lane-lane3">0</span>)
+          </button>
+          <button class="lane-btn" id="filter-lane-lane4" onclick="setLaneFilter('lane4', this)">
+            🧪 Lane 4: No-Stale-Dev (<span id="count-lane-lane4">0</span>)
           </button>
         </div>
       </div>
@@ -915,13 +969,14 @@ function renderFullGoldenStyleDashboardHtml() {
     function setLaneFilter(lane, btn) {
       activeLaneFilter = lane;
       document.querySelectorAll('.lane-filter-group .lane-btn').forEach(b => {
-        b.classList.remove('active', 'lane1', 'lane2', 'lane3');
+        b.classList.remove('active', 'lane1', 'lane2', 'lane3', 'lane4');
       });
       if (btn) {
         btn.classList.add('active');
         if (lane === 'lane1') btn.classList.add('lane1');
         else if (lane === 'lane2') btn.classList.add('lane2');
         else if (lane === 'lane3') btn.classList.add('lane3');
+        else if (lane === 'lane4') btn.classList.add('lane4');
       }
       if (window._lastData) renderDashboardData(window._lastData);
     }
@@ -1147,16 +1202,18 @@ function renderFullGoldenStyleDashboardHtml() {
         ? allTrades 
         : allTrades.filter(t => (now - t.entryTime) <= cutoff);
 
-      // 4. Render Setiap Lane (Lane 1, Lane 2, Lane 3) dengan statistik akurat dari trades.jsonl
+      // 4. Render Setiap Lane (Lane 1, Lane 2, Lane 3, Lane 4) dengan statistik akurat dari trades.jsonl
       renderLaneCard('lane1', lanes.lane1, timeFilteredTrades.filter(t => t.laneId === 'lane1'), s, 'l1', 'SCALPER +35%');
       renderLaneCard('lane2', lanes.lane2, timeFilteredTrades.filter(t => t.laneId === 'lane2'), s, 'l2', 'TRAILING RUNNER');
       renderLaneCard('lane3', lanes.lane3, timeFilteredTrades.filter(t => t.laneId === 'lane3'), s, 'l3', 'ZERO-LAG GUARD');
+      renderLaneCard('lane4', lanes.lane4, timeFilteredTrades.filter(t => t.laneId === 'lane4'), s, 'l4', 'A/B NO-DEV-STALE');
 
       // Hitung counter per lane berdasarkan jendela waktu yang aktif
       const countAll = timeFilteredTrades.length;
       const countL1 = timeFilteredTrades.filter(t => t.laneId === 'lane1').length;
       const countL2 = timeFilteredTrades.filter(t => t.laneId === 'lane2').length;
       const countL3 = timeFilteredTrades.filter(t => t.laneId === 'lane3').length;
+      const countL4 = timeFilteredTrades.filter(t => t.laneId === 'lane4').length;
 
       const elCountAll = document.getElementById('count-lane-all');
       if (elCountAll) elCountAll.innerText = countAll;
@@ -1166,6 +1223,8 @@ function renderFullGoldenStyleDashboardHtml() {
       if (elCount2) elCount2.innerText = countL2;
       const elCount3 = document.getElementById('count-lane-lane3');
       if (elCount3) elCount3.innerText = countL3;
+      const elCount4 = document.getElementById('count-lane-lane4');
+      if (elCount4) elCount4.innerText = countL4;
 
       // Filter berdasarkan Lane yang dipilih
       const filteredTrades = activeLaneFilter === 'all'
@@ -1190,6 +1249,8 @@ function renderFullGoldenStyleDashboardHtml() {
             lTag = '<span class="tag-pill" style="background:#0f172a; color:#06b6d4; border:1px solid #0891b2;">🚀 Lane 2</span>';
           } else if (t.laneId === 'lane3') {
             lTag = '<span class="tag-pill" style="background:#0f172a; color:#10b981; border:1px solid #059669;">🛡️ Lane 3</span>';
+          } else if (t.laneId === 'lane4') {
+            lTag = '<span class="tag-pill" style="background:#2e1065; color:#d8b4fe; border:1px solid #9333ea;">🧪 Lane 4</span>';
           }
 
           const isRugTrade = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
