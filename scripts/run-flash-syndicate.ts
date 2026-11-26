@@ -3147,8 +3147,11 @@ export class FlashSyndicateRunner {
     this.persistMultiLaneState();
 
     // Reclaim Rent HANYA jika real sell benar-benar SUKSES atau memang rugpull (-100%) — JANGAN PERNAH burn token yang gagal terjual!
-    const mintStillHeld = Object.values(this.lanes).some((l) => l.openPosition?.mint === pos.mint) || this.detachedPositions.some((p) => p.mint === pos.mint);
-    if (!mintStillHeld && isRealLane && (this.settings.autoReclaimRent || pos.isRealBuy)) {
+    // Hanya cek posisi REAL lain yang masih memegang mint ini (abaikan lane DRY-RUN seperti Lane 2 agar auto-reclaim tidak ter-skip)
+    const mintStillHeldReal =
+      Object.values(this.lanes).some((l) => l.openPosition?.mint === pos.mint && l.openPosition.isRealBuy) ||
+      this.detachedPositions.some((p) => p.mint === pos.mint && p.isRealBuy);
+    if (!mintStillHeldReal && isRealLane && (this.settings.autoReclaimRent || pos.isRealBuy)) {
       const allowBurn = realSellSucceeded || finalPnlPercent <= -99;
       if (allowBurn) {
         this.reclaimTokenRentAsync(pos.mint, wallet, pos.symbol, true);
