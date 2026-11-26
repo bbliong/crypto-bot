@@ -92,6 +92,12 @@ const SEED_LEADS = [
   },
 ];
 
+const EXCLUDED_EXTERNAL_OR_DEAD = new Set([
+  'cocoEeheHDDSMmqdH5xJN3QN8ZQpYBQF8tBtTeNtkg4', // External 0.0001 SOL Slot-0 MEV/dust bot (not funded by syndicate Dev)
+  '24tyPZ6UYfgcqH4z6x7cZsywV2evUBPHwtcWccBJx7FH', // Dead 0-tx legacy wallet
+  'dE6UV4r1dMejnYpGJofWmTkWN1W1uYkY6YcXWbWDLLF', // Dead 0-tx legacy wallet
+]);
+
 const SEED_CORE_BUNDLERS = [
   { addr: '7fCCsPR2CosxZSwiSUnrzYzFmMXQ5ShoMLy2nSJ1ep8s', label: 'Core Bundler (7fCCsP)', tier: 'CORE' },
   { addr: '5DcL9VWvThWx1HwmXQAYi4ivxuVan6MsishGpQt9guWZ', label: 'Core Bundler (5DcL9V)', tier: 'CORE' },
@@ -102,9 +108,6 @@ const SEED_CORE_BUNDLERS = [
   { addr: '5BwnTXH9af5SUHTdU7FMW9iJZcYHkviXcgi2hXU6kjBT', label: 'Core Bundler (5BwnTX)', tier: 'CORE' },
   { addr: '7hm4V7g2hfdmhaA2c6KLnnAoYsp8CvY8B5xYhCbNjppR', label: 'Core Bundler (7hm4V7)', tier: 'CORE' },
   { addr: 'YDukYoKDggXdnFzEi3BH1narzRewWRKiFyLRa5JHbFH', label: 'Core Bundler (YDukYo)', tier: 'CORE' },
-  { addr: '24tyPZ6UYfgcqH4z6x7cZsywV2evUBPHwtcWccBJx7FH', label: 'Core Bundler (24tyPZ)', tier: 'CORE' },
-  { addr: 'cocoEeheHDDSMmqdH5xJN3QN8ZQpYBQF8tBtTeNtkg4', label: 'Core Bundler (cocoEe)', tier: 'CORE' },
-  { addr: 'dE6UV4r1dMejnYpGJofWmTkWN1W1uYkY6YcXWbWDLLF', label: 'Core Bundler (dE6UV4)', tier: 'CORE' },
   { addr: 'DsNKf3BiyJh8UDx4ZkTPd46iWpoczAT1pPBH9iDk8JdB', label: 'Core Bundler (DsNKf3)', tier: 'CORE' },
   { addr: '22CztCPo2JtwZVFEZpiNKM82zBbdKvf2V1wHphdAxi5s', label: 'Core Bundler (22CztC)', tier: 'CORE' },
   { addr: '3hjMEprQebmmXCq28EMxSFwC1fVYfaNtFJuJHHw6uSf5', label: 'Core Bundler (3hjMEp)', tier: 'CORE' },
@@ -315,7 +318,7 @@ export async function runHierarchyScan(reason = 'scheduled') {
 
   const bundlerMap = new Map(SEED_CORE_BUNDLERS.map((b) => [b.addr, { ...b, fundedByDev: null, lastFundedAt: null }]));
   for (const b of prevState?.bundlers || []) {
-    if (b.addr && !bundlerMap.has(b.addr)) {
+    if (b.addr && !EXCLUDED_EXTERNAL_OR_DEAD.has(b.addr) && !bundlerMap.has(b.addr)) {
       bundlerMap.set(b.addr, {
         addr: b.addr,
         label: b.label || `Army 2-SOL (${b.addr.slice(0, 6)})`,
