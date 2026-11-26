@@ -259,12 +259,14 @@ export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   // Dev Wallets (Rotational Creators)
   { addr: 'AJuAEVAJ5z2yyz1R2vxUpo5LaBsfMpkQc4d28agcvSRa', label: '🛠️ Dev 2 (Active Today)', role: 'DEV' },
   { addr: 'CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG', label: '🛠️ Dev 1 (Old Dormant)', role: 'DEV' },
-  { addr: '7fCCsPR2CosxZSwiSUnrzYzFmMXQ5ShoMLy2nSJ1ep8s', label: '🛠️ Dev 3 (Rotational)', role: 'DEV' },
   { addr: '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx', label: '🛠️ Dev 4 (DAMM v2 Creator)', role: 'DEV' },
   { addr: 'BvhEc2FphKVWCXuo4zVHUCDjNynZPr4DeR5qurumLBH7', label: '🛠️ Dev 5 (DAMM v2 Night Creator)', role: 'DEV' },
   { addr: 'GiCw479Kttyqt1iqPAaiVMP2cEXGLHqEXcPZNp2ctVc2', label: '🛠️ Dev 6 (DAMM v2 Late-Night Creator)', role: 'DEV' },
+  { addr: 'B7ghADk8orw7uxoNRtzyyzpoVbNs3q9CuDW4TivFSPoc', label: '🛠️ Dev 7 (DAMM v2 Morning Creator)', role: 'DEV' },
+  { addr: '9E1A9N841pexJxw6mfD5dvsa5aDDBGR2hCoj9TVjoMqR', label: '🛠️ Dev 8 (DAMM v2 Active Creator)', role: 'DEV' },
 
   // Tier 3 Core Bundlers (Slot 0 Snipers & Census Bundlers)
+  { addr: '7fCCsPR2CosxZSwiSUnrzYzFmMXQ5ShoMLy2nSJ1ep8s', label: '📦 Bundler (7fCCsP)', role: 'BUNDLER' },
   { addr: '24tyPZ6UYfgcqH4z6x7cZsywV2evUBPHwtcWccBJx7FH', label: '📦 Bundler (24tyPZ)', role: 'BUNDLER' },
   { addr: 'cocoEeheHDDSMmqdH5xJN3QN8ZQpYBQF8tBtTeNtkg4', label: '📦 Bundler (cocoEe)', role: 'BUNDLER' },
   { addr: 'dE6UV4r1dMejnYpGJofWmTkWN1W1uYkY6YcXWbWDLLF', label: '📦 Bundler (dE6UV4)', role: 'BUNDLER' },
@@ -1530,12 +1532,14 @@ export class FlashSyndicateRunner {
                 void this.handleOnchainRemoveLiquidity(sig, w);
               }
 
-              // Catatan: Dev 4 (7J3b2sru), Dev 5 (BvhEc2Fp), & Dev 6 (GiCw479K) hanya dipakai untuk pantau RemoveAllLiquidity/RemoveLiquidity/Withdraw,
+              // Catatan: Dev 4..8 (DAMM v2 creators) hanya dipakai untuk pantau RemoveAllLiquidity/RemoveLiquidity/Withdraw,
               // JANGAN dipakai sebagai trigger isDevGenesis karena mereka membuat pool Mode A di LP=100% (1-3s sebelum F393 snipe)
               const isRemoveOnlyDev =
                 w.addr === '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx' ||
                 w.addr === 'BvhEc2FphKVWCXuo4zVHUCDjNynZPr4DeR5qurumLBH7' ||
-                w.addr === 'GiCw479Kttyqt1iqPAaiVMP2cEXGLHqEXcPZNp2ctVc2';
+                w.addr === 'GiCw479Kttyqt1iqPAaiVMP2cEXGLHqEXcPZNp2ctVc2' ||
+                w.addr === 'B7ghADk8orw7uxoNRtzyyzpoVbNs3q9CuDW4TivFSPoc' ||
+                w.addr === '9E1A9N841pexJxw6mfD5dvsa5aDDBGR2hCoj9TVjoMqR';
               const isDevGenesis =
                 w.role === 'DEV' &&
                 !isRemoveOnlyDev &&
@@ -3075,11 +3079,20 @@ export class FlashSyndicateRunner {
       }
     }
 
-    const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
-
     // Jika posisi ini dibeli secara nyata on-chain: Kirim real sell order ke GMGN dengan saldo token RIIL on-chain
     const isRealLane = pos.isRealBuy === true;
     let realSellSucceeded = false;
+    let realSellRugError: string | null = null;
+    const isDeadPoolErr = (errStr: string) => {
+      const low = String(errStr || '').toLowerCase();
+      return (
+        low.includes('no route') ||
+        low.includes('route not found') ||
+        low.includes('insufficient liquidity') ||
+        low.includes('pool closed') ||
+        low.includes('could not find any route')
+      );
+    };
     if (isRealLane && this.page && !this.page.isClosed()) {
       this.logActivity(`⚡ [REAL SELL ORDER] Eksekusi Real Sell On-Chain untuk ${def.name} ($${pos.stakeUsd.toFixed(2)} USD)...`, laneId);
       try {
@@ -3104,7 +3117,11 @@ export class FlashSyndicateRunner {
             3,
             pos.poolAddress
           );
-          if (freshRoute.ok) routeDataToUse = freshRoute.routeData;
+          if (freshRoute.ok) {
+            routeDataToUse = freshRoute.routeData;
+          } else if (isDeadPoolErr(freshRoute.error || '')) {
+            realSellRugError = freshRoute.error || 'NO_ROUTE';
+          }
         }
         if (routeDataToUse) {
           const submitSell = await this.liveAdapter.submitSwapOrder(this.page, {
@@ -3124,6 +3141,9 @@ export class FlashSyndicateRunner {
           });
           realSellSucceeded = Boolean(submitSell.ok);
           this.logActivity(`[REAL SELL RES] Status: ${submitSell.ok ? 'SUKSES' : 'GAGAL'} | Qty: ${sellAmountRaw} | Hash/Order: ${submitSell.hash || submitSell.orderId || submitSell.error}`, laneId);
+          if (!submitSell.ok && isDeadPoolErr(submitSell.error || '')) {
+            realSellRugError = submitSell.error || 'NO_ROUTE';
+          }
         } else {
           this.logActivity(`❌ [REAL SELL ABORT] Tidak ada rute sell untuk saldo riil ${sellAmountRaw}.`, laneId);
         }
@@ -3131,6 +3151,17 @@ export class FlashSyndicateRunner {
         this.logActivity(`❌ [REAL SELL ERROR] ${err?.message}`, laneId);
       }
     }
+
+    // Jika real sell GAGAL karena pool sudah kosong/mati (no route), WAJIB paksa PnL -100% agar akuntansi dashboard 100% jujur & auto-reclaim jalan!
+    if (isRealLane && !realSellSucceeded && realSellRugError) {
+      this.logActivity(`🚨 [REAL SELL RUGPULL] Real Sell GAGAL karena pool kosong/mati (${realSellRugError}). Memaksa PnL tercatat -100%!`, laneId);
+      finalPnlPercent = -100;
+      finalPnlSol = -pos.stakeSol;
+      finalPriceUsd = 0;
+      reason = reason.startsWith('RUGPULL_') ? reason : 'RUGPULL_REAL_SELL_FAILED';
+    }
+
+    const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
 
     const record: FlashTradeRecord = {
       laneId,
