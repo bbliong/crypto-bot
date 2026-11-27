@@ -36,3 +36,17 @@ Setiap AI Agent (Hermes, Claude, Antigravity, dsb.) yang bekerja pada repositori
   - `crypto-bot-smartmoney-worker.service` (`scripts/run-smartmoney-worker.mjs`)
   - `crypto-bot-syndicate-worker.service` (`scripts/run-syndicate-worker.mjs`)
   - Seluruh worker ini terpisah dari Chrome dan mengonsumsi feed via WebSocket `ws://127.0.0.1:8765`.
+
+---
+
+## 🧠 Standing Adaptive Supervisor Rules (Lane 5 — `/x`)
+
+1. **`pauseEntries: false` ALWAYS**: Dilarang menyetel `pauseEntries: true` pada kebijakan adaptif Lane 5.
+2. **Aturan Ketat Pasca-Jeda Istirahat (`OFF_SHIFT` / Jeda > 45m & Transisi Dev)**:
+   - Setiap kali sindikat sedang dalam jeda istirahat (`OFF_SHIFT`) atau baru bangun dari jeda panjang (dan menjelang transisi/estafet Dev), **WAJIB langsung perketat Lane 5** ke konfigurasi Ultra-Fast Rug Defense:
+     - `enableStall4sGuard: true`
+     - `maxPoolAgeSeconds: 34`
+     - `hardTimeoutSeconds: 18`
+     - `tpPercent: 18`, `trailingTriggerPercent: 14`, `trailingDistancePercent: 5`, `stopLossPercent: -12`
+     - `allowModeB: false`, `ignorePartialRemoveMinSol: 15`
+   - **Tujuan**: Melindungi modal real dari pola rugpull cepat `38s–49s` yang sering terjadi saat sindikat baru bangun dari istirahat atau menjelang ganti Dev. Hanya longgarkan kembali jika sudah terbukti beberapa launch berjalan stabil & durasi LP > 60s.
