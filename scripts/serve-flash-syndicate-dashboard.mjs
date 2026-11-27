@@ -798,6 +798,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="mini-val mono val-emerald" id="l1-net-pnl">+$0.00</div>
             <div class="mini-sub" id="l1-net-fee">Fee: -$0.00</div>
           </div>
+          <div class="mini-stat">
+            <div class="mini-label" id="l1-sim-label">Sim $5 (Price 2)</div>
+            <div class="mini-val mono val-emerald" id="l1-sim-pnl">+$0.00</div>
+            <div class="mini-sub" id="l1-sim-sub">Gross +$0 · Fee -$0</div>
+          </div>
         </div>
 
         <!-- Open Positions -->
@@ -849,6 +854,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="mini-label">Net (After Fee)</div>
             <div class="mini-val mono val-cyan" id="l2-net-pnl">+$0.00</div>
             <div class="mini-sub" id="l2-net-fee">Fee: -$0.00</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label" id="l2-sim-label">Sim $5 (Price 2)</div>
+            <div class="mini-val mono val-cyan" id="l2-sim-pnl">+$0.00</div>
+            <div class="mini-sub" id="l2-sim-sub">Gross +$0 · Fee -$0</div>
           </div>
         </div>
 
@@ -902,6 +912,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="mini-val mono val-amber" id="l3-net-pnl">+$0.00</div>
             <div class="mini-sub" id="l3-net-fee">Fee: -$0.00</div>
           </div>
+          <div class="mini-stat">
+            <div class="mini-label" id="l3-sim-label">Sim $5 (Price 2)</div>
+            <div class="mini-val mono val-amber" id="l3-sim-pnl">+$0.00</div>
+            <div class="mini-sub" id="l3-sim-sub">Gross +$0 · Fee -$0</div>
+          </div>
         </div>
 
         <!-- Open Positions -->
@@ -953,6 +968,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="mini-label">Net (After Fee)</div>
             <div class="mini-val mono val-amber" id="l4-net-pnl">+$0.00</div>
             <div class="mini-sub" id="l4-net-fee">Fee: -$0.00</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label" id="l4-sim-label">Sim $5 (Price 2)</div>
+            <div class="mini-val mono val-amber" id="l4-sim-pnl">+$0.00</div>
+            <div class="mini-sub" id="l4-sim-sub">Gross +$0 · Fee -$0</div>
           </div>
         </div>
 
@@ -1018,6 +1038,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="mini-val mono val-cyan" id="l5-net-pnl">+$0.00</div>
             <div class="mini-sub" id="l5-net-fee">Fee: -$0.00</div>
           </div>
+          <div class="mini-stat">
+            <div class="mini-label" id="l5-sim-label">Sim $5 (Price 2)</div>
+            <div class="mini-val mono val-cyan" id="l5-sim-pnl">+$0.00</div>
+            <div class="mini-sub" id="l5-sim-sub">Gross +$0 · Fee -$0</div>
+          </div>
         </div>
 
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
@@ -1077,10 +1102,28 @@ function renderFullGoldenStyleDashboardHtml() {
             🧠 Lane 5: AI Adaptive (<span id="count-lane-lane5">0</span>)
           </button>
         </div>
+
+        <!-- Multiple Simulation Pricing Bar (Price 1 Actual vs Price 2 Simulasi) -->
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; background:#0b1120; padding:10px 14px; border-radius:10px; border:1px solid rgba(56,189,248,0.28);">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.78rem; font-weight:700; color:#38bdf8;">🎛️ Multiple Simulation Pricing:</span>
+            <span style="font-size:0.75rem; color:#94a3b8;"><strong>Price 1</strong> = Modal Asli ($0.25/$0.50)</span>
+            <span style="color:#475569;">|</span>
+            <span style="font-size:0.75rem; color:#10b981; font-weight:700;">Price 2 (Simulasi Modal $):</span>
+            <input type="number" id="sim-price2-input" value="5" min="0.25" max="1000" step="0.25" onchange="setSimPrice2(this.value)" style="background:#141e33; border:1px solid #334155; color:#10b981; padding:4px 8px; border-radius:6px; width:82px; font-weight:800; font-family:ui-monospace, monospace;" />
+            <button class="lane-btn" onclick="setSimPrice2(1)">$1</button>
+            <button class="lane-btn" onclick="setSimPrice2(5)">$5</button>
+            <button class="lane-btn" onclick="setSimPrice2(10)">$10</button>
+            <button class="lane-btn" onclick="setSimPrice2(20)">$20</button>
+          </div>
+          <div style="font-size:0.72rem; color:#64748b;" id="sim-fee-note">
+            Gas tetap (~0.00045 SOL/roundtrip) + 2% swap fee — semakin besar modal, beban % gas makin kecil
+          </div>
+        </div>
       </div>
 
       <div class="table-scroll-touch">
-        <table class="pos-table" style="font-size: 0.82rem; min-width: 720px;">
+        <table class="pos-table" style="font-size: 0.82rem; min-width: 820px;">
           <thead>
             <tr>
               <th>Skenario Lane</th>
@@ -1091,13 +1134,14 @@ function renderFullGoldenStyleDashboardHtml() {
               <th>Modal ($ USD)</th>
               <th>PnL %</th>
               <th>Realized PnL ($ USD)</th>
-              <th>Net After Fee</th>
+              <th>Net After Fee (Price 1)</th>
+              <th id="th-sim-price2">Sim $5.00 (Price 2)</th>
               <th>Alasan Exit</th>
             </tr>
           </thead>
           <tbody id="history-tbody">
             <tr>
-              <td colspan="10" style="text-align: center; color: #64748b; padding: 30px;">
+              <td colspan="11" style="text-align: center; color: #64748b; padding: 30px;">
                 Memuat riwayat transaksi...
               </td>
             </tr>
@@ -1125,6 +1169,18 @@ function renderFullGoldenStyleDashboardHtml() {
     let activeLaneFilter = 'all';
     window._lastData = null;
     let liveSolUsd = 140.0;
+    let simPrice2Usd = Number(localStorage.getItem('flash_sim_price2_usd') || 5.0);
+    if (!Number.isFinite(simPrice2Usd) || simPrice2Usd <= 0) simPrice2Usd = 5.0;
+
+    function setSimPrice2(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 0.1) return;
+      simPrice2Usd = n;
+      try { localStorage.setItem('flash_sim_price2_usd', String(n)); } catch {}
+      const inp = document.getElementById('sim-price2-input');
+      if (inp) inp.value = String(n);
+      if (window._lastData) renderDashboardData(window._lastData);
+    }
 
     function getApiUrl(endpoint) {
       let p = window.location.pathname;
@@ -1439,6 +1495,10 @@ function renderFullGoldenStyleDashboardHtml() {
         : timeFilteredTrades.filter(t => t.laneId === activeLaneFilter);
 
       document.getElementById('history-counter').innerText = filteredTrades.length + ' trade';
+      const thSim = document.getElementById('th-sim-price2');
+      if (thSim) thSim.innerText = 'Sim $' + simPrice2Usd.toFixed(2) + ' (Price 2)';
+      const simInp = document.getElementById('sim-price2-input');
+      if (simInp && document.activeElement !== simInp) simInp.value = String(simPrice2Usd);
 
       const tbody = document.getElementById('history-tbody');
       if (filteredTrades.length > 0) {
@@ -1461,6 +1521,16 @@ function renderFullGoldenStyleDashboardHtml() {
           const netPnlPctNum = tStakeUsd > 0 ? (netPnlUsdNum / tStakeUsd) * 100 : 0;
           const netSign = netPnlUsdNum > 0 ? '+' : '';
           const netColor = netPnlUsdNum > 0 ? '#10b981' : (netPnlUsdNum < 0 ? '#f43f5e' : '#94a3b8');
+
+          // Price 2 Simulation (e.g. $5.00 stake)
+          const simGrossUsd = (pnlPct / 100) * simPrice2Usd;
+          const simSwapFeeUsd = simPrice2Usd * (isRugTradeFee ? 0.01 : 0.02);
+          const simTotalFeeUsd = gasFeeUsd + simSwapFeeUsd;
+          const simNetUsd = simGrossUsd - simTotalFeeUsd;
+          const simNetPct = simPrice2Usd > 0 ? (simNetUsd / simPrice2Usd) * 100 : 0;
+          const simSign = simNetUsd > 0 ? '+' : '';
+          const simColor = simNetUsd > 0 ? '#10b981' : (simNetUsd < 0 ? '#f43f5e' : '#94a3b8');
+
           const tPnlUsd = tPnlUsdNum.toFixed(2);
           const realBadge = t.isRealTrade ? ' <span class="tag-pill" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981; font-size:9px; padding:1px 5px;">⚡ REAL</span>' : '';
           
@@ -1524,11 +1594,12 @@ function renderFullGoldenStyleDashboardHtml() {
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + (t.pnlPercent||0).toFixed(1) + '%</td>' +
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + '$' + tPnlUsd + '</td>' +
             '<td class="mono" style="color:' + netColor + '; font-weight:700;">' + netSign + '$' + netPnlUsdNum.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + netSign + netPnlPctNum.toFixed(1) + '%)</span><br><span style="font-size:9.5px; color:#64748b; font-weight:400;">fee -$' + totalFeeUsd.toFixed(3) + '</span></td>' +
+            '<td class="mono" style="color:' + simColor + '; font-weight:700;">' + simSign + '$' + simNetUsd.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + simSign + simNetPct.toFixed(1) + '%)</span><br><span style="font-size:9.5px; color:#64748b; font-weight:400;">gross ' + (simGrossUsd >= 0 ? '+' : '') + '$' + simGrossUsd.toFixed(2) + ' · fee -$' + simTotalFeeUsd.toFixed(2) + '</span></td>' +
             '<td><span class="' + rClass + '">' + reasonLabel + '</span></td>' +
           '</tr>';
         }).join('');
       } else {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada jendela waktu ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada jendela waktu ini.</td></tr>';
       }
 
       // 5. Console Stream
@@ -1583,11 +1654,17 @@ function renderFullGoldenStyleDashboardHtml() {
       const cfgPri = Number(settings.priorityFeeSol ?? 0.0001);
       const cfgTip = Number(settings.tipFeeSol ?? 0.0001);
       let totalFeeUsd = 0;
+      let simTotalGrossUsd = 0;
+      let simTotalFeeUsd = 0;
       for (const t of tList) {
         const tStake = Number(t.stakeUsd || stakeVal);
-        const isRug = Number(t.pnlPercent || 0) <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && t.exitReason.includes('RUG'));
+        const tPnlPct = Number(t.pnlPercent || 0);
+        const isRug = tPnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && t.exitReason.includes('RUG'));
         const txCnt = isRug ? 1 : 2;
-        totalFeeUsd += txCnt * (cfgPri + cfgTip + 0.000025) * liveSolUsd + tStake * (isRug ? 0.01 : 0.02);
+        const gasUsd = txCnt * (cfgPri + cfgTip + 0.000025) * liveSolUsd;
+        totalFeeUsd += gasUsd + tStake * (isRug ? 0.01 : 0.02);
+        simTotalGrossUsd += (tPnlPct / 100) * simPrice2Usd;
+        simTotalFeeUsd += gasUsd + simPrice2Usd * (isRug ? 0.01 : 0.02);
       }
       const netRealizedPnl = realizedPnl - totalFeeUsd;
       const netSign = netRealizedPnl >= 0 ? '+' : '';
@@ -1599,6 +1676,19 @@ function renderFullGoldenStyleDashboardHtml() {
       const feeEl = document.getElementById(prefix + '-net-fee');
       if (feeEl) {
         feeEl.innerText = 'Fee: -$' + totalFeeUsd.toFixed(2) + ' (' + netSign + (netRealizedPnl / liveSolUsd).toFixed(4) + ' SOL)';
+      }
+      const simNetTotal = simTotalGrossUsd - simTotalFeeUsd;
+      const simSign = simNetTotal >= 0 ? '+' : '';
+      const simLblEl = document.getElementById(prefix + '-sim-label');
+      if (simLblEl) simLblEl.innerText = 'Sim $' + simPrice2Usd.toFixed(0) + ' (Price 2)';
+      const simPnlEl = document.getElementById(prefix + '-sim-pnl');
+      if (simPnlEl) {
+        simPnlEl.innerText = simSign + '$' + simNetTotal.toFixed(2);
+        simPnlEl.className = 'mini-val mono ' + (simNetTotal >= 0 ? 'val-emerald' : 'val-rose');
+      }
+      const simSubEl = document.getElementById(prefix + '-sim-sub');
+      if (simSubEl) {
+        simSubEl.innerText = 'Gross ' + (simTotalGrossUsd >= 0 ? '+' : '') + '$' + simTotalGrossUsd.toFixed(2) + ' · Fee -$' + simTotalFeeUsd.toFixed(2);
       }
 
       // Open Position (gunakan harga & PnL LIVE saat ini, bukan peak)
