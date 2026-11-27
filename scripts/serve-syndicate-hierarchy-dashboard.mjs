@@ -15,6 +15,10 @@ import {
   runHierarchyScan,
   fmtWib,
 } from './syndicate-hierarchy-scanner.mjs';
+import {
+  getRecentTokens,
+  analyzeTokenTimeline,
+} from './syndicate-token-timeline.mjs';
 
 const PORT = Number(process.env.SYNDICATE_HIERARCHY_PORT ?? 4194);
 const SCAN_INTERVAL_MS = Number(process.env.SYNDICATE_SCAN_INTERVAL_MS ?? 30 * 60 * 1000); // 30 menit
@@ -132,6 +136,32 @@ const server = http.createServer(async (req, res) => {
     const limit = Math.min(240, Math.max(1, Number(url.searchParams.get('limit') || 96)));
     res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
     res.end(JSON.stringify({ ok: true, history: safeReadHistory(limit) }));
+    return;
+  }
+
+  if (url.pathname === '/api/recent-tokens' || url.pathname.endsWith('/api/recent-tokens')) {
+    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 40)));
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify({ ok: true, tokens: getRecentTokens(limit) }));
+    return;
+  }
+
+  if (url.pathname === '/api/token-timeline' || url.pathname.endsWith('/api/token-timeline')) {
+    const mint = (url.searchParams.get('mint') || '').trim();
+    const forceRefresh = url.searchParams.get('refresh') === '1';
+    if (!mint) {
+      res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ ok: false, error: 'Parameter mint wajib diisi' }));
+      return;
+    }
+    try {
+      const timeline = await analyzeTokenTimeline(mint, { forceRefresh });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ ok: true, timeline }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ ok: false, error: String(err?.message || err) }));
+    }
     return;
   }
 
@@ -504,6 +534,57 @@ function renderHtml() {
         </div>
       </div>
     </div>
+    <!-- PER-TOKEN SYNDICATE HIERARCHY & TIMELINE -->
+    <div class="section" style="margin-top: 20px;">
+      <div class="section-head" style="flex-wrap: wrap; gap: 10px;">
+        <div>
+          <div class="section-title">🔎 Per-Token Syndicate Hierarchy & Timeline</div>
+          <div class="section-hint">Lacak jam masuk Dev, Lead MM &amp; Bundler beserta jumlah SOL on-chain per 1 token</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <select id="token-select" onchange="onSelectRecentToken()" style="background:#0f172a; color:#f1f5f9; border:1px solid #334155; border-radius:8px; padding:7px 10px; font-size:0.8rem; max-width:260px;">
+            <option value="">-- Pilih Token Terbaru --</option>
+          </select>
+          <input id="token-mint-input" type="text" placeholder="Atau paste Mint Address..." class="mono" style="background:#0f172a; color:#f1f5f9; border:1px solid #334155; border-radius:8px; padding:7px 10px; font-size:0.8rem; width:240px;" />
+          <button class="btn" id="btn-analyze-token" onclick="analyzeSelectedToken(false)">🔍 Analisa Token</button>
+          <button class="btn secondary" id="btn-refresh-token" onclick="analyzeSelectedToken(true)" title="Scan ulang RPC tanpa cache">🔄</button>
+        </div>
+      </div>
+
+      <div id="token-timeline-status" style="color:var(--muted); font-size:0.84rem; margin-bottom:10px;">
+        Pilih token dari dropdown atau paste mint address lalu klik <strong>Analisa Token</strong> untuk melihat timeline Lead &amp; Bundler.
+      </div>
+
+      <div id="token-kpi-strip" class="kpi-grid" style="display:none; margin-bottom:14px;"></div>
+
+      <div id="token-filter-bar" style="display:none; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div class="filter-tabs">
+          <button class="ftab active" onclick="setTokenFilter('ALL', this)">Semua</button>
+          <button class="ftab" onclick="setTokenFilter('DEV_LEAD', this)">Dev &amp; Lead MM</button>
+          <button class="ftab" onclick="setTokenFilter('BUNDLER', this)">Bundler Masuk</button>
+          <button class="ftab" onclick="setTokenFilter('BIG', this)">&ge; 1 SOL</button>
+        </div>
+        <div id="token-timeline-meta" class="mono" style="font-size:0.78rem; color:var(--muted);"></div>
+      </div>
+
+      <div id="token-timeline-wrap" class="table-wrap" style="display:none; max-height: 440px; overflow-y: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu (WIB)</th>
+              <th>+Detik</th>
+              <th>Tier / Role</th>
+              <th>Wallet / Label</th>
+              <th>Aksi</th>
+              <th>Jumlah SOL</th>
+              <th>Token Delta</th>
+              <th>Tx</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-token-timeline"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -762,7 +843,155 @@ function renderHtml() {
       document.getElementById('countdown-pill').textContent = 'Next 30m scan: ' + m + ':' + s;
     }
 
+    let latestTokenTimeline = null;
+    let tokenTimelineFilter = 'ALL';
+
+    function setTokenFilter(f, el) {
+      tokenTimelineFilter = f;
+      document.querySelectorAll('#token-filter-bar .ftab').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderTokenTimelineTable();
+    }
+
+    function onSelectRecentToken() {
+      const sel = document.getElementById('token-select');
+      if (sel.value) {
+        document.getElementById('token-mint-input').value = sel.value;
+        analyzeSelectedToken(false);
+      }
+    }
+
+    async function loadRecentTokens() {
+      try {
+        const res = await fetch(getApiUrl('/api/recent-tokens?limit=40'));
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.tokens)) return;
+        const sel = document.getElementById('token-select');
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">-- Pilih Token Terbaru (' + data.tokens.length + ') --</option>' +
+          data.tokens.map(t => {
+            const tag = t.source === 'REAL_TRADE' ? '⚡REAL ' + (t.pnlPercent >= 0 ? '+' : '') + t.pnlPercent + '%'
+              : t.source === 'TRADE' ? (t.pnlPercent >= 0 ? '+' : '') + t.pnlPercent + '%'
+              : '⛔' + (t.exitReason || 'REJ');
+            return '<option value="' + t.mint + '">' + t.symbol + ' (' + (t.timeWib || '').slice(11, 19) + ' · ' + tag + ')</option>';
+          }).join('');
+        if (cur) sel.value = cur;
+        if (!document.getElementById('token-mint-input').value && data.tokens.length > 0) {
+          const first = data.tokens.find(t => t.source === 'REAL_TRADE') || data.tokens[0];
+          sel.value = first.mint;
+          document.getElementById('token-mint-input').value = first.mint;
+          analyzeSelectedToken(false);
+        }
+      } catch (e) {
+        console.error('Load recent tokens failed:', e);
+      }
+    }
+
+    async function analyzeSelectedToken(forceRefresh = false) {
+      const mint = document.getElementById('token-mint-input').value.trim();
+      if (!mint) return;
+      const btn = document.getElementById('btn-analyze-token');
+      const statusEl = document.getElementById('token-timeline-status');
+      btn.disabled = true;
+      btn.textContent = '⏳ Scanning RPC...';
+      statusEl.innerHTML = '⏳ Mengambil histori on-chain Dev, Lead MM &amp; Bundlers untuk <span class="mono">' + shortAddr(mint) + '</span>...';
+      try {
+        const url = getApiUrl('/api/token-timeline?mint=' + encodeURIComponent(mint) + (forceRefresh ? '&refresh=1' : ''));
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Gagal analisa');
+        latestTokenTimeline = data.timeline;
+        renderTokenTimeline();
+      } catch (e) {
+        statusEl.innerHTML = '<span style="color:var(--rose);">❌ Gagal analisa token: ' + (e.message || e) + '</span>';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 Analisa Token';
+      }
+    }
+
+    function roleBadge(role) {
+      if (role === 'DEV') return '<span class="badge" style="background:rgba(168,85,247,.18); color:#d8b4fe; border:1px solid rgba(168,85,247,.4);">👑 DEV</span>';
+      if (role === 'LEAD') return '<span class="badge" style="background:rgba(6,182,212,.18); color:#67e8f9; border:1px solid rgba(6,182,212,.4);">🌟 LEAD MM</span>';
+      if (role === 'BUNDLER') return '<span class="badge" style="background:rgba(245,158,11,.15); color:#fcd34d; border:1px solid rgba(245,158,11,.35);">📦 BUNDLER</span>';
+      return '<span class="badge">' + role + '</span>';
+    }
+
+    function actionBadge(act) {
+      if (act === 'BUY') return '<span style="color:var(--emerald); font-weight:700;">🟢 BUY</span>';
+      if (act === 'SELL') return '<span style="color:var(--rose); font-weight:700;">🔴 SELL</span>';
+      if (act === 'CREATE_TOKEN') return '<span style="color:#c084fc; font-weight:700;">🧬 CREATE</span>';
+      if (act === 'INIT_LP') return '<span style="color:#60a5fa; font-weight:700;">💧 INIT LP</span>';
+      if (act === 'LP_REMOVE') return '<span style="color:var(--rose); font-weight:800;">🚨 LP REMOVE</span>';
+      return '<span style="color:var(--muted);">' + act + '</span>';
+    }
+
+    function renderTokenTimeline() {
+      const t = latestTokenTimeline;
+      if (!t) return;
+      const s = t.summary || {};
+      const statusEl = document.getElementById('token-timeline-status');
+      statusEl.innerHTML = '✅ <strong>' + t.symbol + '</strong> (<span class="mono">' + shortAddr(t.mint) + '</span>) · Genesis: <span class="mono">' + t.t0Wib + '</span> · Durasi: <strong>' + t.durationSec + 's</strong> · Scan: ' + t.scanDurationMs + 'ms ' + (t.fromCache ? '(cache)' : '(live RPC)');
+
+      const kpiEl = document.getElementById('token-kpi-strip');
+      kpiEl.style.display = 'grid';
+      kpiEl.innerHTML =
+        '<div class="kpi-card" style="border-left:3px solid #a855f7;">' +
+          '<div class="kpi-label">👑 Dev Creator</div>' +
+          '<div class="kpi-val">' + (s.devCreateWib || '-') + '</div>' +
+          '<div class="kpi-sub mono">' + (s.devAddr ? shortAddr(s.devAddr) : 'Unknown') + (s.devLpRemoveWib ? ' · 🚨 LP Pull ' + s.devLpRemoveWib + ' (+' + s.devLpRemoveOffsetSec + 's, +' + s.devExtractedSol + ' SOL)' : ' · Belum ada LP Pull di tx awal') + '</div>' +
+        '</div>' +
+        '<div class="kpi-card" style="border-left:3px solid #06b6d4;">' +
+          '<div class="kpi-label">🌟 Lead MM Masuk</div>' +
+          '<div class="kpi-val">' + (s.leadFirstWib || '-') + (s.leadFirstOffsetSec !== null ? ' <span style="font-size:0.85rem; color:var(--cyan);">(+' + s.leadFirstOffsetSec + 's)</span>' : '') + '</div>' +
+          '<div class="kpi-sub mono">Buy: <strong>' + s.leadTotalBuySol + ' SOL</strong> · Sell: ' + s.leadTotalSellSol + ' SOL · ' + s.leadTxCount + ' tx</div>' +
+        '</div>' +
+        '<div class="kpi-card" style="border-left:3px solid #f59e0b;">' +
+          '<div class="kpi-label">📦 Bundler Wave Masuk</div>' +
+          '<div class="kpi-val">' + (s.bundlerFirstWib || '-') + (s.bundlerFirstOffsetSec !== null ? ' <span style="font-size:0.85rem; color:var(--amber);">(+' + s.bundlerFirstOffsetSec + 's)</span>' : '') + '</div>' +
+          '<div class="kpi-sub mono"><strong>' + t.uniqueBundlersCount + ' unik bundler</strong> · First Wave: ' + s.bundlerFirstWaveBuySol + ' SOL · Total: ' + t.totalBundlerTxs + ' tx</div>' +
+        '</div>' +
+        '<div class="kpi-card" style="border-left:3px solid #10b981;">' +
+          '<div class="kpi-label">📊 Total Aktivitas Token</div>' +
+          '<div class="kpi-val">' + t.totalMintTxs.toLocaleString() + ' tx</div>' +
+          '<div class="kpi-sub mono">Menampilkan ' + t.events.length + ' event kunci sindikat</div>' +
+        '</div>';
+
+      document.getElementById('token-filter-bar').style.display = 'flex';
+      document.getElementById('token-timeline-wrap').style.display = 'block';
+      renderTokenTimelineTable();
+    }
+
+    function renderTokenTimelineTable() {
+      const t = latestTokenTimeline;
+      if (!t) return;
+      let evs = t.events || [];
+      if (tokenTimelineFilter === 'DEV_LEAD') evs = evs.filter(e => e.role === 'DEV' || e.role === 'LEAD' || e.role === 'GENESIS');
+      else if (tokenTimelineFilter === 'BUNDLER') evs = evs.filter(e => e.role === 'BUNDLER');
+      else if (tokenTimelineFilter === 'BIG') evs = evs.filter(e => e.solAmount >= 1);
+
+      document.getElementById('token-timeline-meta').textContent = 'Menampilkan ' + evs.length + ' event';
+      document.getElementById('tbody-token-timeline').innerHTML = evs.length
+        ? evs.map(e => {
+            const solColor = e.solDelta < 0 ? 'var(--emerald)' : e.solDelta > 0 ? 'var(--rose)' : 'var(--muted)';
+            const solSign = e.solDelta > 0 ? '+' : '';
+            const tokStr = e.tokenDelta ? (e.tokenDelta > 0 ? '+' : '') + e.tokenDelta.toLocaleString() : '-';
+            return '<tr>' +
+              '<td class="mono">' + e.timeOnlyWib + '</td>' +
+              '<td class="mono" style="color:var(--cyan);">+' + e.offsetSec + 's</td>' +
+              '<td>' + roleBadge(e.role) + '</td>' +
+              '<td><span style="font-weight:600;">' + e.label + '</span> <span class="mono" style="color:var(--muted); font-size:0.75rem;">(' + shortAddr(e.wallet) + ' · ' + e.walletTxCount + 'tx)</span></td>' +
+              '<td>' + actionBadge(e.action) + '</td>' +
+              '<td class="mono" style="color:' + solColor + '; font-weight:700;">' + solSign + e.solDelta.toFixed(2) + ' SOL</td>' +
+              '<td class="mono" style="font-size:0.78rem;">' + tokStr + '</td>' +
+              '<td><a class="ext" href="https://solscan.io/tx/' + e.sig + '" target="_blank">Solscan ↗</a></td>' +
+            '</tr>';
+          }).join('')
+        : '<tr><td colspan="8" style="color:var(--muted); text-align:center;">Tidak ada event pada filter ini.</td></tr>';
+    }
+
     fetchState();
+    loadRecentTokens();
     setInterval(fetchState, 15000);
     setInterval(updateCountdown, 1000);
   </script>
