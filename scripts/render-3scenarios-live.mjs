@@ -70,6 +70,55 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       devWatcherState = JSON.parse(readFileSync(devStateFile, 'utf8'));
     } catch {}
   }
+
+  // Load Flash Trade multi-lane history (from data/follower-flash/trades.jsonl)
+  let flashSolUsd = 73.0;
+  try {
+    const fwPath = join(dataDir, 'follower-flash', 'flash-wallet.json');
+    if (existsSync(fwPath)) {
+      const fw = JSON.parse(readFileSync(fwPath, 'utf8'));
+      if (Number(fw.solUsd) > 0) flashSolUsd = Number(fw.solUsd);
+    }
+  } catch {}
+  let flashTrades = [];
+  try {
+    const ftPath = join(dataDir, 'follower-flash', 'trades.jsonl');
+    if (existsSync(ftPath)) {
+      const seen = new Map();
+      const lines = readFileSync(ftPath, 'utf8').split('\n').map(l => l.trim()).filter(Boolean);
+      for (const l of lines) {
+        try {
+          const item = JSON.parse(l);
+          if (!item || !item.mint) continue;
+          const key = `${item.laneId}_${item.mint}_${item.entryTime}`;
+          const prev = seen.get(key);
+          if (!prev || (prev.pnlPercent === 0 && item.pnlPercent !== 0)) {
+            seen.set(key, {
+              laneId: item.laneId,
+              mint: item.mint,
+              symbol: item.symbol || '',
+              tokenName: item.tokenName || item.name || '',
+              entryTime: item.entryTime || 0,
+              elapsedSeconds: item.elapsedSeconds || 0,
+              entryPriceUsd: item.entryPriceUsd || 0,
+              exitPriceUsd: item.exitPriceUsd || 0,
+              stakeUsd: item.stakeUsd,
+              pnlPercent: item.pnlPercent || 0,
+              pnlUsd: item.pnlUsd,
+              pnlSol: item.pnlSol,
+              exitReason: item.exitReason || '',
+              isRealTrade: Boolean(item.isRealTrade),
+              entryClassification: item.entryClassification || '',
+            });
+          }
+        } catch {}
+      }
+      flashTrades = Array.from(seen.values())
+        .filter(t => cutoffMs <= 0 || (t.entryTime || 0) >= cutoffMs)
+        .sort((a, b) => (b.entryTime || 0) - (a.entryTime || 0))
+        .slice(0, 150);
+    }
+  } catch {}
   const isAutoBuyEnabled = Boolean(autobuyConfig.enabled);
   let activeScenario = String(autobuyConfig.autobuyScenario || (isAutoBuyEnabled ? 'BOTH' : 'OFF')).toUpperCase();
   if (!isAutoBuyEnabled && activeScenario !== 'DRY_RUN') activeScenario = 'OFF';
@@ -1203,6 +1252,45 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       color: #cbd5e1;
     }
 
+    /* Flash Trade Multi-Lane History Card (Matched with /x) */
+    .history-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .lane-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #1e293b; color: #cbd5e1; padding: 6px 13px;
+      border-radius: 6px; text-decoration: none; font-size: 0.78rem;
+      font-weight: 600; border: 1px solid #334155; transition: all 0.2s;
+      cursor: pointer;
+    }
+    .lane-btn:hover { background: #334155; color: #fff; }
+    .lane-btn.active {
+      background: #312e81; color: #e0e7ff; border-color: #6366f1;
+      box-shadow: 0 0 10px rgba(99, 102, 241, 0.3);
+    }
+    .tag-pill {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, monospace;
+      font-weight: 700;
+    }
+    .reason-tp { background: rgba(16, 185, 129, 0.2); color: var(--emerald); }
+    .reason-to { background: rgba(245, 158, 11, 0.2); color: var(--amber); }
+    .reason-sl { background: rgba(244, 63, 94, 0.2); color: var(--rose); }
+    .reason-rug { background: rgba(239, 68, 68, 0.25); color: #ef4444; }
+    .table-scroll-touch { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
     /* Mobile-First Responsive Layout (Unified with /x) */
     @media (max-width: 768px) {
       body { padding: 12px 10px 28px; }
@@ -1229,11 +1317,15 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       .mini-sub { font-size: 0.62rem; }
       .stake-form-grid-2 { grid-template-columns: 1fr; }
       .btn-stake-save { width: 100%; min-height: 44px; font-size: 0.86rem; }
+      .history-card { padding: 12px; margin-bottom: 16px; }
+      .lane-filter-group { padding: 8px !important; gap: 6px !important; }
+      .lane-btn { padding: 7px 10px; font-size: 0.74rem; min-height: 36px; flex: 1 1 calc(50% - 6px); justify-content: center; }
       .pos-table th, .pos-table td { padding: 6px 6px; font-size: 0.72rem; }
     }
     @media (max-width: 420px) {
       .stat-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .time-btn { flex: 1 1 calc(50% - 6px); }
+      .lane-btn { flex: 1 1 100%; }
     }
   </style>
 </head>
@@ -1688,6 +1780,66 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       ${renderScenarioCard(ap_lategen_moon_100_g, '#a855f7', 'sce_lategen_moon_100_g')}
     </div>
 
+    <!-- ✅ RIWAYAT LENGKAP EKSEKUSI FLASH TRADE (KOMPARASI MULTI-LANE) -->
+    <div class="history-card">
+      <div class="history-header" style="flex-direction: column; gap: 14px; align-items: stretch;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h2 style="font-size: 1.1rem; font-weight: 700; color: #f8fafc;">
+              ✅ Riwayat Lengkap Eksekusi Flash Trade (Komparasi Multi-Lane)
+            </h2>
+            <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 2px;">
+              Menampilkan data kuotasi swap AMM asli dalam Dollar ($ USD), durasi hold, dan alasan exit per skenario
+            </div>
+          </div>
+          <span class="tag-pill reason-tp" id="flash-history-counter">0 trade</span>
+        </div>
+
+        <div class="lane-filter-group" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #0b1120; padding: 8px 12px; border-radius: 10px; border: 1px solid #1e293b;">
+          <span style="font-size: 0.78rem; font-weight: 700; color: #94a3b8; margin-right: 4px; display: inline-flex; align-items: center; gap: 4px;">
+            <span>🎯</span> Filter Lane:
+          </span>
+          <button class="lane-btn active" onclick="setFlashLaneFilter('all', this)">
+            🌐 Semua Lane (<span id="flash-count-all">0</span>)
+          </button>
+          <button class="lane-btn" onclick="setFlashLaneFilter('lane1', this)">
+            ⚡ Lane 1: Scalper 45s (<span id="flash-count-lane1">0</span>)
+          </button>
+          <button class="lane-btn" onclick="setFlashLaneFilter('lane2', this)">
+            🚀 Lane 2: Moonbag 60s (<span id="flash-count-lane2">0</span>)
+          </button>
+          <button class="lane-btn" onclick="setFlashLaneFilter('lane3', this)">
+            🛡️ Lane 3: Sentinel 18s (<span id="flash-count-lane3">0</span>)
+          </button>
+          <button class="lane-btn" onclick="setFlashLaneFilter('lane4', this)">
+            🧪 Lane 4: No-Stale-Dev (<span id="flash-count-lane4">0</span>)
+          </button>
+          <button class="lane-btn" onclick="setFlashLaneFilter('lane5', this)">
+            🧠 Lane 5: AI Adaptive (<span id="flash-count-lane5">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="table-scroll-touch">
+        <table class="pos-table" style="font-size: 0.82rem; min-width: 720px;">
+          <thead>
+            <tr>
+              <th>Skenario Lane</th>
+              <th>Token &amp; GMGN</th>
+              <th>Waktu (WIB)</th>
+              <th>Durasi</th>
+              <th>Entry &rarr; Exit Price ($)</th>
+              <th>Modal ($ USD)</th>
+              <th>PnL %</th>
+              <th>Realized PnL ($ USD)</th>
+              <th>Alasan Exit</th>
+            </tr>
+          </thead>
+          <tbody id="flash-history-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <footer style="text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 24px;">
       cr.bbliong.io/golden &bull; AP-RUNNER Multi-Scenario Hunter (Titan Bluechip &bull; Smart Money &bull; Pattern 15s &bull; Golden Rules &bull; Trifecta &bull; LateGen) &bull; Manual Refresh
     </footer>
@@ -1861,6 +2013,105 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
         alert('Gagal menyimpan modal: ' + err.message);
       });
     }
+
+    const FLASH_TRADES = ${JSON.stringify(flashTrades).replace(/</g, '\\u003c')};
+    const FLASH_SOL_USD = ${flashSolUsd};
+    let activeFlashLane = 'all';
+
+    function escapeFlashHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function setFlashLaneFilter(laneId, btnEl) {
+      activeFlashLane = laneId;
+      document.querySelectorAll('.lane-filter-group .lane-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderFlashHistory();
+    }
+
+    function renderFlashHistory() {
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('flash-count-all', FLASH_TRADES.length);
+      setTxt('flash-count-lane1', FLASH_TRADES.filter(t => t.laneId === 'lane1').length);
+      setTxt('flash-count-lane2', FLASH_TRADES.filter(t => t.laneId === 'lane2').length);
+      setTxt('flash-count-lane3', FLASH_TRADES.filter(t => t.laneId === 'lane3').length);
+      setTxt('flash-count-lane4', FLASH_TRADES.filter(t => t.laneId === 'lane4').length);
+      setTxt('flash-count-lane5', FLASH_TRADES.filter(t => t.laneId === 'lane5').length);
+
+      const list = activeFlashLane === 'all' ? FLASH_TRADES : FLASH_TRADES.filter(t => t.laneId === activeFlashLane);
+      setTxt('flash-history-counter', list.length + ' trade');
+
+      const tbody = document.getElementById('flash-history-tbody');
+      if (!tbody) return;
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada jendela waktu ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(t => {
+        const pnlPct = Number(t.pnlPercent || 0);
+        const sign = pnlPct > 0 ? '+' : '';
+        const pColor = pnlPct > 0 ? '#10b981' : (pnlPct < 0 ? '#f43f5e' : '#94a3b8');
+        const tWib = new Date(t.entryTime).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' });
+        const tStakeUsd = (t.stakeUsd || 5.0).toFixed(2);
+        const tPnlUsd = (t.pnlUsd !== undefined ? t.pnlUsd : ((t.pnlSol || 0) * FLASH_SOL_USD)).toFixed(2);
+        const realBadge = t.isRealTrade ? ' <span class="tag-pill" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981; font-size:9px; padding:1px 5px;">⚡ REAL</span>' : '';
+
+        let lTag = '<span class="tag-pill" style="background:#1e293b; color:#818cf8; border:1px solid #334155;">⚡ Lane 1</span>';
+        if (t.laneId === 'lane2') lTag = '<span class="tag-pill" style="background:#0f172a; color:#06b6d4; border:1px solid #0891b2;">🚀 Lane 2</span>';
+        else if (t.laneId === 'lane3') lTag = '<span class="tag-pill" style="background:#0f172a; color:#10b981; border:1px solid #059669;">🛡️ Lane 3</span>';
+        else if (t.laneId === 'lane4') lTag = '<span class="tag-pill" style="background:#2e1065; color:#d8b4fe; border:1px solid #9333ea;">🧪 Lane 4</span>';
+        else if (t.laneId === 'lane5') lTag = '<span class="tag-pill" style="background:#0c4a6e; color:#38bdf8; border:1px solid #0284c7;">🧠 Lane 5</span>';
+
+        const isRugTrade = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
+        let rClass = 'tag-pill';
+        if (isRugTrade || t.exitReason === 'ZERO_LAG_DEV_DUMP') rClass += ' reason-rug';
+        else if (t.exitReason === 'TAKE_PROFIT') rClass += ' reason-tp';
+        else if (t.exitReason && t.exitReason.includes('TIMEOUT')) rClass += ' reason-to';
+        else if (t.exitReason === 'STOP_LOSS') rClass += ' reason-sl';
+        const reasonLabel = isRugTrade ? ('🚨 RUGPULL (' + (t.exitReason || '-100%') + ')') : (t.exitReason || '-');
+
+        const entryBadge = t.entryClassification
+          ? '<br><span style="font-size:9px; padding:1px 5px; border-radius:3px; font-weight:600; ' +
+            (t.entryClassification.includes('INSTANT')
+              ? 'background:#064e3b; color:#34d399; border:1px solid #059669;'
+              : 'background:#3b0764; color:#c084fc; border:1px solid #7e22ce;') +
+            '">' + escapeFlashHtml(t.entryClassification) + '</span>'
+          : '';
+
+        const tName = t.tokenName || '';
+        const tSym = (t.symbol && t.symbol !== 'SYNDICATE') ? t.symbol : '';
+        let displayName = tSym || tName || 'Token';
+        if (tName && tSym && tName.toUpperCase() !== tSym.toUpperCase()) displayName = tName + ' (' + tSym + ')';
+        else if (tName) displayName = tName;
+
+        const gmgnTokenUrl = 'https://gmgn.ai/sol/token/' + t.mint;
+        const tokenDisplay =
+          '<div>' +
+            '<a href="' + gmgnTokenUrl + '" target="_blank" rel="noopener" style="color: #38bdf8; text-decoration: none; font-weight: 700; font-size: 0.85rem;">' +
+              escapeFlashHtml(displayName) + ' <span style="font-size:11px;">↗</span>' +
+            '</a><br>' +
+            '<a href="' + gmgnTokenUrl + '" target="_blank" rel="noopener" class="mono" style="font-size: 10px; color: #94a3b8; text-decoration: underline;">' +
+              (t.mint ? t.mint.slice(0, 6) + '...' + t.mint.slice(-4) : '') +
+            '</a>' +
+            entryBadge +
+          '</div>';
+
+        return '<tr>' +
+          '<td>' + lTag + realBadge + '</td>' +
+          '<td>' + tokenDisplay + '</td>' +
+          '<td class="mono">' + tWib + '</td>' +
+          '<td class="mono">' + (t.elapsedSeconds || 0) + 's</td>' +
+          '<td class="mono" style="font-size:11px;">$' + (t.entryPriceUsd || 0).toFixed(6) + ' &rarr; $' + (t.exitPriceUsd || 0).toFixed(6) + '</td>' +
+          '<td class="mono">$' + tStakeUsd + '</td>' +
+          '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + pnlPct.toFixed(1) + '%</td>' +
+          '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + '$' + tPnlUsd + '</td>' +
+          '<td><span class="' + rClass + '">' + escapeFlashHtml(reasonLabel) + '</span></td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    renderFlashHistory();
   </script>
 </body>
 </html>`;
