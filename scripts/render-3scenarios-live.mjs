@@ -1833,6 +1833,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
               <th>Modal &rarr; Return ($)</th>
               <th>ROI %</th>
               <th>Realized PnL ($ USD)</th>
+              <th>Net After Fee</th>
               <th>Alasan Exit</th>
             </tr>
           </thead>
@@ -2042,7 +2043,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       const tbody = document.getElementById('flash-history-tbody');
       if (!tbody) return;
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada filter / jendela waktu ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada filter / jendela waktu ini.</td></tr>';
         return;
       }
 
@@ -2057,6 +2058,12 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
         const sTag = '<span class="tag-pill" style="background:#0f172a; color:' + t.scenarioColor + '; border:1px solid ' + t.scenarioColor + ';">' + escapeFlashHtml(t.scenarioShort) + '</span>';
 
         const isRugTrade = roiPct <= -99 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason.includes('TIMEOUT') && pnlUsd <= -t.invested * 0.95));
+        const txCnt = isRugTrade ? 1 : 2;
+        const estFeeUsd = txCnt * 0.000225 * FLASH_SOL_USD + t.invested * (isRugTrade ? 0.01 : 0.02);
+        const netPnlUsd = pnlUsd - estFeeUsd;
+        const netRoiPct = t.invested > 0 ? (netPnlUsd / t.invested) * 100 : 0;
+        const netSign = netPnlUsd > 0 ? '+' : '';
+        const netColor = netPnlUsd > 0 ? '#10b981' : (netPnlUsd < 0 ? '#f43f5e' : '#94a3b8');
         let rClass = 'tag-pill';
         if (isRugTrade) rClass += ' reason-rug';
         else if (t.isWin) rClass += ' reason-tp';
@@ -2087,6 +2094,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
           '<td class="mono" style="font-size:11px;">$' + t.invested.toFixed(2) + ' &rarr; $' + t.returned.toFixed(2) + '</td>' +
           '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + (roiPct > 0 ? '+' : '') + roiPct.toFixed(1) + '%</td>' +
           '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + '$' + pnlUsd.toFixed(2) + '</td>' +
+          '<td class="mono" style="color:' + netColor + '; font-weight:700;">' + netSign + '$' + netPnlUsd.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + netSign + netRoiPct.toFixed(1) + '%)</span><br><span style="font-size:9.5px; color:#64748b; font-weight:400;">fee -$' + estFeeUsd.toFixed(3) + '</span></td>' +
           '<td><span class="' + rClass + '">' + escapeFlashHtml(t.exitReason) + '</span></td>' +
         '</tr>';
       }).join('');

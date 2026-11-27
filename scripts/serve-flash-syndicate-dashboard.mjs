@@ -793,6 +793,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="mini-val mono val-emerald" id="l1-pnl">+$0.00</div>
             <div class="mini-sub" id="l1-pnl-sol">+0.000 SOL</div>
           </div>
+          <div class="mini-stat">
+            <div class="mini-label">Net (After Fee)</div>
+            <div class="mini-val mono val-emerald" id="l1-net-pnl">+$0.00</div>
+            <div class="mini-sub" id="l1-net-fee">Fee: -$0.00</div>
+          </div>
         </div>
 
         <!-- Open Positions -->
@@ -839,6 +844,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="mini-label">Realized PnL</div>
             <div class="mini-val mono val-cyan" id="l2-pnl">+$0.00</div>
             <div class="mini-sub" id="l2-pnl-sol">+0.000 SOL</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Net (After Fee)</div>
+            <div class="mini-val mono val-cyan" id="l2-net-pnl">+$0.00</div>
+            <div class="mini-sub" id="l2-net-fee">Fee: -$0.00</div>
           </div>
         </div>
 
@@ -887,6 +897,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="mini-val mono val-amber" id="l3-pnl">+$0.00</div>
             <div class="mini-sub" id="l3-pnl-sol">+0.000 SOL</div>
           </div>
+          <div class="mini-stat">
+            <div class="mini-label">Net (After Fee)</div>
+            <div class="mini-val mono val-amber" id="l3-net-pnl">+$0.00</div>
+            <div class="mini-sub" id="l3-net-fee">Fee: -$0.00</div>
+          </div>
         </div>
 
         <!-- Open Positions -->
@@ -933,6 +948,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="mini-label">Realized PnL</div>
             <div class="mini-val mono val-amber" id="l4-pnl">+$0.00</div>
             <div class="mini-sub" id="l4-pnl-sol">+0.000 SOL</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Net (After Fee)</div>
+            <div class="mini-val mono val-amber" id="l4-net-pnl">+$0.00</div>
+            <div class="mini-sub" id="l4-net-fee">Fee: -$0.00</div>
           </div>
         </div>
 
@@ -992,6 +1012,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="mini-label">Realized PnL</div>
             <div class="mini-val mono val-cyan" id="l5-pnl">+$0.00</div>
             <div class="mini-sub" id="l5-pnl-sol">+0.000 SOL</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Net (After Fee)</div>
+            <div class="mini-val mono val-cyan" id="l5-net-pnl">+$0.00</div>
+            <div class="mini-sub" id="l5-net-fee">Fee: -$0.00</div>
           </div>
         </div>
 
@@ -1066,12 +1091,13 @@ function renderFullGoldenStyleDashboardHtml() {
               <th>Modal ($ USD)</th>
               <th>PnL %</th>
               <th>Realized PnL ($ USD)</th>
+              <th>Net After Fee</th>
               <th>Alasan Exit</th>
             </tr>
           </thead>
           <tbody id="history-tbody">
             <tr>
-              <td colspan="9" style="text-align: center; color: #64748b; padding: 30px;">
+              <td colspan="10" style="text-align: center; color: #64748b; padding: 30px;">
                 Memuat riwayat transaksi...
               </td>
             </tr>
@@ -1422,8 +1448,20 @@ function renderFullGoldenStyleDashboardHtml() {
           const pColor = pnlPct > 0 ? '#10b981' : (pnlPct < 0 ? '#f43f5e' : '#94a3b8');
           const dObj = new Date(t.entryTime);
           const tWib = dObj.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit' }) + ' ' + dObj.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
-          const tStakeUsd = (t.stakeUsd || 5.0).toFixed(2);
-          const tPnlUsd = (t.pnlUsd !== undefined ? t.pnlUsd : ((t.pnlSol || 0) * liveSolUsd)).toFixed(2);
+          const tStakeUsd = Number(t.stakeUsd || 5.0);
+          const tPnlUsdNum = Number(t.pnlUsd !== undefined ? t.pnlUsd : ((t.pnlSol || 0) * liveSolUsd));
+          const isRugTradeFee = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
+          const cfgPri = Number(settings.priorityFeeSol ?? 0.0001);
+          const cfgTip = Number(settings.tipFeeSol ?? 0.0001);
+          const txCount = isRugTradeFee ? 1 : 2;
+          const gasFeeUsd = txCount * (cfgPri + cfgTip + 0.000025) * liveSolUsd;
+          const swapFeeUsd = tStakeUsd * (isRugTradeFee ? 0.01 : 0.02);
+          const totalFeeUsd = gasFeeUsd + swapFeeUsd;
+          const netPnlUsdNum = tPnlUsdNum - totalFeeUsd;
+          const netPnlPctNum = tStakeUsd > 0 ? (netPnlUsdNum / tStakeUsd) * 100 : 0;
+          const netSign = netPnlUsdNum > 0 ? '+' : '';
+          const netColor = netPnlUsdNum > 0 ? '#10b981' : (netPnlUsdNum < 0 ? '#f43f5e' : '#94a3b8');
+          const tPnlUsd = tPnlUsdNum.toFixed(2);
           const realBadge = t.isRealTrade ? ' <span class="tag-pill" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981; font-size:9px; padding:1px 5px;">⚡ REAL</span>' : '';
           
           let lTag = '<span class="tag-pill" style="background:#1e293b; color:#818cf8; border:1px solid #334155;">⚡ Lane 1</span>';
@@ -1482,14 +1520,15 @@ function renderFullGoldenStyleDashboardHtml() {
             '<td class="mono">' + tWib + '</td>' +
             '<td class="mono">' + (t.elapsedSeconds || 0) + 's</td>' +
             '<td class="mono" style="font-size:11px;">$' + (t.entryPriceUsd||0).toFixed(6) + ' &rarr; $' + (t.exitPriceUsd||0).toFixed(6) + '</td>' +
-            '<td class="mono">$' + tStakeUsd + '</td>' +
+            '<td class="mono">$' + tStakeUsd.toFixed(2) + '</td>' +
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + (t.pnlPercent||0).toFixed(1) + '%</td>' +
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + '$' + tPnlUsd + '</td>' +
+            '<td class="mono" style="color:' + netColor + '; font-weight:700;">' + netSign + '$' + netPnlUsdNum.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + netSign + netPnlPctNum.toFixed(1) + '%)</span><br><span style="font-size:9.5px; color:#64748b; font-weight:400;">fee -$' + totalFeeUsd.toFixed(3) + '</span></td>' +
             '<td><span class="' + rClass + '">' + reasonLabel + '</span></td>' +
           '</tr>';
         }).join('');
       } else {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada jendela waktu ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada jendela waktu ini.</td></tr>';
       }
 
       // 5. Console Stream
@@ -1539,6 +1578,28 @@ function renderFullGoldenStyleDashboardHtml() {
       
       const pnlSolEst = (realizedPnl / liveSolUsd).toFixed(4);
       document.getElementById(prefix + '-pnl-sol').innerText = pnlSign + pnlSolEst + ' SOL';
+
+      // Net PnL After Fee (Priority + Tip + Base Gas + 2% Swap Fee)
+      const cfgPri = Number(settings.priorityFeeSol ?? 0.0001);
+      const cfgTip = Number(settings.tipFeeSol ?? 0.0001);
+      let totalFeeUsd = 0;
+      for (const t of tList) {
+        const tStake = Number(t.stakeUsd || stakeVal);
+        const isRug = Number(t.pnlPercent || 0) <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && t.exitReason.includes('RUG'));
+        const txCnt = isRug ? 1 : 2;
+        totalFeeUsd += txCnt * (cfgPri + cfgTip + 0.000025) * liveSolUsd + tStake * (isRug ? 0.01 : 0.02);
+      }
+      const netRealizedPnl = realizedPnl - totalFeeUsd;
+      const netSign = netRealizedPnl >= 0 ? '+' : '';
+      const netEl = document.getElementById(prefix + '-net-pnl');
+      if (netEl) {
+        netEl.innerText = netSign + '$' + netRealizedPnl.toFixed(2);
+        netEl.className = 'mini-val mono ' + (netRealizedPnl >= 0 ? 'val-emerald' : 'val-rose');
+      }
+      const feeEl = document.getElementById(prefix + '-net-fee');
+      if (feeEl) {
+        feeEl.innerText = 'Fee: -$' + totalFeeUsd.toFixed(2) + ' (' + netSign + (netRealizedPnl / liveSolUsd).toFixed(4) + ' SOL)';
+      }
 
       // Open Position (gunakan harga & PnL LIVE saat ini, bukan peak)
       const pos = l.openPosition;
