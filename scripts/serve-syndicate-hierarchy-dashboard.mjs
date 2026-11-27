@@ -560,6 +560,7 @@ function renderHtml() {
       <div id="token-filter-bar" style="display:none; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <div class="filter-tabs">
           <button class="ftab active" onclick="setTokenFilter('ALL', this)">Semua</button>
+          <button class="ftab" onclick="setTokenFilter('BOT', this)">🤖 Bot Kita</button>
           <button class="ftab" onclick="setTokenFilter('DEV_LEAD', this)">Dev &amp; Lead MM</button>
           <button class="ftab" onclick="setTokenFilter('BUNDLER', this)">Bundler Masuk</button>
           <button class="ftab" onclick="setTokenFilter('BIG', this)">&ge; 1 SOL</button>
@@ -911,6 +912,8 @@ function renderHtml() {
     }
 
     function roleBadge(role) {
+      if (role === 'BOT_REAL') return '<span class="badge" style="background:rgba(16,185,129,.25); color:#6ee7b7; border:1px solid rgba(16,185,129,.6);">🤖 BOT REAL</span>';
+      if (role === 'BOT_PAPER') return '<span class="badge" style="background:rgba(99,102,241,.22); color:#a5b4fc; border:1px solid rgba(99,102,241,.5);">🧪 BOT PAPER</span>';
       if (role === 'DEV') return '<span class="badge" style="background:rgba(168,85,247,.18); color:#d8b4fe; border:1px solid rgba(168,85,247,.4);">👑 DEV</span>';
       if (role === 'LEAD') return '<span class="badge" style="background:rgba(6,182,212,.18); color:#67e8f9; border:1px solid rgba(6,182,212,.4);">🌟 LEAD MM</span>';
       if (role === 'BUNDLER') return '<span class="badge" style="background:rgba(245,158,11,.15); color:#fcd34d; border:1px solid rgba(245,158,11,.35);">📦 BUNDLER</span>';
@@ -952,9 +955,9 @@ function renderHtml() {
           '<div class="kpi-sub mono"><strong>' + t.uniqueBundlersCount + ' unik bundler</strong> · First Wave: ' + s.bundlerFirstWaveBuySol + ' SOL · Total: ' + t.totalBundlerTxs + ' tx</div>' +
         '</div>' +
         '<div class="kpi-card" style="border-left:3px solid #10b981;">' +
-          '<div class="kpi-label">📊 Total Aktivitas Token</div>' +
-          '<div class="kpi-val">' + t.totalMintTxs.toLocaleString() + ' tx</div>' +
-          '<div class="kpi-sub mono">Menampilkan ' + t.events.length + ' event kunci sindikat</div>' +
+          '<div class="kpi-label">' + (s.botRole === 'BOT_REAL' ? '🤖 Auto-Buy Bot (REAL)' : '🧪 Bot Entry (PAPER)') + '</div>' +
+          '<div class="kpi-val">' + (s.botEntryWib ? s.botEntryWib + ' <span style="font-size:0.85rem; color:var(--emerald);">(+' + s.botEntryOffsetSec + 's)</span>' : 'Tidak Entry') + '</div>' +
+          '<div class="kpi-sub mono">' + (s.botEntryWib ? 'Modal: $' + (s.botStakeUsd ?? '-') + ' · Exit: ' + (s.botExitWib || '-') + ' (+' + s.botExitOffsetSec + 's) · <strong>' + (s.botPnlPercent >= 0 ? '+' : '') + s.botPnlPercent + '%</strong>' : 'Total ' + t.totalMintTxs.toLocaleString() + ' tx on-chain') + '</div>' +
         '</div>';
 
       document.getElementById('token-filter-bar').style.display = 'flex';
@@ -966,25 +969,30 @@ function renderHtml() {
       const t = latestTokenTimeline;
       if (!t) return;
       let evs = t.events || [];
-      if (tokenTimelineFilter === 'DEV_LEAD') evs = evs.filter(e => e.role === 'DEV' || e.role === 'LEAD' || e.role === 'GENESIS');
+      if (tokenTimelineFilter === 'BOT') evs = evs.filter(e => e.role === 'BOT_REAL' || e.role === 'BOT_PAPER');
+      else if (tokenTimelineFilter === 'DEV_LEAD') evs = evs.filter(e => e.role === 'DEV' || e.role === 'LEAD' || e.role === 'GENESIS' || e.role === 'BOT_REAL' || e.role === 'BOT_PAPER');
       else if (tokenTimelineFilter === 'BUNDLER') evs = evs.filter(e => e.role === 'BUNDLER');
       else if (tokenTimelineFilter === 'BIG') evs = evs.filter(e => e.solAmount >= 1);
 
       document.getElementById('token-timeline-meta').textContent = 'Menampilkan ' + evs.length + ' event';
       document.getElementById('tbody-token-timeline').innerHTML = evs.length
         ? evs.map(e => {
+            const isBot = e.role === 'BOT_REAL' || e.role === 'BOT_PAPER';
+            const rowStyle = isBot ? 'background:rgba(16,185,129,0.10);' : '';
             const solColor = e.solDelta < 0 ? 'var(--emerald)' : e.solDelta > 0 ? 'var(--rose)' : 'var(--muted)';
             const solSign = e.solDelta > 0 ? '+' : '';
+            const solDecimals = Math.abs(e.solDelta) > 0 && Math.abs(e.solDelta) < 0.05 ? 4 : 2;
             const tokStr = e.tokenDelta ? (e.tokenDelta > 0 ? '+' : '') + e.tokenDelta.toLocaleString() : '-';
-            return '<tr>' +
+            const txCell = e.sig ? '<a class="ext" href="https://solscan.io/tx/' + e.sig + '" target="_blank">Solscan ↗</a>' : '<span style="color:var(--muted); font-size:0.75rem;">' + (e.stakeUsd ? '$' + e.stakeUsd : '-') + '</span>';
+            return '<tr style="' + rowStyle + '">' +
               '<td class="mono">' + e.timeOnlyWib + '</td>' +
               '<td class="mono" style="color:var(--cyan);">+' + e.offsetSec + 's</td>' +
               '<td>' + roleBadge(e.role) + '</td>' +
-              '<td><span style="font-weight:600;">' + e.label + '</span> <span class="mono" style="color:var(--muted); font-size:0.75rem;">(' + shortAddr(e.wallet) + ' · ' + e.walletTxCount + 'tx)</span></td>' +
+              '<td><span style="font-weight:600;">' + e.label + '</span> <span class="mono" style="color:var(--muted); font-size:0.75rem;">(' + shortAddr(e.wallet) + (isBot ? '' : ' · ' + e.walletTxCount + 'tx') + ')</span></td>' +
               '<td>' + actionBadge(e.action) + '</td>' +
-              '<td class="mono" style="color:' + solColor + '; font-weight:700;">' + solSign + e.solDelta.toFixed(2) + ' SOL</td>' +
+              '<td class="mono" style="color:' + solColor + '; font-weight:700;">' + solSign + e.solDelta.toFixed(solDecimals) + ' SOL</td>' +
               '<td class="mono" style="font-size:0.78rem;">' + tokStr + '</td>' +
-              '<td><a class="ext" href="https://solscan.io/tx/' + e.sig + '" target="_blank">Solscan ↗</a></td>' +
+              '<td>' + txCell + '</td>' +
             '</tr>';
           }).join('')
         : '<tr><td colspan="8" style="color:var(--muted); text-align:center;">Tidak ada event pada filter ini.</td></tr>';

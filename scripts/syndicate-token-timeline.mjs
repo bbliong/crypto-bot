@@ -149,6 +149,104 @@ export function getRecentTokens(limit = 40) {
   return [...byMint.values()].sort((a, b) => b.timeMs - a.timeMs).slice(0, limit);
 }
 
+function getBotTradesForMint(targetMint, t0Sec) {
+  if (!existsSync(TRADES_FILE)) return [];
+  const lines = readFileSync(TRADES_FILE, 'utf8').trim().split('\n').filter(Boolean);
+  const trades = [];
+  for (const line of lines) {
+    try {
+      const t = JSON.parse(line);
+      if (t.mint === targetMint) trades.push(t);
+    } catch {}
+  }
+  if (trades.length === 0) return [];
+
+  // Prioritize Lane 5; if Lane 5 has entries, show Lane 5 (and skip noise from other paper lanes unless Lane 5 didn't enter)
+  const lane5 = trades.filter((t) => t.laneId === 'lane5');
+  const selected = lane5.length > 0 ? lane5 : trades.filter((t) => t.laneId === 'lane4' || t.laneId === 'lane1').slice(0, 1);
+
+  const botEvents = [];
+  for (const t of selected) {
+    const isReal = Boolean(t.isRealTrade);
+    const label = isReal
+      ? `🤖 BOT REAL (${t.laneId.toUpperCase()})`
+      : `🧪 BOT PAPER (${t.laneId.toUpperCase()})`;
+    const entrySec = Math.floor((t.entryTime || 0) / 1000);
+    const exitSec = Math.floor((t.exitTime || 0) / 1000);
+    const stakeSol = Number(t.stakeSol || 0);
+    const exitSol = Number((stakeSol * (1 + (t.pnlPercent || 0) / 100)).toFixed(4));
+
+    botEvents.push({
+      sig: null,
+      blockTime: entrySec,
+      timeMs: t.entryTime,
+      timeWib: fmtWib(t.entryTime),
+      timeOnlyWib: fmtWibTimeOnly(t.entryTime),
+      offsetSec: t0Sec ? entrySec - t0Sec : 0,
+      wallet: t.wallet || 'BOT',
+      role: isReal ? 'BOT_REAL' : 'BOT_PAPER',
+      label: `${label} · ${t.entryClassification || ''}`.trim(),
+      action: 'BUY',
+      solDelta: Number((-stakeSol).toFixed(4)),
+      solAmount: stakeSol,
+      tokenDelta: 0,
+      walletTxCount: 1,
+      stakeUsd: t.stakeUsd,
+      pnlPercent: t.pnlPercent,
+      exitReason: t.exitReason,
+      err: false,
+    });
+
+    if (t.exitTime) {
+      botEvents.push({
+        sig: null,
+        blockTime: exitSec,
+        timeMs: t.exitTime,
+        timeWib: fmtWib(t.exitTime),
+        timeOnlyWib: fmtWibTimeOnly(t.exitTime),
+        offsetSec: t0Sec ? exitSec - t0Sec : 0,
+        wallet: t.wallet || 'BOT',
+        role: isReal ? 'BOT_REAL' : 'BOT_PAPER',
+        label: `${label} · ${t.exitReason || 'EXIT'} (${t.pnlPercent >= 0 ? '+' : ''}${t.pnlPercent}%)`,
+        action: 'SELL',
+        solDelta: exitSol,
+        solAmount: exitSol,
+        tokenDelta: 0,
+        walletTxCount: 1,
+        stakeUsd: t.stakeUsd,
+        pnlPercent: t.pnlPercent,
+        exitReason: t.exitReason,
+        err: false,
+      });
+    }
+  }
+  return botEvents;
+}
+
+function attachBotTradesToTimeline(result) {
+  const botEvents = getBotTradesForMint(result.mint, result.t0Sec);
+  const baseEvents = (result.events || []).filter((e) => e.role !== 'BOT_REAL' && e.role !== 'BOT_PAPER');
+  const merged = [...baseEvents, ...botEvents].sort((a, b) => a.timeMs - b.timeMs || a.offsetSec - b.offsetSec);
+  const botBuy = botEvents.find((e) => e.action === 'BUY') || null;
+  const botSell = botEvents.find((e) => e.action === 'SELL') || null;
+  return {
+    ...result,
+    events: merged,
+    summary: {
+      ...(result.summary || {}),
+      botRole: botBuy?.role || null,
+      botEntryWib: botBuy?.timeOnlyWib || null,
+      botEntryOffsetSec: botBuy?.offsetSec ?? null,
+      botStakeUsd: botBuy?.stakeUsd ?? null,
+      botStakeSol: botBuy?.solAmount ?? null,
+      botExitWib: botSell?.timeOnlyWib || null,
+      botExitOffsetSec: botSell?.offsetSec ?? null,
+      botPnlPercent: botSell?.pnlPercent ?? null,
+      botExitReason: botSell?.exitReason ?? null,
+    },
+  };
+}
+
 function parseTransactionEvent(tx, metaMatch, targetMint, t0Sec, walletMap, txCountByWallet) {
   if (!tx || !tx.meta) return null;
   const keys = (tx.transaction?.message?.accountKeys || []).map((k) => (typeof k === 'string' ? k : k.pubkey));
@@ -226,7 +324,7 @@ export async function analyzeTokenTimeline(mint, { forceRefresh = false } = {}) 
   if (!forceRefresh && existsSync(cachePath)) {
     try {
       const cached = JSON.parse(readFileSync(cachePath, 'utf8'));
-      return { ...cached, fromCache: true };
+      return attachBotTradesToTimeline({ ...cached, fromCache: true });
     } catch {}
   }
 
@@ -397,5 +495,5 @@ export async function analyzeTokenTimeline(mint, { forceRefresh = false } = {}) 
     writeFileSync(cachePath, JSON.stringify(result, null, 2), 'utf8');
   } catch {}
 
-  return result;
+  return attachBotTradesToTimeline(result);
 }
