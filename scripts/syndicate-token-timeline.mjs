@@ -87,7 +87,11 @@ function loadSyndicateWallets() {
   const state = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
   const map = new Map();
   const devs = (state.devs || []).map((w) => ({ addr: w.addr, role: 'DEV', label: w.label || `Dev ${w.gen || ''}` }));
-  const leads = (state.leads || []).map((w) => ({ addr: w.addr, role: 'LEAD', label: w.label || w.addr.slice(0, 8) }));
+  const leads = (state.leads || []).map((w) => ({
+    addr: w.addr,
+    role: w.role === 'DEMOTED_EX_WHALE' ? 'BUNDLER' : 'LEAD',
+    label: w.label || w.addr.slice(0, 8),
+  }));
   const relayers = (state.relayers || []).map((w) => ({ addr: w.addr, role: 'RELAYER', label: w.label || w.addr.slice(0, 8) }));
   const bundlers = (state.bundlers || []).map((w) => ({ addr: w.addr, role: 'BUNDLER', label: w.label || w.addr.slice(0, 8) }));
   for (const list of [bundlers, relayers, leads, devs]) {
@@ -229,10 +233,10 @@ export async function analyzeTokenTimeline(mint, { forceRefresh = false } = {}) 
   const startedAt = Date.now();
   const { devs, leads, bundlers, map: walletMap } = loadSyndicateWallets();
 
-  // 1. Fetch all signatures for the target mint (up to 4,000)
+  // 1. Fetch all signatures for the target mint (up to 15,000 so high-volume Mode B tokens reach true genesis)
   const allMintSigs = [];
   let before;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 15; i++) {
     const opts = before ? { limit: 1000, before } : { limit: 1000 };
     const chunk = await rpcCall('getSignaturesForAddress', [mint, opts]);
     if (!chunk || chunk.length === 0) break;
