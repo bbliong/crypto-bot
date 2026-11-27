@@ -1420,7 +1420,8 @@ function renderFullGoldenStyleDashboardHtml() {
           const pnlPct = Number(t.pnlPercent || 0);
           const sign = pnlPct > 0 ? '+' : '';
           const pColor = pnlPct > 0 ? '#10b981' : (pnlPct < 0 ? '#f43f5e' : '#94a3b8');
-          const tWib = new Date(t.entryTime).toLocaleTimeString('id-ID');
+          const dObj = new Date(t.entryTime);
+          const tWib = dObj.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit' }) + ' ' + dObj.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
           const tStakeUsd = (t.stakeUsd || 5.0).toFixed(2);
           const tPnlUsd = (t.pnlUsd !== undefined ? t.pnlUsd : ((t.pnlSol || 0) * liveSolUsd)).toFixed(2);
           const realBadge = t.isRealTrade ? ' <span class="tag-pill" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981; font-size:9px; padding:1px 5px;">⚡ REAL</span>' : '';

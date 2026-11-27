@@ -2051,7 +2051,8 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
         const roiPct = Number(t.roiPct || 0);
         const sign = pnlUsd > 0 ? '+' : '';
         const pColor = t.isWin ? '#10b981' : (pnlUsd < 0 ? '#f43f5e' : '#94a3b8');
-        const tWib = t.closedAt ? new Date(t.closedAt).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-';
+        const dObj = t.closedAt ? new Date(t.closedAt) : null;
+        const tWib = dObj ? (dObj.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit' }) + ' ' + dObj.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false })) : '-';
 
         const sTag = '<span class="tag-pill" style="background:#0f172a; color:' + t.scenarioColor + '; border:1px solid ' + t.scenarioColor + ';">' + escapeFlashHtml(t.scenarioShort) + '</span>';
 
