@@ -1522,14 +1522,16 @@ function renderFullGoldenStyleDashboardHtml() {
           const netSign = netPnlUsdNum > 0 ? '+' : '';
           const netColor = netPnlUsdNum > 0 ? '#10b981' : (netPnlUsdNum < 0 ? '#f43f5e' : '#94a3b8');
 
-          // Price 2 Simulation (e.g. $5.00 stake)
-          const simGrossUsd = (pnlPct / 100) * simPrice2Usd;
+          // Price 2 Simulation (e.g. $5.00 stake — pakai kuotasi router swap AMM asli bila tersedia)
+          const hasRouterSim = t.simRouterPnlPercent !== undefined && t.simRouterStakeUsd && Math.abs(simPrice2Usd - Number(t.simRouterStakeUsd)) < 0.01;
+          const simGrossUsd = hasRouterSim ? Number(t.simRouterPnlUsd) : ((pnlPct / 100) * simPrice2Usd);
           const simSwapFeeUsd = simPrice2Usd * (isRugTradeFee ? 0.01 : 0.02);
           const simTotalFeeUsd = gasFeeUsd + simSwapFeeUsd;
           const simNetUsd = simGrossUsd - simTotalFeeUsd;
           const simNetPct = simPrice2Usd > 0 ? (simNetUsd / simPrice2Usd) * 100 : 0;
           const simSign = simNetUsd > 0 ? '+' : '';
           const simColor = simNetUsd > 0 ? '#10b981' : (simNetUsd < 0 ? '#f43f5e' : '#94a3b8');
+          const simRouterTag = hasRouterSim ? ' <span style="font-size:9px; color:#38bdf8; border:1px solid #0284c7; border-radius:3px; padding:0 3px;" title="Kuotasi Router Swap AMM Asli ($' + Number(t.simRouterStakeUsd).toFixed(0) + ')">⚡AMM</span>' : '';
 
           const tPnlUsd = tPnlUsdNum.toFixed(2);
           const realBadge = t.isRealTrade ? ' <span class="tag-pill" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981; font-size:9px; padding:1px 5px;">⚡ REAL</span>' : '';
@@ -1594,7 +1596,7 @@ function renderFullGoldenStyleDashboardHtml() {
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + (t.pnlPercent||0).toFixed(1) + '%</td>' +
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + '$' + tPnlUsd + '</td>' +
             '<td class="mono" style="color:' + netColor + '; font-weight:700;">' + netSign + '$' + netPnlUsdNum.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + netSign + netPnlPctNum.toFixed(1) + '%)</span><br><span style="font-size:9.5px; color:#64748b; font-weight:400;">fee -$' + totalFeeUsd.toFixed(3) + '</span></td>' +
-            '<td class="mono" style="color:' + simColor + '; font-weight:700;">' + simSign + '$' + simNetUsd.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + simSign + simNetPct.toFixed(1) + '%)</span><br><span style="font-size:9.5px; color:#64748b; font-weight:400;">gross ' + (simGrossUsd >= 0 ? '+' : '') + '$' + simGrossUsd.toFixed(2) + ' · fee -$' + simTotalFeeUsd.toFixed(2) + '</span></td>' +
+            '<td class="mono" style="color:' + simColor + '; font-weight:700;">' + simSign + '$' + simNetUsd.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + simSign + simNetPct.toFixed(1) + '%)</span>' + simRouterTag + '<br><span style="font-size:9.5px; color:#64748b; font-weight:400;">gross ' + (simGrossUsd >= 0 ? '+' : '') + '$' + simGrossUsd.toFixed(2) + ' · fee -$' + simTotalFeeUsd.toFixed(2) + '</span></td>' +
             '<td><span class="' + rClass + '">' + reasonLabel + '</span></td>' +
           '</tr>';
         }).join('');
@@ -1663,7 +1665,8 @@ function renderFullGoldenStyleDashboardHtml() {
         const txCnt = isRug ? 1 : 2;
         const gasUsd = txCnt * (cfgPri + cfgTip + 0.000025) * liveSolUsd;
         totalFeeUsd += gasUsd + tStake * (isRug ? 0.01 : 0.02);
-        simTotalGrossUsd += (tPnlPct / 100) * simPrice2Usd;
+        const hasRSim = t.simRouterPnlPercent !== undefined && t.simRouterStakeUsd && Math.abs(simPrice2Usd - Number(t.simRouterStakeUsd)) < 0.01;
+        simTotalGrossUsd += hasRSim ? Number(t.simRouterPnlUsd) : ((tPnlPct / 100) * simPrice2Usd);
         simTotalFeeUsd += gasUsd + simPrice2Usd * (isRug ? 0.01 : 0.02);
       }
       const netRealizedPnl = realizedPnl - totalFeeUsd;

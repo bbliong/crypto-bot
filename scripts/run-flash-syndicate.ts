@@ -189,6 +189,9 @@ export interface FlashPosition {
   realBalanceSynced?: boolean;     // True jika saldo token riil on-chain pasca-buy sudah tersinkron di background
   realOrderId?: string | null;
   realTxHash?: string | null;
+  simStakeUsd?: number;            // Simulasi Price 2 (default $5) via Router Swap AMM asli (tanpa auto-buy)
+  simRawBaseUnits?: string;
+  simEntryPriceUsd?: number;
 }
 
 interface WsPoolTracker {
@@ -264,6 +267,11 @@ export interface FlashTradeRecord {
   priceSnapshots?: PriceSnapshot[]; // Harga swap AMM real tiap 2 detik selama posisi aktif
   distributionWaitSeconds?: number;
   entryClassification?: string;
+  simRouterStakeUsd?: number;       // Modal simulasi Price 2 ($5) yang di-quote ke router swap AMM asli
+  simRouterEntryPriceUsd?: number;
+  simRouterExitPriceUsd?: number;
+  simRouterPnlPercent?: number;
+  simRouterPnlUsd?: number;
 }
 
 export interface LaneState {
@@ -2718,6 +2726,45 @@ export class FlashSyndicateRunner {
       this.logActivity(`🎯 [${def.name}] Posisi Terbuka: ${symbol} | Modal: $${stakeUsd.toFixed(2)} | TP: +${def.tpPercent}% | Entry: ${classification}`, laneId);
     }
 
+    // Simulasi Price 2 ($5.00) via Router Swap AMM asli di background (0ms latency impact ke Price 1, tanpa auto-buy on-chain)
+    const simStakeUsd = 5.0;
+    if (Math.abs(simStakeUsd - stakeUsd) > 0.01 && this.page && !this.page.isClosed()) {
+      void (async () => {
+        try {
+          const simBuyRoute = await getBrowserBuySwapRoute(
+            this.page!,
+            mint,
+            wallet,
+            simStakeUsd,
+            this.solPriceUsd,
+            this.settings.buySlippagePercent,
+            2
+          );
+          if (simBuyRoute.ok && simBuyRoute.quote) {
+            const simRaw = simBuyRoute.quote.outAmount || '0';
+            const simTokens = Number(simRaw) / 10 ** decimals;
+            const simEntryUsd = simBuyRoute.impliedPriceUsd || (simStakeUsd / (simTokens > 0 ? simTokens : 1));
+            for (const l of Object.values(this.lanes)) {
+              if (l.openPosition && l.openPosition.mint === mint) {
+                l.openPosition.simStakeUsd = simStakeUsd;
+                l.openPosition.simRawBaseUnits = simRaw;
+                l.openPosition.simEntryPriceUsd = simEntryUsd;
+              }
+            }
+            for (const dPos of this.detachedPositions) {
+              if (dPos.mint === mint) {
+                dPos.simStakeUsd = simStakeUsd;
+                dPos.simRawBaseUnits = simRaw;
+                dPos.simEntryPriceUsd = simEntryUsd;
+              }
+            }
+            const impactPct = entryPriceUsd > 0 ? ((simEntryUsd - entryPriceUsd) / entryPriceUsd) * 100 : 0;
+            this.logActivity(`📊 [SIM $${simStakeUsd.toFixed(0)} ROUTER BUY] ${symbol} | Entry: $${simEntryUsd.toFixed(8)} (${simTokens.toLocaleString()} tokens) | Impact vs $${stakeUsd.toFixed(2)}: ${impactPct >= 0 ? '+' : ''}${impactPct.toFixed(2)}%`);
+          }
+        } catch {}
+      })();
+    }
+
     // Eksekusi Real Order jika mode REAL AUTO-BUY pada lane yang dipilih (termasuk Lane 4 bila activeRealLane === 'lane4')
     const shouldTriggerReal =
       !this.settings.dryRun &&
@@ -3413,6 +3460,41 @@ export class FlashSyndicateRunner {
 
     const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
 
+    // Kuotasi Router Swap AMM asli untuk Simulasi Price 2 ($5) pada saat exit (tanpa auto-buy/eksekusi on-chain)
+    let simRouterStakeUsd: number | undefined;
+    let simRouterEntryPriceUsd: number | undefined;
+    let simRouterExitPriceUsd: number | undefined;
+    let simRouterPnlPercent: number | undefined;
+    let simRouterPnlUsd: number | undefined;
+
+    if (pos.simRawBaseUnits && pos.simEntryPriceUsd && pos.simStakeUsd) {
+      simRouterStakeUsd = pos.simStakeUsd;
+      simRouterEntryPriceUsd = pos.simEntryPriceUsd;
+      const isRugSim = finalPriceUsd <= 0 || finalPnlPercent <= -99 || reason.includes('RUG') || reason === 'DEV_EARLY_REMOVE';
+      if (isRugSim) {
+        simRouterExitPriceUsd = 0;
+        simRouterPnlPercent = -100;
+        simRouterPnlUsd = -pos.simStakeUsd;
+      } else if (this.page && !this.page.isClosed()) {
+        try {
+          const simSellRoute = await getBrowserSellSwapRoute(
+            this.page,
+            pos.mint,
+            wallet,
+            pos.simRawBaseUnits,
+            pos.decimals,
+            this.settings.sellSlippagePercent,
+            1
+          );
+          if (simSellRoute.ok && simSellRoute.impliedPriceUsd && simSellRoute.impliedPriceUsd > 0) {
+            simRouterExitPriceUsd = simSellRoute.impliedPriceUsd;
+            simRouterPnlPercent = ((simRouterExitPriceUsd - pos.simEntryPriceUsd) / pos.simEntryPriceUsd) * 100;
+            simRouterPnlUsd = (simRouterPnlPercent / 100) * pos.simStakeUsd;
+          }
+        } catch {}
+      }
+    }
+
     const record: FlashTradeRecord = {
       laneId,
       laneName: def.name,
@@ -3437,6 +3519,13 @@ export class FlashSyndicateRunner {
       priceSnapshots: pos.priceSnapshots || [],
       distributionWaitSeconds: pos.distributionWaitSeconds || 0,
       entryClassification: pos.entryClassification || '⚡ INSTANT (0s)',
+      ...(simRouterPnlPercent !== undefined ? {
+        simRouterStakeUsd,
+        simRouterEntryPriceUsd,
+        simRouterExitPriceUsd,
+        simRouterPnlPercent: Number(simRouterPnlPercent.toFixed(2)),
+        simRouterPnlUsd: Number((simRouterPnlUsd || 0).toFixed(2)),
+      } : {}),
     };
 
     // Update Statistik Lane Masing-Masing
