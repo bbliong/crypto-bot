@@ -70,55 +70,6 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       devWatcherState = JSON.parse(readFileSync(devStateFile, 'utf8'));
     } catch {}
   }
-
-  // Load Flash Trade multi-lane history (from data/follower-flash/trades.jsonl)
-  let flashSolUsd = 73.0;
-  try {
-    const fwPath = join(dataDir, 'follower-flash', 'flash-wallet.json');
-    if (existsSync(fwPath)) {
-      const fw = JSON.parse(readFileSync(fwPath, 'utf8'));
-      if (Number(fw.solUsd) > 0) flashSolUsd = Number(fw.solUsd);
-    }
-  } catch {}
-  let flashTrades = [];
-  try {
-    const ftPath = join(dataDir, 'follower-flash', 'trades.jsonl');
-    if (existsSync(ftPath)) {
-      const seen = new Map();
-      const lines = readFileSync(ftPath, 'utf8').split('\n').map(l => l.trim()).filter(Boolean);
-      for (const l of lines) {
-        try {
-          const item = JSON.parse(l);
-          if (!item || !item.mint) continue;
-          const key = `${item.laneId}_${item.mint}_${item.entryTime}`;
-          const prev = seen.get(key);
-          if (!prev || (prev.pnlPercent === 0 && item.pnlPercent !== 0)) {
-            seen.set(key, {
-              laneId: item.laneId,
-              mint: item.mint,
-              symbol: item.symbol || '',
-              tokenName: item.tokenName || item.name || '',
-              entryTime: item.entryTime || 0,
-              elapsedSeconds: item.elapsedSeconds || 0,
-              entryPriceUsd: item.entryPriceUsd || 0,
-              exitPriceUsd: item.exitPriceUsd || 0,
-              stakeUsd: item.stakeUsd,
-              pnlPercent: item.pnlPercent || 0,
-              pnlUsd: item.pnlUsd,
-              pnlSol: item.pnlSol,
-              exitReason: item.exitReason || '',
-              isRealTrade: Boolean(item.isRealTrade),
-              entryClassification: item.entryClassification || '',
-            });
-          }
-        } catch {}
-      }
-      flashTrades = Array.from(seen.values())
-        .filter(t => cutoffMs <= 0 || (t.entryTime || 0) >= cutoffMs)
-        .sort((a, b) => (b.entryTime || 0) - (a.entryTime || 0))
-        .slice(0, 150);
-    }
-  } catch {}
   const isAutoBuyEnabled = Boolean(autobuyConfig.enabled);
   let activeScenario = String(autobuyConfig.autobuyScenario || (isAutoBuyEnabled ? 'BOTH' : 'OFF')).toUpperCase();
   if (!isAutoBuyEnabled && activeScenario !== 'DRY_RUN') activeScenario = 'OFF';
@@ -223,6 +174,64 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
   const ap_flash_runner_18_g = data.ap_flash_runner_18_g || { name: '🛡️⚡ AP-FLASH-RUNNER 18% [GUARDED V2]', description: 'GUARDED V2 · Saldo Awal $40.00. Modal $5.00. Gen 1-3 + P1 Zero-Lag Dump Protector (<100ms) + P2 Pre-Entry Gate (Anti-Dev Dump & Whale Retain >= 70%). Canary Exit, Net TP +18%, Timeout 14s, SL -10%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_smartmoney_convergence_30 = data.ap_smartmoney_convergence_30 || { name: '🚀🧠 AP-SMARTMONEY [MOONSHOT SCALP 18%]', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Dual-Path Trigger (BC>=5 OR 5mk $800) + Clean CTO (dev close) + Twitter 0 rename + Holders 80-5000. Exit: Net TP +18%, Canary Exit $40, Timeout 30s, SL -10%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
   const ap_smartmoney_convergence_30_g = data.ap_smartmoney_convergence_30_g || { name: '🚀💎 AP-SMARTMONEY [MOONSHOT RUNNER 35%]', description: 'PAPER ONLY · Saldo Awal $40.00. Modal $5.00/entry. Dual-Path Trigger (BC>=5 OR 5mk $800) + Clean CTO (dev close) + Twitter 0 rename + Holders 80-5000. Exit: Net TP +35%, Canary Exit $50, Timeout 60s, SL -12%.', availableCash: 40.0, investedCash: 0, realizedPnl: 0, wins: 0, losses: 0, totalTrades: 0, openPositions: [], closedTrades: [], recentEvents: [] };
+
+  // Load Multi-Scenario execution history from all 18 cards displayed on /golden
+  const GOLDEN_SCENARIO_CARDS = [
+    { id: 'ap_smartmoney_convergence_30', short: '🚀🧠 SmartMoney 18%', color: '#10b981', guarded: false, obj: ap_smartmoney_convergence_30 },
+    { id: 'ap_smartmoney_convergence_30_g', short: '🚀💎 SmartMoney 35%', color: '#059669', guarded: true, obj: ap_smartmoney_convergence_30_g },
+    { id: 'ap_flash_runner_18', short: '⚡ FlashRunner 18%', color: '#eab308', guarded: false, obj: ap_flash_runner_18 },
+    { id: 'ap_flash_runner_18_g', short: '🛡️⚡ FlashRunner 18% [G]', color: '#facc15', guarded: true, obj: ap_flash_runner_18_g },
+    { id: 'ap_bluechip_syndicate_30', short: '💎 Titan Bluechip', color: '#0ea5e9', guarded: false, obj: ap_bluechip_syndicate_30 },
+    { id: 'ap_bluechip_syndicate_30_g', short: '🛡️💎 Titan Bluechip [G]', color: '#38bdf8', guarded: true, obj: ap_bluechip_syndicate_30_g },
+    { id: 'ap_pattern15s_30', short: '💎 Pattern15s 30%', color: '#06b6d4', guarded: false, obj: ap_pattern15s_30 },
+    { id: 'ap_pattern15s_30_g', short: '🛡️ Pattern15s [G]', color: '#22d3ee', guarded: true, obj: ap_pattern15s_30_g },
+    { id: 'ap_golden_rules_30', short: '👑 GoldenRules 30%', color: '#f59e0b', guarded: false, obj: ap_golden_rules_30 },
+    { id: 'ap_golden_rules_30_g', short: '🛡️ GoldenRules [G]', color: '#fbbf24', guarded: true, obj: ap_golden_rules_30_g },
+    { id: 'ap_trifecta_allgen_30', short: '⚡ Trifecta AllGen', color: '#10b981', guarded: false, obj: ap_trifecta_allgen_30 },
+    { id: 'ap_trifecta_allgen_30_g', short: '🛡️ Trifecta AllGen [G]', color: '#34d399', guarded: true, obj: ap_trifecta_allgen_30_g },
+    { id: 'ap_trifecta_lategen_30', short: '🏹 Trifecta LateGen', color: '#8b5cf6', guarded: false, obj: ap_trifecta_lategen_30 },
+    { id: 'ap_trifecta_lategen_30_g', short: '🛡️ Trifecta LateGen [G]', color: '#a78bfa', guarded: true, obj: ap_trifecta_lategen_30_g },
+    { id: 'ap_lategen_30', short: '🎯 LateGen 30%', color: '#ec4899', guarded: false, obj: ap_lategen_30 },
+    { id: 'ap_lategen_30_g', short: '🛡️ LateGen [G]', color: '#f472b6', guarded: true, obj: ap_lategen_30_g },
+    { id: 'ap_lategen_moon_100', short: '🌕 LateGen Moon 100%', color: '#a855f7', guarded: false, obj: ap_lategen_moon_100 },
+    { id: 'ap_lategen_moon_100_g', short: '🛡️ LateGen Moon [G]', color: '#c084fc', guarded: true, obj: ap_lategen_moon_100_g },
+  ];
+
+  const goldenAllTrades = [];
+  const goldenCardCounts = {};
+  for (const card of GOLDEN_SCENARIO_CARDS) {
+    const stats = getScenarioStats(card.obj, cutoffMs);
+    goldenCardCounts[card.id] = stats.trades.length;
+    for (const t of stats.trades) {
+      const openedAt = t.openedAt ? (t.openedAt > 1e11 ? t.openedAt : t.openedAt * 1000) : 0;
+      const closedAt = getTradeTimestamp(t);
+      const durSec = openedAt > 0 && closedAt >= openedAt ? Math.round((closedAt - openedAt) / 1000) : 0;
+      const invested = Number(t.totalInvestedUsd ?? t.stakeUsd ?? 5);
+      const pnlUsd = Number(t.realizedPnlUsd ?? t.netPnlUsd ?? 0);
+      const returned = Number(t.totalReturnedUsd ?? Math.max(0, invested + pnlUsd));
+      const roiPct = t.roiPct !== undefined ? Number(t.roiPct) : (invested > 0 ? (pnlUsd / invested) * 100 : 0);
+      goldenAllTrades.push({
+        scenarioId: card.id,
+        scenarioShort: card.short,
+        scenarioColor: card.color,
+        guarded: card.guarded,
+        mint: t.mint || '',
+        symbol: t.symbol || '',
+        tokenName: t.tokenName || '',
+        closedAt,
+        durSec,
+        invested,
+        returned,
+        roiPct,
+        pnlUsd,
+        isWin: t.isWin === true || pnlUsd > 0,
+        exitReason: t.exitReason || '-',
+      });
+    }
+  }
+  goldenAllTrades.sort((a, b) => (b.closedAt || 0) - (a.closedAt || 0));
+  const flashTrades = goldenAllTrades.slice(0, 300);
+  const flashSolUsd = 73.0;
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const realByCard = {
@@ -1780,43 +1789,36 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       ${renderScenarioCard(ap_lategen_moon_100_g, '#a855f7', 'sce_lategen_moon_100_g')}
     </div>
 
-    <!-- ✅ RIWAYAT LENGKAP EKSEKUSI FLASH TRADE (KOMPARASI MULTI-LANE) -->
+    <!-- ✅ RIWAYAT LENGKAP EKSEKUSI MULTI-SKENARIO (18 CARD AP-RUNNER) -->
     <div class="history-card">
       <div class="history-header" style="flex-direction: column; gap: 14px; align-items: stretch;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
           <div>
             <h2 style="font-size: 1.1rem; font-weight: 700; color: #f8fafc;">
-              ✅ Riwayat Lengkap Eksekusi Flash Trade (Komparasi Multi-Lane)
+              ✅ Riwayat Lengkap Eksekusi Multi-Skenario (Semua ${GOLDEN_SCENARIO_CARDS.length} Card)
             </h2>
             <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 2px;">
-              Menampilkan data kuotasi swap AMM asli dalam Dollar ($ USD), durasi hold, dan alasan exit per skenario
+              Menampilkan riwayat trade seluruh ${GOLDEN_SCENARIO_CARDS.length} skenario AP-RUNNER (Baseline vs Guarded), durasi hold, modal, ROI %, dan alasan exit
             </div>
           </div>
           <span class="tag-pill reason-tp" id="flash-history-counter">0 trade</span>
         </div>
 
-        <div class="lane-filter-group" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #0b1120; padding: 8px 12px; border-radius: 10px; border: 1px solid #1e293b;">
+        <div class="lane-filter-group" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; background: #0b1120; padding: 10px 12px; border-radius: 10px; border: 1px solid #1e293b;">
           <span style="font-size: 0.78rem; font-weight: 700; color: #94a3b8; margin-right: 4px; display: inline-flex; align-items: center; gap: 4px;">
-            <span>🎯</span> Filter Lane:
+            <span>🎯</span> Filter Skenario (${GOLDEN_SCENARIO_CARDS.length}):
           </span>
           <button class="lane-btn active" onclick="setFlashLaneFilter('all', this)">
-            🌐 Semua Lane (<span id="flash-count-all">0</span>)
+            🌐 Semua (${goldenAllTrades.length})
           </button>
-          <button class="lane-btn" onclick="setFlashLaneFilter('lane1', this)">
-            ⚡ Lane 1: Scalper 45s (<span id="flash-count-lane1">0</span>)
+          <button class="lane-btn" onclick="setFlashLaneFilter('guarded', this)">
+            🛡️ Semua Guarded (${goldenAllTrades.filter(t => t.guarded).length})
           </button>
-          <button class="lane-btn" onclick="setFlashLaneFilter('lane2', this)">
-            🚀 Lane 2: Moonbag 60s (<span id="flash-count-lane2">0</span>)
-          </button>
-          <button class="lane-btn" onclick="setFlashLaneFilter('lane3', this)">
-            🛡️ Lane 3: Sentinel 18s (<span id="flash-count-lane3">0</span>)
-          </button>
-          <button class="lane-btn" onclick="setFlashLaneFilter('lane4', this)">
-            🧪 Lane 4: No-Stale-Dev (<span id="flash-count-lane4">0</span>)
-          </button>
-          <button class="lane-btn" onclick="setFlashLaneFilter('lane5', this)">
-            🧠 Lane 5: AI Adaptive (<span id="flash-count-lane5">0</span>)
-          </button>
+          ${GOLDEN_SCENARIO_CARDS.map(c => `
+            <button class="lane-btn" onclick="setFlashLaneFilter('${c.id}', this)" style="border-left: 3px solid ${c.color};">
+              ${c.short} (${goldenCardCounts[c.id] || 0})
+            </button>
+          `).join('')}
         </div>
       </div>
 
@@ -1824,13 +1826,12 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
         <table class="pos-table" style="font-size: 0.82rem; min-width: 720px;">
           <thead>
             <tr>
-              <th>Skenario Lane</th>
+              <th>Skenario Card</th>
               <th>Token &amp; GMGN</th>
               <th>Waktu (WIB)</th>
               <th>Durasi</th>
-              <th>Entry &rarr; Exit Price ($)</th>
-              <th>Modal ($ USD)</th>
-              <th>PnL %</th>
+              <th>Modal &rarr; Return ($)</th>
+              <th>ROI %</th>
               <th>Realized PnL ($ USD)</th>
               <th>Alasan Exit</th>
             </tr>
@@ -2030,60 +2031,41 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
     }
 
     function renderFlashHistory() {
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
-      setTxt('flash-count-all', FLASH_TRADES.length);
-      setTxt('flash-count-lane1', FLASH_TRADES.filter(t => t.laneId === 'lane1').length);
-      setTxt('flash-count-lane2', FLASH_TRADES.filter(t => t.laneId === 'lane2').length);
-      setTxt('flash-count-lane3', FLASH_TRADES.filter(t => t.laneId === 'lane3').length);
-      setTxt('flash-count-lane4', FLASH_TRADES.filter(t => t.laneId === 'lane4').length);
-      setTxt('flash-count-lane5', FLASH_TRADES.filter(t => t.laneId === 'lane5').length);
-
-      const list = activeFlashLane === 'all' ? FLASH_TRADES : FLASH_TRADES.filter(t => t.laneId === activeFlashLane);
-      setTxt('flash-history-counter', list.length + ' trade');
+      const list = activeFlashLane === 'all'
+        ? FLASH_TRADES
+        : (activeFlashLane === 'guarded'
+            ? FLASH_TRADES.filter(t => t.guarded)
+            : FLASH_TRADES.filter(t => t.scenarioId === activeFlashLane));
+      const counterEl = document.getElementById('flash-history-counter');
+      if (counterEl) counterEl.innerText = list.length + ' trade';
 
       const tbody = document.getElementById('flash-history-tbody');
       if (!tbody) return;
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada jendela waktu ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada filter / jendela waktu ini.</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.map(t => {
-        const pnlPct = Number(t.pnlPercent || 0);
-        const sign = pnlPct > 0 ? '+' : '';
-        const pColor = pnlPct > 0 ? '#10b981' : (pnlPct < 0 ? '#f43f5e' : '#94a3b8');
-        const tWib = new Date(t.entryTime).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' });
-        const tStakeUsd = (t.stakeUsd || 5.0).toFixed(2);
-        const tPnlUsd = (t.pnlUsd !== undefined ? t.pnlUsd : ((t.pnlSol || 0) * FLASH_SOL_USD)).toFixed(2);
-        const realBadge = t.isRealTrade ? ' <span class="tag-pill" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981; font-size:9px; padding:1px 5px;">⚡ REAL</span>' : '';
+        const pnlUsd = Number(t.pnlUsd || 0);
+        const roiPct = Number(t.roiPct || 0);
+        const sign = pnlUsd > 0 ? '+' : '';
+        const pColor = t.isWin ? '#10b981' : (pnlUsd < 0 ? '#f43f5e' : '#94a3b8');
+        const tWib = t.closedAt ? new Date(t.closedAt).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-';
 
-        let lTag = '<span class="tag-pill" style="background:#1e293b; color:#818cf8; border:1px solid #334155;">⚡ Lane 1</span>';
-        if (t.laneId === 'lane2') lTag = '<span class="tag-pill" style="background:#0f172a; color:#06b6d4; border:1px solid #0891b2;">🚀 Lane 2</span>';
-        else if (t.laneId === 'lane3') lTag = '<span class="tag-pill" style="background:#0f172a; color:#10b981; border:1px solid #059669;">🛡️ Lane 3</span>';
-        else if (t.laneId === 'lane4') lTag = '<span class="tag-pill" style="background:#2e1065; color:#d8b4fe; border:1px solid #9333ea;">🧪 Lane 4</span>';
-        else if (t.laneId === 'lane5') lTag = '<span class="tag-pill" style="background:#0c4a6e; color:#38bdf8; border:1px solid #0284c7;">🧠 Lane 5</span>';
+        const sTag = '<span class="tag-pill" style="background:#0f172a; color:' + t.scenarioColor + '; border:1px solid ' + t.scenarioColor + ';">' + escapeFlashHtml(t.scenarioShort) + '</span>';
 
-        const isRugTrade = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
+        const isRugTrade = roiPct <= -99 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason.includes('TIMEOUT') && pnlUsd <= -t.invested * 0.95));
         let rClass = 'tag-pill';
-        if (isRugTrade || t.exitReason === 'ZERO_LAG_DEV_DUMP') rClass += ' reason-rug';
-        else if (t.exitReason === 'TAKE_PROFIT') rClass += ' reason-tp';
+        if (isRugTrade) rClass += ' reason-rug';
+        else if (t.isWin) rClass += ' reason-tp';
         else if (t.exitReason && t.exitReason.includes('TIMEOUT')) rClass += ' reason-to';
-        else if (t.exitReason === 'STOP_LOSS') rClass += ' reason-sl';
-        const reasonLabel = isRugTrade ? ('🚨 RUGPULL (' + (t.exitReason || '-100%') + ')') : (t.exitReason || '-');
-
-        const entryBadge = t.entryClassification
-          ? '<br><span style="font-size:9px; padding:1px 5px; border-radius:3px; font-weight:600; ' +
-            (t.entryClassification.includes('INSTANT')
-              ? 'background:#064e3b; color:#34d399; border:1px solid #059669;'
-              : 'background:#3b0764; color:#c084fc; border:1px solid #7e22ce;') +
-            '">' + escapeFlashHtml(t.entryClassification) + '</span>'
-          : '';
+        else rClass += ' reason-sl';
 
         const tName = t.tokenName || '';
-        const tSym = (t.symbol && t.symbol !== 'SYNDICATE') ? t.symbol : '';
+        const tSym = t.symbol || '';
         let displayName = tSym || tName || 'Token';
         if (tName && tSym && tName.toUpperCase() !== tSym.toUpperCase()) displayName = tName + ' (' + tSym + ')';
-        else if (tName) displayName = tName;
 
         const gmgnTokenUrl = 'https://gmgn.ai/sol/token/' + t.mint;
         const tokenDisplay =
@@ -2094,19 +2076,17 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
             '<a href="' + gmgnTokenUrl + '" target="_blank" rel="noopener" class="mono" style="font-size: 10px; color: #94a3b8; text-decoration: underline;">' +
               (t.mint ? t.mint.slice(0, 6) + '...' + t.mint.slice(-4) : '') +
             '</a>' +
-            entryBadge +
           '</div>';
 
         return '<tr>' +
-          '<td>' + lTag + realBadge + '</td>' +
+          '<td>' + sTag + '</td>' +
           '<td>' + tokenDisplay + '</td>' +
           '<td class="mono">' + tWib + '</td>' +
-          '<td class="mono">' + (t.elapsedSeconds || 0) + 's</td>' +
-          '<td class="mono" style="font-size:11px;">$' + (t.entryPriceUsd || 0).toFixed(6) + ' &rarr; $' + (t.exitPriceUsd || 0).toFixed(6) + '</td>' +
-          '<td class="mono">$' + tStakeUsd + '</td>' +
-          '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + pnlPct.toFixed(1) + '%</td>' +
-          '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + '$' + tPnlUsd + '</td>' +
-          '<td><span class="' + rClass + '">' + escapeFlashHtml(reasonLabel) + '</span></td>' +
+          '<td class="mono">' + (t.durSec || 0) + 's</td>' +
+          '<td class="mono" style="font-size:11px;">$' + t.invested.toFixed(2) + ' &rarr; $' + t.returned.toFixed(2) + '</td>' +
+          '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + (roiPct > 0 ? '+' : '') + roiPct.toFixed(1) + '%</td>' +
+          '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + '$' + pnlUsd.toFixed(2) + '</td>' +
+          '<td><span class="' + rClass + '">' + escapeFlashHtml(t.exitReason) + '</span></td>' +
         '</tr>';
       }).join('');
     }
