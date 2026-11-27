@@ -608,6 +608,7 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       --purple: #a855f7;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
     body {
       background: var(--bg-dark);
       color: #f1f5f9;
@@ -666,10 +667,10 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       gap: 16px;
       margin-bottom: 24px;
     }
-    /* 3 Columns Scenario Grid (Compact) */
+    /* 2 Columns Scenario Grid (Matches /x layout) */
     .scenarios-grid-3col {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
       margin-bottom: 24px;
     }
@@ -1200,6 +1201,39 @@ export function render3ScenariosLiveHtml({ dataDir = defaultDataDir, timeWindow 
       align-items: center;
       font-size: 0.8rem;
       color: #cbd5e1;
+    }
+
+    /* Mobile-First Responsive Layout (Unified with /x) */
+    @media (max-width: 768px) {
+      body { padding: 12px 10px 28px; }
+      .header { gap: 10px; margin-bottom: 14px; padding-bottom: 12px; }
+      .header-title h1 { font-size: 1.18rem; gap: 6px; flex-wrap: wrap; }
+      .header-subtitle { font-size: 0.78rem; }
+      .nav-group { width: 100%; gap: 6px; }
+      .nav-btn { padding: 8px 11px; font-size: 0.78rem; min-height: 38px; justify-content: center; flex: 1 1 auto; }
+      .autobuy-bar { padding: 14px 12px; margin-bottom: 16px; gap: 12px; }
+      .autobuy-title { font-size: 0.9rem; flex-wrap: wrap; gap: 6px; }
+      .autobuy-sub { font-size: 0.78rem; }
+      .scenario-radio-grid { grid-template-columns: 1fr !important; gap: 8px; }
+      .scenario-radio-card { padding: 12px; min-height: 52px; }
+      .time-filter-card { padding: 12px; gap: 10px; margin-bottom: 14px; }
+      .time-filter-buttons { width: 100%; gap: 6px; }
+      .time-btn { flex: 1 1 calc(33% - 6px); justify-content: center; padding: 7px 8px; font-size: 0.74rem; }
+      .window-active-banner { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; }
+      .scenarios-grid, .scenarios-grid-3col { grid-template-columns: 1fr; gap: 12px; margin-bottom: 16px; }
+      .scenario-panel { padding: 13px 12px; gap: 10px; }
+      .panel-title { flex-wrap: wrap; gap: 6px; font-size: 0.92rem; }
+      .stat-mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .mini-stat { padding: 7px 8px; min-width: 0; }
+      .mini-val { font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; }
+      .mini-sub { font-size: 0.62rem; }
+      .stake-form-grid-2 { grid-template-columns: 1fr; }
+      .btn-stake-save { width: 100%; min-height: 44px; font-size: 0.86rem; }
+      .pos-table th, .pos-table td { padding: 6px 6px; font-size: 0.72rem; }
+    }
+    @media (max-width: 420px) {
+      .stat-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .time-btn { flex: 1 1 calc(50% - 6px); }
     }
   </style>
 </head>
