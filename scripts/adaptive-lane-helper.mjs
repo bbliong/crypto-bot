@@ -109,6 +109,9 @@ if (cmd === 'report') {
       reason: r.rejectReason,
       end: r.endReason,
       lp: r.initLpPct,
+      removedAtSec: r.removedAtSec,
+      watchSec: r.watchDurationSec,
+      peakGainPct: r.peakGainPct,
       peakAmm: r.peakAmmPnlPct,
     })),
     hierarchy: hierarchy ? {

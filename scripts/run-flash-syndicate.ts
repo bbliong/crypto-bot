@@ -1031,10 +1031,11 @@ export class FlashSyndicateRunner {
   }
 
   private finalizeAllShadowWatchesOnNewToken(newMint: string): void {
-    for (const oldMint of [...this.shadowRejectedWatches.keys()]) {
-      if (oldMint !== newMint) {
-        this.finalizeShadowRejectedWatch(oldMint, 'LEAD_SWITCHED_TOKEN');
-      }
+    // Pertahankan hingga 4 shadow watch paralel agar token yang baru selesai swap tetap terpantau WS hingga LP ditarik
+    const keys = [...this.shadowRejectedWatches.keys()].filter((k) => k !== newMint);
+    while (keys.length >= 4) {
+      const oldest = keys.shift();
+      if (oldest) this.finalizeShadowRejectedWatch(oldest, 'SHADOW_QUEUE_LIMIT');
     }
   }
 
@@ -1045,10 +1046,10 @@ export class FlashSyndicateRunner {
     rejectReason: string;
     initLpPct: number;
     tracker?: WsPoolTracker;
+    firstPriceUsdRef?: number;
   }): void {
-    const { mint, symbol, poolCreatedAtMs, rejectReason, initLpPct, tracker } = params;
+    const { mint, symbol, poolCreatedAtMs, rejectReason, initLpPct, tracker, firstPriceUsdRef } = params;
     if (this.shadowRejectedWatches.has(mint)) return;
-    // Tutup shadow watch token lama karena Lead hanya fokus 1 token per siklus
     this.finalizeAllShadowWatchesOnNewToken(mint);
 
     const rejectedAtMs = Date.now();
@@ -1076,13 +1077,13 @@ export class FlashSyndicateRunner {
       uniqueBuyers: new Set<string>(tracker ? tracker.uniqueBuyers : []),
       syndicateBundlers: new Set<string>(tracker ? tracker.syndicateBundlers : []),
       seenHashes: new Set<string>(tracker ? tracker.seenHashes : []),
-      firstPriceUsd: null,
-      peakPriceUsd: 0,
-      lastPriceUsd: null,
+      firstPriceUsd: firstPriceUsdRef && firstPriceUsdRef > 0 ? firstPriceUsdRef : null,
+      peakPriceUsd: firstPriceUsdRef && firstPriceUsdRef > 0 ? firstPriceUsdRef : 0,
+      lastPriceUsd: firstPriceUsdRef && firstPriceUsdRef > 0 ? firstPriceUsdRef : null,
       lastSnapSec: -2,
       priceSnapshots: [],
-      firstAmmPriceUsd: null,
-      peakAmmPriceUsd: 0,
+      firstAmmPriceUsd: firstPriceUsdRef && firstPriceUsdRef > 0 ? firstPriceUsdRef : null,
+      peakAmmPriceUsd: firstPriceUsdRef && firstPriceUsdRef > 0 ? firstPriceUsdRef : 0,
       ammSnapshots: [],
       ammPoller: null,
       ammInFlight: false,
@@ -3542,6 +3543,30 @@ export class FlashSyndicateRunner {
       lane.investedCash = 0;
     }
     lane.closedTrades.unshift(record);
+
+    // Jika semua lane & detached positions untuk mint ini sudah selesai, lanjut pantau di Shadow Watch via WS hingga LP ditarik
+    const stillOpenElsewhere =
+      Object.values(this.lanes).some((l) => l.openPosition?.mint === pos.mint) ||
+      this.detachedPositions.some((d) => d.mint === pos.mint);
+    const isAlreadyRug =
+      finalPnlPercent <= -99 ||
+      finalPriceUsd <= 0 ||
+      reason.includes('RUG') ||
+      reason === 'EMERGENCY_LP_REMOVE' ||
+      reason === 'LP_DEAD_NO_ROUTE' ||
+      reason === 'DEV_EARLY_REMOVE';
+    if (!stillOpenElsewhere && !isAlreadyRug && !this.shadowRejectedWatches.has(pos.mint)) {
+      this.startShadowRejectedWatch({
+        mint: pos.mint,
+        symbol: pos.symbol,
+        poolCreatedAtMs: pos.poolCreatedAtMs || pos.entryTime,
+        rejectReason: 'POST_EXIT_SHADOW',
+        initLpPct: this.wsPoolTrackers.get(pos.mint)?.initLpPct || 0,
+        tracker: this.wsPoolTrackers.get(pos.mint),
+        firstPriceUsdRef: pos.entryPriceUsd,
+      });
+      this.logActivity(`👁️ [POST-EXIT SHADOW] Semua lane selesai pada ${pos.symbol} (${pos.mint.slice(0, 8)}...) — lanjut pantau WS hingga LP ditarik (maks 10m).`);
+    }
 
     const sign = finalPnlPercent >= 0 ? '+' : '';
     this.logActivity(`🏁 [${def.name} CLOSED] ${pos.symbol} | Reason: ${reason} | Durasi: ${elapsedSec}s | PnL: ${sign}${finalPnlPercent.toFixed(1)}% (${sign}$${finalPnlUsd.toFixed(2)} USD) | Entry: ${pos.entryClassification || '⚡ INSTANT (0s)'}`, laneId);
