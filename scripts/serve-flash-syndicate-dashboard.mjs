@@ -1451,8 +1451,8 @@ function renderFullGoldenStyleDashboardHtml() {
           const tStakeUsd = Number(t.stakeUsd || 5.0);
           const tPnlUsdNum = Number(t.pnlUsd !== undefined ? t.pnlUsd : ((t.pnlSol || 0) * liveSolUsd));
           const isRugTradeFee = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
-          const cfgPri = Number(settings.priorityFeeSol ?? 0.0001);
-          const cfgTip = Number(settings.tipFeeSol ?? 0.0001);
+          const cfgPri = Number(s.priorityFeeSol ?? 0.0001);
+          const cfgTip = Number(s.tipFeeSol ?? 0.0001);
           const txCount = isRugTradeFee ? 1 : 2;
           const gasFeeUsd = txCount * (cfgPri + cfgTip + 0.000025) * liveSolUsd;
           const swapFeeUsd = tStakeUsd * (isRugTradeFee ? 0.01 : 0.02);
