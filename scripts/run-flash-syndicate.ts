@@ -2738,13 +2738,21 @@ export class FlashSyndicateRunner {
       preferredPairAddress
     );
 
-    if (
+    for (
+      let decoyRetry = 0;
+      decoyRetry < 8 &&
       preferredPairAddress &&
       buyRoute.ok &&
       buyRoute.quote &&
-      String(buyRoute.quote.exchange || '').toLowerCase().includes('meteora')
+      String(buyRoute.quote.exchange || '').toLowerCase().includes('meteora');
+      decoyRetry++
     ) {
-      await new Promise((r) => setTimeout(r, 400));
+      if (decoyRetry === 0) {
+        this.logActivity(
+          `⏳ [DECOY POOL GUARD] ${mint.slice(0, 8)} rute awal GMGN masih ke ${buyRoute.quote.exchange}; menunggu indeks PumpSwap ${preferredPairAddress.slice(0, 8)} (maks 8x/2.5s)...`
+        );
+      }
+      await new Promise((r) => setTimeout(r, 2500));
       buyRoute = await getBrowserBuySwapRoute(
         this.page,
         mint,
@@ -2764,7 +2772,7 @@ export class FlashSyndicateRunner {
       String(buyRoute.quote.exchange || '').toLowerCase().includes('meteora')
     ) {
       this.logActivity(
-        `⛔ [DECOY POOL GUARD] ${mint.slice(0, 8)} rute beli masih diarahkan ke ${buyRoute.quote.exchange} padahal pool utama PumpSwap ${preferredPairAddress.slice(0, 8)} — batal entry`
+        `⛔ [DECOY POOL GUARD] ${mint.slice(0, 8)} rute beli masih diarahkan ke ${buyRoute.quote.exchange} setelah 8x retry padahal pool utama PumpSwap ${preferredPairAddress.slice(0, 8)} — batal entry`
       );
       return;
     }
