@@ -202,6 +202,7 @@ interface WsPoolTracker {
   initLpPct: number;
   currentLpPct: number;
   initPostLeadMm: boolean;
+  isPumpSwap?: boolean;
   leadMmBuySol: number;
   buyCount: number;
   sellCount: number;
@@ -1247,9 +1248,10 @@ export class FlashSyndicateRunner {
     );
   }
 
-  private async extractTxLaunchInfo(sig: string): Promise<{ mint: string; blockTimeMs: number; initLpPct: number; initPostLeadMm: boolean; isRemoveAll: boolean; solExtracted: number } | null> {
+  private async extractTxLaunchInfo(sig: string): Promise<{ mint: string; blockTimeMs: number; initLpPct: number; initPostLeadMm: boolean; isRemoveAll: boolean; solExtracted: number; isPumpSwap: boolean } | null> {
     const rpcUrl = getSolanaRpcUrl();
     const POOL_AUTH = 'HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC';
+    const PUMPSWAP_PROGRAM = 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA';
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const res = await fetch(rpcUrl, {
@@ -1284,22 +1286,36 @@ export class FlashSyndicateRunner {
           }
         }
         if (mint) {
+          const logs: string[] = result?.meta?.logMessages || [];
+          const isPumpSwap = logs.some((l) => l.includes(PUMPSWAP_PROGRAM));
           let lpTok = 0;
           for (const b of balances) {
             if (b.mint === mint && b.owner === POOL_AUTH) {
               lpTok += Number(b.uiTokenAmount?.uiAmount || 0);
             }
           }
+          if (lpTok === 0 && isPumpSwap) {
+            const wsolPoolOwners = new Set<string>();
+            for (const b of balances) {
+              if (b.mint === 'So11111111111111111111111111111111111111112' && b.owner && Number(b.uiTokenAmount?.uiAmount || 0) >= 1) {
+                wsolPoolOwners.add(b.owner);
+              }
+            }
+            for (const b of balances) {
+              if (b.mint === mint && b.owner && wsolPoolOwners.has(b.owner)) {
+                lpTok += Number(b.uiTokenAmount?.uiAmount || 0);
+              }
+            }
+          }
           const initLpPct = lpTok > 0 ? Math.min(100, (lpTok / 1_000_000_000) * 100) : 100;
           const blockTimeMs = result?.blockTime ? Number(result.blockTime) * 1000 : Date.now();
-          const logs: string[] = result?.meta?.logMessages || [];
           const initPostLeadMm = !logs.some((l) => l.includes('InitializeCustomizablePool') || l.includes('InitializePool'));
           const isRemoveAll = logs.some((l) => l.includes('RemoveAllLiquidity'));
           const feePayerSolDelta = (preBalancesSol.length && postBalancesSol.length)
             ? (Number(postBalancesSol[0]) - Number(preBalancesSol[0])) / 1e9
             : 0;
           const solExtracted = Math.max(0, Number(feePayerSolDelta.toFixed(4)));
-          return { mint, blockTimeMs, initLpPct, initPostLeadMm, isRemoveAll, solExtracted };
+          return { mint, blockTimeMs, initLpPct, initPostLeadMm, isRemoveAll, solExtracted, isPumpSwap };
         }
         if (attempt < 3) await new Promise((r) => setTimeout(r, 200));
       } catch {
@@ -1423,23 +1439,25 @@ export class FlashSyndicateRunner {
       this.enteredMints.add(mint);
 
       // 3. Penegakan Umur Pool On-Chain:
-      // Mode A (Direct DAMM v2, LP <95%) selalu lahir 2-4s -> batas 15s.
-      // Mode B (VirtualPool -> Migrasi 55 SOL, LP >=95%) saat bundler/Dev3 masuk umur genesis mint aslinya 22-30s -> batas 32s!
-      const baseMaxDelay = this.settings.maxEntryDelaySeconds || 15;
-      const effectiveMaxDelay = txInfo.initLpPct >= 95 ? Math.max(baseMaxDelay, 32) : baseMaxDelay;
-      const { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld } = await this.resolveTruePoolOrigin(mint, txInfo.blockTimeMs, effectiveMaxDelay);
-      if (definiteTooOld || poolAgeSec > effectiveMaxDelay) {
-        this.logActivity(`⏩ [POOL TOO OLD] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Umur pool aslinya sudah ${poolAgeSec.toFixed(1)}s (> batas ${effectiveMaxDelay}s).`);
+      // Lane 1–4 ketat pada fixedMaxDelaySec (15s Mode A / 32s Mode B),
+      // sedangkan Lane 5 adaptif memperluas pintu depan RPC hingga wsGateMaxPoolAgeSeconds (misal 90s) agar delayed wave / PumpSwap tidak terbuang di Gate 1!
+      const isModeBCandidate = !txInfo.isPumpSwap && txInfo.initLpPct >= 95;
+      const { fixedMaxDelaySec, effectiveMaxDelaySec } = this.getEntryGateLimits(isModeBCandidate);
+      const { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld } = await this.resolveTruePoolOrigin(mint, txInfo.blockTimeMs, effectiveMaxDelaySec);
+      if (definiteTooOld || poolAgeSec > effectiveMaxDelaySec) {
+        this.logActivity(`⏩ [POOL TOO OLD] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Umur pool aslinya sudah ${poolAgeSec.toFixed(1)}s (> batas ${effectiveMaxDelaySec}s).`);
         return;
       }
+      const triggerLateForFixed = poolAgeSec > fixedMaxDelaySec;
 
-      this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} (${meta.symbol}) dari ${w.label} | Umur Pool: ${poolAgeSec.toFixed(1)}s | Sisa LP Awal: ${txInfo.initLpPct.toFixed(1)}%`);
+      this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} (${meta.symbol}${txInfo.isPumpSwap ? ' | PumpSwap' : ''}) dari ${w.label} | Umur Pool: ${poolAgeSec.toFixed(1)}s | Sisa LP Awal: ${txInfo.initLpPct.toFixed(1)}%`);
       this.finalizeAllShadowWatchesOnNewToken(mint);
 
-      // 3b. Guard Anti-Trap Berbasis Rasio LP <= 55% (SOL-agnostic: tetap izinkan varian 63% yang dijaga Guard Stall +4s)
-      if (txInfo.initLpPct <= 55.0) {
-        const reason = `LOW_INIT_LP (${txInfo.initLpPct.toFixed(1)}% <= 55.0%)`;
-        this.logActivity(`⛔ [LOW INIT LP REJECT] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Rasio Sisa LP Awal hanya ${txInfo.initLpPct.toFixed(1)}% (<= 55.0% batas aman rasio LP).`);
+      // 3b. Guard Anti-Trap Berbasis Rasio LP <= 55% (khusus Meteora DAMM v2; di PumpSwap graduasi LP wajar ~10%–21% karena ~79% terjual di bonding curve)
+      const lowLpThreshold = txInfo.isPumpSwap ? 1.0 : 55.0;
+      if (txInfo.initLpPct <= lowLpThreshold) {
+        const reason = `LOW_INIT_LP (${txInfo.initLpPct.toFixed(1)}% <= ${lowLpThreshold.toFixed(1)}%)`;
+        this.logActivity(`⛔ [LOW INIT LP REJECT] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Rasio Sisa LP Awal hanya ${txInfo.initLpPct.toFixed(1)}% (<= ${lowLpThreshold.toFixed(1)}% batas aman rasio LP).`);
         this.startShadowRejectedWatch({ mint, symbol: meta.symbol, poolCreatedAtMs, rejectReason: reason, initLpPct: txInfo.initLpPct });
         return;
       }
@@ -1451,6 +1469,7 @@ export class FlashSyndicateRunner {
         initLpPct: txInfo.initLpPct,
         currentLpPct: txInfo.initLpPct,
         initPostLeadMm: txInfo.initPostLeadMm,
+        isPumpSwap: txInfo.isPumpSwap,
         leadMmBuySol: 0,
         buyCount: 0,
         sellCount: 0,
@@ -1467,13 +1486,13 @@ export class FlashSyndicateRunner {
       // 5. WebSocket Confirm-Before-Buy Gate + Dev Wallet Security Check
       try {
         const sec = await this.checkTokenSecurity(mint, poolCreatedAtMs, tracker);
-        const poolMode: 'MODE_A' | 'MODE_B' = (tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
+        const poolMode: 'MODE_A' | 'MODE_B' = (!tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
 
         if (!sec.safe) {
           this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${meta.symbol} (${mint.slice(0, 8)}...): ${sec.reason}`);
           this.startShadowRejectedWatch({ mint, symbol: meta.symbol, poolCreatedAtMs, rejectReason: sec.reason || 'REJECTED', initLpPct: tracker.initLpPct, tracker });
           if (sec.staleDevOnly) {
-            const staleTargets = this.resolveTargetLanes(poolMode, true, Boolean(sec.lateGateOnly));
+            const staleTargets = this.resolveTargetLanes(poolMode, true, Boolean(sec.lateGateOnly) || triggerLateForFixed);
             if (staleTargets.length > 0) {
               let resolvedSymbol = meta.symbol;
               let resolvedName = meta.name;
@@ -1499,7 +1518,7 @@ export class FlashSyndicateRunner {
         }
 
         // 6. Eksekusi Beli Bersamaan ke SEMUA LANE yang eligible
-        const normalTargets = this.resolveTargetLanes(poolMode, false, Boolean(sec.lateGateOnly));
+        const normalTargets = this.resolveTargetLanes(poolMode, false, Boolean(sec.lateGateOnly) || triggerLateForFixed);
         if (normalTargets.length === 0) return;
         if (!normalTargets.includes('lane5')) {
           this.logActivity(`⏸️ [LANE 5 SKIP] Entry ${resolvedSymbol} (${poolMode}) ditahan oleh Regime ${this.adaptivePolicy.regime}`, 'lane5');
@@ -1698,12 +1717,14 @@ export class FlashSyndicateRunner {
               const logs = msg.params?.result?.value?.logs || [];
               const logStr = logs.join(' ');
 
-              // Emergency Rug Monitor: jika Dev memanggil RemoveAllLiquidity / RemoveLiquidity / Withdraw pada DAMM v2, segera cek mint & cut posisi terbuka
+              // Emergency Rug Monitor: jika Dev memanggil RemoveAllLiquidity / RemoveLiquidity / Withdraw pada DAMM v2 atau PumpSwap, segera cek mint & cut posisi terbuka
               const isDevRemoveLiquidity =
                 w.role === 'DEV' &&
                 (logStr.includes('RemoveAllLiquidity') ||
                   logStr.includes('RemoveLiquidity') ||
-                  (logStr.includes('Instruction: Withdraw') && logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG')));
+                  (logStr.includes('Instruction: Withdraw') &&
+                    (logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') ||
+                      logStr.includes('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'))));
               if (isDevRemoveLiquidity) {
                 void this.handleOnchainRemoveLiquidity(sig, w, logStr);
               }
@@ -1844,10 +1865,10 @@ export class FlashSyndicateRunner {
         : { ...sec, waitedSeconds: 0, classification: '⛔ REJECTED' };
     }
 
-    const initModeB = tracker.initLpPct >= 95 && tracker.currentLpPct >= 90;
+    const initModeB = !tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90;
     const effectiveGateSec = !initModeB && lane5CanExtendGate ? configuredGateSec : 35;
     const maxPoolWaitMs = effectiveGateSec * 1000;
-    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (Mode: ${initModeB ? 'B/Migrated' : 'A/Direct'} | LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=${initModeB ? '30s & wait <3s' : `${effectiveGateSec}s`})`);
+    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (Mode: ${initModeB ? 'B/Migrated' : (tracker.isPumpSwap ? 'A/PumpSwap' : 'A/Direct')} | LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=${initModeB ? '30s & wait <3s' : `${effectiveGateSec}s`})`);
 
     let lastLogSec = -3;
     let prefetchedSecPromise: Promise<{ safe: boolean; reason?: string; devPct?: number }> | null = null;
@@ -1856,7 +1877,7 @@ export class FlashSyndicateRunner {
       const now = Date.now();
       const poolAgeSec = Math.floor((now - originMs) / 1000);
       const waitedSec = Math.max(0, Math.floor((now - startMs) / 1000));
-      const isModeB = tracker.initLpPct >= 95 && tracker.currentLpPct >= 90;
+      const isModeB = !tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90;
 
       // Pre-fetch security API di background lebih awal agar 0ms delay saat gate tembus
       if (!prefetchedSecPromise && (tracker.uniqueBuyers.size >= 10 || waitedSec >= 1)) {
@@ -1864,7 +1885,8 @@ export class FlashSyndicateRunner {
       }
 
       // 1. Jika dev menarik LP di tengah masa tunggu WS -> tolak instan
-      if (tracker.removed || tracker.currentLpPct < 10) {
+      const earlyRemoveThreshold = tracker.isPumpSwap ? 0.5 : 10;
+      if (tracker.removed || tracker.currentLpPct < earlyRemoveThreshold) {
         this.logActivity(`⛔ [WS TICK GATE REJECT +${waitedSec}s] Likuiditas pool ditarik/kering sebelum konfirmasi (manLP=${tracker.currentLpPct.toFixed(1)}%, removed=${tracker.removed}).`);
         return {
           safe: false,
@@ -1875,8 +1897,9 @@ export class FlashSyndicateRunner {
         };
       }
 
-      // 1a. Anti-Trap Berbasis Rasio LP <= 55% (SOL-agnostic: izinkan varian 63% yang dijaga WS Gate + Guard Stall +4s)
-      if (tracker.initLpPct <= 55.0 || (tracker.currentLpPct <= 55.0 && tracker.addBuySol < 20.0)) {
+      // 1a. Anti-Trap Berbasis Rasio LP <= 55% (Meteora DAMM v2) atau <= 1% (PumpSwap)
+      const lowLpGatePct = tracker.isPumpSwap ? 1.0 : 55.0;
+      if (tracker.initLpPct <= lowLpGatePct || (tracker.currentLpPct <= lowLpGatePct && tracker.addBuySol < 20.0)) {
         this.logActivity(`⛔ [LOW LP RATIO REJECT +${waitedSec}s | pool ${poolAgeSec}s] Rasio LP terlalu tipis terdeteksi (manLP=${tracker.currentLpPct.toFixed(1)}%, initLP=${tracker.initLpPct.toFixed(1)}%, leadMM=${tracker.leadMmBuySol.toFixed(1)} SOL, addBuy=${tracker.addBuySol.toFixed(1)} SOL). Menolak entry!`);
         return {
           safe: false,
@@ -1926,7 +1949,7 @@ export class FlashSyndicateRunner {
           };
         }
         const label = `⚡ WS CONFIRMED (+${waitedSec}s)`;
-        this.logActivity(`✅ [WS BUNDLER CONFIRMED +${waitedSec}s | pool ${poolAgeSec}s] uniqB=${tracker.uniqueBuyers.size} | synBund=${tracker.syndicateBundlers.size} | addBuy=${tracker.addBuySol.toFixed(1)} SOL | net=+${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}% | mode=${isModeB ? 'B' : 'A'}${isLateWave ? ' (LATE->L5)' : ''} -> ENTRY!`);
+        this.logActivity(`✅ [WS BUNDLER CONFIRMED +${waitedSec}s | pool ${poolAgeSec}s] uniqB=${tracker.uniqueBuyers.size} | synBund=${tracker.syndicateBundlers.size} | addBuy=${tracker.addBuySol.toFixed(1)} SOL | net=+${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}% | mode=${isModeB ? 'B' : (tracker.isPumpSwap ? 'A/PumpSwap' : 'A')}${isLateWave ? ' (LATE->L5)' : ''} -> ENTRY!`);
         return {
           safe: true,
           lateGateOnly: isLateWave,
@@ -2012,6 +2035,22 @@ export class FlashSyndicateRunner {
         this.persistMultiLaneState();
       }
     } catch {}
+  }
+
+  private getEntryGateLimits(isModeBCandidate: boolean): {
+    fixedMaxDelaySec: number;
+    effectiveMaxDelaySec: number;
+  } {
+    const baseMaxDelay = this.settings.maxEntryDelaySeconds || 15;
+    const fixedMaxDelaySec = isModeBCandidate ? Math.max(baseMaxDelay, 32) : baseMaxDelay;
+    const lane5CanExtend = !this.adaptivePolicy.pauseEntries && this.adaptivePolicy.allowModeA !== false;
+    const lane5GateSec = lane5CanExtend
+      ? Math.max(35, Math.min(180, Number(this.adaptivePolicy.wsGateMaxPoolAgeSeconds) || 35))
+      : fixedMaxDelaySec;
+    return {
+      fixedMaxDelaySec,
+      effectiveMaxDelaySec: Math.max(fixedMaxDelaySec, lane5GateSec),
+    };
   }
 
   private isLane5Eligible(poolMode: 'MODE_A' | 'MODE_B', isStaleDev: boolean): boolean {
@@ -2583,22 +2622,27 @@ export class FlashSyndicateRunner {
     }
 
     // Guard 2: Waktu keterlambatan maksimal + baca rasio LP on-chain asli secara paralel dari tx_hash
-    const maxDelay = this.settings.maxEntryDelaySeconds || 15;
+    const prelimGates = this.getEntryGateLimits(false);
     const [originInfo, txInfo] = await Promise.all([
-      this.resolveTruePoolOrigin(mint, txTime * 1000, maxDelay),
+      this.resolveTruePoolOrigin(mint, txTime * 1000, prelimGates.effectiveMaxDelaySec),
       activity.tx_hash ? this.extractTxLaunchInfo(activity.tx_hash).catch(() => null) : Promise.resolve(null),
     ]);
+    const isPumpSwap = Boolean(txInfo?.isPumpSwap);
+    const isModeBCandidate = !isPumpSwap && (txInfo ? txInfo.initLpPct >= 95 : false);
+    const { fixedMaxDelaySec, effectiveMaxDelaySec } = this.getEntryGateLimits(isModeBCandidate);
     const { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld } = originInfo;
-    if (delaySec > maxDelay || definiteTooOld || poolAgeSec > maxDelay) {
-      this.logActivity(`⏩ [POOL TOO OLD] Diabaikan: Umur pool ${poolAgeSec.toFixed(1)}s / delay ${delaySec}s (> batas ${maxDelay}s).`);
+    if (delaySec > effectiveMaxDelaySec || definiteTooOld || poolAgeSec > effectiveMaxDelaySec) {
+      this.logActivity(`⏩ [POOL TOO OLD] Diabaikan: Umur pool ${poolAgeSec.toFixed(1)}s / delay ${delaySec}s (> batas ${effectiveMaxDelaySec}s).`);
       return;
     }
+    const triggerLateForFixed = delaySec > fixedMaxDelaySec || poolAgeSec > fixedMaxDelaySec;
 
     const initLpPct = txInfo ? txInfo.initLpPct : 100;
     const initPostLeadMm = txInfo ? txInfo.initPostLeadMm : false;
-    if (initLpPct <= 55.0) {
-      const reason = `LOW_INIT_LP (${initLpPct.toFixed(1)}% <= 55.0%)`;
-      this.logActivity(`⛔ [LOW INIT LP REJECT] ${symbol} (${mint.slice(0, 8)}...) ditolak! Rasio Sisa LP Awal on-chain hanya ${initLpPct.toFixed(1)}% (<= 55.0% batas aman rasio LP).`);
+    const lowLpThreshold = isPumpSwap ? 1.0 : 55.0;
+    if (initLpPct <= lowLpThreshold) {
+      const reason = `LOW_INIT_LP (${initLpPct.toFixed(1)}% <= ${lowLpThreshold.toFixed(1)}%)`;
+      this.logActivity(`⛔ [LOW INIT LP REJECT] ${symbol} (${mint.slice(0, 8)}...) ditolak! Rasio Sisa LP Awal on-chain hanya ${initLpPct.toFixed(1)}% (<= ${lowLpThreshold.toFixed(1)}% batas aman rasio LP).`);
       this.startShadowRejectedWatch({ mint, symbol, poolCreatedAtMs, rejectReason: reason, initLpPct });
       return;
     }
@@ -2610,6 +2654,7 @@ export class FlashSyndicateRunner {
       initLpPct,
       currentLpPct: initLpPct,
       initPostLeadMm,
+      isPumpSwap,
       leadMmBuySol: activity.isLeadMmSnipe ? quoteSol : 0,
       buyCount: 0,
       sellCount: 0,
@@ -2627,13 +2672,13 @@ export class FlashSyndicateRunner {
       const sec = await this.checkTokenSecurity(mint, poolCreatedAtMs, tracker);
       const finalSym = meta.symbol !== 'SYNDICATE' ? meta.symbol : symbol;
       const finalName = meta.name !== 'Syndicate Token' ? meta.name : symbol;
-      const poolMode: 'MODE_A' | 'MODE_B' = (tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
+      const poolMode: 'MODE_A' | 'MODE_B' = (!tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
 
       if (!sec.safe) {
         this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${symbol}: ${sec.reason}`);
         this.startShadowRejectedWatch({ mint, symbol, poolCreatedAtMs, rejectReason: sec.reason || 'REJECTED', initLpPct: tracker.initLpPct, tracker });
         if (sec.staleDevOnly) {
-          const staleTargets = this.resolveTargetLanes(poolMode, true, Boolean(sec.lateGateOnly));
+          const staleTargets = this.resolveTargetLanes(poolMode, true, Boolean(sec.lateGateOnly) || triggerLateForFixed);
           if (staleTargets.length > 0) {
             this.logActivity(`🧪 [LANE ${staleTargets.join('+').toUpperCase()} A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), ${staleTargets.join('+')} masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
             await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, staleTargets);
@@ -2642,7 +2687,7 @@ export class FlashSyndicateRunner {
         return;
       }
 
-      const normalTargets = this.resolveTargetLanes(poolMode, false, Boolean(sec.lateGateOnly));
+      const normalTargets = this.resolveTargetLanes(poolMode, false, Boolean(sec.lateGateOnly) || triggerLateForFixed);
       if (normalTargets.length === 0) return;
       await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, normalTargets);
     } finally {
