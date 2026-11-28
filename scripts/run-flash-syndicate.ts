@@ -32,6 +32,7 @@ export interface AdaptiveLanePolicy {
   allowModeA?: boolean;
   allowModeB?: boolean;
   enableStall4sGuard?: boolean;
+  wsGateMaxPoolAgeSeconds?: number;
   zeroLagMinBundlerDumpUsd?: number;
   ignorePartialRemoveMinSol?: number;
   tpPercent: number;
@@ -54,6 +55,7 @@ export const DEFAULT_ADAPTIVE_POLICY: AdaptiveLanePolicy = {
   allowModeA: true,
   allowModeB: false,
   enableStall4sGuard: false,
+  wsGateMaxPoolAgeSeconds: 90,
   zeroLagMinBundlerDumpUsd: 1000,
   ignorePartialRemoveMinSol: 15,
   tpPercent: 150.0,
@@ -63,7 +65,7 @@ export const DEFAULT_ADAPTIVE_POLICY: AdaptiveLanePolicy = {
   maxPoolAgeSeconds: 315,
   stopLossPercent: -25.0,
   reason: 'Default EXTENDED_RUNNER champion (WS Confirmed Mode-A only, Cap 315s, TP +150%, No-Trail, SL -25%, Stall4s OFF)',
-  planSummary: 'TP +150%, No-Trail, TO 295s (Cap 315s), WS Confirmed Only, Stall4s OFF, SL -25%',
+  planSummary: 'TP +150%, No-Trail, TO 295s (Cap 315s), WS Confirmed Only, Gate 90s, Stall4s OFF, SL -25%',
 };
 
 export const LANES: Record<string, FlashLaneDefinition> = {
@@ -1471,20 +1473,18 @@ export class FlashSyndicateRunner {
           this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${meta.symbol} (${mint.slice(0, 8)}...): ${sec.reason}`);
           this.startShadowRejectedWatch({ mint, symbol: meta.symbol, poolCreatedAtMs, rejectReason: sec.reason || 'REJECTED', initLpPct: tracker.initLpPct, tracker });
           if (sec.staleDevOnly) {
-            let resolvedSymbol = meta.symbol;
-            let resolvedName = meta.name;
-            if (resolvedSymbol === 'SYNDICATE') {
-              const freshMeta = await this.resolvePoolMetadata(mint);
-              resolvedSymbol = freshMeta.symbol;
-              resolvedName = freshMeta.name;
+            const staleTargets = this.resolveTargetLanes(poolMode, true, Boolean(sec.lateGateOnly));
+            if (staleTargets.length > 0) {
+              let resolvedSymbol = meta.symbol;
+              let resolvedName = meta.name;
+              if (resolvedSymbol === 'SYNDICATE') {
+                const freshMeta = await this.resolvePoolMetadata(mint);
+                resolvedSymbol = freshMeta.symbol;
+                resolvedName = freshMeta.name;
+              }
+              this.logActivity(`🧪 [LANE ${staleTargets.join('+').toUpperCase()} A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), ${staleTargets.join('+')} masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
+              await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, staleTargets);
             }
-            const staleTargets: Array<'lane4' | 'lane5'> = ['lane4'];
-            if (this.isLane5Eligible(poolMode, true)) staleTargets.push('lane5');
-            this.logActivity(`🧪 [LANE 4${staleTargets.includes('lane5') ? '+5' : ''} A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), ${staleTargets.join('+')} masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
-            if (!staleTargets.includes('lane5') && this.adaptivePolicy.pauseEntries) {
-              this.logActivity(`⏸️ [LANE 5 STANDBY] Menunda entry ${resolvedSymbol} (Regime: ${this.adaptivePolicy.regime})`, 'lane5');
-            }
-            await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, staleTargets);
           }
           return;
         }
@@ -1498,11 +1498,10 @@ export class FlashSyndicateRunner {
           resolvedName = freshMeta.name;
         }
 
-        // 6. Eksekusi Beli Bersamaan ke SEMUA LANE (Lane 1-4 + Lane 5 Adaptif jika eligible)
-        const normalTargets: Array<'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5'> = ['lane1', 'lane2', 'lane3', 'lane4'];
-        if (this.isLane5Eligible(poolMode, false)) {
-          normalTargets.push('lane5');
-        } else {
+        // 6. Eksekusi Beli Bersamaan ke SEMUA LANE yang eligible
+        const normalTargets = this.resolveTargetLanes(poolMode, false, Boolean(sec.lateGateOnly));
+        if (normalTargets.length === 0) return;
+        if (!normalTargets.includes('lane5')) {
           this.logActivity(`⏸️ [LANE 5 SKIP] Entry ${resolvedSymbol} (${poolMode}) ditahan oleh Regime ${this.adaptivePolicy.regime}`, 'lane5');
         }
         await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, normalTargets);
@@ -1831,10 +1830,11 @@ export class FlashSyndicateRunner {
     mint: string,
     poolCreatedAtMs?: number,
     tracker?: WsPoolTracker
-  ): Promise<{ safe: boolean; staleDevOnly?: boolean; reason?: string; devPct?: number; waitedSeconds: number; classification: string }> {
+  ): Promise<{ safe: boolean; staleDevOnly?: boolean; lateGateOnly?: boolean; reason?: string; devPct?: number; waitedSeconds: number; classification: string }> {
     const startMs = Date.now();
     const originMs = poolCreatedAtMs || startMs;
-    const maxPoolWaitMs = 35000; // Pantau maksimal s.d. umur pool 35 detik via WS tick-by-tick (antisipasi delayed wave t=22-30s)
+    const configuredGateSec = Math.max(35, Math.min(180, Number(this.adaptivePolicy.wsGateMaxPoolAgeSeconds) || 35));
+    const lane5CanExtendGate = !this.adaptivePolicy.pauseEntries && this.adaptivePolicy.allowModeA !== false;
 
     // Jika tidak ada tracker WS (misal panggilan tanpa WS), fallback ke cek API sekali
     if (!tracker) {
@@ -1845,7 +1845,9 @@ export class FlashSyndicateRunner {
     }
 
     const initModeB = tracker.initLpPct >= 95 && tracker.currentLpPct >= 90;
-    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (Mode: ${initModeB ? 'B/Migrated' : 'A/Direct'} | LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=${initModeB ? '30s & wait <3s' : '35s'})`);
+    const effectiveGateSec = !initModeB && lane5CanExtendGate ? configuredGateSec : 35;
+    const maxPoolWaitMs = effectiveGateSec * 1000;
+    this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (Mode: ${initModeB ? 'B/Migrated' : 'A/Direct'} | LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=${initModeB ? '30s & wait <3s' : `${effectiveGateSec}s`})`);
 
     let lastLogSec = -3;
     let prefetchedSecPromise: Promise<{ safe: boolean; reason?: string; devPct?: number }> | null = null;
@@ -1902,8 +1904,12 @@ export class FlashSyndicateRunner {
 
       // 2. Cek Konfirmasi Gelombang Bundler dari hitungan manual WS tick-by-tick
       if (tracker.addBuySol >= 8.0 && tracker.uniqueBuyers.size >= 18 && netAddedSol >= 3.0) {
-        // Double-check cepat API Dev wallet menggunakan hasil pre-fetch paralel
-        const secApi = await (prefetchedSecPromise || this.checkTokenSecurityOnce(mint));
+        const isLateWave = poolAgeSec > 35;
+        // Double-check cepat API Dev wallet (refresh jika konfirmasi datang >35s agar status dev terbaru akurat)
+        let secApi = await (prefetchedSecPromise || this.checkTokenSecurityOnce(mint));
+        if (!secApi.safe && isLateWave) {
+          secApi = await this.checkTokenSecurityOnce(mint);
+        }
         if (!secApi.safe) {
           const isStaleDev100 =
             Boolean(secApi.reason && secApi.reason.includes('DEV_HOLDING_EXCESSIVE')) &&
@@ -1912,6 +1918,7 @@ export class FlashSyndicateRunner {
           return {
             safe: false,
             staleDevOnly: isStaleDev100,
+            lateGateOnly: isLateWave,
             reason: secApi.reason,
             devPct: secApi.devPct,
             waitedSeconds: waitedSec,
@@ -1919,18 +1926,19 @@ export class FlashSyndicateRunner {
           };
         }
         const label = `⚡ WS CONFIRMED (+${waitedSec}s)`;
-        this.logActivity(`✅ [WS BUNDLER CONFIRMED +${waitedSec}s] uniqB=${tracker.uniqueBuyers.size} | synBund=${tracker.syndicateBundlers.size} | addBuy=${tracker.addBuySol.toFixed(1)} SOL | net=+${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}% | mode=${isModeB ? 'B' : 'A'} -> ENTRY!`);
+        this.logActivity(`✅ [WS BUNDLER CONFIRMED +${waitedSec}s | pool ${poolAgeSec}s] uniqB=${tracker.uniqueBuyers.size} | synBund=${tracker.syndicateBundlers.size} | addBuy=${tracker.addBuySol.toFixed(1)} SOL | net=+${netAddedSol.toFixed(1)} SOL | manLP=${tracker.currentLpPct.toFixed(1)}% | mode=${isModeB ? 'B' : 'A'}${isLateWave ? ' (LATE->L5)' : ''} -> ENTRY!`);
         return {
           safe: true,
+          lateGateOnly: isLateWave,
           devPct: tracker.currentLpPct,
           waitedSeconds: waitedSec,
           classification: label,
         };
       }
 
-      // 3. Batas waktu tunggu habis (umur pool >= 35 detik tapi gelombang tidak terbentuk) -> Aborted Launch!
+      // 3. Batas waktu tunggu habis (gelombang tidak terbentuk) -> Aborted Launch!
       if (now - originMs >= maxPoolWaitMs) {
-        this.logActivity(`⛔ [WS GATE TIMEOUT @pool ${poolAgeSec}s] Gelombang bundler tidak terbentuk (uniqB=${tracker.uniqueBuyers.size}, synBund=${tracker.syndicateBundlers.size}, addBuy=${tracker.addBuySol.toFixed(1)} SOL, net=${netAddedSol.toFixed(1)} SOL, manLP=${tracker.currentLpPct.toFixed(1)}%). Menolak aborted launch!`);
+        this.logActivity(`⛔ [WS GATE TIMEOUT @pool ${poolAgeSec}s/${effectiveGateSec}s] Gelombang bundler tidak terbentuk (uniqB=${tracker.uniqueBuyers.size}, synBund=${tracker.syndicateBundlers.size}, addBuy=${tracker.addBuySol.toFixed(1)} SOL, net=${netAddedSol.toFixed(1)} SOL, manLP=${tracker.currentLpPct.toFixed(1)}%). Menolak aborted launch!`);
         return {
           safe: false,
           reason: `ABORTED_OR_NO_BUNDLER_WAVE (uniqB=${tracker.uniqueBuyers.size}, synBund=${tracker.syndicateBundlers.size}, addBuy=${tracker.addBuySol.toFixed(1)} SOL, net=${netAddedSol.toFixed(1)} SOL)`,
@@ -1973,6 +1981,7 @@ export class FlashSyndicateRunner {
         prev.stopLossPercent !== next.stopLossPercent ||
         prev.allowNoDevStale !== next.allowNoDevStale ||
         prev.enableStall4sGuard !== next.enableStall4sGuard ||
+        prev.wsGateMaxPoolAgeSeconds !== next.wsGateMaxPoolAgeSeconds ||
         prev.zeroLagMinBundlerDumpUsd !== next.zeroLagMinBundlerDumpUsd ||
         prev.ignorePartialRemoveMinSol !== next.ignorePartialRemoveMinSol;
 
@@ -1983,7 +1992,8 @@ export class FlashSyndicateRunner {
         ? `Trail +${next.trailingTriggerPercent}%/-${next.trailingDistancePercent}%`
         : 'No-Trail';
       const stallStr = next.enableStall4sGuard === false ? 'Stall4s OFF' : 'Stall4s ON';
-      const desc = `[${next.regime}] ${next.pauseEntries ? '⏸️ STANDBY' : `TP +${next.tpPercent}% · ${trailStr} · TO ${next.hardTimeoutSeconds}s (Cap ${next.maxPoolAgeSeconds}s) · ${stallStr} · SL ${next.stopLossPercent}%`}`;
+      const gateStr = `Gate ${next.wsGateMaxPoolAgeSeconds ?? 35}s`;
+      const desc = `[${next.regime}] ${next.pauseEntries ? '⏸️ STANDBY' : `TP +${next.tpPercent}% · ${trailStr} · TO ${next.hardTimeoutSeconds}s (Cap ${next.maxPoolAgeSeconds}s) · ${gateStr} · ${stallStr} · SL ${next.stopLossPercent}%`}`;
       LANES.lane5.tpPercent = Number(next.tpPercent) || 22.0;
       LANES.lane5.trailingTriggerPercent = next.trailingTriggerPercent;
       LANES.lane5.trailingDistancePercent = next.trailingDistancePercent;
@@ -2010,6 +2020,22 @@ export class FlashSyndicateRunner {
     if (poolMode === 'MODE_A' && this.adaptivePolicy.allowModeA === false) return false;
     if (poolMode === 'MODE_B' && this.adaptivePolicy.allowModeB === false) return false;
     return true;
+  }
+
+  private resolveTargetLanes(
+    poolMode: 'MODE_A' | 'MODE_B',
+    isStaleDev: boolean,
+    lateGateOnly: boolean = false
+  ): Array<'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5'> {
+    if (lateGateOnly) {
+      // Lewat 35s hanya Lane 5 yang masuk agar Lane 1-4 (Cap 36s-75s) tidak insta-exit saat beli
+      return this.isLane5Eligible(poolMode, isStaleDev) ? ['lane5'] : [];
+    }
+    const targets: Array<'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5'> = isStaleDev
+      ? ['lane4']
+      : ['lane1', 'lane2', 'lane3', 'lane4'];
+    if (this.isLane5Eligible(poolMode, isStaleDev)) targets.push('lane5');
+    return targets;
   }
 
   private startSettingsWatcher(): void {
@@ -2607,16 +2633,17 @@ export class FlashSyndicateRunner {
         this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${symbol}: ${sec.reason}`);
         this.startShadowRejectedWatch({ mint, symbol, poolCreatedAtMs, rejectReason: sec.reason || 'REJECTED', initLpPct: tracker.initLpPct, tracker });
         if (sec.staleDevOnly) {
-          const staleTargets: Array<'lane4' | 'lane5'> = ['lane4'];
-          if (this.isLane5Eligible(poolMode, true)) staleTargets.push('lane5');
-          this.logActivity(`🧪 [LANE 4${staleTargets.includes('lane5') ? '+5' : ''} A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), ${staleTargets.join('+')} masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
-          await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, staleTargets);
+          const staleTargets = this.resolveTargetLanes(poolMode, true, Boolean(sec.lateGateOnly));
+          if (staleTargets.length > 0) {
+            this.logActivity(`🧪 [LANE ${staleTargets.join('+').toUpperCase()} A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), ${staleTargets.join('+')} masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
+            await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, staleTargets);
+          }
         }
         return;
       }
 
-      const normalTargets: Array<'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5'> = ['lane1', 'lane2', 'lane3', 'lane4'];
-      if (this.isLane5Eligible(poolMode, false)) normalTargets.push('lane5');
+      const normalTargets = this.resolveTargetLanes(poolMode, false, Boolean(sec.lateGateOnly));
+      if (normalTargets.length === 0) return;
       await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, normalTargets);
     } finally {
       this.wsPoolTrackers.delete(mint);

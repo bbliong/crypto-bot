@@ -152,6 +152,9 @@ if (cmd === 'report') {
       watchSec: r.watchDurationSec,
       peakGainPct: r.peakGainPct,
       peakAmmGainPct: r.peakAmmGainPct ?? r.peakAmmPnlPct ?? null,
+      uniqBFinal: r.uniqueBuyers ?? null,
+      synBundFinal: r.syndicateBundlers ?? null,
+      addBuySolFinal: r.addBuySol != null ? Number(r.addBuySol.toFixed(1)) : null,
     })),
     hierarchy: hierarchy ? {
       updatedAtWib: hierarchy.updatedAtWib,
@@ -185,6 +188,7 @@ if (cmd === 'report') {
     pauseEntries: next.pauseEntries,
     allowNoDevStale: next.allowNoDevStale,
     enableStall4sGuard: next.enableStall4sGuard,
+    wsGateMaxPoolAgeSeconds: next.wsGateMaxPoolAgeSeconds,
     zeroLagMinBundlerDumpUsd: next.zeroLagMinBundlerDumpUsd,
     ignorePartialRemoveMinSol: next.ignorePartialRemoveMinSol,
     tpPercent: next.tpPercent,

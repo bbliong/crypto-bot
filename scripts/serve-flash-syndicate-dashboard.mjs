@@ -1602,7 +1602,7 @@ function renderFullGoldenStyleDashboardHtml() {
         const subEl = document.getElementById('l5-param-sub');
         if (subEl) {
           const trailTxt = pol.trailingTriggerPercent ? (' · Trail +' + pol.trailingTriggerPercent + '%/-' + pol.trailingDistancePercent + '%') : ' · No-Trail';
-          subEl.innerText = 'TP +' + (pol.tpPercent || 22) + '%' + trailTxt + ' · Cap ' + (pol.maxPoolAgeSeconds || 34) + 's';
+          subEl.innerText = 'TP +' + (pol.tpPercent || 22) + '%' + trailTxt + ' · Cap ' + (pol.maxPoolAgeSeconds || 34) + 's · Gate ' + (pol.wsGateMaxPoolAgeSeconds || 35) + 's';
         }
       }
 
