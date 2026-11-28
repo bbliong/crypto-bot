@@ -1103,21 +1103,35 @@ function renderFullGoldenStyleDashboardHtml() {
           </button>
         </div>
 
-        <!-- Multiple Simulation Pricing Bar (Price 1 Actual vs Price 2 Simulasi) -->
+        <!-- Multiple Simulation Pricing Bar (Price 1 Actual vs Price 2 Compound Bankroll) -->
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; background:#0b1120; padding:10px 14px; border-radius:10px; border:1px solid rgba(56,189,248,0.28);">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:0.78rem; font-weight:700; color:#38bdf8;">🎛️ Multiple Simulation Pricing:</span>
-            <span style="font-size:0.75rem; color:#94a3b8;"><strong>Price 1</strong> = Modal Asli ($0.25/$0.50)</span>
+            <span style="font-size:0.78rem; font-weight:700; color:#38bdf8;">🎛️ Simulasi Price 2 (Compound):</span>
+            <span style="font-size:0.74rem; color:#94a3b8;"><strong>Price 1</strong> = Setting Asli</span>
             <span style="color:#475569;">|</span>
-            <span style="font-size:0.75rem; color:#10b981; font-weight:700;">Price 2 (Simulasi Modal $):</span>
-            <input type="number" id="sim-price2-input" value="5" min="0.25" max="1000" step="0.25" onchange="setSimPrice2(this.value)" style="background:#141e33; border:1px solid #334155; color:#10b981; padding:4px 8px; border-radius:6px; width:82px; font-weight:800; font-family:ui-monospace, monospace;" />
-            <button class="lane-btn" onclick="setSimPrice2(1)">$1</button>
-            <button class="lane-btn" onclick="setSimPrice2(5)">$5</button>
-            <button class="lane-btn" onclick="setSimPrice2(10)">$10</button>
-            <button class="lane-btn" onclick="setSimPrice2(20)">$20</button>
+            <span style="font-size:0.74rem; color:#10b981; font-weight:700;">Modal Awal ($):</span>
+            <input type="number" id="sim-bankroll-input" value="20" min="1" max="10000" step="1" onchange="setSimBankroll(this.value)" style="background:#141e33; border:1px solid #334155; color:#10b981; padding:4px 8px; border-radius:6px; width:72px; font-weight:800; font-family:ui-monospace, monospace;" />
+            <button class="lane-btn" onclick="setSimBankroll(10)">$10</button>
+            <button class="lane-btn" onclick="setSimBankroll(20)">$20</button>
+            <button class="lane-btn" onclick="setSimBankroll(50)">$50</button>
+            <button class="lane-btn" onclick="setSimBankroll(100)">$100</button>
+            <span style="color:#475569;">|</span>
+            <span style="font-size:0.74rem; color:#38bdf8; font-weight:700;">Bet / Trade (%):</span>
+            <input type="number" id="sim-compound-pct-input" value="5" min="1" max="100" step="0.5" onchange="setSimCompoundPct(this.value)" style="background:#141e33; border:1px solid #334155; color:#38bdf8; padding:4px 8px; border-radius:6px; width:64px; font-weight:800; font-family:ui-monospace, monospace;" />
+            <button class="lane-btn" onclick="setSimCompoundPct(2.5)">2.5%</button>
+            <button class="lane-btn" onclick="setSimCompoundPct(5)">5%</button>
+            <button class="lane-btn" onclick="setSimCompoundPct(10)">10%</button>
+            <button class="lane-btn" onclick="setSimCompoundPct(15)">15%</button>
+            <button class="lane-btn" onclick="setSimCompoundPct(25)">25%</button>
+            <span style="color:#475569;">|</span>
+            <span style="font-size:0.74rem; color:#f59e0b; font-weight:700;">Min Bet ($):</span>
+            <input type="number" id="sim-min-bet-input" value="0.25" min="0.1" max="50" step="0.05" onchange="setSimMinOrder(this.value)" style="background:#141e33; border:1px solid #334155; color:#f59e0b; padding:4px 8px; border-radius:6px; width:64px; font-weight:800; font-family:ui-monospace, monospace;" />
+            <label style="display:flex; align-items:center; gap:4px; font-size:0.72rem; color:#cbd5e1; cursor:pointer; margin-left:4px;" title="Cadangkan ~0.00204 SOL untuk sewa ATA agar tidak gagal tx saat saldo tipis">
+              <input type="checkbox" id="sim-rent-guard-chk" checked onchange="setSimRentGuard(this.checked)" /> Rent Buffer
+            </label>
           </div>
           <div style="font-size:0.72rem; color:#64748b;" id="sim-fee-note">
-            Gas tetap (~0.00045 SOL/roundtrip) + 2% swap fee — semakin besar modal, beban % gas makin kecil
+            Replay kronologis + Gas asli (pri+tip+base) + 1%/2% Swap Fee — berhenti otomatis bila saldo &lt; Min Bet + Gas
           </div>
         </div>
       </div>
@@ -1135,7 +1149,7 @@ function renderFullGoldenStyleDashboardHtml() {
               <th>PnL %</th>
               <th>Realized PnL ($ USD)</th>
               <th>Net After Fee (Price 1)</th>
-              <th id="th-sim-price2">Sim $5.00 (Price 2)</th>
+              <th id="th-sim-price2">Compound $20 (Price 2)</th>
               <th>Alasan Exit</th>
             </tr>
           </thead>
@@ -1169,17 +1183,134 @@ function renderFullGoldenStyleDashboardHtml() {
     let activeLaneFilter = 'all';
     window._lastData = null;
     let liveSolUsd = 140.0;
-    let simPrice2Usd = Number(localStorage.getItem('flash_sim_price2_usd') || 5.0);
-    if (!Number.isFinite(simPrice2Usd) || simPrice2Usd <= 0) simPrice2Usd = 5.0;
+    let simBankrollUsd = Number(localStorage.getItem('flash_sim_bankroll_usd') || 20.0);
+    if (!Number.isFinite(simBankrollUsd) || simBankrollUsd < 1) simBankrollUsd = 20.0;
+    let simCompoundPct = Number(localStorage.getItem('flash_sim_compound_pct') || 5.0);
+    if (!Number.isFinite(simCompoundPct) || simCompoundPct <= 0) simCompoundPct = 5.0;
+    let simMinOrderUsd = Number(localStorage.getItem('flash_sim_min_order_usd') || 0.25);
+    if (!Number.isFinite(simMinOrderUsd) || simMinOrderUsd < 0.05) simMinOrderUsd = 0.25;
+    let simRentGuard = localStorage.getItem('flash_sim_rent_guard') !== 'false';
 
-    function setSimPrice2(val) {
+    function setSimBankroll(val) {
       const n = Number(val);
-      if (!Number.isFinite(n) || n < 0.1) return;
-      simPrice2Usd = n;
-      try { localStorage.setItem('flash_sim_price2_usd', String(n)); } catch {}
-      const inp = document.getElementById('sim-price2-input');
+      if (!Number.isFinite(n) || n < 1) return;
+      simBankrollUsd = n;
+      try { localStorage.setItem('flash_sim_bankroll_usd', String(n)); } catch {}
+      const inp = document.getElementById('sim-bankroll-input');
       if (inp) inp.value = String(n);
       if (window._lastData) renderDashboardData(window._lastData);
+    }
+
+    function setSimCompoundPct(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 0.5 || n > 100) return;
+      simCompoundPct = n;
+      try { localStorage.setItem('flash_sim_compound_pct', String(n)); } catch {}
+      const inp = document.getElementById('sim-compound-pct-input');
+      if (inp) inp.value = String(n);
+      if (window._lastData) renderDashboardData(window._lastData);
+    }
+
+    function setSimMinOrder(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 0.05) return;
+      simMinOrderUsd = n;
+      try { localStorage.setItem('flash_sim_min_order_usd', String(n)); } catch {}
+      const inp = document.getElementById('sim-min-bet-input');
+      if (inp) inp.value = String(n);
+      if (window._lastData) renderDashboardData(window._lastData);
+    }
+
+    function setSimRentGuard(checked) {
+      simRentGuard = Boolean(checked);
+      try { localStorage.setItem('flash_sim_rent_guard', simRentGuard ? 'true' : 'false'); } catch {}
+      if (window._lastData) renderDashboardData(window._lastData);
+    }
+
+    function simulatePrice2Compound(laneTrades, settings, solUsd) {
+      const sorted = [...(laneTrades || [])].sort((a, b) => Number(a.entryTime || 0) - Number(b.entryTime || 0));
+      const cfgPri = Number(settings?.priorityFeeSol ?? 0.0001);
+      const cfgTip = Number(settings?.tipFeeSol ?? 0.0001);
+      const txFeePerTxUsd = (cfgPri + cfgTip + 0.000025) * solUsd;
+      const rentBufferUsd = simRentGuard ? (0.00204 * solUsd) : 0;
+      let bal = simBankrollUsd;
+      let minBal = simBankrollUsd;
+      let peakBal = simBankrollUsd;
+      let totalFeeUsd = 0;
+      let totalGrossUsd = 0;
+      let tradesExecuted = 0;
+      let busted = false;
+      let bustedAtIdx = null;
+      let bustedAtTimeWib = null;
+      let bustedSymbol = null;
+      const byTrade = new Map();
+
+      for (let i = 0; i < sorted.length; i++) {
+        const t = sorted[i];
+        const minRequired = simMinOrderUsd + txFeePerTxUsd + (simMinOrderUsd * 0.01) + rentBufferUsd;
+        if (busted || bal < minRequired) {
+          if (!busted) {
+            busted = true;
+            bustedAtIdx = i + 1;
+            const dObj = new Date(t.entryTime);
+            bustedAtTimeWib = dObj.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit' }) + ' ' + dObj.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
+            bustedSymbol = (t.symbol && t.symbol !== 'SYNDICATE') ? t.symbol : (t.tokenName || 'Token');
+          }
+          byTrade.set(t, { status: 'BUSTED_SKIP', balBefore: bal, balAfter: bal, betUsd: 0, grossUsd: 0, feeUsd: 0, netUsd: 0, netPct: 0, tradeNo: i + 1 });
+          continue;
+        }
+
+        const pnlPct = Number(t.pnlPercent || 0);
+        const isRug = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
+        const txCnt = isRug ? 1 : 2;
+        const gasUsd = txCnt * txFeePerTxUsd;
+        const maxSafeBet = Math.max(simMinOrderUsd, (bal - txFeePerTxUsd - rentBufferUsd) / 1.01);
+        const betUsd = Math.min(maxSafeBet, Math.max(simMinOrderUsd, bal * (simCompoundPct / 100)));
+        const grossUsd = (pnlPct / 100) * betUsd;
+        const swapFeeUsd = betUsd * (isRug ? 0.01 : 0.02);
+        const feeUsd = gasUsd + swapFeeUsd;
+        const netUsd = grossUsd - feeUsd;
+        const balBefore = bal;
+        bal = Math.max(0, balBefore + netUsd);
+        tradesExecuted++;
+        totalFeeUsd += feeUsd;
+        totalGrossUsd += grossUsd;
+        if (bal > peakBal) peakBal = bal;
+        if (bal < minBal) minBal = bal;
+
+        byTrade.set(t, {
+          status: 'OK',
+          tradeNo: i + 1,
+          balBefore,
+          balAfter: bal,
+          betUsd,
+          grossUsd,
+          feeUsd,
+          netUsd,
+          netPct: betUsd > 0 ? (netUsd / betUsd) * 100 : 0,
+        });
+      }
+
+      const netTotalUsd = bal - simBankrollUsd;
+      const roiPct = simBankrollUsd > 0 ? (netTotalUsd / simBankrollUsd) * 100 : 0;
+      return {
+        initBankroll: simBankrollUsd,
+        compoundPct: simCompoundPct,
+        finalBal: bal,
+        minBal,
+        peakBal,
+        totalFeeUsd,
+        totalGrossUsd,
+        netTotalUsd,
+        roiPct,
+        tradesExecuted,
+        totalTrades: sorted.length,
+        busted,
+        bustedAtIdx,
+        bustedAtTimeWib,
+        bustedSymbol,
+        byTrade,
+      };
     }
 
     function getApiUrl(endpoint) {
@@ -1440,13 +1571,20 @@ function renderFullGoldenStyleDashboardHtml() {
         ? allTrades 
         : allTrades.filter(t => (now - t.entryTime) <= cutoff);
 
-      // 4. Render Setiap Lane (Lane 1..5) dengan statistik akurat dari trades.jsonl
-      renderLaneCard('lane1', lanes.lane1, timeFilteredTrades.filter(t => t.laneId === 'lane1'), s, 'l1', 'SCALPER +35%');
-      renderLaneCard('lane2', lanes.lane2, timeFilteredTrades.filter(t => t.laneId === 'lane2'), s, 'l2', 'TRAILING RUNNER');
-      renderLaneCard('lane3', lanes.lane3, timeFilteredTrades.filter(t => t.laneId === 'lane3'), s, 'l3', 'ZERO-LAG GUARD');
-      renderLaneCard('lane4', lanes.lane4, timeFilteredTrades.filter(t => t.laneId === 'lane4'), s, 'l4', 'A/B NO-DEV-STALE');
+      // 4. Hitung Simulasi Compound Bankroll ($20/lane) lalu Render Setiap Lane (Lane 1..5)
+      const laneSimMap = {
+        lane1: simulatePrice2Compound(timeFilteredTrades.filter(t => t.laneId === 'lane1'), s, liveSolUsd),
+        lane2: simulatePrice2Compound(timeFilteredTrades.filter(t => t.laneId === 'lane2'), s, liveSolUsd),
+        lane3: simulatePrice2Compound(timeFilteredTrades.filter(t => t.laneId === 'lane3'), s, liveSolUsd),
+        lane4: simulatePrice2Compound(timeFilteredTrades.filter(t => t.laneId === 'lane4'), s, liveSolUsd),
+        lane5: simulatePrice2Compound(timeFilteredTrades.filter(t => t.laneId === 'lane5'), s, liveSolUsd),
+      };
+      renderLaneCard('lane1', lanes.lane1, timeFilteredTrades.filter(t => t.laneId === 'lane1'), s, 'l1', 'SCALPER +35%', laneSimMap.lane1);
+      renderLaneCard('lane2', lanes.lane2, timeFilteredTrades.filter(t => t.laneId === 'lane2'), s, 'l2', 'TRAILING RUNNER', laneSimMap.lane2);
+      renderLaneCard('lane3', lanes.lane3, timeFilteredTrades.filter(t => t.laneId === 'lane3'), s, 'l3', 'ZERO-LAG GUARD', laneSimMap.lane3);
+      renderLaneCard('lane4', lanes.lane4, timeFilteredTrades.filter(t => t.laneId === 'lane4'), s, 'l4', 'A/B NO-DEV-STALE', laneSimMap.lane4);
       const pol = data.adaptivePolicy || multi.adaptivePolicy || null;
-      renderLaneCard('lane5', lanes.lane5, timeFilteredTrades.filter(t => t.laneId === 'lane5'), s, 'l5', pol?.regime || 'AI_ADAPTIVE');
+      renderLaneCard('lane5', lanes.lane5, timeFilteredTrades.filter(t => t.laneId === 'lane5'), s, 'l5', pol?.regime || 'AI_ADAPTIVE', laneSimMap.lane5);
 
       // Render Panel AI Adaptive Policy di Lane 5
       if (pol) {
@@ -1463,7 +1601,7 @@ function renderFullGoldenStyleDashboardHtml() {
         if (rsnEl) rsnEl.innerText = 'Analisa AI: ' + (pol.reason || '-');
         const subEl = document.getElementById('l5-param-sub');
         if (subEl) {
-          const trailTxt = pol.trailingTriggerPercent ? (' · Trail +' + pol.trailingTriggerPercent + '%/-' + pol.trailingDistancePercent + '%') : '';
+          const trailTxt = pol.trailingTriggerPercent ? (' · Trail +' + pol.trailingTriggerPercent + '%/-' + pol.trailingDistancePercent + '%') : ' · No-Trail';
           subEl.innerText = 'TP +' + (pol.tpPercent || 22) + '%' + trailTxt + ' · Cap ' + (pol.maxPoolAgeSeconds || 34) + 's';
         }
       }
@@ -1496,9 +1634,15 @@ function renderFullGoldenStyleDashboardHtml() {
 
       document.getElementById('history-counter').innerText = filteredTrades.length + ' trade';
       const thSim = document.getElementById('th-sim-price2');
-      if (thSim) thSim.innerText = 'Sim $' + simPrice2Usd.toFixed(2) + ' (Price 2)';
-      const simInp = document.getElementById('sim-price2-input');
-      if (simInp && document.activeElement !== simInp) simInp.value = String(simPrice2Usd);
+      if (thSim) thSim.innerText = 'Compound $' + simBankrollUsd.toFixed(0) + ' · ' + simCompoundPct + '% (Price 2)';
+      const bInp = document.getElementById('sim-bankroll-input');
+      if (bInp && document.activeElement !== bInp) bInp.value = String(simBankrollUsd);
+      const cInp = document.getElementById('sim-compound-pct-input');
+      if (cInp && document.activeElement !== cInp) cInp.value = String(simCompoundPct);
+      const mInp = document.getElementById('sim-min-bet-input');
+      if (mInp && document.activeElement !== mInp) mInp.value = String(simMinOrderUsd);
+      const rChk = document.getElementById('sim-rent-guard-chk');
+      if (rChk) rChk.checked = simRentGuard;
 
       const tbody = document.getElementById('history-tbody');
       if (filteredTrades.length > 0) {
@@ -1522,16 +1666,21 @@ function renderFullGoldenStyleDashboardHtml() {
           const netSign = netPnlUsdNum > 0 ? '+' : '';
           const netColor = netPnlUsdNum > 0 ? '#10b981' : (netPnlUsdNum < 0 ? '#f43f5e' : '#94a3b8');
 
-          // Price 2 Simulation (e.g. $5.00 stake — pakai kuotasi router swap AMM asli bila tersedia)
-          const hasRouterSim = t.simRouterPnlPercent !== undefined && t.simRouterStakeUsd && Math.abs(simPrice2Usd - Number(t.simRouterStakeUsd)) < 0.01;
-          const simGrossUsd = hasRouterSim ? Number(t.simRouterPnlUsd) : ((pnlPct / 100) * simPrice2Usd);
-          const simSwapFeeUsd = simPrice2Usd * (isRugTradeFee ? 0.01 : 0.02);
-          const simTotalFeeUsd = gasFeeUsd + simSwapFeeUsd;
-          const simNetUsd = simGrossUsd - simTotalFeeUsd;
-          const simNetPct = simPrice2Usd > 0 ? (simNetUsd / simPrice2Usd) * 100 : 0;
-          const simSign = simNetUsd > 0 ? '+' : '';
-          const simColor = simNetUsd > 0 ? '#10b981' : (simNetUsd < 0 ? '#f43f5e' : '#94a3b8');
-          const simRouterTag = hasRouterSim ? ' <span style="font-size:9px; color:#38bdf8; border:1px solid #0284c7; border-radius:3px; padding:0 3px;" title="Kuotasi Router Swap AMM Asli ($' + Number(t.simRouterStakeUsd).toFixed(0) + ')">⚡AMM</span>' : '';
+          // Price 2 Compound Bankroll ($20/lane kronologis)
+          const simLane = laneSimMap[t.laneId];
+          const simEntry = simLane ? simLane.byTrade.get(t) : null;
+          let simCellHtml = '<span style="color:#64748b;">-</span>';
+          if (simEntry) {
+            if (simEntry.status === 'BUSTED_SKIP') {
+              simCellHtml = '<span style="color:#f43f5e; font-weight:700;">🛑 SALDO HABIS</span><br><span style="font-size:9.5px; color:#94a3b8; font-weight:400;">Sisa $' + simEntry.balBefore.toFixed(2) + ' &lt; min TX</span>';
+            } else {
+              const simSign = simEntry.netUsd > 0 ? '+' : '';
+              const simColor = simEntry.netUsd > 0 ? '#10b981' : (simEntry.netUsd < 0 ? '#f43f5e' : '#94a3b8');
+              simCellHtml =
+                '<span style="color:' + simColor + '; font-weight:700;">' + simSign + '$' + simEntry.netUsd.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + simSign + simEntry.netPct.toFixed(1) + '%)</span></span>' +
+                '<br><span style="font-size:9.5px; color:#94a3b8; font-weight:400;">Bet $' + simEntry.betUsd.toFixed(2) + ' · Saldo $' + simEntry.balAfter.toFixed(2) + ' · fee -$' + simEntry.feeUsd.toFixed(3) + '</span>';
+            }
+          }
 
           const tPnlUsd = tPnlUsdNum.toFixed(2);
           const realBadge = t.isRealTrade ? ' <span class="tag-pill" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981; font-size:9px; padding:1px 5px;">⚡ REAL</span>' : '';
@@ -1596,7 +1745,7 @@ function renderFullGoldenStyleDashboardHtml() {
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + (t.pnlPercent||0).toFixed(1) + '%</td>' +
             '<td class="mono" style="color:' + pColor + '; font-weight:700;">' + sign + '$' + tPnlUsd + '</td>' +
             '<td class="mono" style="color:' + netColor + '; font-weight:700;">' + netSign + '$' + netPnlUsdNum.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + netSign + netPnlPctNum.toFixed(1) + '%)</span><br><span style="font-size:9.5px; color:#64748b; font-weight:400;">fee -$' + totalFeeUsd.toFixed(3) + '</span></td>' +
-            '<td class="mono" style="color:' + simColor + '; font-weight:700;">' + simSign + '$' + simNetUsd.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + simSign + simNetPct.toFixed(1) + '%)</span>' + simRouterTag + '<br><span style="font-size:9.5px; color:#64748b; font-weight:400;">gross ' + (simGrossUsd >= 0 ? '+' : '') + '$' + simGrossUsd.toFixed(2) + ' · fee -$' + simTotalFeeUsd.toFixed(2) + '</span></td>' +
+            '<td class="mono">' + simCellHtml + '</td>' +
             '<td><span class="' + rClass + '">' + reasonLabel + '</span></td>' +
           '</tr>';
         }).join('');
@@ -1613,7 +1762,7 @@ function renderFullGoldenStyleDashboardHtml() {
       }
     }
 
-    function renderLaneCard(laneId, laneData, laneTrades, settings, prefix, defaultTag) {
+    function renderLaneCard(laneId, laneData, laneTrades, settings, prefix, defaultTag, laneSim) {
       const l = laneData || { wins: 0, losses: 0, totalTrades: 0, winRate: 0, realizedPnl: 0, openPosition: null, recentLogs: [] };
       const stakeVal = Number(settings.stakeUsd) || 5.0;
       const tList = Array.isArray(laneTrades) ? laneTrades : [];
@@ -1656,8 +1805,6 @@ function renderFullGoldenStyleDashboardHtml() {
       const cfgPri = Number(settings.priorityFeeSol ?? 0.0001);
       const cfgTip = Number(settings.tipFeeSol ?? 0.0001);
       let totalFeeUsd = 0;
-      let simTotalGrossUsd = 0;
-      let simTotalFeeUsd = 0;
       for (const t of tList) {
         const tStake = Number(t.stakeUsd || stakeVal);
         const tPnlPct = Number(t.pnlPercent || 0);
@@ -1665,9 +1812,6 @@ function renderFullGoldenStyleDashboardHtml() {
         const txCnt = isRug ? 1 : 2;
         const gasUsd = txCnt * (cfgPri + cfgTip + 0.000025) * liveSolUsd;
         totalFeeUsd += gasUsd + tStake * (isRug ? 0.01 : 0.02);
-        const hasRSim = t.simRouterPnlPercent !== undefined && t.simRouterStakeUsd && Math.abs(simPrice2Usd - Number(t.simRouterStakeUsd)) < 0.01;
-        simTotalGrossUsd += hasRSim ? Number(t.simRouterPnlUsd) : ((tPnlPct / 100) * simPrice2Usd);
-        simTotalFeeUsd += gasUsd + simPrice2Usd * (isRug ? 0.01 : 0.02);
       }
       const netRealizedPnl = realizedPnl - totalFeeUsd;
       const netSign = netRealizedPnl >= 0 ? '+' : '';
@@ -1680,18 +1824,26 @@ function renderFullGoldenStyleDashboardHtml() {
       if (feeEl) {
         feeEl.innerText = 'Fee: -$' + totalFeeUsd.toFixed(2) + ' (' + netSign + (netRealizedPnl / liveSolUsd).toFixed(4) + ' SOL)';
       }
-      const simNetTotal = simTotalGrossUsd - simTotalFeeUsd;
-      const simSign = simNetTotal >= 0 ? '+' : '';
+
+      const sim = laneSim || { initBankroll: simBankrollUsd, compoundPct: simCompoundPct, finalBal: simBankrollUsd, minBal: simBankrollUsd, peakBal: simBankrollUsd, totalFeeUsd: 0, roiPct: 0, tradesExecuted: 0, totalTrades: 0, busted: false };
       const simLblEl = document.getElementById(prefix + '-sim-label');
-      if (simLblEl) simLblEl.innerText = 'Sim $' + simPrice2Usd.toFixed(0) + ' (Price 2)';
+      if (simLblEl) simLblEl.innerText = 'Compound $' + sim.initBankroll.toFixed(0) + ' (' + sim.compoundPct + '%)';
       const simPnlEl = document.getElementById(prefix + '-sim-pnl');
       if (simPnlEl) {
-        simPnlEl.innerText = simSign + '$' + simNetTotal.toFixed(2);
-        simPnlEl.className = 'mini-val mono ' + (simNetTotal >= 0 ? 'val-emerald' : 'val-rose');
+        const roiSign = sim.roiPct >= 0 ? '+' : '';
+        if (sim.busted) {
+          simPnlEl.innerText = '🛑 $' + sim.finalBal.toFixed(2) + ' (STOP #' + sim.bustedAtIdx + ')';
+          simPnlEl.className = 'mini-val mono val-rose';
+        } else {
+          simPnlEl.innerText = '$' + sim.finalBal.toFixed(2) + ' (' + roiSign + sim.roiPct.toFixed(1) + '%)';
+          simPnlEl.className = 'mini-val mono ' + (sim.finalBal >= sim.initBankroll ? 'val-emerald' : 'val-rose');
+        }
       }
       const simSubEl = document.getElementById(prefix + '-sim-sub');
       if (simSubEl) {
-        simSubEl.innerText = 'Gross ' + (simTotalGrossUsd >= 0 ? '+' : '') + '$' + simTotalGrossUsd.toFixed(2) + ' · Fee -$' + simTotalFeeUsd.toFixed(2);
+        simSubEl.innerText = sim.busted
+          ? ('Habis @' + (sim.bustedSymbol || '-') + ' (' + (sim.bustedAtTimeWib || '-') + ') · Fee -$' + sim.totalFeeUsd.toFixed(2))
+          : ('Min $' + sim.minBal.toFixed(2) + ' · Peak $' + sim.peakBal.toFixed(2) + ' · Fee -$' + sim.totalFeeUsd.toFixed(2));
       }
 
       // Open Position (gunakan harga & PnL LIVE saat ini, bukan peak)
