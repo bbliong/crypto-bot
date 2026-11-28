@@ -72,8 +72,33 @@ if (cmd === 'report') {
   for (const t of l4_3h) {
     reasons3h[t.exitReason] = (reasons3h[t.exitReason] || 0) + 1;
   }
+  const l5_3h = trades.filter((t) => t.laneId === 'lane5' && t.entryTime >= cutoff3h);
+  const reasons3hL5 = {};
+  for (const t of l5_3h) {
+    reasons3hL5[t.exitReason] = (reasons3hL5[t.exitReason] || 0) + 1;
+  }
 
-  const rej15m = readJsonl(REJECTED_FILE, 30).filter((r) => (r.savedAt || r.startedAt || 0) >= cutoff60m);
+  const allRwRecent = readJsonl(REJECTED_FILE, 60);
+  const rwTs = (r) => r.finalizedAtMs || r.rejectedAtMs || r.poolCreatedAtMs || r.savedAt || r.startedAt || 0;
+  const rej60m = allRwRecent.filter((r) => rwTs(r) >= cutoff60m && r.rejectReason !== 'POST_EXIT_SHADOW');
+  const postShadows60m = allRwRecent.filter((r) => rwTs(r) >= cutoff60m && r.rejectReason === 'POST_EXIT_SHADOW');
+  const postShadowsLast10 = allRwRecent.filter((r) => r.rejectReason === 'POST_EXIT_SHADOW').slice(-10);
+
+  const summarizeShadows = (list) => {
+    if (!list.length) return { count: 0 };
+    const remSecs = list.map((r) => r.removedAtSec).filter((x) => typeof x === 'number').sort((a, b) => a - b);
+    const peaks = list.map((r) => Number(r.peakGainPct || 0));
+    return {
+      count: list.length,
+      removedCount: remSecs.length,
+      survived300sCount: remSecs.filter((s) => s >= 300).length,
+      fastRugUnder100sCount: remSecs.filter((s) => s < 100).length,
+      minRemovedAtSec: remSecs.length ? remSecs[0] : null,
+      medianRemovedAtSec: remSecs.length ? remSecs[Math.floor(remSecs.length / 2)] : null,
+      avgPeakGainPct: +(peaks.reduce((a, b) => a + b, 0) / list.length).toFixed(1),
+    };
+  };
+
   const hierarchy = existsSync(HIER_FILE) ? JSON.parse(readFileSync(HIER_FILE, 'utf8')) : null;
   const currentPolicy = existsSync(POLICY_FILE) ? JSON.parse(readFileSync(POLICY_FILE, 'utf8')) : null;
   const settings = existsSync(SETTINGS_FILE) ? JSON.parse(readFileSync(SETTINGS_FILE, 'utf8')) : null;
@@ -94,6 +119,19 @@ if (cmd === 'report') {
     last60MinTradesPerLane: byLane60m,
     last3HourTradesPerLane: byLane3h,
     last3HourExitReasonsLane4: reasons3h,
+    last3HourExitReasonsLane5: reasons3hL5,
+    postExitShadowSummary: {
+      last60m: summarizeShadows(postShadows60m),
+      last10: summarizeShadows(postShadowsLast10),
+      recent: postShadowsLast10.map((r) => ({
+        timeWib: fmtWib(rwTs(r)).slice(11),
+        sym: r.symbol,
+        end: r.endReason,
+        removedAtSec: r.removedAtSec,
+        peakGainPct: r.peakGainPct,
+        peakAmmGainPct: r.peakAmmGainPct ?? r.peakAmmPnlPct ?? null,
+      })),
+    },
     recentLane4And5Trades: trades.filter((t) => t.laneId === 'lane4' || t.laneId === 'lane5').slice(-10).map((t) => ({
       timeWib: fmtWib(t.entryTime).slice(11),
       lane: t.laneId,
@@ -104,7 +142,8 @@ if (cmd === 'report') {
       reason: t.exitReason,
       real: t.isRealTrade,
     })),
-    rejectedLast60m: rej15m.map((r) => ({
+    rejectedLast60m: rej60m.map((r) => ({
+      timeWib: fmtWib(rwTs(r)).slice(11),
       sym: r.symbol,
       reason: r.rejectReason,
       end: r.endReason,
@@ -112,7 +151,7 @@ if (cmd === 'report') {
       removedAtSec: r.removedAtSec,
       watchSec: r.watchDurationSec,
       peakGainPct: r.peakGainPct,
-      peakAmm: r.peakAmmPnlPct,
+      peakAmmGainPct: r.peakAmmGainPct ?? r.peakAmmPnlPct ?? null,
     })),
     hierarchy: hierarchy ? {
       updatedAtWib: hierarchy.updatedAtWib,
