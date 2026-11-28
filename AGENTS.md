@@ -41,12 +41,14 @@ Setiap AI Agent (Hermes, Claude, Antigravity, dsb.) yang bekerja pada repositori
 
 ## 🧠 Standing Adaptive Supervisor Rules (Lane 5 — `/x`)
 
-1. **`pauseEntries: false` ALWAYS**: Dilarang menyetel `pauseEntries: true` pada kebijakan adaptif Lane 5.
-2. **Aturan Ketat Pasca-Jeda Istirahat (`OFF_SHIFT` / Jeda > 45m & Transisi Dev)**:
-   - Setiap kali sindikat sedang dalam jeda istirahat (`OFF_SHIFT`) atau baru bangun dari jeda panjang (dan menjelang transisi/estafet Dev), **WAJIB langsung perketat Lane 5** ke konfigurasi Ultra-Fast Rug Defense:
-     - `enableStall4sGuard: true`
-     - `maxPoolAgeSeconds: 34`
-     - `hardTimeoutSeconds: 18`
-     - `tpPercent: 18`, `trailingTriggerPercent: 14`, `trailingDistancePercent: 5`, `stopLossPercent: -12`
-     - `allowModeB: false`, `ignorePartialRemoveMinSol: 15`
-   - **Tujuan**: Melindungi modal real dari pola rugpull cepat `38s–49s` yang sering terjadi saat sindikat baru bangun dari istirahat atau menjelang ganti Dev. Hanya longgarkan kembali jika sudah terbukti beberapa launch berjalan stabil & durasi LP > 60s.
+1. **`pauseEntries: false` & Only `WS CONFIRMED` Mode A**:
+   - Dilarang menyetel `pauseEntries: true` pada kebijakan adaptif Lane 5.
+   - Selalu pertahankan `allowNoDevStale: false` (hanya `⚡ WS CONFIRMED`, hindari `NO-DEV-STALE` yang mayoritas rug cepat) dan `allowModeB: false`, serta `enableStall4sGuard: false` & `ignorePartialRemoveMinSol: 15`.
+2. **Regime Standar (`ON_SHIFT_LIVE` / Mayoritas `POST_EXIT_SHADOW` Bertahan `>= 300s`):**
+   - Gunakan konfigurasi juara backtest **`EXTENDED_RUNNER`**:
+     - `tpPercent: 150`, `trailingTriggerPercent: 0`, `trailingDistancePercent: 0` (*No-Trail* di bawah `+150%` agar koreksi tengah tidak menendang runner)
+     - `hardTimeoutSeconds: 295`, `maxPoolAgeSeconds: 315` (keluar sebelum dinding rug `320s–400s`)
+     - `stopLossPercent: -25`
+3. **Regime Siaga Saat Jeda Panjang (`OFF_SHIFT` / Jeda `>= 45m` & Transisi/Estafet Dev) — `DEFENSIVE_RUNNER`:**
+   - **Dilarang kembali ke `Cap 34s / Stall4s ON` (`FAST_RUG_DEFENSE`)** karena backtest 133 token membuktikan `Cap 34s` tidak mencegah rug `< 34s` dan justru mengunci bot di kondisi rugi (*Catch-22*).
+   - Cukup perketat ke **`DEFENSIVE_RUNNER`** (`maxPoolAgeSeconds: 280`, `hardTimeoutSeconds: 260`, `tpPercent: 120`, `trailingTriggerPercent: 0`, `trailingDistancePercent: 0`, `stopLossPercent: -20`, `allowNoDevStale: false`, `allowModeB: false`, `enableStall4sGuard: false`), lalu naikkan kembali ke `EXTENDED_RUNNER` (`Cap 315s / TP +150%`) setelah `postExitShadowSummary` menunjukkan token pasca-bangun bertahan `>= 300s`.
