@@ -1396,7 +1396,7 @@ export class FlashSyndicateRunner {
       }
       const oldest2 = page2[page2.length - 1];
       const oldest2Ms = oldest2?.blockTime ? Number(oldest2.blockTime) * 1000 : oldest1Ms;
-      const reachedTooOld = page2.length >= 100 || (oldest2Ms ? (Date.now() - oldest2Ms) / 1000 > maxDelaySec : false);
+      const reachedTooOld = oldest2Ms ? (Date.now() - oldest2Ms) / 1000 > maxDelaySec : false;
       return { birthMs: oldest2Ms, definiteTooOld: reachedTooOld };
     } catch {
       return { birthMs: null, definiteTooOld: false };
@@ -2727,7 +2727,7 @@ export class FlashSyndicateRunner {
     }
 
     const preferredPairAddress = this.wsPoolTrackers.get(mint)?.pumpSwapPoolAddress;
-    const buyRoute = await getBrowserBuySwapRoute(
+    let buyRoute = await getBrowserBuySwapRoute(
       this.page,
       mint,
       wallet,
@@ -2737,6 +2737,37 @@ export class FlashSyndicateRunner {
       3,
       preferredPairAddress
     );
+
+    if (
+      preferredPairAddress &&
+      buyRoute.ok &&
+      buyRoute.quote &&
+      String(buyRoute.quote.exchange || '').toLowerCase().includes('meteora')
+    ) {
+      await new Promise((r) => setTimeout(r, 400));
+      buyRoute = await getBrowserBuySwapRoute(
+        this.page,
+        mint,
+        wallet,
+        stakeUsd,
+        this.solPriceUsd,
+        this.settings.buySlippagePercent,
+        3,
+        preferredPairAddress
+      );
+    }
+
+    if (
+      preferredPairAddress &&
+      buyRoute.ok &&
+      buyRoute.quote &&
+      String(buyRoute.quote.exchange || '').toLowerCase().includes('meteora')
+    ) {
+      this.logActivity(
+        `⛔ [DECOY POOL GUARD] ${mint.slice(0, 8)} rute beli masih diarahkan ke ${buyRoute.quote.exchange} padahal pool utama PumpSwap ${preferredPairAddress.slice(0, 8)} — batal entry`
+      );
+      return;
+    }
 
     if (!buyRoute.ok || !buyRoute.quote) {
       this.logActivity(`❌ [BUY QUOTE FAILED] Gagal mendapatkan kuotasi beli AMM: ${buyRoute.error || 'Unknown error'}`);
