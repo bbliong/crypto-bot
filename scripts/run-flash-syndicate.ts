@@ -2774,6 +2774,15 @@ export class FlashSyndicateRunner {
       this.logActivity(
         `⛔ [DECOY POOL GUARD] ${mint.slice(0, 8)} rute beli masih diarahkan ke ${buyRoute.quote.exchange} setelah 8x retry padahal pool utama PumpSwap ${preferredPairAddress.slice(0, 8)} — batal entry`
       );
+      const tracker = this.wsPoolTrackers.get(mint);
+      this.startShadowRejectedWatch({
+        mint,
+        symbol,
+        poolCreatedAtMs: poolCreatedAtMs ?? tracker?.poolCreatedAtMs ?? Date.now(),
+        rejectReason: `DECOY_POOL_MISMATCH (${buyRoute.quote.exchange} vs PumpSwap ${preferredPairAddress.slice(0, 8)})`,
+        initLpPct: tracker?.initLpPct ?? 0,
+        tracker,
+      });
       return;
     }
 
