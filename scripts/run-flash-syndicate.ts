@@ -203,6 +203,7 @@ interface WsPoolTracker {
   currentLpPct: number;
   initPostLeadMm: boolean;
   isPumpSwap?: boolean;
+  pumpSwapPoolAddress?: string;
   leadMmBuySol: number;
   buyCount: number;
   sellCount: number;
@@ -1248,7 +1249,7 @@ export class FlashSyndicateRunner {
     );
   }
 
-  private async extractTxLaunchInfo(sig: string): Promise<{ mint: string; blockTimeMs: number; initLpPct: number; initPostLeadMm: boolean; isRemoveAll: boolean; solExtracted: number; isPumpSwap: boolean } | null> {
+  private async extractTxLaunchInfo(sig: string): Promise<{ mint: string; blockTimeMs: number; initLpPct: number; initPostLeadMm: boolean; isRemoveAll: boolean; solExtracted: number; isPumpSwap: boolean; pumpSwapPoolAddress?: string } | null> {
     const rpcUrl = getSolanaRpcUrl();
     const POOL_AUTH = 'HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC';
     const PUMPSWAP_PROGRAM = 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA';
@@ -1289,6 +1290,7 @@ export class FlashSyndicateRunner {
           const logs: string[] = result?.meta?.logMessages || [];
           const isPumpSwap = logs.some((l) => l.includes(PUMPSWAP_PROGRAM));
           let lpTok = 0;
+          let pumpSwapPoolAddress: string | undefined;
           for (const b of balances) {
             if (b.mint === mint && b.owner === POOL_AUTH) {
               lpTok += Number(b.uiTokenAmount?.uiAmount || 0);
@@ -1304,6 +1306,7 @@ export class FlashSyndicateRunner {
             for (const b of balances) {
               if (b.mint === mint && b.owner && wsolPoolOwners.has(b.owner)) {
                 lpTok += Number(b.uiTokenAmount?.uiAmount || 0);
+                if (!pumpSwapPoolAddress) pumpSwapPoolAddress = b.owner;
               }
             }
           }
@@ -1315,7 +1318,7 @@ export class FlashSyndicateRunner {
             ? (Number(postBalancesSol[0]) - Number(preBalancesSol[0])) / 1e9
             : 0;
           const solExtracted = Math.max(0, Number(feePayerSolDelta.toFixed(4)));
-          return { mint, blockTimeMs, initLpPct, initPostLeadMm, isRemoveAll, solExtracted, isPumpSwap };
+          return { mint, blockTimeMs, initLpPct, initPostLeadMm, isRemoveAll, solExtracted, isPumpSwap, pumpSwapPoolAddress };
         }
         if (attempt < 3) await new Promise((r) => setTimeout(r, 200));
       } catch {
@@ -1470,6 +1473,7 @@ export class FlashSyndicateRunner {
         currentLpPct: txInfo.initLpPct,
         initPostLeadMm: txInfo.initPostLeadMm,
         isPumpSwap: txInfo.isPumpSwap,
+        pumpSwapPoolAddress: txInfo.pumpSwapPoolAddress,
         leadMmBuySol: 0,
         buyCount: 0,
         sellCount: 0,
@@ -2655,6 +2659,7 @@ export class FlashSyndicateRunner {
       currentLpPct: initLpPct,
       initPostLeadMm,
       isPumpSwap,
+      pumpSwapPoolAddress: txInfo?.pumpSwapPoolAddress,
       leadMmBuySol: activity.isLeadMmSnipe ? quoteSol : 0,
       buyCount: 0,
       sellCount: 0,
@@ -2721,6 +2726,7 @@ export class FlashSyndicateRunner {
       return;
     }
 
+    const preferredPairAddress = this.wsPoolTrackers.get(mint)?.pumpSwapPoolAddress;
     const buyRoute = await getBrowserBuySwapRoute(
       this.page,
       mint,
@@ -2728,7 +2734,8 @@ export class FlashSyndicateRunner {
       stakeUsd,
       this.solPriceUsd,
       this.settings.buySlippagePercent,
-      3
+      3,
+      preferredPairAddress
     );
 
     if (!buyRoute.ok || !buyRoute.quote) {
