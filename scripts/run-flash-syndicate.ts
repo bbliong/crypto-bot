@@ -324,8 +324,10 @@ export interface MonitoredSyndicateWallet {
 export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   // Anchor Whales & Leaders
   { addr: 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk', label: '🌟 Lead MM Whale (Anchor)', role: 'LEAD_MM' },
+  { addr: '3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34', label: '🐋 Whale Sniper (3azG8rmt)', role: 'LEAD_MM' },
 
   // Dev Wallets (Rotational Creators)
+  { addr: 'GPGMeFowdfqoRW3kAxXWMhPpuSZ43kzCafUFuavmdakr', label: '🛠️ Dev 16 (Active)', role: 'DEV' },
   { addr: 'AJuAEVAJ5z2yyz1R2vxUpo5LaBsfMpkQc4d28agcvSRa', label: '🛠️ Dev 2 (Active Today)', role: 'DEV' },
   { addr: 'CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG', label: '🛠️ Dev 1 (Old Dormant)', role: 'DEV' },
   { addr: '7J3b2sruLiMpqDFE7wynuZxXJDteQMSYiTJZmo5gPqjx', label: '🛠️ Dev 4 (DAMM v2 Creator)', role: 'DEV' },
@@ -360,6 +362,13 @@ export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   { addr: '5g1mwxRCFcB3PeBkpVRJoB1RH7fwY9ttJm4gAYJrzcf9', label: '📦 Bundler (5g1mwx)', role: 'BUNDLER' },
   { addr: 'YDukYoKDggXdnFzEi3BH1narzRewWRKiFyLRa5JHbFH', label: '📦 Bundler (YDukYo)', role: 'BUNDLER' },
   { addr: '4nHVwiKMPfiYtp8XNUDG6kunmctFhFrzBJ6xP4JCUC4m', label: '📦 Bundler (4nHVwi)', role: 'BUNDLER' },
+  // Dev 16 Active Co-MM Bundlers
+  { addr: '2t7sStm5d62whLTWL3DbjidpThMASpE71sdDQbou9zhg', label: '📦 Bundler (2t7sSt)', role: 'BUNDLER' },
+  { addr: 'GoXcZP8a9w62cSmXArisyapSKNb1or6A2xWuGohTyChb', label: '📦 Bundler (GoXcZP)', role: 'BUNDLER' },
+  { addr: 'HL9E6kMpBkqV3ySNLC84pbWeBhPs2w5XLwUDnXaTpPLs', label: '📦 Bundler (HL9E6k)', role: 'BUNDLER' },
+  { addr: '3kV14KMEFuEzzR5TgadwvUgp7QeypZuEdo1CH6nwstAc', label: '📦 Bundler (3kV14K)', role: 'BUNDLER' },
+  { addr: '55gpRtR1KpexX1Cbh5pk3CsGMrnk5yJdSPrwPsXE237w', label: '📦 Bundler (55gpRt)', role: 'BUNDLER' },
+  { addr: 'EXWPVunbsNtWQpXz4jLxx3QxmHwAU6Du3MdrED4fknyC', label: '📦 Bundler (EXWPVu)', role: 'BUNDLER' },
 ];
 
 const SNIPER_3AZ_WALLET = '3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34';
