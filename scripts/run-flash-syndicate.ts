@@ -1878,7 +1878,8 @@ export class FlashSyndicateRunner {
         : { ...sec, waitedSeconds: 0, classification: '⛔ REJECTED' };
     }
 
-    const initModeB = !tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90;
+    const initPoolAgeSec = Math.max(0, Math.floor((startMs - originMs) / 1000));
+    const initModeB = !tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90 && initPoolAgeSec >= 15;
     const effectiveGateSec = !initModeB && lane5CanExtendGate ? configuredGateSec : 35;
     const maxPoolWaitMs = effectiveGateSec * 1000;
     this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (Mode: ${initModeB ? 'B/Migrated' : (tracker.isPumpSwap ? 'A/PumpSwap' : 'A/Direct')} | LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=${initModeB ? '30s & wait <3s' : `${effectiveGateSec}s`})`);
@@ -1890,7 +1891,7 @@ export class FlashSyndicateRunner {
       const now = Date.now();
       const poolAgeSec = Math.floor((now - originMs) / 1000);
       const waitedSec = Math.max(0, Math.floor((now - startMs) / 1000));
-      const isModeB = !tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90;
+      const isModeB = !tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90 && initPoolAgeSec >= 15;
 
       // Pre-fetch security API di background lebih awal agar 0ms delay saat gate tembus
       if (!prefetchedSecPromise && (tracker.uniqueBuyers.size >= 10 || waitedSec >= 1)) {
