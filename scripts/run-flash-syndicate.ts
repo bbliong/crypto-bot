@@ -1340,7 +1340,7 @@ export class FlashSyndicateRunner {
               if (!pumpSwapPoolAddress) pumpSwapPoolAddress = maxVaultAddress;
             }
           }
-          const initLpPct = lpTok > 0 ? Math.min(100, (lpTok / 1_000_000_000) * 100) : 100;
+          const initLpPct = lpTok >= 10_000_000 ? Math.min(100, (lpTok / 1_000_000_000) * 100) : 100;
           const blockTimeMs = result?.blockTime ? Number(result.blockTime) * 1000 : Date.now();
           const initPostLeadMm = !logs.some((l) => l.includes('InitializeCustomizablePool') || l.includes('InitializePool'));
           const isRemoveAll = logs.some((l) => l.includes('RemoveAllLiquidity'));
