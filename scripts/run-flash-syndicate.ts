@@ -327,6 +327,7 @@ export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   { addr: '3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34', label: '🐋 Whale Sniper (3azG8rmt)', role: 'LEAD_MM' },
 
   // Dev Wallets (Rotational Creators)
+  { addr: 'E5ZCwnz1gUcpsjpjiuzdDPU4pp7AwwKp9agVT5wuCvjy', label: '🛠️ Dev 17 (Active Rotation)', role: 'DEV' },
   { addr: 'GPGMeFowdfqoRW3kAxXWMhPpuSZ43kzCafUFuavmdakr', label: '🛠️ Dev 16 (Active)', role: 'DEV' },
   { addr: 'AJuAEVAJ5z2yyz1R2vxUpo5LaBsfMpkQc4d28agcvSRa', label: '🛠️ Dev 2 (Active Today)', role: 'DEV' },
   { addr: 'CM6dzYKMru3ewtoR737ZyesGfyFobc5tA9AJKYYrHCpG', label: '🛠️ Dev 1 (Old Dormant)', role: 'DEV' },
