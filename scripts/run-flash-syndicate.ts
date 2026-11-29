@@ -1319,6 +1319,26 @@ export class FlashSyndicateRunner {
               }
             }
           }
+          // Jika lpTok < 10M (< 1% supply), POOL_AUTH (HLnpSz) kemungkinan decoy pool tipis!
+          // Periksa vault pool utama (Meteora VirtualPool / PumpSwap / AMM lain) di akun non-feePayer:
+          if (lpTok < 10_000_000) {
+            const feePayer = String(result?.transaction?.message?.accountKeys?.[0]?.pubkey || result?.transaction?.message?.accountKeys?.[0] || '');
+            let maxVaultTok = 0;
+            let maxVaultAddress: string | undefined;
+            for (const b of balances) {
+              if (b.mint === mint && b.owner && b.owner !== feePayer && b.owner !== POOL_AUTH) {
+                const amt = Number(b.uiTokenAmount?.uiAmount || 0);
+                if (amt > maxVaultTok) {
+                  maxVaultTok = amt;
+                  maxVaultAddress = b.owner;
+                }
+              }
+            }
+            if (maxVaultTok >= 10_000_000) {
+              lpTok = maxVaultTok;
+              if (!pumpSwapPoolAddress) pumpSwapPoolAddress = maxVaultAddress;
+            }
+          }
           const initLpPct = lpTok > 0 ? Math.min(100, (lpTok / 1_000_000_000) * 100) : 100;
           const blockTimeMs = result?.blockTime ? Number(result.blockTime) * 1000 : Date.now();
           const initPostLeadMm = !logs.some((l) => l.includes('InitializeCustomizablePool') || l.includes('InitializePool'));
