@@ -377,6 +377,29 @@ const LEAD_MM_WALLET = 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk';
 const SYNDICATE_BUNDLER_SET = new Set(
   KNOWN_SYNDICATE_WALLETS.filter((w) => w.role === 'BUNDLER').map((w) => w.addr)
 );
+const KNOWN_DEV_SET = new Set(
+  KNOWN_SYNDICATE_WALLETS.filter((w) => w.role === 'DEV').map((w) => w.addr)
+);
+
+function getKnownSyndicateDevWallets(targetDev?: string): Set<string> {
+  const set = new Set<string>(KNOWN_DEV_SET);
+  if (targetDev) set.add(targetDev);
+  try {
+    const p = join(__dirname, '../data/syndicate-hierarchy/state.json');
+    if (existsSync(p)) {
+      const data = JSON.parse(readFileSync(p, 'utf8'));
+      if (Array.isArray(data?.devs)) {
+        for (const d of data.devs) {
+          if (d?.addr) set.add(d.addr);
+        }
+      }
+      if (data?.summary?.activeDev?.addr) {
+        set.add(data.summary.activeDev.addr);
+      }
+    }
+  } catch {}
+  return set;
+}
 const MODE_B_HARD_SL_PERCENT = -28.0;
 const SHAKEOUT_WATCH_MS = 6000;
 
@@ -1805,7 +1828,10 @@ export class FlashSyndicateRunner {
     } catch {}
   }
 
-  private async checkTokenSecurityOnce(mint: string): Promise<{ safe: boolean; reason?: string; devPct?: number }> {
+  private async checkTokenSecurityOnce(
+    mint: string,
+    tracker?: WsPoolTracker
+  ): Promise<{ safe: boolean; reason?: string; devPct?: number; trapDetected?: boolean }> {
     if (!this.page || this.page.isClosed()) return { safe: true };
     try {
       const devWallet = this.settings.targetDevWallet;
@@ -1826,6 +1852,7 @@ export class FlashSyndicateRunner {
       if (res) {
         // 1. Cek Kepemilikan Dev Asli (Anti Quick-Dump Filter: Maks 55%)
         let devHoldingPct = 0;
+        let detectedCreator: string = res.dev?.creator_address || res.stat?.creator || '';
 
         // Indikator A: Dari creator_token_balance (terhadap total supply standar 1 Milyar)
         if (res.dev?.creator_token_balance) {
@@ -1848,6 +1875,7 @@ export class FlashSyndicateRunner {
           for (const h of res.holders) {
             const isDev = h.address === devWallet || h.is_creator === true || (Array.isArray(h.maker_token_tags) && h.maker_token_tags.includes('creator'));
             if (isDev) {
+              if (!detectedCreator && h.address) detectedCreator = h.address;
               const pctFromBalance = h.balance ? (Number(h.balance) / 1_000_000_000) * 100 : 0;
               if (pctFromBalance > 0) {
                 devHoldingPct = Math.max(devHoldingPct, pctFromBalance);
@@ -1869,6 +1897,32 @@ export class FlashSyndicateRunner {
           return {
             safe: false,
             reason: `DEV_HOLDING_EXCESSIVE (${devHoldingPct.toFixed(1)}% > ${maxDevPct}% max limit - high quick dump risk)`,
+            devPct: devHoldingPct
+          };
+        }
+
+        // 2. Guard Anti Single-Token Burner Dev Trap (Koin Boneka Jebakan Rugpull Sekali Pakai)
+        // Memeriksa apakah creator adalah dompet burner sekali pakai (tanpa riwayat token sebelumnya & tanpa kehadiran sindikat)
+        const creatorCreatedCount = Number(res.stat?.creator_created_count ?? 0);
+        const bundlerCount = Number(res.bundler?.bundler_count || 0);
+        const top10Rate = Number(res.stat?.top_10_holder_rate || res.dev?.top_10_holder_rate || 0);
+        const knownDevs = getKnownSyndicateDevWallets(this.settings.targetDevWallet);
+        const isKnownSyndicateDev = Boolean(detectedCreator && knownDevs.has(detectedCreator));
+        const synBundlerInWave = tracker ? tracker.syndicateBundlers.size : 0;
+
+        // Jebakan terkonfirmasi jika:
+        // - Dev hanya punya <= 1 token (creatorCreatedCount <= 1)
+        // - Creator BUKAN Dev sindikat terverifikasi (Dev 1..17)
+        // - Gelombang WS TIDAK mengandung bundler sindikat resmi (synBundlerInWave === 0)
+        // - GMGN bundler count < 4 (tidak ada pasukan bundler)
+        // - Top 10 holder rate < 5% (tidak ada akumulasi pasukan)
+        if (creatorCreatedCount <= 1 && !isKnownSyndicateDev && synBundlerInWave === 0 && bundlerCount < 4 && top10Rate < 0.05) {
+          const trapReason = `SINGLE_TOKEN_BURNER_DEV_TRAP (devTokens=${creatorCreatedCount}, bundlers=${bundlerCount}<4, synBund=${synBundlerInWave}, top10=${(top10Rate * 100).toFixed(1)}%<5%)`;
+          this.logActivity(`🚨 [AUTO-REJECT TRAP] ${mint.slice(0, 8)}... terdeteksi sebagai koin boneka sekali pakai (Burner Dev Trap): ${trapReason}`);
+          return {
+            safe: false,
+            trapDetected: true,
+            reason: trapReason,
             devPct: devHoldingPct
           };
         }
@@ -1896,7 +1950,7 @@ export class FlashSyndicateRunner {
       const sec = await this.checkTokenSecurityOnce(mint);
       return sec.safe
         ? { ...sec, waitedSeconds: 0, classification: '⚡ INSTANT (0s)' }
-        : { ...sec, waitedSeconds: 0, classification: '⛔ REJECTED' };
+        : { ...sec, waitedSeconds: 0, classification: sec.trapDetected ? '🚨 REJECTED_TRAP' : '⛔ REJECTED' };
     }
 
     const initPoolAgeSec = Math.max(0, Math.floor((startMs - originMs) / 1000));
@@ -1906,7 +1960,7 @@ export class FlashSyndicateRunner {
     this.logActivity(`⏳ [WS TICK GATE] Memantau gelombang bundler real-time via WebSocket untuk ${mint.slice(0, 8)}... (Mode: ${initModeB ? 'B/Migrated' : (tracker.isPumpSwap ? 'A/PumpSwap' : 'A/Direct')} | LP Awal: ${tracker.initLpPct.toFixed(1)}% | Target: >=18 buyers & >=8 SOL masuk <=${initModeB ? '30s & wait <3s' : `${effectiveGateSec}s`})`);
 
     let lastLogSec = -3;
-    let prefetchedSecPromise: Promise<{ safe: boolean; reason?: string; devPct?: number }> | null = null;
+    let prefetchedSecPromise: Promise<{ safe: boolean; reason?: string; devPct?: number; trapDetected?: boolean }> | null = null;
 
     while (true) {
       const now = Date.now();
@@ -1916,7 +1970,7 @@ export class FlashSyndicateRunner {
 
       // Pre-fetch security API di background lebih awal agar 0ms delay saat gate tembus
       if (!prefetchedSecPromise && (tracker.uniqueBuyers.size >= 10 || waitedSec >= 1)) {
-        prefetchedSecPromise = this.checkTokenSecurityOnce(mint);
+        prefetchedSecPromise = this.checkTokenSecurityOnce(mint, tracker);
       }
 
       // 1. Jika dev menarik LP di tengah masa tunggu WS -> tolak instan
@@ -1963,10 +2017,10 @@ export class FlashSyndicateRunner {
       // 2. Cek Konfirmasi Gelombang Bundler dari hitungan manual WS tick-by-tick
       if (tracker.addBuySol >= 8.0 && tracker.uniqueBuyers.size >= 18 && netAddedSol >= 3.0) {
         const isLateWave = poolAgeSec > 35;
-        // Double-check cepat API Dev wallet (refresh jika konfirmasi datang >35s agar status dev terbaru akurat)
-        let secApi = await (prefetchedSecPromise || this.checkTokenSecurityOnce(mint));
-        if (!secApi.safe && isLateWave) {
-          secApi = await this.checkTokenSecurityOnce(mint);
+        // Double-check cepat API Dev wallet (refresh jika konfirmasi datang >35s atau jika trap terdeteksi awal agar status terbaru akurat)
+        let secApi = await (prefetchedSecPromise || this.checkTokenSecurityOnce(mint, tracker));
+        if (!secApi.safe && (isLateWave || secApi.trapDetected)) {
+          secApi = await this.checkTokenSecurityOnce(mint, tracker);
         }
         if (!secApi.safe) {
           const isStaleDev100 =
@@ -1980,7 +2034,7 @@ export class FlashSyndicateRunner {
             reason: secApi.reason,
             devPct: secApi.devPct,
             waitedSeconds: waitedSec,
-            classification: isStaleDev100 ? `🧪 NO-DEV-STALE (+${waitedSec}s)` : '⛔ REJECTED_DEV_API',
+            classification: isStaleDev100 ? `🧪 NO-DEV-STALE (+${waitedSec}s)` : (secApi.trapDetected ? '🚨 REJECTED_TRAP' : '⛔ REJECTED_DEV_API'),
           };
         }
         const label = `⚡ WS CONFIRMED (+${waitedSec}s)`;
