@@ -386,6 +386,16 @@ const KNOWN_DEV_SET = new Set(
 
 const HIERARCHY_STATE_FILE = fileURLToPath(new URL('../data/syndicate-hierarchy/state.json', import.meta.url));
 
+const CEX_HOT_WALLET_GUARD = new Set([
+  'A77HErqtfN1hLLpvZ9pCtu66FEtM8BveoaKbbMoZ4RiR',
+  '8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU',
+  '5WwzkPmveL9NRMQr2F4PzacuSsvWgFyvd5XHKwV5otr9',
+  'EAPUDwTgXkhVQqwB1bkE9TUhEMZwft9tEZr9q5TDbz4Y',
+  '7fs5cKGNPvgWmALvbHfMmqZpomTjP236JeBuNKNzTWQo',
+  'AHjinQ1k15DQjVmvNzZwWd2KjQd9jksKiC9tPuzi99wH',
+  '4jsiCdiJP6n6YLXfvDXxktgubcUytHsJxpb2XtvXAYPj',
+]);
+
 function readHierarchyDevs(): Array<{ addr: string; label: string }> {
   const res: Array<{ addr: string; label: string }> = [];
   try {
@@ -393,11 +403,12 @@ function readHierarchyDevs(): Array<{ addr: string; label: string }> {
     const data = JSON.parse(readFileSync(HIERARCHY_STATE_FILE, 'utf8'));
     if (Array.isArray(data?.devs)) {
       for (const d of data.devs) {
-        if (d?.addr) res.push({ addr: d.addr, label: `🛠️ ${d.label || `Dev ${d.gen || 'Auto'}`}` });
+        if (!d?.addr || CEX_HOT_WALLET_GUARD.has(d.addr) || (Number(d.balanceSol) || 0) >= 2500) continue;
+        res.push({ addr: d.addr, label: `🛠️ ${d.label || `Dev ${d.gen || 'Auto'}`}` });
       }
     }
     const actDev = data?.summary?.activeDev;
-    if (actDev?.addr) {
+    if (actDev?.addr && !CEX_HOT_WALLET_GUARD.has(actDev.addr) && (Number(actDev.balanceSol) || 0) < 2500) {
       res.push({ addr: actDev.addr, label: `🛠️ ${actDev.label || 'Dev Active'}` });
     }
   } catch {}

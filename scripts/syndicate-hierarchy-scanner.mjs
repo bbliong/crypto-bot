@@ -122,6 +122,23 @@ const SEED_CORE_BUNDLERS = [
   { addr: '4nHVwiKMPfiYtp8XNUDG6kunmctFhFrzBJ6xP4JCUC4m', label: 'Core Bundler (4nHVwi)', tier: 'CORE' },
 ];
 
+// Wallet CEX Deposit / Hot Wallet / Cold Wallet (JANGAN pernah dianggap Dev sindikat!)
+const KNOWN_CEX_WALLETS = new Set([
+  'A77HErqtfN1hLLpvZ9pCtu66FEtM8BveoaKbbMoZ4RiR', // CEX Hot Wallet (~5,962 SOL)
+  '8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU', // CEX Cold/Hot Wallet (~440k SOL)
+  '5WwzkPmveL9NRMQr2F4PzacuSsvWgFyvd5XHKwV5otr9', // CEX Deposit/Sweep (~1,021 SOL)
+  'EAPUDwTgXkhVQqwB1bkE9TUhEMZwft9tEZr9q5TDbz4Y', // CEX Sweep Hop
+  '7fs5cKGNPvgWmALvbHfMmqZpomTjP236JeBuNKNzTWQo', // CEX Hop
+  'AHjinQ1k15DQjVmvNzZwWd2KjQd9jksKiC9tPuzi99wH', // CEX Hop
+  '4jsiCdiJP6n6YLXfvDXxktgubcUytHsJxpb2XtvXAYPj', // CEX Hop
+  'H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS', // Coinbase Hot Wallet
+  '5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9', // Binance 2
+  '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM', // Binance 3
+  'AC5RDfQFmDS1deWZos921JfqscXdByf8BKHs5ACWjtW2', // Bybit Hot Wallet
+  '5VCwKtCXgCJ6kit5FybXjvriW3xELsFDhYrPSqtJNmcD', // OKX Hot Wallet
+  'u6PJ8DtQuPFnfmwHbGFULQ4u4EgjDiyYKjVEsynXq2w',  // Gate.io
+]);
+
 // ── RPC Helpers ─────────────────────────────────────────────────────────────
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
@@ -278,7 +295,7 @@ export async function runHierarchyScan(reason = 'scheduled') {
   // Merge seeded + previously auto-discovered wallets
   const devMap = new Map(SEED_DEVS.map((d) => [d.addr, { ...d, discovered: false }]));
   for (const d of prevState?.devs || []) {
-    if (d.addr && d.discovered && !devMap.has(d.addr)) {
+    if (d.addr && d.discovered && !devMap.has(d.addr) && !KNOWN_CEX_WALLETS.has(d.addr) && (!d.balanceSol || d.balanceSol < 2500) && !/Dev (?:20|22|23|25)\b/.test(d.note || '')) {
       devMap.set(d.addr, {
         addr: d.addr,
         gen: d.gen || devMap.size + 1,
@@ -318,7 +335,7 @@ export async function runHierarchyScan(reason = 'scheduled') {
 
   const bundlerMap = new Map(SEED_CORE_BUNDLERS.map((b) => [b.addr, { ...b, fundedByDev: null, lastFundedAt: null }]));
   for (const b of prevState?.bundlers || []) {
-    if (b.addr && !EXCLUDED_EXTERNAL_OR_DEAD.has(b.addr) && !bundlerMap.has(b.addr)) {
+    if (b.addr && !EXCLUDED_EXTERNAL_OR_DEAD.has(b.addr) && !KNOWN_CEX_WALLETS.has(b.fundedByDev) && !bundlerMap.has(b.addr)) {
       bundlerMap.set(b.addr, {
         addr: b.addr,
         label: b.label || `Army 2-SOL (${b.addr.slice(0, 6)})`,
@@ -521,15 +538,19 @@ export async function runHierarchyScan(reason = 'scheduled') {
         }
       }
 
-      // Follow 1-hop on any large non-pool outflow (>= 100 SOL -> Dev Handoff; 20-65 SOL -> potential new Lead/Co-Lead)
+      // Follow 1-hop on any large non-pool outflow (100-1500 SOL -> Dev Handoff; 20-65 SOL -> potential new Lead/Co-Lead)
       const checkedDest = new Set();
       for (const cand of bigOutCandidates) {
         if (checkedDest.has(cand.dest)) continue;
         checkedDest.add(cand.dest);
-        // Ignore if destination is already a known Dev or Lead
-        if (devMap.has(cand.dest) || leadMap.has(cand.dest)) continue;
+        // Ignore if destination is already a known Dev, Lead, or CEX wallet, or abnormally huge (>1500 SOL)
+        if (devMap.has(cand.dest) || leadMap.has(cand.dest) || KNOWN_CEX_WALLETS.has(cand.dest) || cand.sol > 1500) continue;
 
         const hopSigs = await rpcCall('getSignaturesForAddress', [cand.dest, { limit: 6 }]).catch(() => []);
+        // Skip CEX deposit/hot wallets exhibiting high-frequency burst (>6 tx in <=30s)
+        if (hopSigs.length >= 6 && hopSigs[0]?.blockTime && hopSigs[5]?.blockTime && (hopSigs[0].blockTime - hopSigs[5].blockTime) <= 30) {
+          continue;
+        }
         const hopTxs = await getTxsConcurrent(hopSigs.slice(0, 4), 2);
         let finalDest = null;
         let finalSol = 0;
@@ -546,7 +567,12 @@ export async function runHierarchyScan(reason = 'scheduled') {
 
         if (cand.sol >= 100) {
           const newDevAddr = finalDest || cand.dest;
-          if (!devMap.has(newDevAddr)) {
+          if (!devMap.has(newDevAddr) && !KNOWN_CEX_WALLETS.has(newDevAddr) && (finalSol || cand.sol) <= 1500) {
+            const newBalMap = await getBalancesMap([newDevAddr]).catch(() => ({}));
+            const newBal = newBalMap[newDevAddr] ?? 0;
+            // Reject exchange hot/cold wallets holding >= 2500 SOL
+            if (newBal >= 2500) continue;
+
             const nextGen = Math.max(...[...devMap.values()].map((d) => d.gen)) + 1;
             devMap.set(newDevAddr, {
               addr: newDevAddr,
