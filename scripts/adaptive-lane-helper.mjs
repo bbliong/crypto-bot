@@ -439,7 +439,7 @@ function computeRollingBacktest(trades, allShadows, postShadowsLast10) {
   };
 
   const shadowOver120 = postShadowsLast10.filter((r) => Number(r.peakGainPct || 0) >= 120 && (r.removedAtSec == null || r.removedAtSec >= 300)).length;
-  const best = top5Candidates[0];
+  const { selected: promoted, reason: promotedReason } = selectPromotedCandidate(top5Candidates, rugsUnder220s);
 
   return {
     timelineMode: 'IN_TRADE_PLUS_POST_EXIT_SHADOW',
@@ -450,11 +450,70 @@ function computeRollingBacktest(trades, allShadows, postShadowsLast10) {
     reached100Pct,
     medianPeakPct,
     shadowSurvivedOver120Count: shadowOver120,
-    recommendedRegime: best.label,
-    recommendedParams: best.params,
+    recommendedRegime: promoted.label,
+    recommendedParams: promoted.params,
+    promotedSelectionReason: promotedReason,
     top5Candidates,
     legacyPresets,
   };
+}
+
+/**
+ * Pilih kandidat ter-promote dari Top-5 berdasarkan rule AGENTS.md:
+ * default #1 (profit 12-trade terbesar), dengan safety check jika baru terjadi >=2 rug <220s.
+ */
+function selectPromotedCandidate(top5Candidates, rugsUnder220s) {
+  const best = top5Candidates[0];
+  if (!best) return { selected: null, reason: 'NO_CANDIDATES' };
+  if (rugsUnder220s >= 2 && (best.rugs > 0 || best.params.hardTimeoutSeconds > 240)) {
+    const safeCand =
+      top5Candidates.find((c) => c.rugs === 0 && c.params.hardTimeoutSeconds <= 240) ||
+      top5Candidates.find((c) => c.rugs === 0);
+    if (safeCand && safeCand.rank !== 1) {
+      return {
+        selected: safeCand,
+        reason: `SAFETY_OVERRIDE_FROM_#1_TO_#${safeCand.rank} (rugsUnder220s=${rugsUnder220s})`,
+      };
+    }
+  }
+  return { selected: best, reason: 'TOP1_DEFAULT' };
+}
+
+/** Simpan policy Lane 5 ke disk + catat audit history. */
+function applyPolicyUpdate(payload) {
+  const now = Date.now();
+  const prev = existsSync(POLICY_FILE) ? JSON.parse(readFileSync(POLICY_FILE, 'utf8')) : {};
+  const next = {
+    ...prev,
+    ...payload,
+    updatedAtMs: now,
+    updatedAtWib: fmtWib(now),
+    nextReviewWib: fmtWib(now + 15 * 60 * 1000),
+    updatedBy: payload.updatedBy || 'Antigravity AI (15m Adaptive Supervisor)',
+  };
+  writeFileSync(POLICY_FILE, JSON.stringify(next, null, 2) + '\n', 'utf8');
+  appendFileSync(HISTORY_FILE, JSON.stringify({
+    regime: next.regime,
+    updatedAtMs: next.updatedAtMs,
+    updatedAtWib: next.updatedAtWib,
+    nextReviewWib: next.nextReviewWib,
+    updatedBy: next.updatedBy,
+    pauseEntries: next.pauseEntries,
+    allowNoDevStale: next.allowNoDevStale,
+    enableStall4sGuard: next.enableStall4sGuard,
+    wsGateMaxPoolAgeSeconds: next.wsGateMaxPoolAgeSeconds,
+    zeroLagMinBundlerDumpUsd: next.zeroLagMinBundlerDumpUsd,
+    ignorePartialRemoveMinSol: next.ignorePartialRemoveMinSol,
+    tpPercent: next.tpPercent,
+    trailingTriggerPercent: next.trailingTriggerPercent,
+    trailingDistancePercent: next.trailingDistancePercent,
+    hardTimeoutSeconds: next.hardTimeoutSeconds,
+    maxPoolAgeSeconds: next.maxPoolAgeSeconds,
+    stopLossPercent: next.stopLossPercent,
+    reason: next.reason,
+    planSummary: next.planSummary,
+  }) + '\n', 'utf8');
+  return next;
 }
 
 const cmd = process.argv[2] || 'report';
@@ -584,39 +643,52 @@ if (cmd === 'report') {
   }, null, 2));
 } else if (cmd === 'apply') {
   const payload = JSON.parse(process.argv[3] || '{}');
-  const now = Date.now();
-  const prev = existsSync(POLICY_FILE) ? JSON.parse(readFileSync(POLICY_FILE, 'utf8')) : {};
-  const next = {
-    ...prev,
-    ...payload,
-    updatedAtMs: now,
-    updatedAtWib: fmtWib(now),
-    nextReviewWib: fmtWib(now + 15 * 60 * 1000),
-    updatedBy: payload.updatedBy || 'Antigravity AI (15m Adaptive Supervisor)',
-  };
-  writeFileSync(POLICY_FILE, JSON.stringify(next, null, 2) + '\n', 'utf8');
-  appendFileSync(HISTORY_FILE, JSON.stringify({
-    regime: next.regime,
-    updatedAtMs: next.updatedAtMs,
-    updatedAtWib: next.updatedAtWib,
-    nextReviewWib: next.nextReviewWib,
-    updatedBy: next.updatedBy,
-    pauseEntries: next.pauseEntries,
-    allowNoDevStale: next.allowNoDevStale,
-    enableStall4sGuard: next.enableStall4sGuard,
-    wsGateMaxPoolAgeSeconds: next.wsGateMaxPoolAgeSeconds,
-    zeroLagMinBundlerDumpUsd: next.zeroLagMinBundlerDumpUsd,
-    ignorePartialRemoveMinSol: next.ignorePartialRemoveMinSol,
-    tpPercent: next.tpPercent,
-    trailingTriggerPercent: next.trailingTriggerPercent,
-    trailingDistancePercent: next.trailingDistancePercent,
-    hardTimeoutSeconds: next.hardTimeoutSeconds,
-    maxPoolAgeSeconds: next.maxPoolAgeSeconds,
-    stopLossPercent: next.stopLossPercent,
-    reason: next.reason,
-    planSummary: next.planSummary,
-  }) + '\n', 'utf8');
+  const next = applyPolicyUpdate(payload);
   console.log('✅ Applied Lane 5 adaptive policy:', next.regime, '|', next.updatedAtWib);
+} else if (cmd === 'auto-promote') {
+  const args = process.argv.slice(3);
+  const dryRun = args.includes('--dry-run');
+  const triggerIdx = args.indexOf('--trigger');
+  const triggerLabel = triggerIdx >= 0 && args[triggerIdx + 1] ? args[triggerIdx + 1] : 'POST_TRADE_AUTO';
+  const trades = readJsonl(TRADES_FILE);
+  const allRwRecent = readJsonl(REJECTED_FILE, 400);
+  const allShadows = allRwRecent.filter((r) => r.rejectReason === 'POST_EXIT_SHADOW');
+  const postShadowsLast10 = allShadows.slice(-10);
+  const rb = computeRollingBacktest(trades, allShadows, postShadowsLast10);
+  if (!rb?.recommendedParams || !rb.top5Candidates?.length) {
+    console.error('❌ Insufficient clean trades for auto-promote');
+    process.exit(1);
+  }
+  const winner = rb.top5Candidates.find((c) => c.label === rb.recommendedRegime) || rb.top5Candidates[0];
+  const prev = existsSync(POLICY_FILE) ? JSON.parse(readFileSync(POLICY_FILE, 'utf8')) : {};
+  const p = winner.params;
+  const trailTxt = p.trailingTriggerPercent > 0 ? `Trail +${p.trailingTriggerPercent}%/-${p.trailingDistancePercent}%` : 'NoTrail';
+  const payload = {
+    regime: winner.label,
+    tpPercent: p.tpPercent,
+    trailingTriggerPercent: p.trailingTriggerPercent,
+    trailingDistancePercent: p.trailingDistancePercent,
+    hardTimeoutSeconds: p.hardTimeoutSeconds,
+    maxPoolAgeSeconds: p.maxPoolAgeSeconds,
+    stopLossPercent: p.stopLossPercent,
+    wsGateMaxPoolAgeSeconds: Number(prev.wsGateMaxPoolAgeSeconds) || 120,
+    allowNoDevStale: false,
+    allowModeA: true,
+    allowModeB: false,
+    enableStall4sGuard: false,
+    pauseEntries: false,
+    zeroLagMinBundlerDumpUsd: 1000,
+    ignorePartialRemoveMinSol: 15,
+    updatedBy: `Auto-Promote (${triggerLabel})`,
+    reason: `Auto-Promote pasca-event [${triggerLabel}]: ${winner.label} (${winner.sumPct >= 0 ? '+' : ''}${winner.sumPct}%, ${winner.wins}W/${winner.rugs}R, ${rb.promotedSelectionReason}).`,
+    planSummary: `⚡ Auto-Promote [${triggerLabel}]: TP +${p.tpPercent}% · ${trailTxt} · TO ${p.hardTimeoutSeconds}s · SL ${p.stopLossPercent}% (${winner.sumPct >= 0 ? '+' : ''}${winner.sumPct}%, ${winner.wins}W/${winner.rugs}R).`,
+  };
+  if (dryRun) {
+    console.log(JSON.stringify({ dryRun: true, selected: winner, promotionReason: rb.promotedSelectionReason, payload }, null, 2));
+  } else {
+    const next = applyPolicyUpdate(payload);
+    console.log(`✅ Auto-Promoted [${triggerLabel}]: ${next.regime} (${winner.sumPct >= 0 ? '+' : ''}${winner.sumPct}%, ${winner.wins}W/${winner.rugs}R) | ${next.updatedAtWib}`);
+  }
 } else {
   console.error('Unknown command:', cmd);
   process.exit(1);
