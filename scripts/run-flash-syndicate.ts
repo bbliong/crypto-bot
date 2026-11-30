@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type BrowserContext, type Page, type CDPSession } from 'playwright';
 import WebSocket from 'ws';
 import { getBrowserBuySwapRoute, getBrowserSellSwapRoute, DEFAULT_SWAP_WALLET } from '../src/browser-swap-route.js';
@@ -383,46 +384,41 @@ const KNOWN_DEV_SET = new Set(
   KNOWN_SYNDICATE_WALLETS.filter((w) => w.role === 'DEV').map((w) => w.addr)
 );
 
+const HIERARCHY_STATE_FILE = fileURLToPath(new URL('../data/syndicate-hierarchy/state.json', import.meta.url));
+
+function readHierarchyDevs(): Array<{ addr: string; label: string }> {
+  const res: Array<{ addr: string; label: string }> = [];
+  try {
+    if (!existsSync(HIERARCHY_STATE_FILE)) return res;
+    const data = JSON.parse(readFileSync(HIERARCHY_STATE_FILE, 'utf8'));
+    if (Array.isArray(data?.devs)) {
+      for (const d of data.devs) {
+        if (d?.addr) res.push({ addr: d.addr, label: `🛠️ ${d.label || `Dev ${d.gen || 'Auto'}`}` });
+      }
+    }
+    const actDev = data?.summary?.activeDev;
+    if (actDev?.addr) {
+      res.push({ addr: actDev.addr, label: `🛠️ ${actDev.label || 'Dev Active'}` });
+    }
+  } catch {}
+  return res;
+}
+
 function getKnownSyndicateDevWallets(targetDev?: string): Set<string> {
   const set = new Set<string>(KNOWN_DEV_SET);
   if (targetDev) set.add(targetDev);
-  try {
-    const p = join(__dirname, '../data/syndicate-hierarchy/state.json');
-    if (existsSync(p)) {
-      const data = JSON.parse(readFileSync(p, 'utf8'));
-      if (Array.isArray(data?.devs)) {
-        for (const d of data.devs) {
-          if (d?.addr) set.add(d.addr);
-        }
-      }
-      if (data?.summary?.activeDev?.addr) {
-        set.add(data.summary.activeDev.addr);
-      }
-    }
-  } catch {}
+  for (const d of readHierarchyDevs()) set.add(d.addr);
   return set;
 }
 
 function getDynamicMonitoredWallets(): MonitoredSyndicateWallet[] {
   const map = new Map<string, MonitoredSyndicateWallet>();
   for (const w of KNOWN_SYNDICATE_WALLETS) map.set(w.addr, w);
-  try {
-    const p = join(__dirname, '../data/syndicate-hierarchy/state.json');
-    if (existsSync(p)) {
-      const data = JSON.parse(readFileSync(p, 'utf8'));
-      if (Array.isArray(data?.devs)) {
-        for (const d of data.devs) {
-          if (d?.addr && !map.has(d.addr)) {
-            map.set(d.addr, { addr: d.addr, label: `🛠️ ${d.label || `Dev ${d.gen || 'Auto'}`}`, role: 'DEV' });
-          }
-        }
-      }
-      const actDev = data?.summary?.activeDev;
-      if (actDev?.addr && !map.has(actDev.addr)) {
-        map.set(actDev.addr, { addr: actDev.addr, label: `🛠️ ${actDev.label || 'Dev Active'}`, role: 'DEV' });
-      }
+  for (const d of readHierarchyDevs()) {
+    if (!map.has(d.addr)) {
+      map.set(d.addr, { addr: d.addr, label: d.label, role: 'DEV' });
     }
-  } catch {}
+  }
   return Array.from(map.values());
 }
 const MODE_B_HARD_SL_PERCENT = -28.0;
