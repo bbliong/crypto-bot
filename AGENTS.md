@@ -41,21 +41,25 @@ Setiap AI Agent (Hermes, Claude, Antigravity, dsb.) yang bekerja pada repositori
 
 ## 🧠 Standing Adaptive Supervisor Rules (Lane 5 — `/x`)
 
-1. **`pauseEntries: false` & Only `WS CONFIRMED` Mode A**:
+**Prinsip Utama: TIDAK ADA PARAMETER BAKU YANG KAKU — Seluruh parameter keluar (`tpPercent`, `trailingTriggerPercent`, `trailingDistancePercent`, `hardTimeoutSeconds`, `maxPoolAgeSeconds`, `stopLossPercent`, `wsGateMaxPoolAgeSeconds`) WAJIB selalu disesuaikan secara otonom tiap 15 menit mengikuti distribusi performa real & `POST_EXIT_SHADOW` terkini.**
+
+1. **Pagar Pengaman Dasar (`pauseEntries: false` & Only `WS CONFIRMED` Mode A)**:
    - Dilarang menyetel `pauseEntries: true` pada kebijakan adaptif Lane 5.
    - Selalu pertahankan `allowNoDevStale: false` (hanya `⚡ WS CONFIRMED`, hindari `NO-DEV-STALE` yang mayoritas rug cepat) dan `allowModeB: false`, serta `enableStall4sGuard: false` & `ignorePartialRemoveMinSol: 15`.
-2. **Regime Standar (`ON_SHIFT_LIVE` / Mayoritas `POST_EXIT_SHADOW` Bertahan `>= 300s`):**
-   - Gunakan konfigurasi juara backtest **`EXTENDED_RUNNER`**:
-     - `tpPercent: 150`, `trailingTriggerPercent: 0`, `trailingDistancePercent: 0` (*No-Trail* di bawah `+150%` agar koreksi tengah tidak menendang runner)
-     - `hardTimeoutSeconds: 295`, `maxPoolAgeSeconds: 315` (keluar sebelum dinding rug `320s–400s`)
-     - `stopLossPercent: -25`
-3. **Regime Siaga Saat Jeda Panjang (`OFF_SHIFT` / Jeda `>= 45m` & Transisi/Estafet Dev) — `DEFENSIVE_RUNNER`:**
-   - **Dilarang kembali ke `Cap 34s / Stall4s ON` (`FAST_RUG_DEFENSE`)** karena backtest 133 token membuktikan `Cap 34s` tidak mencegah rug `< 34s` dan justru mengunci bot di kondisi rugi (*Catch-22*).
-   - Cukup perketat ke **`DEFENSIVE_RUNNER`** (`maxPoolAgeSeconds: 280`, `hardTimeoutSeconds: 260`, `tpPercent: 120`, `trailingTriggerPercent: 0`, `trailingDistancePercent: 0`, `stopLossPercent: -20`, `allowNoDevStale: false`, `allowModeB: false`, `enableStall4sGuard: false`), lalu naikkan kembali ke `EXTENDED_RUNNER` (`Cap 315s / TP +150%`) setelah `postExitShadowSummary` menunjukkan token pasca-bangun bertahan `>= 300s`.
-4. **Adaptasi Window `WS TICK GATE` (`wsGateMaxPoolAgeSeconds` — Mode A):**
+   - Dilarang kembali ke `Cap 34s / Stall4s ON` (`FAST_RUG_DEFENSE`).
+2. **Evaluasi & Penyesuaian Regime Secara Dinamis (Tanpa Menunggu Konfirmasi User):**
+   - **`SHORT_CYCLE_RUNNER` (Saat pola rugpull maju ke `< 220s` atau mayoritas winner gagal menembus `+100%` — seperti pola shift malam 29–30 Nov):**
+     - Segera aktifkan jika dalam 6–10 trade `pump_amm` terakhir muncul `>= 2` rugpull pada hold `90–220s` ATAU `< 20%` winner menyentuh TP `>= 100%`.
+     - Contoh parameter teruji (backtest +146.1% malam / +847.3% clean all): `tpPercent: 100`, `trailingTriggerPercent: 35`, `trailingDistancePercent: 12`, `hardTimeoutSeconds: 105`, `maxPoolAgeSeconds: 145`, `stopLossPercent: -20`. Jangan memaksakan `No-Trail` / `Cap 280s` jika kondisi pasar membuktikan profit puncak hanya `+25%–+70%` dan LP dicabut di `109–189s`.
+   - **`DEFENSIVE_RUNNER` (Saat `OFF_SHIFT` / jeda `>= 45m` / estafet Dev, namun tanpa tren rug `< 150s`):**
+     - Dapat memakai konfigurasi menengah (`tpPercent: 80–120`, trailing adaptif sesuai puncak terbaru, `hardTimeoutSeconds: 130–260`, `maxPoolAgeSeconds: 160–280`, `stopLossPercent: -20`).
+   - **`EXTENDED_RUNNER` (Hanya saat kondisi runner panjang terbukti aktif live):**
+     - Naikkan kembali ke `tpPercent: 150`, `trailingTriggerPercent: 0` (atau trailing longgar), `hardTimeoutSeconds: 295`, `maxPoolAgeSeconds: 315`, `stopLossPercent: -25` **hanya jika** live trade dan `POST_EXIT_SHADOW` terbaru benar-benar membuktikan pool baru konsisten bertahan `>= 300s` dan berulang kali tembus `>= +120%`.
+   - **Kalibrasi Rolling-Backtest Wajib:** Setiap kali terjadi pergeseran pola (misal `>= 2` loss beruntun di hold/exit reason yang sama), langsung jalankan simulasi rolling backtest pada trade terbaru dan sesuaikan `TP / Trailing / Hold / Cap` pada iterasi 15-menitan itu juga!
+3. **Adaptasi Window `WS TICK GATE` (`wsGateMaxPoolAgeSeconds` — Mode A):**
    - Standar (`wsGateMaxPoolAgeSeconds: 35`) jika gelombang bundler sindikat aktif masuk di `<= 30s`.
-   - Jika `rejectedLast60m` menunjukkan pola `ABORTED_OR_NO_BUNDLER_WAVE` pada detik ke-35 tetapi sesudahnya bundler tetap masuk (`synBundFinal >= 5` / `addBuySolFinal >= 100` / runner >100%) — misalnya saat Dev baru menunda gelombang ke `37s–78s` — AI Supervisor 15-menitan **WAJIB langsung menaikkan `wsGateMaxPoolAgeSeconds: 90`** (atau hingga `120`) pada `flash-adaptive-policy.json` agar Lane 5 tetap menangkap entry telat (sementara Lane 1–4 tetap `<= 35s`). Turunkan kembali ke `35`–`45` hanya jika pola `> 35s` berbalik menjadi rug cepat sebelum TP.
-5. **Deep Forensic Pattern Audit & 5-Stage Pipeline Wajib Tiap 15 Menit (Tanpa Menunggu Konfirmasi):**
+   - Jika `rejectedLast60m` menunjukkan pola `ABORTED_OR_NO_BUNDLER_WAVE` pada detik ke-35 tetapi sesudahnya bundler tetap masuk (`synBundFinal >= 5` / `addBuySolFinal >= 100` / runner >100%), AI Supervisor 15-menitan **WAJIB langsung menaikkan `wsGateMaxPoolAgeSeconds: 90`** (atau hingga `120`) pada `flash-adaptive-policy.json` agar Lane 5 tetap menangkap entry telat. Turunkan kembali ke `35`–`45` hanya jika pola `> 35s` berbalik menjadi rug cepat sebelum TP.
+4. **Deep Forensic Pattern Audit & 5-Stage Pipeline Wajib Tiap 15 Menit (Tanpa Menunggu Konfirmasi):**
    Setiap siklus evaluasi 15-menitan (maupun audit ad-hoc) **WAJIB** mengikuti alur baku 5 tahap berikut:
    - **Tahap 1 — Crawling Data (Hit Endpoint & Jalankan Scanner):**
      1. `node scripts/syndicate-hierarchy-scanner.mjs --once` $\rightarrow$ hit Solana RPC (`https://solana-rpc.publicnode.com` / `getSolanaRpcUrl()`) untuk memindai Dev Lineage (Dev 4..16+), Relayer (`GWMHifiB`, `B7StC42h`), Lead MM (`F393sG5z`), Sniper (`3azG8rmt`), & 210 Bundler army $\rightarrow$ simpan ke `data/syndicate-hierarchy/state.json` & `history.jsonl`.
