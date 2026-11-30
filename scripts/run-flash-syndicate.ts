@@ -1583,7 +1583,8 @@ export class FlashSyndicateRunner {
       // 5. WebSocket Confirm-Before-Buy Gate + Dev Wallet Security Check
       try {
         const sec = await this.checkTokenSecurity(mint, poolCreatedAtMs, tracker);
-        const poolMode: 'MODE_A' | 'MODE_B' = (!tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
+        const poolMode: 'MODE_A' | 'MODE_B' =
+          sec.resolvedPoolMode ?? ((!tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90 && poolAgeSec >= 15) ? 'MODE_B' : 'MODE_A');
 
         if (!sec.safe) {
           this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${meta.symbol} (${mint.slice(0, 8)}...): ${sec.reason}`);
@@ -1615,8 +1616,12 @@ export class FlashSyndicateRunner {
         }
 
         // 6. Eksekusi Beli Bersamaan ke SEMUA LANE yang eligible
-        const normalTargets = this.resolveTargetLanes(poolMode, false, Boolean(sec.lateGateOnly) || triggerLateForFixed);
-        if (normalTargets.length === 0) return;
+        const isLateEntry = Boolean(sec.lateGateOnly) || triggerLateForFixed;
+        const normalTargets = this.resolveTargetLanes(poolMode, false, isLateEntry);
+        if (normalTargets.length === 0) {
+          this.logActivity(`⏸️ [ALL LANES SKIPPED] ${resolvedSymbol} (${mint.slice(0, 8)}... | ${poolMode}, late=${isLateEntry}) ditahan oleh Regime ${this.adaptivePolicy.regime}`, 'lane5');
+          return;
+        }
         if (!normalTargets.includes('lane5')) {
           this.logActivity(`⏸️ [LANE 5 SKIP] Entry ${resolvedSymbol} (${poolMode}) ditahan oleh Regime ${this.adaptivePolicy.regime}`, 'lane5');
         }
@@ -1998,7 +2003,7 @@ export class FlashSyndicateRunner {
     mint: string,
     poolCreatedAtMs?: number,
     tracker?: WsPoolTracker
-  ): Promise<{ safe: boolean; staleDevOnly?: boolean; lateGateOnly?: boolean; reason?: string; devPct?: number; waitedSeconds: number; classification: string }> {
+  ): Promise<{ safe: boolean; staleDevOnly?: boolean; lateGateOnly?: boolean; resolvedPoolMode?: 'MODE_A' | 'MODE_B'; reason?: string; devPct?: number; waitedSeconds: number; classification: string }> {
     const startMs = Date.now();
     const originMs = poolCreatedAtMs || startMs;
     const configuredGateSec = Math.max(35, Math.min(180, Number(this.adaptivePolicy.wsGateMaxPoolAgeSeconds) || 35));
@@ -2008,8 +2013,8 @@ export class FlashSyndicateRunner {
     if (!tracker) {
       const sec = await this.checkTokenSecurityOnce(mint);
       return sec.safe
-        ? { ...sec, waitedSeconds: 0, classification: '⚡ INSTANT (0s)' }
-        : { ...sec, waitedSeconds: 0, classification: sec.trapDetected ? '🚨 REJECTED_TRAP' : '⛔ REJECTED' };
+        ? { ...sec, resolvedPoolMode: 'MODE_A', waitedSeconds: 0, classification: '⚡ INSTANT (0s)' }
+        : { ...sec, resolvedPoolMode: 'MODE_A', waitedSeconds: 0, classification: sec.trapDetected ? '🚨 REJECTED_TRAP' : '⛔ REJECTED' };
     }
 
     const initPoolAgeSec = Math.max(0, Math.floor((startMs - originMs) / 1000));
@@ -2091,6 +2096,7 @@ export class FlashSyndicateRunner {
             safe: false,
             staleDevOnly: isStaleDev100,
             lateGateOnly: isLateWave,
+            resolvedPoolMode: isModeB ? 'MODE_B' : 'MODE_A',
             reason: secApi.reason,
             devPct: secApi.devPct,
             waitedSeconds: waitedSec,
@@ -2102,6 +2108,7 @@ export class FlashSyndicateRunner {
         return {
           safe: true,
           lateGateOnly: isLateWave,
+          resolvedPoolMode: isModeB ? 'MODE_B' : 'MODE_A',
           devPct: tracker.currentLpPct,
           waitedSeconds: waitedSec,
           classification: label,
@@ -2843,7 +2850,8 @@ export class FlashSyndicateRunner {
       const sec = await this.checkTokenSecurity(mint, poolCreatedAtMs, tracker);
       const finalSym = meta.symbol !== 'SYNDICATE' ? meta.symbol : symbol;
       const finalName = meta.name !== 'Syndicate Token' ? meta.name : symbol;
-      const poolMode: 'MODE_A' | 'MODE_B' = (!tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90) ? 'MODE_B' : 'MODE_A';
+      const poolMode: 'MODE_A' | 'MODE_B' =
+        sec.resolvedPoolMode ?? ((!tracker.isPumpSwap && tracker.initLpPct >= 95 && tracker.currentLpPct >= 90 && poolAgeSec >= 15) ? 'MODE_B' : 'MODE_A');
 
       if (!sec.safe) {
         this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${symbol}: ${sec.reason}`);
@@ -2858,8 +2866,12 @@ export class FlashSyndicateRunner {
         return;
       }
 
-      const normalTargets = this.resolveTargetLanes(poolMode, false, Boolean(sec.lateGateOnly) || triggerLateForFixed);
-      if (normalTargets.length === 0) return;
+      const isLateEntry = Boolean(sec.lateGateOnly) || triggerLateForFixed;
+      const normalTargets = this.resolveTargetLanes(poolMode, false, isLateEntry);
+      if (normalTargets.length === 0) {
+        this.logActivity(`⏸️ [ALL LANES SKIPPED] ${finalSym} (${mint.slice(0, 8)}... | ${poolMode}, late=${isLateEntry}) ditahan oleh Regime ${this.adaptivePolicy.regime}`, 'lane5');
+        return;
+      }
       await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, normalTargets);
     } finally {
       this.wsPoolTrackers.delete(mint);
