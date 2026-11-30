@@ -231,6 +231,101 @@ function summarizeLane(list) {
   return { count: list.length, wins, rugs, tp, lpRem, stall, trail, sumPct, avgHold, avgPoolAge };
 }
 
+function isDecoyMismatchTrade(t) {
+  if (t.simRouterEntryPriceUsd && t.entryPriceUsd && (t.entryPriceUsd / t.simRouterEntryPriceUsd > 1.25)) return true;
+  if (t.pnlPercent <= -25 && t.elapsedSeconds <= 6 && t.simRouterPnlPercent != null && t.simRouterPnlPercent > -10) return true;
+  return false;
+}
+
+function simulatePolicyOnTrades(subset, cfg) {
+  let sumPct = 0;
+  let wins = 0;
+  let rugs = 0;
+  for (const t of subset) {
+    const snaps = Array.isArray(t.priceSnapshots) ? t.priceSnapshots : [];
+    let peak = 0;
+    let exitPnl = null;
+    for (const s of snaps) {
+      if (s.pnlPct > peak) peak = s.pnlPct;
+      if (cfg.sl !== 0 && s.pnlPct <= cfg.sl) { exitPnl = s.pnlPct; break; }
+      if (cfg.tp > 0 && s.pnlPct >= cfg.tp) { exitPnl = cfg.tp; break; }
+      if (cfg.trailTrig > 0 && peak >= cfg.trailTrig && (peak - s.pnlPct) >= cfg.trailDist) {
+        exitPnl = s.pnlPct;
+        break;
+      }
+      if (cfg.maxHold > 0 && s.sec >= cfg.maxHold) {
+        exitPnl = s.pnlPct;
+        break;
+      }
+    }
+    if (exitPnl === null) exitPnl = t.pnlPercent || 0;
+    sumPct += exitPnl;
+    if (exitPnl > 0) wins++;
+    if (exitPnl <= -90) rugs++;
+  }
+  return {
+    sumPct: +sumPct.toFixed(1),
+    wins,
+    rugs,
+    count: subset.length,
+    params: {
+      tpPercent: cfg.tp,
+      trailingTriggerPercent: cfg.trailTrig,
+      trailingDistancePercent: cfg.trailDist,
+      hardTimeoutSeconds: cfg.maxHold,
+      maxPoolAgeSeconds: cfg.maxPoolAge,
+      stopLossPercent: cfg.sl,
+    },
+  };
+}
+
+function computeRollingBacktest(trades, postShadowsLast10) {
+  const l5All = trades.filter((t) => t.laneId === 'lane5');
+  const last12Raw = l5All.slice(-12);
+  const decoyMismatchLast12 = last12Raw.filter(isDecoyMismatchTrade).length;
+  const cleanRecent = l5All.filter((t) => !isDecoyMismatchTrade(t)).slice(-12);
+
+  if (!cleanRecent.length) return { count: 0 };
+
+  const peaks = cleanRecent.map((t) => (t.priceSnapshots || []).reduce((m, s) => Math.max(m, s.pnlPct || 0), 0)).sort((a, b) => a - b);
+  const rugsUnder220s = cleanRecent.filter((t) => t.pnlPercent <= -90 && (t.elapsedSeconds || 0) < 220).length;
+  const reached100Pct = peaks.filter((p) => p >= 100).length;
+  const medianPeakPct = +peaks[Math.floor(peaks.length / 2)].toFixed(1);
+
+  const candidates = {
+    SHORT_CYCLE_RUNNER: simulatePolicyOnTrades(cleanRecent, { tp: 100, trailTrig: 35, trailDist: 12, maxHold: 105, maxPoolAge: 145, sl: -20 }),
+    SCALP_TIGHT: simulatePolicyOnTrades(cleanRecent, { tp: 75, trailTrig: 30, trailDist: 10, maxHold: 95, maxPoolAge: 130, sl: -20 }),
+    DEFENSIVE_RUNNER: simulatePolicyOnTrades(cleanRecent, { tp: 120, trailTrig: 45, trailDist: 15, maxHold: 180, maxPoolAge: 210, sl: -20 }),
+    EXTENDED_RUNNER: simulatePolicyOnTrades(cleanRecent, { tp: 150, trailTrig: 0, trailDist: 0, maxHold: 295, maxPoolAge: 315, sl: -25 }),
+  };
+
+  let bestName = 'SHORT_CYCLE_RUNNER';
+  let bestSum = -Infinity;
+  for (const [name, res] of Object.entries(candidates)) {
+    if (res.sumPct > bestSum) {
+      bestSum = res.sumPct;
+      bestName = name;
+    }
+  }
+  const shadowRemUnder220 = postShadowsLast10.filter((r) => typeof r.removedAtSec === 'number' && r.removedAtSec < 220).length;
+  const shadowOver120 = postShadowsLast10.filter((r) => Number(r.peakGainPct || 0) >= 120 && (r.removedAtSec == null || r.removedAtSec >= 300)).length;
+  if (bestName === 'EXTENDED_RUNNER' && (rugsUnder220s >= 2 || shadowRemUnder220 >= 2)) {
+    bestName = candidates.SHORT_CYCLE_RUNNER.sumPct >= candidates.DEFENSIVE_RUNNER.sumPct ? 'SHORT_CYCLE_RUNNER' : 'DEFENSIVE_RUNNER';
+  }
+
+  return {
+    sampleSizeClean: cleanRecent.length,
+    decoyMismatchLast12,
+    rugsUnder220s,
+    reached100Pct,
+    medianPeakPct,
+    shadowSurvivedOver120Count: shadowOver120,
+    recommendedRegime: bestName,
+    recommendedParams: candidates[bestName].params,
+    candidates,
+  };
+}
+
 const cmd = process.argv[2] || 'report';
 
 if (cmd === 'report') {
@@ -289,12 +384,14 @@ if (cmd === 'report') {
   const settings = existsSync(SETTINGS_FILE) ? JSON.parse(readFileSync(SETTINGS_FILE, 'utf8')) : null;
   const wallet = existsSync(WALLET_FILE) ? JSON.parse(readFileSync(WALLET_FILE, 'utf8')) : null;
   const deepPatternForensics = await collectDeepPatternForensics(hierarchy).catch((err) => ({ error: err?.message || 'FORENSIC_ERROR' }));
+  const rollingBacktest = computeRollingBacktest(trades, postShadowsLast10);
 
   console.log(JSON.stringify({
     nowWib: fmtWib(now),
     settings: settings ? { dryRun: settings.dryRun, activeRealLane: settings.activeRealLane, stakeUsd: settings.stakeUsd, realBuysCount: settings.realBuysCount } : null,
     wallet: wallet ? { balanceSol: wallet.balanceSol, emptyAccountsCount: wallet.emptyAccountsCount, sessionReady: wallet.sessionReady } : null,
     currentPolicy,
+    rollingBacktest,
     laneComparisonAll: {
       lane1: summarizeLane(trades.filter((t) => t.laneId === 'lane1')),
       lane4: summarizeLane(trades.filter((t) => t.laneId === 'lane4')),

@@ -41,38 +41,38 @@ Setiap AI Agent (Hermes, Claude, Antigravity, dsb.) yang bekerja pada repositori
 
 ## 🧠 Standing Adaptive Supervisor Rules (Lane 5 — `/x`)
 
-**Prinsip Utama: TIDAK ADA PARAMETER BAKU YANG KAKU — Seluruh parameter keluar (`tpPercent`, `trailingTriggerPercent`, `trailingDistancePercent`, `hardTimeoutSeconds`, `maxPoolAgeSeconds`, `stopLossPercent`, `wsGateMaxPoolAgeSeconds`) WAJIB selalu disesuaikan secara otonom tiap 15 menit mengikuti distribusi performa real & `POST_EXIT_SHADOW` terkini.**
+**Prinsip Utama:** Tidak ada parameter permanen yang kaku. Seluruh aturan keluar (`tpPercent`, `trailingTriggerPercent`, `trailingDistancePercent`, `hardTimeoutSeconds`, `maxPoolAgeSeconds`, `stopLossPercent`, `wsGateMaxPoolAgeSeconds`) **WAJIB menyesuaikan kondisi live** tiap 15 menit berdasarkan `rollingBacktest` & `POST_EXIT_SHADOW`.
 
-1. **Pagar Pengaman Dasar (`pauseEntries: false` & Only `WS CONFIRMED` Mode A)**:
-   - Dilarang menyetel `pauseEntries: true` pada kebijakan adaptif Lane 5.
-   - Selalu pertahankan `allowNoDevStale: false` (hanya `⚡ WS CONFIRMED`, hindari `NO-DEV-STALE` yang mayoritas rug cepat) dan `allowModeB: false`, serta `enableStall4sGuard: false` & `ignorePartialRemoveMinSol: 15`.
-   - Dilarang kembali ke `Cap 34s / Stall4s ON` (`FAST_RUG_DEFENSE`).
-2. **Evaluasi & Penyesuaian Regime Secara Dinamis (Tanpa Menunggu Konfirmasi User):**
-   - **`SHORT_CYCLE_RUNNER` (Saat pola rugpull maju ke `< 220s` atau mayoritas winner gagal menembus `+100%` — seperti pola shift malam 29–30 Nov):**
-     - Segera aktifkan jika dalam 6–10 trade `pump_amm` terakhir muncul `>= 2` rugpull pada hold `90–220s` ATAU `< 20%` winner menyentuh TP `>= 100%`.
-     - Contoh parameter teruji (backtest +146.1% malam / +847.3% clean all): `tpPercent: 100`, `trailingTriggerPercent: 35`, `trailingDistancePercent: 12`, `hardTimeoutSeconds: 105`, `maxPoolAgeSeconds: 145`, `stopLossPercent: -20`. Jangan memaksakan `No-Trail` / `Cap 280s` jika kondisi pasar membuktikan profit puncak hanya `+25%–+70%` dan LP dicabut di `109–189s`.
-   - **`DEFENSIVE_RUNNER` (Saat `OFF_SHIFT` / jeda `>= 45m` / estafet Dev, namun tanpa tren rug `< 150s`):**
-     - Dapat memakai konfigurasi menengah (`tpPercent: 80–120`, trailing adaptif sesuai puncak terbaru, `hardTimeoutSeconds: 130–260`, `maxPoolAgeSeconds: 160–280`, `stopLossPercent: -20`).
-   - **`EXTENDED_RUNNER` (Hanya saat kondisi runner panjang terbukti aktif live):**
-     - Naikkan kembali ke `tpPercent: 150`, `trailingTriggerPercent: 0` (atau trailing longgar), `hardTimeoutSeconds: 295`, `maxPoolAgeSeconds: 315`, `stopLossPercent: -25` **hanya jika** live trade dan `POST_EXIT_SHADOW` terbaru benar-benar membuktikan pool baru konsisten bertahan `>= 300s` dan berulang kali tembus `>= +120%`.
-   - **Kalibrasi Rolling-Backtest Wajib:** Setiap kali terjadi pergeseran pola (misal `>= 2` loss beruntun di hold/exit reason yang sama), langsung jalankan simulasi rolling backtest pada trade terbaru dan sesuaikan `TP / Trailing / Hold / Cap` pada iterasi 15-menitan itu juga!
-3. **Adaptasi Window `WS TICK GATE` (`wsGateMaxPoolAgeSeconds` — Mode A):**
-   - Standar (`wsGateMaxPoolAgeSeconds: 35`) jika gelombang bundler sindikat aktif masuk di `<= 30s`.
-   - Jika `rejectedLast60m` menunjukkan pola `ABORTED_OR_NO_BUNDLER_WAVE` pada detik ke-35 tetapi sesudahnya bundler tetap masuk (`synBundFinal >= 5` / `addBuySolFinal >= 100` / runner >100%), AI Supervisor 15-menitan **WAJIB langsung menaikkan `wsGateMaxPoolAgeSeconds: 90`** (atau hingga `120`) pada `flash-adaptive-policy.json` agar Lane 5 tetap menangkap entry telat. Turunkan kembali ke `35`–`45` hanya jika pola `> 35s` berbalik menjadi rug cepat sebelum TP.
-4. **Deep Forensic Pattern Audit & 5-Stage Pipeline Wajib Tiap 15 Menit (Tanpa Menunggu Konfirmasi):**
-   Setiap siklus evaluasi 15-menitan (maupun audit ad-hoc) **WAJIB** mengikuti alur baku 5 tahap berikut:
-   - **Tahap 1 — Crawling Data (Hit Endpoint & Jalankan Scanner):**
-     1. `node scripts/syndicate-hierarchy-scanner.mjs --once` $\rightarrow$ hit Solana RPC (`https://solana-rpc.publicnode.com` / `getSolanaRpcUrl()`) untuk memindai Dev Lineage (Dev 4..16+), Relayer (`GWMHifiB`, `B7StC42h`), Lead MM (`F393sG5z`), Sniper (`3azG8rmt`), & 210 Bundler army $\rightarrow$ simpan ke `data/syndicate-hierarchy/state.json` & `history.jsonl`.
-     2. `node scripts/adaptive-lane-helper.mjs report` $\rightarrow$ hit Solana RPC (`getSignaturesForAddress` & `getTransaction` pada `F393sG5z`, `3azG8rmt`, dan Dev aktif untuk mendeteksi `activeMints` + program DEX `PumpSwap`/`Meteora_DAMM_v2`/`Meteora_VirtualPool`/`PumpFun_Bonding`) serta hit DexScreener API (`https://api.dexscreener.com/latest/dex/tokens/{mint}`) untuk menarik `dexId`, `pairCreatedWib`, `fdvUsd`, `liquidityUsd`, `liquiditySol`, `vol24hUsd`, dan `buys24h/sells24h`.
-   - **Tahap 2 — Collecting Data (Kumpulkan File & Log Runtime):**
-     - `data/follower-flash/trades.jsonl` (trade & exit reason Lane 1–5)
-     - `data/follower-flash/rejected-watches.jsonl` (`POST_EXIT_SHADOW` & `REJECTED` WS Gate)
-     - `data/follower-flash/activity.log` (600 baris terakhir: `[POOL TOO OLD]`, `[LOW INIT LP REJECT]`, `[PRE-ENTRY SECURITY REJECT]`, `[WS GATE TIMEOUT]`, `[WS BUNDLER CONFIRMED]`, `[SOLANA RPC TRIGGER]`)
-     - `data/follower-flash/flash-adaptive-policy.json`, `flash-settings.json`, `flash-wallet.json`, dan `data/syndicate-hierarchy/state.json`
-   - **Tahap 3 — Serialize Data (Payload JSON Terstruktur):**
-     - Output JSON dari `adaptive-lane-helper.mjs report` menserialisasi seluruh data mentah menjadi: `laneComparisonAll`, `last15TradesPerLane`, `last15MinTradesPerLane`, `last60MinTradesPerLane`, `postExitShadowSummary`, `rejectedLast60m`, `deepPatternForensics` (`shiftFlags`, `activeDexes`, `exWhaleRecentInjectionsWib`, `walletProbes`, `activeTokensLiveDex`, `activityLogSignals`), dan `hierarchy`.
-   - **Tahap 4 — Summary & Analisa Pergeseran Pola (Pattern Diff):**
-     - Bandingkan data live terhadap pola sebelumnya: (a) Pergeseran DEX & mekanisme exit (`RemoveAllLiquidity` vs `Sell` + `SweepCreatorFee`); (b) Koin runner (`vol > $50k` / `fdv > $50k`) yang digoreng sindikat namun terlewat di `trades.jsonl` (cek `[POOL TOO OLD]` / gate reject); (c) Timing gelombang bundler & korelasi injeksi `30.02 SOL` dari `B7StC42h -> 3azG8rmt`; (d) Rasio survival `POST_EXIT_SHADOW`.
-   - **Tahap 5 — Update Rules / Patch Otomatis & Commit:**
-     - Langsung jalankan `node scripts/adaptive-lane-helper.mjs apply '<json>'` untuk menyesuaikan rule (`regime`, `wsGateMaxPoolAgeSeconds` `35`/`90`/`120`, TP, Cap/TO, SL) ke `flash-adaptive-policy.json` & `adaptive-policy-history.jsonl` (auto hot-reload ke `crypto-bot-flash-syndicate.service` & dashboard `/x`) tanpa menunggu konfirmasi user.
-     - Jika ada pergeseran pola struktural (misal DEX/program baru atau bug filter di kode), langsung patch kode runner terkait, verifikasi (`npx tsc --noEmit` & `journalctl --user`), restart service bila perlu, **commit ke Git seketika**, lalu sampaikan ringkasan lengkap ke user.
+### 1. Hard Guardrails (NEVER BREAK)
+- **ALWAYS:** `pauseEntries: false`, `allowNoDevStale: false`, `allowModeA: true`, `allowModeB: false`, `enableStall4sGuard: false`, `ignorePartialRemoveMinSol: 15`, `zeroLagMinBundlerDumpUsd: 1000`.
+- **NEVER:** `pauseEntries: true`, `allowModeB: true`, `enableStall4sGuard: true`, atau `Cap 34s / Stall4s ON`.
+
+### 2. Decision Matrix (Pilih Regime Berdasarkan Data `report`)
+Jalankan `node scripts/adaptive-lane-helper.mjs report`, lalu baca blok `rollingBacktest`, `postExitShadowSummary`, dan `rejectedLast60m`:
+
+| Kondisi Data Terbaru | Regime | Parameter Wajib |
+| :--- | :--- | :--- |
+| **`rollingBacktest.rugsUnder220s >= 2`** ATAU `reached100Pct === 0` ATAU `SHORT_CYCLE_RUNNER.sumPct` tertinggi | **`SHORT_CYCLE_RUNNER`** | `tpPercent: 100`, `trailingTriggerPercent: 35`, `trailingDistancePercent: 12`, `hardTimeoutSeconds: 105`, `maxPoolAgeSeconds: 145`, `stopLossPercent: -20` |
+| Jika `SCALP_TIGHT.sumPct` unggul jauh (`> +15%` di atas lainnya) dan rug terjadi di `< 100s` | **`SCALP_TIGHT`** | `tpPercent: 75`, `trailingTriggerPercent: 30`, `trailingDistancePercent: 10`, `hardTimeoutSeconds: 95`, `maxPoolAgeSeconds: 130`, `stopLossPercent: -20` |
+| `rugsUnder220s <= 1` DAN `DEFENSIVE_RUNNER.sumPct` tertinggi (atau saat jeda/estafet tanpa rug `< 150s` namun belum tembus `+120%`) | **`DEFENSIVE_RUNNER`** | `tpPercent: 120`, `trailingTriggerPercent: 45`, `trailingDistancePercent: 15`, `hardTimeoutSeconds: 180`, `maxPoolAgeSeconds: 210`, `stopLossPercent: -20` |
+| **`rugsUnder220s === 0`**, `fastRugUnder100sCount === 0`, DAN `EXTENDED_RUNNER.sumPct` tertinggi (atau `>= 2` token baru di live/`POST_EXIT_SHADOW` konsisten tembus `>= +120%` & bertahan `>= 300s`) | **`EXTENDED_RUNNER`** | `tpPercent: 150`, `trailingTriggerPercent: 0`, `trailingDistancePercent: 0`, `hardTimeoutSeconds: 295`, `maxPoolAgeSeconds: 315`, `stopLossPercent: -25` |
+
+### 3. Aturan `wsGateMaxPoolAgeSeconds`
+- Set **`120`** (atau `90`) jika di `rejectedLast60m` ada `ABORTED_OR_NO_BUNDLER_WAVE` pada gate `<= 35s` yang setelahnya `synBundFinal >= 5` atau `addBuySolFinal >= 100` atau `peakGainPct >= 100`, atau saat gelombang PumpSwap sering telat `> 35s`.
+- Set **`35`** hanya jika gelombang sindikat masuk `<= 30s` dan entry `> 35s` terbukti rug sebelum TP.
+
+### 4. Prosedur 5 Tahap Tiap 15 Menit (Ikuti Berurutan)
+1. **Crawl:** Jalankan `node scripts/syndicate-hierarchy-scanner.mjs --once`
+2. **Collect & Backtest:** Jalankan `node scripts/adaptive-lane-helper.mjs report`
+3. **Analyze:** Cek:
+   - `rollingBacktest` (`recommendedRegime`, `recommendedParams`, `rugsUnder220s`, `decoyMismatchLast12`)
+   - `deepPatternForensics` (`shiftFlags`, `activeDexes`, `activeTokensLiveDex`, `activityLogSignals.poolTooOld`, `exWhaleRecentInjectionsWib`)
+   - `postExitShadowSummary` & `rejectedLast60m`
+4. **Apply Policy (Tanpa Konfirmasi User):**
+   Jalankan:
+   ```bash
+   node scripts/adaptive-lane-helper.mjs apply '{"regime":"<REGIME>","tpPercent":<TP>,"trailingTriggerPercent":<TRIG>,"trailingDistancePercent":<DIST>,"hardTimeoutSeconds":<TO>,"maxPoolAgeSeconds":<CAP>,"stopLossPercent":<SL>,"wsGateMaxPoolAgeSeconds":<GATE>,"allowNoDevStale":false,"allowModeA":true,"allowModeB":false,"enableStall4sGuard":false,"pauseEntries":false,"zeroLagMinBundlerDumpUsd":1000,"ignorePartialRemoveMinSol":15,"reason":"...","planSummary":"..."}'
+   ```
+   - Jika `deepPatternForensics` atau `decoyMismatchLast12 > 0` menunjukkan bug kode / DEX baru, langsung patch kode, cek build (`npx esbuild scripts/run-flash-syndicate.ts --bundle --platform=node --format=esm --external:playwright --outfile=/dev/null`), restart `crypto-bot-flash-syndicate.service`, dan `git commit`.
+5. **Report ke User (Bahasa Indonesia, Ringkas):**
+   Sertakan 4 poin: (a) Status Hierarki & Temuan Forensik, (b) Hasil `rollingBacktest` + `POST_EXIT_SHADOW`, (c) Perbandingan Multi-Lane (`lane1`, `lane4`, `lane5`), (d) Parameter Aktif Lane 5 & Alasan.
