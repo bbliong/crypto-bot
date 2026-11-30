@@ -2823,18 +2823,21 @@ export class FlashSyndicateRunner {
       preferredPairAddress
     );
 
+    const isMeteoraRoute = (r: typeof buyRoute) =>
+      Boolean(r.ok && r.quote && String(r.quote.exchange || '').toLowerCase().includes('meteora'));
+
     for (
       let decoyRetry = 0;
-      decoyRetry < 8 &&
-      preferredPairAddress &&
-      buyRoute.ok &&
-      buyRoute.quote &&
-      String(buyRoute.quote.exchange || '').toLowerCase().includes('meteora');
+      decoyRetry < 8 && isMeteoraRoute(buyRoute);
       decoyRetry++
     ) {
+      if (this.wsPoolTrackers.get(mint)?.removed) {
+        this.logActivity(`⛔ [DECOY POOL GUARD] ${mint.slice(0, 8)} pool sudah RUG saat menunggu indeks PumpSwap — batal entry.`);
+        return;
+      }
       if (decoyRetry === 0) {
         this.logActivity(
-          `⏳ [DECOY POOL GUARD] ${mint.slice(0, 8)} rute awal GMGN masih ke ${buyRoute.quote.exchange}; menunggu indeks PumpSwap ${preferredPairAddress.slice(0, 8)} (maks 8x/2.5s)...`
+          `⏳ [DECOY POOL GUARD] ${mint.slice(0, 8)} rute awal GMGN masih ke ${buyRoute.quote?.exchange}; menunggu indeks PumpSwap ${preferredPairAddress ? preferredPairAddress.slice(0, 8) : 'AUTO'} (maks 8x/2.5s)...`
         );
       }
       await new Promise((r) => setTimeout(r, 2500));
@@ -2850,21 +2853,16 @@ export class FlashSyndicateRunner {
       );
     }
 
-    if (
-      preferredPairAddress &&
-      buyRoute.ok &&
-      buyRoute.quote &&
-      String(buyRoute.quote.exchange || '').toLowerCase().includes('meteora')
-    ) {
+    if (isMeteoraRoute(buyRoute)) {
       this.logActivity(
-        `⛔ [DECOY POOL GUARD] ${mint.slice(0, 8)} rute beli masih diarahkan ke ${buyRoute.quote.exchange} setelah 8x retry padahal pool utama PumpSwap ${preferredPairAddress.slice(0, 8)} — batal entry`
+        `⛔ [DECOY POOL GUARD] ${mint.slice(0, 8)} rute beli masih diarahkan ke ${buyRoute.quote?.exchange} setelah 8x retry (anti-decoy markup) — batal entry`
       );
       const tracker = this.wsPoolTrackers.get(mint);
       this.startShadowRejectedWatch({
         mint,
         symbol,
         poolCreatedAtMs: poolCreatedAtMs ?? tracker?.poolCreatedAtMs ?? Date.now(),
-        rejectReason: `DECOY_POOL_MISMATCH (${buyRoute.quote.exchange} vs PumpSwap ${preferredPairAddress.slice(0, 8)})`,
+        rejectReason: `DECOY_POOL_MISMATCH (${buyRoute.quote?.exchange} vs ${preferredPairAddress ? preferredPairAddress.slice(0, 8) : 'PumpSwap'})`,
         initLpPct: tracker?.initLpPct ?? 0,
         tracker,
       });
