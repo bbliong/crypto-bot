@@ -47,15 +47,14 @@ Setiap AI Agent (Hermes, Claude, Antigravity, dsb.) yang bekerja pada repositori
 - **ALWAYS:** `pauseEntries: false`, `allowNoDevStale: false`, `allowModeA: true`, `allowModeB: false`, `enableStall4sGuard: false`, `ignorePartialRemoveMinSol: 15`, `zeroLagMinBundlerDumpUsd: 1000`.
 - **NEVER:** `pauseEntries: true`, `allowModeB: true`, `enableStall4sGuard: true`, atau `Cap 34s / Stall4s ON`.
 
-### 2. Decision Matrix (Pilih Regime Berdasarkan Data `report`)
-Jalankan `node scripts/adaptive-lane-helper.mjs report`, lalu baca blok `rollingBacktest`, `postExitShadowSummary`, dan `rejectedLast60m`:
+### 2. Aturan Pemilihan Dinamis (Top 5 Kandidat Backtest — Bebas dari Preset Kaku)
+Jalankan `node scripts/adaptive-lane-helper.mjs report`. Mesin backtest otomatis menggabungkan histori **in-trade + `POST_EXIT_SHADOW` (0s–600s)** pada 12 trade bersih terakhir dan melakukan *grid search* dinamis untuk menghasilkan **`rollingBacktest.top5Candidates`** (5 kombinasi parameter dengan keuntungan terbesar):
 
-| Kondisi Data Terbaru | Regime | Parameter Wajib |
-| :--- | :--- | :--- |
-| **`rollingBacktest.rugsUnder220s >= 2`** ATAU `reached100Pct === 0` ATAU `SHORT_CYCLE_RUNNER.sumPct` tertinggi | **`SHORT_CYCLE_RUNNER`** | `tpPercent: 100`, `trailingTriggerPercent: 35`, `trailingDistancePercent: 12`, `hardTimeoutSeconds: 105`, `maxPoolAgeSeconds: 145`, `stopLossPercent: -20` |
-| Jika `SCALP_TIGHT.sumPct` unggul jauh (`> +15%` di atas lainnya) dan rug terjadi di `< 100s` | **`SCALP_TIGHT`** | `tpPercent: 75`, `trailingTriggerPercent: 30`, `trailingDistancePercent: 10`, `hardTimeoutSeconds: 95`, `maxPoolAgeSeconds: 130`, `stopLossPercent: -20` |
-| `rugsUnder220s <= 1` DAN `DEFENSIVE_RUNNER.sumPct` tertinggi (atau saat jeda/estafet tanpa rug `< 150s` namun belum tembus `+120%`) | **`DEFENSIVE_RUNNER`** | `tpPercent: 120`, `trailingTriggerPercent: 45`, `trailingDistancePercent: 15`, `hardTimeoutSeconds: 180`, `maxPoolAgeSeconds: 210`, `stopLossPercent: -20` |
-| **`rugsUnder220s === 0`**, `fastRugUnder100sCount === 0`, DAN `EXTENDED_RUNNER.sumPct` tertinggi (atau `>= 2` token baru di live/`POST_EXIT_SHADOW` konsisten tembus `>= +120%` & bertahan `>= 300s`) | **`EXTENDED_RUNNER`** | `tpPercent: 150`, `trailingTriggerPercent: 0`, `trailingDistancePercent: 0`, `hardTimeoutSeconds: 295`, `maxPoolAgeSeconds: 315`, `stopLossPercent: -25` |
+1. **Utama (Default):** Langsung gunakan **Kandidat #1 (`rollingBacktest.top5Candidates[0]` / `recommendedRegime` & `recommendedParams`)** — karena sudah merupakan kombinasi `TP`, `Trailing`, `Timeout`, `Cap`, dan `SL` dengan total profit tertinggi pada data live + shadow terbaru.
+2. **Safety Check Rugpull (`rugsUnder220s >= 2`):**
+   - Jika Kandidat #1 menghasilkan `rugs === 0` pada simulasi 12-trade tersebut $\rightarrow$ **tetap pakai Kandidat #1**.
+   - Jika Kandidat #1 menelan `rugs > 0` atau menahan terlalu lama (`hardTimeoutSeconds > 240`) saat live baru saja terkena rug `< 220s` $\rightarrow$ pilih kandidat tertinggi di `top5Candidates` (#2..#5) yang `rugs === 0` atau paling aman.
+3. **Penyesuaian Forensik Live:** Jangan terpaku pada nama preset lama (`SHORT_CYCLE`, `DEFENSIVE`, `SCALP`, `EXTENDED`); selalu terapkan angka persis dari pemenang `top5Candidates` yang paling sesuai kondisi *on-chain* saat ini.
 
 ### 3. Aturan `wsGateMaxPoolAgeSeconds`
 - Set **`120`** (atau `90`) jika di `rejectedLast60m` ada `ABORTED_OR_NO_BUNDLER_WAVE` pada gate `<= 35s` yang setelahnya `synBundFinal >= 5` atau `addBuySolFinal >= 100` atau `peakGainPct >= 100`, atau saat gelombang PumpSwap sering telat `> 35s`.
@@ -63,16 +62,16 @@ Jalankan `node scripts/adaptive-lane-helper.mjs report`, lalu baca blok `rolling
 
 ### 4. Prosedur 5 Tahap Tiap 15 Menit (Ikuti Berurutan)
 1. **Crawl:** Jalankan `node scripts/syndicate-hierarchy-scanner.mjs --once`
-2. **Collect & Backtest:** Jalankan `node scripts/adaptive-lane-helper.mjs report`
+2. **Collect & Dynamic Grid Backtest:** Jalankan `node scripts/adaptive-lane-helper.mjs report`
 3. **Analyze:** Cek:
-   - `rollingBacktest` (`recommendedRegime`, `recommendedParams`, `rugsUnder220s`, `decoyMismatchLast12`)
+   - `rollingBacktest.top5Candidates` (Top 5 kandidat profit tertinggi + `recommendedRegime`, `recommendedParams`, `rugsUnder220s`, `decoyMismatchLast12`)
    - `deepPatternForensics` (`shiftFlags`, `activeDexes`, `activeTokensLiveDex`, `activityLogSignals.poolTooOld`, `exWhaleRecentInjectionsWib`)
    - `postExitShadowSummary` & `rejectedLast60m`
 4. **Apply Policy (Tanpa Konfirmasi User):**
-   Jalankan:
+   Terapkan parameter dari kandidat terpilih di `top5Candidates` dengan menjalankan:
    ```bash
-   node scripts/adaptive-lane-helper.mjs apply '{"regime":"<REGIME>","tpPercent":<TP>,"trailingTriggerPercent":<TRIG>,"trailingDistancePercent":<DIST>,"hardTimeoutSeconds":<TO>,"maxPoolAgeSeconds":<CAP>,"stopLossPercent":<SL>,"wsGateMaxPoolAgeSeconds":<GATE>,"allowNoDevStale":false,"allowModeA":true,"allowModeB":false,"enableStall4sGuard":false,"pauseEntries":false,"zeroLagMinBundlerDumpUsd":1000,"ignorePartialRemoveMinSol":15,"reason":"...","planSummary":"..."}'
+   node scripts/adaptive-lane-helper.mjs apply '{"regime":"<LABEL_KANDIDAT>","tpPercent":<TP>,"trailingTriggerPercent":<TRIG>,"trailingDistancePercent":<DIST>,"hardTimeoutSeconds":<TO>,"maxPoolAgeSeconds":<CAP>,"stopLossPercent":<SL>,"wsGateMaxPoolAgeSeconds":<GATE>,"allowNoDevStale":false,"allowModeA":true,"allowModeB":false,"enableStall4sGuard":false,"pauseEntries":false,"zeroLagMinBundlerDumpUsd":1000,"ignorePartialRemoveMinSol":15,"reason":"...","planSummary":"..."}'
    ```
    - Jika `deepPatternForensics` atau `decoyMismatchLast12 > 0` menunjukkan bug kode / DEX baru, langsung patch kode, cek build (`npx esbuild scripts/run-flash-syndicate.ts --bundle --platform=node --format=esm --external:playwright --outfile=/dev/null`), restart `crypto-bot-flash-syndicate.service`, dan `git commit`.
 5. **Report ke User (Bahasa Indonesia, Ringkas):**
-   Sertakan 4 poin: (a) Status Hierarki & Temuan Forensik, (b) Hasil `rollingBacktest` + `POST_EXIT_SHADOW`, (c) Perbandingan Multi-Lane (`lane1`, `lane4`, `lane5`), (d) Parameter Aktif Lane 5 & Alasan.
+   Sertakan 4 poin: (a) Status Hierarki & Temuan Forensik, (b) **Top 5 Kandidat Backtest (`top5Candidates`)** + `POST_EXIT_SHADOW`, (c) Perbandingan Multi-Lane (`lane1`, `lane4`, `lane5`), (d) Parameter Aktif Lane 5 & Alasan.
