@@ -327,6 +327,8 @@ export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   { addr: '3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34', label: '🐋 Whale Sniper (3azG8rmt)', role: 'LEAD_MM' },
 
   // Dev Wallets (Rotational Creators)
+  { addr: 'DdbLYwpNQYhs28khLE28D8JYyWCL9XkpXzgu1r8estVd', label: '🛠️ Dev 19 (Active)', role: 'DEV' },
+  { addr: 'GSd73A77eZZUCcaYF6fvWBQRGNvGk991QCdBbhPftKeh', label: '🛠️ Dev 18 (Active)', role: 'DEV' },
   { addr: 'E5ZCwnz1gUcpsjpjiuzdDPU4pp7AwwKp9agVT5wuCvjy', label: '🛠️ Dev 17 (Active Rotation)', role: 'DEV' },
   { addr: 'GPGMeFowdfqoRW3kAxXWMhPpuSZ43kzCafUFuavmdakr', label: '🛠️ Dev 16 (Active)', role: 'DEV' },
   { addr: 'AJuAEVAJ5z2yyz1R2vxUpo5LaBsfMpkQc4d28agcvSRa', label: '🛠️ Dev 2 (Active Today)', role: 'DEV' },
@@ -400,6 +402,29 @@ function getKnownSyndicateDevWallets(targetDev?: string): Set<string> {
   } catch {}
   return set;
 }
+
+function getDynamicMonitoredWallets(): MonitoredSyndicateWallet[] {
+  const map = new Map<string, MonitoredSyndicateWallet>();
+  for (const w of KNOWN_SYNDICATE_WALLETS) map.set(w.addr, w);
+  try {
+    const p = join(__dirname, '../data/syndicate-hierarchy/state.json');
+    if (existsSync(p)) {
+      const data = JSON.parse(readFileSync(p, 'utf8'));
+      if (Array.isArray(data?.devs)) {
+        for (const d of data.devs) {
+          if (d?.addr && !map.has(d.addr)) {
+            map.set(d.addr, { addr: d.addr, label: `🛠️ ${d.label || `Dev ${d.gen || 'Auto'}`}`, role: 'DEV' });
+          }
+        }
+      }
+      const actDev = data?.summary?.activeDev;
+      if (actDev?.addr && !map.has(actDev.addr)) {
+        map.set(actDev.addr, { addr: actDev.addr, label: `🛠️ ${actDev.label || 'Dev Active'}`, role: 'DEV' });
+      }
+    }
+  } catch {}
+  return Array.from(map.values());
+}
 const MODE_B_HARD_SL_PERCENT = -28.0;
 const SHAKEOUT_WATCH_MS = 6000;
 
@@ -462,6 +487,9 @@ export class FlashSyndicateRunner {
   private closingLanes = new Set<string>();
   private enteredMints = new Set<string>();
   private subIdToWallet = new Map<number, MonitoredSyndicateWallet>();
+  private subscribedAddrs = new Set<string>();
+  private pendingSubById = new Map<number, MonitoredSyndicateWallet>();
+  private nextRpcSubReqId = 1;
   private currentRaceWave: RaceWave | null = null;
   private processingSigs = new Set<string>();
 
@@ -1708,36 +1736,52 @@ export class FlashSyndicateRunner {
     } catch {}
   }
 
+  private syncDynamicRpcSubscriptions(logNew = false): void {
+    if (!this.rpcWs || this.rpcWs.readyState !== WebSocket.OPEN) return;
+    const wallets = getDynamicMonitoredWallets();
+    for (const w of wallets) {
+      if (this.subscribedAddrs.has(w.addr)) continue;
+      this.subscribedAddrs.add(w.addr);
+      const reqId = this.nextRpcSubReqId++;
+      this.pendingSubById.set(reqId, w);
+      this.rpcWs.send(JSON.stringify({
+        jsonrpc: '2.0',
+        id: reqId,
+        method: 'logsSubscribe',
+        params: [
+          { mentions: [w.addr] },
+          { commitment: 'processed' }
+        ]
+      }));
+      if (logNew) {
+        this.logActivity(`🆕 [SOLANA RPC WS] Auto-subscribed wallet baru: ${w.label} (${w.addr.slice(0, 8)}...)`);
+      }
+    }
+  }
+
   private connectSolanaRpcWs(): void {
     if (this.rpcWs) {
       try { this.rpcWs.terminate(); } catch {}
       this.rpcWs = null;
     }
     const wsUrl = getSolanaRpcWsUrl();
-    const wallets = KNOWN_SYNDICATE_WALLETS;
+    const wallets = getDynamicMonitoredWallets();
 
     try {
       this.rpcWs = new WebSocket(wsUrl);
       this.subIdToWallet.clear();
+      this.subscribedAddrs.clear();
+      this.pendingSubById.clear();
 
       this.rpcWs.on('open', () => {
         this.logActivity(`🟢 [SOLANA RPC WS] Terhubung ke ${wsUrl}. Subscribing ${wallets.length} wallet jaringan sindikat (Lead MM, Devs, & Core Bundlers)...`);
-        wallets.forEach((w, idx) => {
-          this.rpcWs?.send(JSON.stringify({
-            jsonrpc: '2.0',
-            id: idx + 1,
-            method: 'logsSubscribe',
-            params: [
-              { mentions: [w.addr] },
-              { commitment: 'processed' }
-            ]
-          }));
-        });
+        this.syncDynamicRpcSubscriptions(false);
 
         if (this.rpcWsPingTimer) clearInterval(this.rpcWsPingTimer);
         this.rpcWsPingTimer = setInterval(() => {
           if (this.rpcWs?.readyState === WebSocket.OPEN) {
             this.rpcWs.ping();
+            this.syncDynamicRpcSubscriptions(true);
           }
         }, 30000);
       });
@@ -1746,7 +1790,8 @@ export class FlashSyndicateRunner {
         try {
           const msg = JSON.parse(data.toString());
           if (msg.result !== undefined && typeof msg.id === 'number') {
-            const w = wallets[msg.id - 1];
+            const w = this.pendingSubById.get(msg.id);
+            this.pendingSubById.delete(msg.id);
             if (w) {
               this.subIdToWallet.set(msg.result, w);
             }
@@ -1801,8 +1846,10 @@ export class FlashSyndicateRunner {
                 !isDevRemoveLiquidity &&
                 (
                   logStr.includes('Initialize') ||
+                  logStr.includes('CreatePool') ||
                   logStr.includes('AddLiquidity') ||
                   logStr.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') ||
+                  logStr.includes('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA') ||
                   logStr.includes('Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB') ||
                   logStr.includes('675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8')
                 );
