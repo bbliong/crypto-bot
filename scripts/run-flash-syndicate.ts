@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
 import { createServer, type Server } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -482,6 +483,7 @@ export class FlashSyndicateRunner {
   private dataDir: string;
   private settings: FlashSettings;
   private adaptivePolicy: AdaptiveLanePolicy = { ...DEFAULT_ADAPTIVE_POLICY };
+  private autoPromoteInFlight = false;
   private browser: Browser | null = null;
   private context: BrowserContext | null = null;
   private page: Page | null = null;
@@ -1315,6 +1317,9 @@ export class FlashSyndicateRunner {
     this.logActivity(
       `👁️ [SHADOW WATCH SAVED] ${watch.symbol} (${watch.mint.slice(0, 8)}...) | End: ${endReason} (${watchDurationSec}s) | uniqB=${watch.uniqueBuyers.size} | synBund=${watch.syndicateBundlers.size} | addBuy=${watch.addBuySol.toFixed(1)} SOL | PeakWS: ${peakGainPct >= 0 ? '+' : ''}${peakGainPct.toFixed(1)}% | PeakAMM: ${peakAmmGainPct >= 0 ? '+' : ''}${peakAmmGainPct.toFixed(1)}% (${watch.ammSnapshots.length}q) | removed=${watch.removed}`
     );
+    if (watch.rejectReason === 'POST_EXIT_SHADOW') {
+      this.triggerAutoPromoteAsync(`POST_SHADOW:${watch.symbol}`);
+    }
   }
 
   private async extractTxLaunchInfo(sig: string): Promise<{ mint: string; blockTimeMs: number; initLpPct: number; initPostLeadMm: boolean; isRemoveAll: boolean; solExtracted: number; isPumpSwap: boolean; pumpSwapPoolAddress?: string } | null> {
@@ -2179,6 +2184,27 @@ export class FlashSyndicateRunner {
         this.persistMultiLaneState();
       }
     } catch {}
+  }
+
+  /** Evaluasi ulang Top-5 & promote pemenang #1 secara non-blocking pasca-trade/shadow untuk next trade. */
+  private triggerAutoPromoteAsync(triggerLabel: string): void {
+    if (this.autoPromoteInFlight) return;
+    this.autoPromoteInFlight = true;
+    try {
+      const helperPath = fileURLToPath(new URL('./adaptive-lane-helper.mjs', import.meta.url));
+      execFile('node', [helperPath, 'auto-promote', '--trigger', triggerLabel], { timeout: 15000 }, (err, stdout, stderr) => {
+        this.autoPromoteInFlight = false;
+        if (err) {
+          this.logActivity(`⚠️ [AUTO-PROMOTE GAGAL] ${triggerLabel}: ${stderr?.trim() || err.message}`, 'lane5');
+          return;
+        }
+        const summary = stdout.trim().split('\n')[0] || triggerLabel;
+        this.logActivity(`⚡ [NEXT TRADE READY] ${summary}`, 'lane5');
+        this.loadAdaptivePolicy(true);
+      });
+    } catch {
+      this.autoPromoteInFlight = false;
+    }
   }
 
   private getEntryGateLimits(isModeBCandidate: boolean): {
@@ -3841,6 +3867,9 @@ export class FlashSyndicateRunner {
     } catch {}
 
     this.persistMultiLaneState();
+    if (laneId === 'lane5') {
+      this.triggerAutoPromoteAsync(`POST_TRADE:${pos.symbol}`);
+    }
 
     // Reclaim Rent HANYA jika real sell benar-benar SUKSES atau memang rugpull (-100%) — JANGAN PERNAH burn token yang gagal terjual!
     // Hanya cek posisi REAL lain yang masih memegang mint ini (abaikan lane DRY-RUN seperti Lane 2 agar auto-reclaim tidak ter-skip)
