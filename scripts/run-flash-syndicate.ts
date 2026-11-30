@@ -495,6 +495,9 @@ export class FlashSyndicateRunner {
   private seenRpcSigs = new Set<string>();
   private closingLanes = new Set<string>();
   private enteredMints = new Set<string>();
+  private actuallyTradedMints = new Set<string>();
+  private retriggerableDevMints = new Map<string, { firstDetectedMs: number; rejectedAtMs: number; reason: string }>();
+  private pumpSwapProbeCache = new Map<string, { checkedAt: number }>();
   private subIdToWallet = new Map<number, MonitoredSyndicateWallet>();
   private subscribedAddrs = new Set<string>();
   private pendingSubById = new Map<number, MonitoredSyndicateWallet>();
@@ -568,7 +571,10 @@ export class FlashSyndicateRunner {
         const lines = readFileSync(tradesPath, 'utf8').trim().split('\n').filter(Boolean);
         for (const l of lines) {
           const t = JSON.parse(l);
-          if (t.mint) this.enteredMints.add(t.mint);
+          if (t.mint) {
+            this.enteredMints.add(t.mint);
+            this.actuallyTradedMints.add(t.mint);
+          }
         }
       } catch {}
     }
@@ -787,14 +793,15 @@ export class FlashSyndicateRunner {
     }
   }
 
-  private async ensureTokenSubscribed(mint: string): Promise<void> {
+  private async ensureTokenSubscribed(mint: string, force: boolean = false): Promise<void> {
     if (!mint || !this.cdp) return;
     const ready = await this.ensureFlashGmgnWs();
     if (!ready) {
       this.logActivity(`⚠️ [GMGN WS] Tidak bisa subscribe ${mint.slice(0, 8)}... karena socket belum ready.`);
       return;
     }
-    if (this.subscribedMints.has(mint)) return;
+    const alreadySubbed = this.subscribedMints.has(mint);
+    if (alreadySubbed && !force) return;
     try {
       const mSafe = JSON.stringify(mint);
       const expr = `(() => {
@@ -833,7 +840,9 @@ export class FlashSyndicateRunner {
 
       if (sent) {
         this.subscribedMints.add(mint);
-        this.logActivity(`📡 [GMGN WS] Subscribed sub-second channels (token_activity & token_stat) untuk ${mint.slice(0, 8)}...`);
+        if (!alreadySubbed) {
+          this.logActivity(`📡 [GMGN WS] Subscribed sub-second channels (token_activity & token_stat) untuk ${mint.slice(0, 8)}...`);
+        }
       } else {
         this.logActivity(`⚠️ [GMGN WS] Gagal subscribe ${mint.slice(0, 8)}... (socket readyState != 1).`);
       }
@@ -1513,6 +1522,56 @@ export class FlashSyndicateRunner {
     return { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld: onchain.definiteTooOld || poolAgeSec > maxDelaySec };
   }
 
+  private isMintCurrentlyOpen(mint: string): boolean {
+    return (
+      Object.values(this.lanes).some((l) => l.openPosition?.mint === mint) ||
+      this.detachedPositions.some((d) => d.mint === mint)
+    );
+  }
+
+  private cancelShadowWatchWithoutSave(mint: string): void {
+    const watch = this.shadowRejectedWatches.get(mint);
+    if (!watch) return;
+    clearTimeout(watch.timer);
+    if (watch.ammPoller) clearInterval(watch.ammPoller);
+    this.shadowRejectedWatches.delete(mint);
+  }
+
+  private async fetchLivePumpSwapStats(mint: string): Promise<{
+    found: boolean;
+    live: boolean;
+    pairAddress?: string;
+    buys5m: number;
+    sells5m: number;
+    vol5mUsd: number;
+    liqUsd: number;
+  } | null> {
+    try {
+      const dexRes = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`, {
+        signal: AbortSignal.timeout(2000),
+      }).then((r) => r.json()).catch(() => null);
+      const pairs: any[] = Array.isArray(dexRes?.pairs) ? dexRes.pairs : [];
+      const ps = pairs.find((p) => String(p?.dexId || '').toLowerCase() === 'pumpswap');
+      if (!ps) return { found: false, live: false, buys5m: 0, sells5m: 0, vol5mUsd: 0, liqUsd: 0 };
+      const buys5m = Number(ps.txns?.m5?.buys ?? ps.txns?.h1?.buys ?? 0);
+      const sells5m = Number(ps.txns?.m5?.sells ?? ps.txns?.h1?.sells ?? 0);
+      const vol5mUsd = Number(ps.volume?.m5 ?? ps.volume?.h1 ?? 0);
+      const liqUsd = Number(ps.liquidity?.usd ?? 0);
+      const live = buys5m >= 25 && vol5mUsd >= 4000 && liqUsd >= 8000 && buys5m >= sells5m * 0.8;
+      return {
+        found: true,
+        live,
+        pairAddress: ps.pairAddress || undefined,
+        buys5m,
+        sells5m,
+        vol5mUsd,
+        liqUsd,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   private async handleOnchainSyndicateTrigger(sig: string, w: MonitoredSyndicateWallet): Promise<void> {
     if (!this.settings.enabled) return;
     if (this.processingSigs.has(sig)) return;
@@ -1529,22 +1588,60 @@ export class FlashSyndicateRunner {
       }
       const { mint } = txInfo;
 
+      let isPumpSwapRetrigger = false;
       if (this.enteredMints.has(mint)) {
-        return;
+        // 2a. Jika mint sedang menunggu di WS Gate dan baru migrasi ke PumpSwap -> upgrade tracker & paksa re-subscribe WS!
+        const activeTracker = this.wsPoolTrackers.get(mint);
+        if (activeTracker && txInfo.isPumpSwap) {
+          const wasPumpSwap = activeTracker.isPumpSwap;
+          activeTracker.isPumpSwap = true;
+          if (txInfo.pumpSwapPoolAddress && !activeTracker.pumpSwapPoolAddress) {
+            activeTracker.pumpSwapPoolAddress = txInfo.pumpSwapPoolAddress;
+          }
+          void this.ensureTokenSubscribed(mint, true);
+          if (!wasPumpSwap) {
+            this.logActivity(`🔄 [PUMPSWAP UPGRADE] ${mint.slice(0, 8)}... pindah ke PumpSwap (pool ${activeTracker.pumpSwapPoolAddress?.slice(0, 8) || 'NEW'}) — re-subscribe WS!`);
+          }
+          return;
+        }
+
+        // 2b. Jika mint dulu dibuat Dev tapi timeout ABORTED_OR_NO_BUNDLER_WAVE lalu Lead MM/Sniper masuk di PumpSwap -> RE-TRIGGER Lane 5!
+        const prior = this.retriggerableDevMints.get(mint);
+        const shadowActive = this.shadowRejectedWatches.get(mint);
+        const withinWindow = prior && (Date.now() - prior.firstDetectedMs) <= 360_000;
+        if (
+          prior &&
+          withinWindow &&
+          w.role === 'LEAD_MM' &&
+          txInfo.isPumpSwap &&
+          !this.actuallyTradedMints.has(mint) &&
+          !this.isMintCurrentlyOpen(mint) &&
+          !shadowActive?.removed
+        ) {
+          isPumpSwapRetrigger = true;
+          this.retriggerableDevMints.delete(mint);
+          this.cancelShadowWatchWithoutSave(mint);
+          const ageSinceFirstSec = Math.round((Date.now() - prior.firstDetectedMs) / 1000);
+          this.logActivity(`🔥 [PUMPSWAP RE-TRIGGER] ${w.label} masuk ke ${mint.slice(0, 8)}... pasca-migrasi PumpSwap (+${ageSinceFirstSec}s)! Membuka ulang gate Lane 5...`);
+        } else {
+          return;
+        }
       }
       this.enteredMints.add(mint);
 
       // 3. Penegakan Umur Pool On-Chain:
       // Lane 1–4 ketat pada fixedMaxDelaySec (15s Mode A / 32s Mode B),
-      // sedangkan Lane 5 adaptif memperluas pintu depan RPC hingga wsGateMaxPoolAgeSeconds (misal 90s) agar delayed wave / PumpSwap tidak terbuang di Gate 1!
+      // sedangkan Lane 5 adaptif memperluas pintu depan RPC hingga wsGateMaxPoolAgeSeconds (atau 360s khusus PumpSwap re-trigger Lead MM)!
       const isModeBCandidate = !txInfo.isPumpSwap && txInfo.initLpPct >= 95;
-      const { fixedMaxDelaySec, effectiveMaxDelaySec } = this.getEntryGateLimits(isModeBCandidate);
+      const limits = this.getEntryGateLimits(isModeBCandidate);
+      const fixedMaxDelaySec = limits.fixedMaxDelaySec;
+      const effectiveMaxDelaySec = isPumpSwapRetrigger ? Math.max(limits.effectiveMaxDelaySec, 360) : limits.effectiveMaxDelaySec;
       const { meta, poolCreatedAtMs, poolAgeSec, definiteTooOld } = await this.resolveTruePoolOrigin(mint, txInfo.blockTimeMs, effectiveMaxDelaySec);
       if (definiteTooOld || poolAgeSec > effectiveMaxDelaySec) {
         this.logActivity(`⏩ [POOL TOO OLD] ${meta.symbol} (${mint.slice(0, 8)}...) ditolak! Umur pool aslinya sudah ${poolAgeSec.toFixed(1)}s (> batas ${effectiveMaxDelaySec}s).`);
         return;
       }
-      const triggerLateForFixed = poolAgeSec > fixedMaxDelaySec;
+      const triggerLateForFixed = isPumpSwapRetrigger || poolAgeSec > fixedMaxDelaySec;
 
       this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} (${meta.symbol}${txInfo.isPumpSwap ? ' | PumpSwap' : ''}) dari ${w.label} | Umur Pool: ${poolAgeSec.toFixed(1)}s | Sisa LP Awal: ${txInfo.initLpPct.toFixed(1)}%`);
       this.finalizeAllShadowWatchesOnNewToken(mint);
@@ -1588,6 +1685,15 @@ export class FlashSyndicateRunner {
 
         if (!sec.safe) {
           this.logActivity(`⛔ [PRE-ENTRY SECURITY REJECT] ${meta.symbol} (${mint.slice(0, 8)}...): ${sec.reason}`);
+          if (w.role === 'DEV' && sec.reason?.startsWith('ABORTED_OR_NO_BUNDLER_WAVE') && tracker.initLpPct > 55) {
+            this.retriggerableDevMints.set(mint, {
+              firstDetectedMs: poolCreatedAtMs,
+              rejectedAtMs: Date.now(),
+              reason: sec.reason,
+            });
+          } else {
+            this.retriggerableDevMints.delete(mint);
+          }
           this.startShadowRejectedWatch({ mint, symbol: meta.symbol, poolCreatedAtMs, rejectReason: sec.reason || 'REJECTED', initLpPct: tracker.initLpPct, tracker });
           if (sec.staleDevOnly) {
             const staleTargets = this.resolveTargetLanes(poolMode, true, Boolean(sec.lateGateOnly) || triggerLateForFixed);
@@ -2078,6 +2184,42 @@ export class FlashSyndicateRunner {
       }
 
       const netAddedSol = tracker.addBuySol - tracker.addSellSol;
+
+      // 1c. Deteksi Migrasi / Gelombang PumpSwap via DexScreener bila GMGN WS tertinggal pada token multi-pool (kasus RED/CrxK71uK/INFINITE)
+      if (!isModeB && waitedSec >= 10 && tracker.addBuySol < 8.0) {
+        const lastProbe = this.pumpSwapProbeCache.get(mint)?.checkedAt || 0;
+        if (now - lastProbe >= 5000) {
+          this.pumpSwapProbeCache.set(mint, { checkedAt: now });
+          const psStats = await this.fetchLivePumpSwapStats(mint);
+          if (psStats?.found) {
+            const wasPumpSwap = tracker.isPumpSwap;
+            tracker.isPumpSwap = true;
+            if (psStats.pairAddress && !tracker.pumpSwapPoolAddress) {
+              tracker.pumpSwapPoolAddress = psStats.pairAddress;
+            }
+            if (!wasPumpSwap) {
+              void this.ensureTokenSubscribed(mint, true);
+              this.logActivity(`🔄 [PUMPSWAP PAIR DETECTED +${waitedSec}s] ${mint.slice(0, 8)}... bermigrasi ke PumpSwap (pool ${psStats.pairAddress?.slice(0, 8) || 'AUTO'}, liq $${Math.round(psStats.liqUsd)}, buys5m=${psStats.buys5m}).`);
+            }
+            if (psStats.live) {
+              const isLateWave = poolAgeSec > 35;
+              const secApi = await this.checkTokenSecurityOnce(mint, tracker);
+              if (secApi.safe) {
+                const label = `⚡ PUMPSWAP MIGRATED (+${waitedSec}s)`;
+                this.logActivity(`✅ [PUMPSWAP GRADUATION CONFIRMED +${waitedSec}s | pool ${poolAgeSec}s] DexScreener PumpSwap aktif: buys5m=${psStats.buys5m} | vol5m=$${Math.round(psStats.vol5mUsd)} | liq=$${Math.round(psStats.liqUsd)}${isLateWave ? ' (LATE->L5)' : ''} -> ENTRY!`);
+                return {
+                  safe: true,
+                  lateGateOnly: isLateWave,
+                  resolvedPoolMode: 'MODE_A',
+                  devPct: tracker.currentLpPct,
+                  waitedSeconds: waitedSec,
+                  classification: label,
+                };
+              }
+            }
+          }
+        }
+      }
 
       // 2. Cek Konfirmasi Gelombang Bundler dari hitungan manual WS tick-by-tick
       if (tracker.addBuySol >= 8.0 && tracker.uniqueBuyers.size >= 18 && netAddedSol >= 3.0) {
@@ -2892,6 +3034,8 @@ export class FlashSyndicateRunner {
     if (!this.enteredMints.has(mint)) {
       this.enteredMints.add(mint);
     }
+    this.actuallyTradedMints.add(mint);
+    this.retriggerableDevMints.delete(mint);
     const wallet = this.currentWallet || DEFAULT_SWAP_WALLET;
     const stakeUsd = this.settings.stakeUsd || 5.0;
     const stakeSol = Number((stakeUsd / (this.solPriceUsd > 0 ? this.solPriceUsd : 140.0)).toFixed(5));
