@@ -68,12 +68,13 @@ Jalankan `node scripts/adaptive-lane-helper.mjs report`. Mesin backtest otomatis
    - `rollingBacktest.top5Candidates` (Top 5 kandidat profit tertinggi + `recommendedRegime`, `recommendedParams`, `rugsUnder220s`, `decoyMismatchLast12`)
    - `deepPatternForensics` (`shiftFlags`, `activeDexes`, `activeTokensLiveDex`, `activityLogSignals.poolTooOld`, `exWhaleRecentInjectionsWib`)
    - `postExitShadowSummary` & `rejectedLast60m`
-4. **Apply Policy (Tanpa Konfirmasi User):**
+4. **Apply Policy (Tanpa Konfirmasi User — KHUSUS Parameter Policy):**
    Terapkan parameter dari kandidat terpilih di `top5Candidates` dengan menjalankan:
    ```bash
    node scripts/adaptive-lane-helper.mjs apply '{"regime":"<LABEL_KANDIDAT>","tpPercent":<TP>,"trailingTriggerPercent":<TRIG>,"trailingDistancePercent":<DIST>,"hardTimeoutSeconds":<TO>,"maxPoolAgeSeconds":<CAP>,"stopLossPercent":<SL>,"wsGateMaxPoolAgeSeconds":<GATE>,"allowNoDevStale":false,"allowModeA":true,"allowModeB":false,"enableStall4sGuard":false,"pauseEntries":false,"zeroLagMinBundlerDumpUsd":1000,"ignorePartialRemoveMinSol":15,"reason":"...","planSummary":"..."}'
    ```
-   - Jika `deepPatternForensics` atau `decoyMismatchLast12 > 0` menunjukkan bug kode / DEX baru, langsung patch kode, cek build (`npx esbuild scripts/run-flash-syndicate.ts --bundle --platform=node --format=esm --external:playwright --outfile=/dev/null`), restart `crypto-bot-flash-syndicate.service`, dan `git commit`.
+   - **🚫 DILARANG AUTO-PATCH KODE DI SIKLUS 15 MENIT:** AI Supervisor rutin tiap 15 menit **hanya boleh** memperbarui parameter policy (`flash-adaptive-policy.json` via `apply`), **DILARANG mengedit file kode produksi (`.ts`/`.mjs`) atau me-restart service secara otonom**.
+   - Jika `deepPatternForensics`, log error, atau `decoyMismatchLast12` menunjukkan dugaan bug / DEX baru / anomali wallet, **cukup catat dan laporkan jelas ke user** (beserta bukti log singkatnya) agar user dapat meninjau atau meminta perbaikan secara terpisah.
 5. **Report ke User (Bahasa Indonesia Sederhana & Mudah Dibaca):**
    Gunakan bahasa sehari-hari yang ringkas dan **hindari istilah/kode teknis mentah** (seperti nama flag JSON, `DYN_TOP1_...`, `zeroLagMin...`, dsb.) kecuali ada masalah. Wajib ikuti struktur rapi 4 bagian ini:
    - **(1) Kondisi Lapangan & Aktivitas 15m:** Status shift, saldo Dev aktif, jumlah & total SOL bundler siap, ringkasan singkat trade/jebakan 15m terakhir, serta ringkasan shadow.
