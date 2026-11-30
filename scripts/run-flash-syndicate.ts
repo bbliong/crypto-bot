@@ -1974,8 +1974,9 @@ export class FlashSyndicateRunner {
       }
 
       // 1. Jika dev menarik LP di tengah masa tunggu WS -> tolak instan
-      const earlyRemoveThreshold = tracker.isPumpSwap ? 0.5 : 10;
-      if (tracker.removed || tracker.currentLpPct < earlyRemoveThreshold) {
+      // Catatan PumpSwap: pembelian agresif (buy) menurunkan estimasi token reserve currentLpPct menuju 0%
+      // padahal likuiditas SOL justru bertambah; maka pada PumpSwap hanya tolak jika tracker.removed === true.
+      if (tracker.removed || (!tracker.isPumpSwap && tracker.currentLpPct < 10)) {
         this.logActivity(`⛔ [WS TICK GATE REJECT +${waitedSec}s] Likuiditas pool ditarik/kering sebelum konfirmasi (manLP=${tracker.currentLpPct.toFixed(1)}%, removed=${tracker.removed}).`);
         return {
           safe: false,
@@ -1986,9 +1987,9 @@ export class FlashSyndicateRunner {
         };
       }
 
-      // 1a. Anti-Trap Berbasis Rasio LP <= 55% (Meteora DAMM v2) atau <= 1% (PumpSwap)
+      // 1a. Anti-Trap Berbasis Rasio LP <= 55% (Meteora DAMM v2) atau <= 1% saat lahir (PumpSwap)
       const lowLpGatePct = tracker.isPumpSwap ? 1.0 : 55.0;
-      if (tracker.initLpPct <= lowLpGatePct || (tracker.currentLpPct <= lowLpGatePct && tracker.addBuySol < 20.0)) {
+      if (tracker.initLpPct <= lowLpGatePct || (!tracker.isPumpSwap && tracker.currentLpPct <= lowLpGatePct && tracker.addBuySol < 20.0)) {
         this.logActivity(`⛔ [LOW LP RATIO REJECT +${waitedSec}s | pool ${poolAgeSec}s] Rasio LP terlalu tipis terdeteksi (manLP=${tracker.currentLpPct.toFixed(1)}%, initLP=${tracker.initLpPct.toFixed(1)}%, leadMM=${tracker.leadMmBuySol.toFixed(1)} SOL, addBuy=${tracker.addBuySol.toFixed(1)} SOL). Menolak entry!`);
         return {
           safe: false,
