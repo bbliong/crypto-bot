@@ -1,0 +1,1517 @@
+{
+  "startWib": "2026-11-30 22:00:00",
+  "endWib": "2026-12-01 16:16:47",
+  "lane": "lane5",
+  "closedTrades": 57,
+  "allTradeOutcomes": {
+    "WIN": 36,
+    "STOP_LOSS": 11,
+    "RUGPULL": 9,
+    "OTHER_LOSS": 1
+  },
+  "definition": "First later Adaptive executed trade whose entry is strictly after the failure exit. Win means original paper exit PnL > 0, not merely an interim price rise.",
+  "limitations": [
+    "Transitions overlap in loss streaks; these are descriptive counts, not independent trials or future win probabilities.",
+    "Skipped feed tokens are not counted. Only Adaptive executed trades are successors.",
+    "Historical worker reloads are reconstructed from journal receipt times and explicit reload messages, not native per-trade snapshots.",
+    "Core numeric parameter equality is checked; a renamed regime with identical numbers is not counted as a parameter change.",
+    "Association between changed parameters and next outcome does not establish causality."
+  ],
+  "summary": [
+    {
+      "sourceOutcome": "ALL",
+      "events": 20,
+      "nextOutcomes": {
+        "RUGPULL": 5,
+        "WIN": 12,
+        "STOP_LOSS": 3
+      }
+    },
+    {
+      "sourceOutcome": "STOP_LOSS",
+      "events": 11,
+      "nextOutcomes": {
+        "RUGPULL": 2,
+        "STOP_LOSS": 3,
+        "WIN": 6
+      }
+    },
+    {
+      "sourceOutcome": "RUGPULL",
+      "events": 9,
+      "nextOutcomes": {
+        "WIN": 6,
+        "RUGPULL": 3
+      }
+    }
+  ],
+  "parameterChangeSummary": [
+    {
+      "parametersChanged": true,
+      "events": 10,
+      "nextOutcomes": {
+        "RUGPULL": 2,
+        "WIN": 7,
+        "STOP_LOSS": 1
+      }
+    },
+    {
+      "parametersChanged": false,
+      "events": 10,
+      "nextOutcomes": {
+        "WIN": 5,
+        "RUGPULL": 3,
+        "STOP_LOSS": 2
+      }
+    }
+  ],
+  "confirmedWorkerPolicyMatches": 20,
+  "pairs": [
+    {
+      "source": {
+        "mint": "8Cv9JxUm3iepGmvtqaDoTaz5MMDv6aYCiNE1cvYa1imk",
+        "symbol": "SYNDICATE",
+        "entryTime": 1796052877194,
+        "exitTime": 1796052881109,
+        "pnlPercent": -14.93,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-11-30 22:34:37",
+        "exitWib": "2026-11-30 22:34:41"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "ghYNG3Lh28jaua9Fr2E4ebhbAciJJmCpPsEUoJySy3z",
+        "symbol": "SLOP",
+        "entryTime": 1796054236127,
+        "exitTime": 1796054246754,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-11-30 22:57:16",
+        "exitWib": "2026-11-30 22:57:26"
+      },
+      "nextOutcome": "RUGPULL",
+      "changedParameterFieldsAfterFailure": [
+        "tpPercent",
+        "trailingTriggerPercent",
+        "trailingDistancePercent",
+        "hardTimeoutSeconds",
+        "maxPoolAgeSeconds",
+        "stopLossPercent"
+      ],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796052679674.366,
+        "timeWib": "2026-11-30 22:31:19",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 180.0,
+          "maxPoolAgeSeconds": 220.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 30.0,
+          "trailingDistancePercent": 10.0
+        },
+        "message": "[22.31.19] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP120_TR30_10_TO180_SL15 | [DYN_TOP1_TP120_TR30_10_TO180_SL15] TP +120% \u00b7 Trail +30%/-10% \u00b7 TO 180s (Cap 220s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \ud83d\udcc8 Lead MM & Sniper masih kawal FTCG (FDV $346.6k, liq 270.9 SOL). Dev 22 7.9 SOL, 13 bundler 47.4 SOL. Rumus #1 TP +120% siaga."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796053591786.102,
+        "timeWib": "2026-11-30 22:46:31",
+        "policy": {
+          "tpPercent": 90.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[22.46.31] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP90_TR60_18_TO150_SL25 | [DYN_TOP1_TP90_TR60_18_TO150_SL25] TP +90% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 SLOP kena SL -15% @3s sebelum terbang +276%! Auto-Promote langsung longgarkan SL ke -25% (TP +90%, TO 150s, +466.5%, 12W/0R). 46 bundler isi 115.5 SOL!"
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 90,
+        "trailingTriggerPercent": 60,
+        "trailingDistancePercent": 18,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -25,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796053589069,
+        "updatedAtWib": "2026-11-30 22:46:29",
+        "regime": "DYN_TOP1_TP90_TR60_18_TO150_SL25"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 3,
+      "workerReloadsBetweenFailureAndNextEntry": 3,
+      "nextPeakObservedPnlPct": 7.68
+    },
+    {
+      "source": {
+        "mint": "ghYNG3Lh28jaua9Fr2E4ebhbAciJJmCpPsEUoJySy3z",
+        "symbol": "SLOP",
+        "entryTime": 1796054236127,
+        "exitTime": 1796054246754,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-11-30 22:57:16",
+        "exitWib": "2026-11-30 22:57:26"
+      },
+      "sourceOutcome": "RUGPULL",
+      "next": {
+        "mint": "HKZWhmrpyKbekE27Pxg9kZXeNKv6rAZv6KvVUqGYfAPH",
+        "symbol": "SLOP",
+        "entryTime": 1796054297364,
+        "exitTime": 1796054447529,
+        "pnlPercent": 40.03,
+        "exitReason": "TIMEOUT_150S",
+        "entryWib": "2026-11-30 22:58:17",
+        "exitWib": "2026-11-30 23:00:47"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796053591786.102,
+        "timeWib": "2026-11-30 22:46:31",
+        "policy": {
+          "tpPercent": 90.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[22.46.31] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP90_TR60_18_TO150_SL25 | [DYN_TOP1_TP90_TR60_18_TO150_SL25] TP +90% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 SLOP kena SL -15% @3s sebelum terbang +276%! Auto-Promote langsung longgarkan SL ke -25% (TP +90%, TO 150s, +466.5%, 12W/0R). 46 bundler isi 115.5 SOL!"
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796054247769.877,
+        "timeWib": "2026-11-30 22:57:27",
+        "policy": {
+          "tpPercent": 90.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[22.57.27] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP90_TR60_18_TO150_SL25 | [DYN_TOP1_TP90_TR60_18_TO150_SL25] TP +90% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_TRADE:SLOP]: TP +90% \u00b7 Trail +60%/-18% \u00b7 TO 150s \u00b7 SL -25% (+452.4%, 11W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 90,
+        "trailingTriggerPercent": 60,
+        "trailingDistancePercent": 18,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -25,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796054247751,
+        "updatedAtWib": "2026-11-30 22:57:27",
+        "regime": "DYN_TOP1_TP90_TR60_18_TO150_SL25"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 1,
+      "workerReloadsBetweenFailureAndNextEntry": 1,
+      "nextPeakObservedPnlPct": 41.79
+    },
+    {
+      "source": {
+        "mint": "2qemG2iivT9H2pxQMhDuzF3fkYFJPdW2tRixmqTmpCJf",
+        "symbol": "NAT",
+        "entryTime": 1796054781914,
+        "exitTime": 1796054848879,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-11-30 23:06:21",
+        "exitWib": "2026-11-30 23:07:28"
+      },
+      "sourceOutcome": "RUGPULL",
+      "next": {
+        "mint": "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM",
+        "symbol": "NAT",
+        "entryTime": 1796054907852,
+        "exitTime": 1796055007064,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-11-30 23:08:27",
+        "exitWib": "2026-11-30 23:10:07"
+      },
+      "nextOutcome": "RUGPULL",
+      "changedParameterFieldsAfterFailure": [],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796054557612.617,
+        "timeWib": "2026-11-30 23:02:37",
+        "policy": {
+          "tpPercent": 90.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[23.02.37] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP90_TR60_18_TO150_SL25 | [DYN_TOP1_TP90_TR60_18_TO150_SL25] TP +90% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:SLOP]: TP +90% \u00b7 Trail +60%/-18% \u00b7 TO 150s \u00b7 SL -25% (+406.7%, 11W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796054849832.549,
+        "timeWib": "2026-11-30 23:07:29",
+        "policy": {
+          "tpPercent": 90.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[23.07.29] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP90_TR60_18_TO150_SL25 | [DYN_TOP1_TP90_TR60_18_TO150_SL25] TP +90% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_TRADE:NAT]: TP +90% \u00b7 Trail +60%/-18% \u00b7 TO 150s \u00b7 SL -25% (+436.3%, 11W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 90,
+        "trailingTriggerPercent": 60,
+        "trailingDistancePercent": 18,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -25,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796054849819,
+        "updatedAtWib": "2026-11-30 23:07:29",
+        "regime": "DYN_TOP1_TP90_TR60_18_TO150_SL25"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 1,
+      "workerReloadsBetweenFailureAndNextEntry": 1,
+      "nextPeakObservedPnlPct": 52.68
+    },
+    {
+      "source": {
+        "mint": "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM",
+        "symbol": "NAT",
+        "entryTime": 1796054907852,
+        "exitTime": 1796055007064,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-11-30 23:08:27",
+        "exitWib": "2026-11-30 23:10:07"
+      },
+      "sourceOutcome": "RUGPULL",
+      "next": {
+        "mint": "5xZQMwEfEvYgMj5oqwK3vHx9xC3GfEzRtqwV3qBKGaiU",
+        "symbol": "DELIA",
+        "entryTime": 1796055091592,
+        "exitTime": 1796055241701,
+        "pnlPercent": 26.77,
+        "exitReason": "TIMEOUT_150S",
+        "entryWib": "2026-11-30 23:11:31",
+        "exitWib": "2026-11-30 23:14:01"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [
+        "trailingTriggerPercent",
+        "trailingDistancePercent"
+      ],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796054849832.549,
+        "timeWib": "2026-11-30 23:07:29",
+        "policy": {
+          "tpPercent": 90.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[23.07.29] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP90_TR60_18_TO150_SL25 | [DYN_TOP1_TP90_TR60_18_TO150_SL25] TP +90% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_TRADE:NAT]: TP +90% \u00b7 Trail +60%/-18% \u00b7 TO 150s \u00b7 SL -25% (+436.3%, 11W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796055007955.774,
+        "timeWib": "2026-11-30 23:10:07",
+        "policy": {
+          "tpPercent": 90.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[23.10.07] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP90_NOTRAIL_TO150_SL25 | [DYN_TOP1_TP90_NOTRAIL_TO150_SL25] TP +90% \u00b7 No-Trail \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_TRADE:NAT]: TP +90% \u00b7 NoTrail \u00b7 TO 150s \u00b7 SL -25% (+445.2%, 11W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 90,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -25,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796055007938,
+        "updatedAtWib": "2026-11-30 23:10:07",
+        "regime": "DYN_TOP1_TP90_NOTRAIL_TO150_SL25"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 1,
+      "workerReloadsBetweenFailureAndNextEntry": 1,
+      "nextPeakObservedPnlPct": 26.9
+    },
+    {
+      "source": {
+        "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+        "symbol": "Valueless",
+        "entryTime": 1796058693968,
+        "exitTime": 1796058827207,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-12-01 00:11:33",
+        "exitWib": "2026-12-01 00:13:47"
+      },
+      "sourceOutcome": "RUGPULL",
+      "next": {
+        "mint": "F4nSQV1MLvApivhwBmjoAbBegdZpRZf8pthkSo6XGXUV",
+        "symbol": "OHSHIT",
+        "entryTime": 1796058946242,
+        "exitTime": 1796059096425,
+        "pnlPercent": 27.65,
+        "exitReason": "TIMEOUT_150S",
+        "entryWib": "2026-12-01 00:15:46",
+        "exitWib": "2026-12-01 00:18:16"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [
+        "tpPercent",
+        "hardTimeoutSeconds",
+        "maxPoolAgeSeconds"
+      ],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796058164329.393,
+        "timeWib": "2026-12-01 00:02:44",
+        "policy": {
+          "tpPercent": 140.0,
+          "hardTimeoutSeconds": 240.0,
+          "maxPoolAgeSeconds": 280.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[00.02.44] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP140_NOTRAIL_TO240_SL25 | [DYN_TOP1_TP140_NOTRAIL_TO240_SL25] TP +140% \u00b7 No-Trail \u00b7 TO 240s (Cap 280s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:Iccgavel]: TP +140% \u00b7 NoTrail \u00b7 TO 240s \u00b7 SL -25% (+383.9%, 10W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796058828067.165,
+        "timeWib": "2026-12-01 00:13:48",
+        "policy": {
+          "tpPercent": 90.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[00.13.48] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP90_NOTRAIL_TO150_SL25 | [DYN_TOP1_TP90_NOTRAIL_TO150_SL25] TP +90% \u00b7 No-Trail \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_TRADE:Valueless]: TP +90% \u00b7 NoTrail \u00b7 TO 150s \u00b7 SL -25% (+366.3%, 11W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 90,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -25,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796058828051,
+        "updatedAtWib": "2026-12-01 00:13:48",
+        "regime": "DYN_TOP1_TP90_NOTRAIL_TO150_SL25"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 1,
+      "workerReloadsBetweenFailureAndNextEntry": 1,
+      "nextPeakObservedPnlPct": 35.99
+    },
+    {
+      "source": {
+        "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+        "symbol": "GPU",
+        "entryTime": 1796061994849,
+        "exitTime": 1796062045447,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-12-01 01:06:34",
+        "exitWib": "2026-12-01 01:07:25"
+      },
+      "sourceOutcome": "RUGPULL",
+      "next": {
+        "mint": "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC",
+        "symbol": "GPU",
+        "entryTime": 1796062089174,
+        "exitTime": 1796062111486,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-12-01 01:08:09",
+        "exitWib": "2026-12-01 01:08:31"
+      },
+      "nextOutcome": "RUGPULL",
+      "changedParameterFieldsAfterFailure": [
+        "tpPercent",
+        "hardTimeoutSeconds",
+        "maxPoolAgeSeconds"
+      ],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796061880740.287,
+        "timeWib": "2026-12-01 01:04:40",
+        "policy": {
+          "tpPercent": 100.0,
+          "hardTimeoutSeconds": 180.0,
+          "maxPoolAgeSeconds": 220.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[01.04.40] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP100_NOTRAIL_TO180_SL15 | [DYN_TOP1_TP100_NOTRAIL_TO180_SL15] TP +100% \u00b7 No-Trail \u00b7 TO 180s (Cap 220s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:BENI]: TP +100% \u00b7 NoTrail \u00b7 TO 180s \u00b7 SL -15% (+470.1%, 12W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796062046392.725,
+        "timeWib": "2026-12-01 01:07:26",
+        "policy": {
+          "tpPercent": 140.0,
+          "hardTimeoutSeconds": 300.0,
+          "maxPoolAgeSeconds": 340.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[01.07.26] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP140_NOTRAIL_TO300_SL15 | [DYN_TOP1_TP140_NOTRAIL_TO300_SL15] TP +140% \u00b7 No-Trail \u00b7 TO 300s (Cap 340s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_TRADE:GPU]: TP +140% \u00b7 NoTrail \u00b7 TO 300s \u00b7 SL -15% (+493.8%, 10W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 140,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 300,
+        "maxPoolAgeSeconds": 340,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796062046376,
+        "updatedAtWib": "2026-12-01 01:07:26",
+        "regime": "DYN_TOP1_TP140_NOTRAIL_TO300_SL15"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 1,
+      "workerReloadsBetweenFailureAndNextEntry": 1,
+      "nextPeakObservedPnlPct": 10.21
+    },
+    {
+      "source": {
+        "mint": "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC",
+        "symbol": "GPU",
+        "entryTime": 1796062089174,
+        "exitTime": 1796062111486,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-12-01 01:08:09",
+        "exitWib": "2026-12-01 01:08:31"
+      },
+      "sourceOutcome": "RUGPULL",
+      "next": {
+        "mint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+        "symbol": "GPU",
+        "entryTime": 1796062152105,
+        "exitTime": 1796062405528,
+        "pnlPercent": 139.68,
+        "exitReason": "TAKE_PROFIT",
+        "entryWib": "2026-12-01 01:09:12",
+        "exitWib": "2026-12-01 01:13:25"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796062046392.725,
+        "timeWib": "2026-12-01 01:07:26",
+        "policy": {
+          "tpPercent": 140.0,
+          "hardTimeoutSeconds": 300.0,
+          "maxPoolAgeSeconds": 340.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[01.07.26] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP140_NOTRAIL_TO300_SL15 | [DYN_TOP1_TP140_NOTRAIL_TO300_SL15] TP +140% \u00b7 No-Trail \u00b7 TO 300s (Cap 340s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_TRADE:GPU]: TP +140% \u00b7 NoTrail \u00b7 TO 300s \u00b7 SL -15% (+493.8%, 10W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796062112961.582,
+        "timeWib": "2026-12-01 01:08:32",
+        "policy": {
+          "tpPercent": 140.0,
+          "hardTimeoutSeconds": 300.0,
+          "maxPoolAgeSeconds": 340.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[01.08.32] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP140_NOTRAIL_TO300_SL15 | [DYN_TOP1_TP140_NOTRAIL_TO300_SL15] TP +140% \u00b7 No-Trail \u00b7 TO 300s (Cap 340s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_TRADE:GPU]: TP +140% \u00b7 NoTrail \u00b7 TO 300s \u00b7 SL -15% (+456%, 10W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 140,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 300,
+        "maxPoolAgeSeconds": 340,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796062112937,
+        "updatedAtWib": "2026-12-01 01:08:32",
+        "regime": "DYN_TOP1_TP140_NOTRAIL_TO300_SL15"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 1,
+      "workerReloadsBetweenFailureAndNextEntry": 1,
+      "nextPeakObservedPnlPct": 134.95
+    },
+    {
+      "source": {
+        "mint": "3qdkfoHSTpfsMeNSPX65FEr2zDGB5rgSVJLpk5JQbCQv",
+        "symbol": "BENI",
+        "entryTime": 1796064617612,
+        "exitTime": 1796064806955,
+        "pnlPercent": -15.32,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 01:50:17",
+        "exitWib": "2026-12-01 01:53:26"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+        "symbol": "BENI",
+        "entryTime": 1796065094162,
+        "exitTime": 1796065158763,
+        "pnlPercent": -37.65,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 01:58:14",
+        "exitWib": "2026-12-01 01:59:18"
+      },
+      "nextOutcome": "STOP_LOSS",
+      "changedParameterFieldsAfterFailure": [],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796064534437.95,
+        "timeWib": "2026-12-01 01:48:54",
+        "policy": {
+          "tpPercent": 160.0,
+          "hardTimeoutSeconds": 300.0,
+          "maxPoolAgeSeconds": 340.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[01.48.54] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP160_NOTRAIL_TO300_SL15 | [DYN_TOP1_TP160_NOTRAIL_TO300_SL15] TP +160% \u00b7 No-Trail \u00b7 TO 300s (Cap 340s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:BENI]: TP +160% \u00b7 NoTrail \u00b7 TO 300s \u00b7 SL -15% (+592.4%, 10W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796064990068.5,
+        "timeWib": "2026-12-01 01:56:30",
+        "policy": {
+          "tpPercent": 160.0,
+          "hardTimeoutSeconds": 300.0,
+          "maxPoolAgeSeconds": 340.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[01.56.30] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP160_NOTRAIL_TO300_SL15 | [DYN_TOP1_TP160_NOTRAIL_TO300_SL15] TP +160% \u00b7 No-Trail \u00b7 TO 300s (Cap 340s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:BENI]: TP +160% \u00b7 NoTrail \u00b7 TO 300s \u00b7 SL -15% (+568.3%, 9W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 160,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 300,
+        "maxPoolAgeSeconds": 340,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796064990052,
+        "updatedAtWib": "2026-12-01 01:56:30",
+        "regime": "DYN_TOP1_TP160_NOTRAIL_TO300_SL15"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 2,
+      "workerReloadsBetweenFailureAndNextEntry": 2,
+      "nextPeakObservedPnlPct": 16.12
+    },
+    {
+      "source": {
+        "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+        "symbol": "BENI",
+        "entryTime": 1796065094162,
+        "exitTime": 1796065158763,
+        "pnlPercent": -37.65,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 01:58:14",
+        "exitWib": "2026-12-01 01:59:18"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "GLpEtb7wyoHyWFfFfCj8vEvv72KYYLvyeRE1vei6hjyw",
+        "symbol": "BENI",
+        "entryTime": 1796065368375,
+        "exitTime": 1796065371699,
+        "pnlPercent": -16.07,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 02:02:48",
+        "exitWib": "2026-12-01 02:02:51"
+      },
+      "nextOutcome": "STOP_LOSS",
+      "changedParameterFieldsAfterFailure": [],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796064990068.5,
+        "timeWib": "2026-12-01 01:56:30",
+        "policy": {
+          "tpPercent": 160.0,
+          "hardTimeoutSeconds": 300.0,
+          "maxPoolAgeSeconds": 340.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[01.56.30] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP160_NOTRAIL_TO300_SL15 | [DYN_TOP1_TP160_NOTRAIL_TO300_SL15] TP +160% \u00b7 No-Trail \u00b7 TO 300s (Cap 340s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:BENI]: TP +160% \u00b7 NoTrail \u00b7 TO 300s \u00b7 SL -15% (+568.3%, 9W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796065307670.272,
+        "timeWib": "2026-12-01 02:01:47",
+        "policy": {
+          "tpPercent": 160.0,
+          "hardTimeoutSeconds": 300.0,
+          "maxPoolAgeSeconds": 340.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[02.01.47] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP4_TP160_NOTRAIL_TO300_SL15 | [DYN_TOP4_TP160_NOTRAIL_TO300_SL15] TP +160% \u00b7 No-Trail \u00b7 TO 300s (Cap 340s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:BENI]: TP +160% \u00b7 NoTrail \u00b7 TO 300s \u00b7 SL -15% (+529.7%, 9W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 160,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 300,
+        "maxPoolAgeSeconds": 340,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796065307653,
+        "updatedAtWib": "2026-12-01 02:01:47",
+        "regime": "DYN_TOP4_TP160_NOTRAIL_TO300_SL15"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 3,
+      "workerReloadsBetweenFailureAndNextEntry": 3,
+      "nextPeakObservedPnlPct": 0.3
+    },
+    {
+      "source": {
+        "mint": "GLpEtb7wyoHyWFfFfCj8vEvv72KYYLvyeRE1vei6hjyw",
+        "symbol": "BENI",
+        "entryTime": 1796065368375,
+        "exitTime": 1796065371699,
+        "pnlPercent": -16.07,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 02:02:48",
+        "exitWib": "2026-12-01 02:02:51"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "5wav5WHxwtf47RDF5dtA7Diss1w7tDMKa1PZh8AX9MDs",
+        "symbol": "DOG",
+        "entryTime": 1796065694512,
+        "exitTime": 1796065868160,
+        "pnlPercent": 48.48,
+        "exitReason": "POOL_AGE_CAP_220S",
+        "entryWib": "2026-12-01 02:08:14",
+        "exitWib": "2026-12-01 02:11:08"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [
+        "tpPercent",
+        "trailingTriggerPercent",
+        "trailingDistancePercent",
+        "hardTimeoutSeconds",
+        "maxPoolAgeSeconds"
+      ],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796065307670.272,
+        "timeWib": "2026-12-01 02:01:47",
+        "policy": {
+          "tpPercent": 160.0,
+          "hardTimeoutSeconds": 300.0,
+          "maxPoolAgeSeconds": 340.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[02.01.47] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP4_TP160_NOTRAIL_TO300_SL15 | [DYN_TOP4_TP160_NOTRAIL_TO300_SL15] TP +160% \u00b7 No-Trail \u00b7 TO 300s (Cap 340s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:BENI]: TP +160% \u00b7 NoTrail \u00b7 TO 300s \u00b7 SL -15% (+529.7%, 9W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796065557992.258,
+        "timeWib": "2026-12-01 02:05:57",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 180.0,
+          "maxPoolAgeSeconds": 220.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 80.0,
+          "trailingDistancePercent": 20.0
+        },
+        "message": "[02.05.57] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP3_TP120_TR80_20_TO180_SL15 | [DYN_TOP3_TP120_TR80_20_TO180_SL15] TP +120% \u00b7 Trail +80%/-20% \u00b7 TO 180s (Cap 220s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:BENI]: TP +120% \u00b7 Trail +80%/-20% \u00b7 TO 180s \u00b7 SL -15% (+441.1%, 10W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 120,
+        "trailingTriggerPercent": 80,
+        "trailingDistancePercent": 20,
+        "hardTimeoutSeconds": 180,
+        "maxPoolAgeSeconds": 220,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796065557974,
+        "updatedAtWib": "2026-12-01 02:05:57",
+        "regime": "DYN_TOP3_TP120_TR80_20_TO180_SL15"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 2,
+      "workerReloadsBetweenFailureAndNextEntry": 2,
+      "nextPeakObservedPnlPct": 41.43
+    },
+    {
+      "source": {
+        "mint": "H9qBnePYwsxNjcjuvyUXGEQ5URGmniyo2cFEbzwRj36q",
+        "symbol": "SYNDICATE",
+        "entryTime": 1796069200350,
+        "exitTime": 1796069203735,
+        "pnlPercent": -13.76,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 03:06:40",
+        "exitWib": "2026-12-01 03:06:43"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "DFYro6Ux6MsqPUhTKYcFCkM6ks7ytB6JuEb59vkcbgQc",
+        "symbol": "Winston",
+        "entryTime": 1796071289452,
+        "exitTime": 1796071439797,
+        "pnlPercent": 52.67,
+        "exitReason": "TRAILING_STOP",
+        "entryWib": "2026-12-01 03:41:29",
+        "exitWib": "2026-12-01 03:43:59"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [
+        "trailingTriggerPercent",
+        "trailingDistancePercent"
+      ],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796068857979.085,
+        "timeWib": "2026-12-01 03:00:57",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 180.0,
+          "maxPoolAgeSeconds": 220.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 80.0,
+          "trailingDistancePercent": 20.0
+        },
+        "message": "[03.00.57] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP4_TP120_TR80_20_TO180_SL15 | [DYN_TOP4_TP120_TR80_20_TO180_SL15] TP +120% \u00b7 Trail +80%/-20% \u00b7 TO 180s (Cap 220s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: Next trade tetap memakai TP +120%, trailing mulai +80% (jarak 20%), timeout 180s (cap pool 220s), SL -15%, dan gate WS 120s (Safety Override #4)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796070670210.378,
+        "timeWib": "2026-12-01 03:31:10",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 180.0,
+          "maxPoolAgeSeconds": 220.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 30.0,
+          "trailingDistancePercent": 10.0
+        },
+        "message": "[03.31.10] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP5_TP120_TR30_10_TO180_SL15 | [DYN_TOP5_TP120_TR30_10_TO180_SL15] TP +120% \u00b7 Trail +30%/-10% \u00b7 TO 180s (Cap 220s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: Next trade memakai TP +120%, trailing mulai +30% (jarak 10%), timeout 180s (cap pool 220s), SL -15%, dan gate WS 120s (Safety Override #5)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 120,
+        "trailingTriggerPercent": 30,
+        "trailingDistancePercent": 10,
+        "hardTimeoutSeconds": 180,
+        "maxPoolAgeSeconds": 220,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796070669089,
+        "updatedAtWib": "2026-12-01 03:31:09",
+        "regime": "DYN_TOP5_TP120_TR30_10_TO180_SL15"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 4,
+      "workerReloadsBetweenFailureAndNextEntry": 4,
+      "nextPeakObservedPnlPct": 63.8
+    },
+    {
+      "source": {
+        "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+        "symbol": "geeg",
+        "entryTime": 1796073328455,
+        "exitTime": 1796073457986,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-12-01 04:15:28",
+        "exitWib": "2026-12-01 04:17:37"
+      },
+      "sourceOutcome": "RUGPULL",
+      "next": {
+        "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+        "symbol": "geeg",
+        "entryTime": 1796074100515,
+        "exitTime": 1796074239368,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-12-01 04:28:20",
+        "exitWib": "2026-12-01 04:30:39"
+      },
+      "nextOutcome": "RUGPULL",
+      "changedParameterFieldsAfterFailure": [],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796073370641.491,
+        "timeWib": "2026-12-01 04:16:10",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[04.16.10] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP120_NOTRAIL_TO150_SL15 | [DYN_TOP1_TP120_NOTRAIL_TO150_SL15] TP +120% \u00b7 No-Trail \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: Next trade memakai TP +120%, tanpa trailing, timeout 150s (cap pool 190s), SL -15%, dan gate WS 120s."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796073458916.713,
+        "timeWib": "2026-12-01 04:17:38",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[04.17.38] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP120_NOTRAIL_TO150_SL15 | [DYN_TOP1_TP120_NOTRAIL_TO150_SL15] TP +120% \u00b7 No-Trail \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_TRADE:geeg]: TP +120% \u00b7 NoTrail \u00b7 TO 150s \u00b7 SL -15% (+483.4%, 11W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 120,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796073458900,
+        "updatedAtWib": "2026-12-01 04:17:38",
+        "regime": "DYN_TOP1_TP120_NOTRAIL_TO150_SL15"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 1,
+      "workerReloadsBetweenFailureAndNextEntry": 1,
+      "nextPeakObservedPnlPct": 39.25
+    },
+    {
+      "source": {
+        "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+        "symbol": "geeg",
+        "entryTime": 1796074100515,
+        "exitTime": 1796074239368,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-12-01 04:28:20",
+        "exitWib": "2026-12-01 04:30:39"
+      },
+      "sourceOutcome": "RUGPULL",
+      "next": {
+        "mint": "EkKuAPtWeEaKFusxSmLhGGuGuPTGTt2Gt67BjbitDpES",
+        "symbol": "FUGGLER",
+        "entryTime": 1796074677881,
+        "exitTime": 1796074828058,
+        "pnlPercent": 73.01,
+        "exitReason": "TIMEOUT_150S",
+        "entryWib": "2026-12-01 04:37:57",
+        "exitWib": "2026-12-01 04:40:28"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796073458916.713,
+        "timeWib": "2026-12-01 04:17:38",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[04.17.38] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP120_NOTRAIL_TO150_SL15 | [DYN_TOP1_TP120_NOTRAIL_TO150_SL15] TP +120% \u00b7 No-Trail \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_TRADE:geeg]: TP +120% \u00b7 NoTrail \u00b7 TO 150s \u00b7 SL -15% (+483.4%, 11W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796074282782.199,
+        "timeWib": "2026-12-01 04:31:22",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[04.31.22] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP120_NOTRAIL_TO150_SL15 | [DYN_TOP1_TP120_NOTRAIL_TO150_SL15] TP +120% \u00b7 No-Trail \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: Next trade memakai TP +120%, tanpa trailing, timeout 150s (cap pool 190s), SL -15%, dan gate WS 120s."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 120,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796074280905,
+        "updatedAtWib": "2026-12-01 04:31:20",
+        "regime": "DYN_TOP1_TP120_NOTRAIL_TO150_SL15"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 2,
+      "workerReloadsBetweenFailureAndNextEntry": 2,
+      "nextPeakObservedPnlPct": 98.13
+    },
+    {
+      "source": {
+        "mint": "5LbK6XNoneNifBDC1HZNJ3Fao6hM3s5GJ6M6CPEWjBAk",
+        "symbol": "ENERGY",
+        "entryTime": 1796076804639,
+        "exitTime": 1796076812222,
+        "pnlPercent": -19.82,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 05:13:24",
+        "exitWib": "2026-12-01 05:13:32"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "2cu9ZQWfdHedXec9ZkKeELym9SCmy6W6Voxy9ncgUK8g",
+        "symbol": "ISHI-GO",
+        "entryTime": 1796077601131,
+        "exitTime": 1796077606755,
+        "pnlPercent": -20.43,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 05:26:41",
+        "exitWib": "2026-12-01 05:26:46"
+      },
+      "nextOutcome": "STOP_LOSS",
+      "changedParameterFieldsAfterFailure": [
+        "stopLossPercent"
+      ],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796076108190.154,
+        "timeWib": "2026-12-01 05:01:48",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -15.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[05.01.48] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP120_TR60_18_TO150_SL15 | [DYN_TOP1_TP120_TR60_18_TO150_SL15] TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -15% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:geeg]: TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s \u00b7 SL -15% (+528.9%, 11W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796077222600.623,
+        "timeWib": "2026-12-01 05:20:22",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -20.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[05.20.22] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP120_TR60_18_TO150_SL20 | [DYN_TOP1_TP120_TR60_18_TO150_SL20] TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -20% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:ENERGY]: TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s \u00b7 SL -20% (+629.1%, 12W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 120,
+        "trailingTriggerPercent": 60,
+        "trailingDistancePercent": 18,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -20,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796077222574,
+        "updatedAtWib": "2026-12-01 05:20:22",
+        "regime": "DYN_TOP1_TP120_TR60_18_TO150_SL20"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 2,
+      "workerReloadsBetweenFailureAndNextEntry": 2,
+      "nextPeakObservedPnlPct": 3.86
+    },
+    {
+      "source": {
+        "mint": "2cu9ZQWfdHedXec9ZkKeELym9SCmy6W6Voxy9ncgUK8g",
+        "symbol": "ISHI-GO",
+        "entryTime": 1796077601131,
+        "exitTime": 1796077606755,
+        "pnlPercent": -20.43,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 05:26:41",
+        "exitWib": "2026-12-01 05:26:46"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+        "symbol": "ISHI-GO",
+        "entryTime": 1796078010067,
+        "exitTime": 1796078160281,
+        "pnlPercent": 71.95,
+        "exitReason": "TIMEOUT_150S",
+        "entryWib": "2026-12-01 05:33:30",
+        "exitWib": "2026-12-01 05:36:00"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796077222600.623,
+        "timeWib": "2026-12-01 05:20:22",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -20.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[05.20.22] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP120_TR60_18_TO150_SL20 | [DYN_TOP1_TP120_TR60_18_TO150_SL20] TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -20% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:ENERGY]: TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s \u00b7 SL -20% (+629.1%, 12W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796077894855.128,
+        "timeWib": "2026-12-01 05:31:34",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -20.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[05.31.34] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP120_TR60_18_TO150_SL20 | [DYN_TOP1_TP120_TR60_18_TO150_SL20] TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -20% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:ISHI-GO]: TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s \u00b7 SL -20% (+565.8%, 11W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 120,
+        "trailingTriggerPercent": 60,
+        "trailingDistancePercent": 18,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -20,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796077894840,
+        "updatedAtWib": "2026-12-01 05:31:34",
+        "regime": "DYN_TOP1_TP120_TR60_18_TO150_SL20"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 3,
+      "workerReloadsBetweenFailureAndNextEntry": 3,
+      "nextPeakObservedPnlPct": 73.2
+    },
+    {
+      "source": {
+        "mint": "3UWpbbC188EuH5jMes9JYBfkgUkMyC4rsV1mEbAvumvf",
+        "symbol": "RASMR",
+        "entryTime": 1796082028554,
+        "exitTime": 1796082050994,
+        "pnlPercent": -62.98,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 06:40:28",
+        "exitWib": "2026-12-01 06:40:50"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "gPENdXBVMYNZB5riAgTpqRGTNtuzSkr1tHDNxudyK37",
+        "symbol": "RASMR",
+        "entryTime": 1796082152574,
+        "exitTime": 1796082300247,
+        "pnlPercent": 2.34,
+        "exitReason": "POOL_AGE_CAP_190S",
+        "entryWib": "2026-12-01 06:42:32",
+        "exitWib": "2026-12-01 06:45:00"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796081958085.561,
+        "timeWib": "2026-12-01 06:39:18",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -20.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[06.39.18] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP120_TR60_18_TO150_SL20 | [DYN_TOP1_TP120_TR60_18_TO150_SL20] TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -20% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:\ud83d\udfe2]: TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s \u00b7 SL -20% (+606.3%, 11W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796082097855.191,
+        "timeWib": "2026-12-01 06:41:37",
+        "policy": {
+          "tpPercent": 120.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -20.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 60.0,
+          "trailingDistancePercent": 18.0
+        },
+        "message": "[06.41.37] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP2_TP120_TR60_18_TO150_SL20 | [DYN_TOP2_TP120_TR60_18_TO150_SL20] TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -20% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:RASMR]: TP +120% \u00b7 Trail +60%/-18% \u00b7 TO 150s \u00b7 SL -20% (+491.2%, 10W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 120,
+        "trailingTriggerPercent": 60,
+        "trailingDistancePercent": 18,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -20,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796082097837,
+        "updatedAtWib": "2026-12-01 06:41:37",
+        "regime": "DYN_TOP2_TP120_TR60_18_TO150_SL20"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 2,
+      "workerReloadsBetweenFailureAndNextEntry": 2,
+      "nextPeakObservedPnlPct": 22.28
+    },
+    {
+      "source": {
+        "mint": "GBaE5p1SF7Ghm4MxPQaWYMJUv2sv2V8KQqcwQ2BZnneF",
+        "symbol": "SYNDICATE",
+        "entryTime": 1796094698208,
+        "exitTime": 1796094702330,
+        "pnlPercent": -21.23,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 10:11:38",
+        "exitWib": "2026-12-01 10:11:42"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "HxxmMhax2sP1QtW5ba7MoXcDe5oZv4XhuBB8t59Dmvam",
+        "symbol": "SHT",
+        "entryTime": 1796095773295,
+        "exitTime": 1796096133396,
+        "pnlPercent": 96.27,
+        "exitReason": "TIMEOUT_360S",
+        "entryWib": "2026-12-01 10:29:33",
+        "exitWib": "2026-12-01 10:35:33"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [
+        "stopLossPercent"
+      ],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796094047500.558,
+        "timeWib": "2026-12-01 10:00:47",
+        "policy": {
+          "tpPercent": 240.0,
+          "hardTimeoutSeconds": 360.0,
+          "maxPoolAgeSeconds": 400.0,
+          "stopLossPercent": -20.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[10.00.47] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP240_NOTRAIL_TO360_SL20 | [DYN_TOP1_TP240_NOTRAIL_TO360_SL20] TP +240% \u00b7 No-Trail \u00b7 TO 360s (Cap 400s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -20% | Alasan: \u26a1 Auto-Promote [SUMMARY_15M]: TP +240% \u00b7 NoTrail \u00b7 TO 360s \u00b7 SL -20% (+462.8%, 7W/1R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796095302779.288,
+        "timeWib": "2026-12-01 10:21:42",
+        "policy": {
+          "tpPercent": 240.0,
+          "hardTimeoutSeconds": 360.0,
+          "maxPoolAgeSeconds": 400.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[10.21.42] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP240_NOTRAIL_TO360_SL25 | [DYN_TOP1_TP240_NOTRAIL_TO360_SL25] TP +240% \u00b7 No-Trail \u00b7 TO 360s (Cap 400s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:SYNDICATE]: TP +240% \u00b7 NoTrail \u00b7 TO 360s \u00b7 SL -25% (+374.4%, 7W/1R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 240,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 360,
+        "maxPoolAgeSeconds": 400,
+        "stopLossPercent": -25,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796095302765,
+        "updatedAtWib": "2026-12-01 10:21:42",
+        "regime": "DYN_TOP1_TP240_NOTRAIL_TO360_SL25"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 3,
+      "workerReloadsBetweenFailureAndNextEntry": 3,
+      "nextPeakObservedPnlPct": 197.74
+    },
+    {
+      "source": {
+        "mint": "4E25xdUrQ8FQp2uVyuX2FEPh4N5wBvu5ywFKxogG2KKq",
+        "symbol": "jack",
+        "entryTime": 1796098477368,
+        "exitTime": 1796098501693,
+        "pnlPercent": -24.71,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 11:14:37",
+        "exitWib": "2026-12-01 11:15:01"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "5etzZuBVHYkJrZgqsnrbQDhAmdvxSeMiMQRJ9Riu5FpX",
+        "symbol": "jack",
+        "entryTime": 1796099056921,
+        "exitTime": 1796099395387,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-12-01 11:24:16",
+        "exitWib": "2026-12-01 11:29:55"
+      },
+      "nextOutcome": "RUGPULL",
+      "changedParameterFieldsAfterFailure": [],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796098432404.552,
+        "timeWib": "2026-12-01 11:13:52",
+        "policy": {
+          "tpPercent": 240.0,
+          "hardTimeoutSeconds": 360.0,
+          "maxPoolAgeSeconds": 400.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 100.0,
+          "trailingDistancePercent": 22.0
+        },
+        "message": "[11.13.52] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP240_TR100_22_TO360_SL25 | [DYN_TOP1_TP240_TR100_22_TO360_SL25] TP +240% \u00b7 Trail +100%/-22% \u00b7 TO 360s (Cap 400s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_TRADE:jack]: TP +240% \u00b7 Trail +100%/-22% \u00b7 TO 360s \u00b7 SL -25% (+599%, 9W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796098860782.559,
+        "timeWib": "2026-12-01 11:21:00",
+        "policy": {
+          "tpPercent": 240.0,
+          "hardTimeoutSeconds": 360.0,
+          "maxPoolAgeSeconds": 400.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 100.0,
+          "trailingDistancePercent": 22.0
+        },
+        "message": "[11.21.00] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP240_TR100_22_TO360_SL25 | [DYN_TOP1_TP240_TR100_22_TO360_SL25] TP +240% \u00b7 Trail +100%/-22% \u00b7 TO 360s (Cap 400s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:jack]: TP +240% \u00b7 Trail +100%/-22% \u00b7 TO 360s \u00b7 SL -25% (+635.1%, 9W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 240,
+        "trailingTriggerPercent": 100,
+        "trailingDistancePercent": 22,
+        "hardTimeoutSeconds": 360,
+        "maxPoolAgeSeconds": 400,
+        "stopLossPercent": -25,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796098860766,
+        "updatedAtWib": "2026-12-01 11:21:00",
+        "regime": "DYN_TOP1_TP240_TR100_22_TO360_SL25"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 3,
+      "workerReloadsBetweenFailureAndNextEntry": 3,
+      "nextPeakObservedPnlPct": 30.04
+    },
+    {
+      "source": {
+        "mint": "5etzZuBVHYkJrZgqsnrbQDhAmdvxSeMiMQRJ9Riu5FpX",
+        "symbol": "jack",
+        "entryTime": 1796099056921,
+        "exitTime": 1796099395387,
+        "pnlPercent": -100,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "entryWib": "2026-12-01 11:24:16",
+        "exitWib": "2026-12-01 11:29:55"
+      },
+      "sourceOutcome": "RUGPULL",
+      "next": {
+        "mint": "Fix4nsT5SezFquQnEcH77TsYk1S77hT5rFmeXJ5TfgbY",
+        "symbol": "jack",
+        "entryTime": 1796100137430,
+        "exitTime": 1796100287781,
+        "pnlPercent": 25.38,
+        "exitReason": "TIMEOUT_150S",
+        "entryWib": "2026-12-01 11:42:17",
+        "exitWib": "2026-12-01 11:44:47"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [
+        "tpPercent",
+        "trailingTriggerPercent",
+        "trailingDistancePercent",
+        "hardTimeoutSeconds",
+        "maxPoolAgeSeconds"
+      ],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796098860782.559,
+        "timeWib": "2026-12-01 11:21:00",
+        "policy": {
+          "tpPercent": 240.0,
+          "hardTimeoutSeconds": 360.0,
+          "maxPoolAgeSeconds": 400.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 100.0,
+          "trailingDistancePercent": 22.0
+        },
+        "message": "[11.21.00] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP240_TR100_22_TO360_SL25 | [DYN_TOP1_TP240_TR100_22_TO360_SL25] TP +240% \u00b7 Trail +100%/-22% \u00b7 TO 360s (Cap 400s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:jack]: TP +240% \u00b7 Trail +100%/-22% \u00b7 TO 360s \u00b7 SL -25% (+635.1%, 9W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796099436526.948,
+        "timeWib": "2026-12-01 11:30:36",
+        "policy": {
+          "tpPercent": 180.0,
+          "hardTimeoutSeconds": 150.0,
+          "maxPoolAgeSeconds": 190.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 0,
+          "trailingDistancePercent": 0
+        },
+        "message": "[11.30.36] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP180_NOTRAIL_TO150_SL25 | [DYN_TOP1_TP180_NOTRAIL_TO150_SL25] TP +180% \u00b7 No-Trail \u00b7 TO 150s (Cap 190s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [SUMMARY_15M]: TP +180% \u00b7 NoTrail \u00b7 TO 150s \u00b7 SL -25% (+583.4%, 11W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 180,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -25,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796099434320,
+        "updatedAtWib": "2026-12-01 11:30:34",
+        "regime": "DYN_TOP1_TP180_NOTRAIL_TO150_SL25"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 2,
+      "workerReloadsBetweenFailureAndNextEntry": 2,
+      "nextPeakObservedPnlPct": 32.82
+    },
+    {
+      "source": {
+        "mint": "tQRPTxfHwvNXqXULhQqeTfPtuWiVrg9cy35NdjytQ83",
+        "symbol": "KRUSTY",
+        "entryTime": 1796104412891,
+        "exitTime": 1796104471937,
+        "pnlPercent": -23.16,
+        "exitReason": "STOP_LOSS",
+        "entryWib": "2026-12-01 12:53:32",
+        "exitWib": "2026-12-01 12:54:31"
+      },
+      "sourceOutcome": "STOP_LOSS",
+      "next": {
+        "mint": "EVXfEFRjoBR86QXDkTTJBbFgwuxm5DoXsMNoSk2Voei8",
+        "symbol": "KRUSTY",
+        "entryTime": 1796105112718,
+        "exitTime": 1796105204393,
+        "pnlPercent": 74.5,
+        "exitReason": "TRAILING_STOP",
+        "entryWib": "2026-12-01 13:05:12",
+        "exitWib": "2026-12-01 13:06:44"
+      },
+      "nextOutcome": "WIN",
+      "changedParameterFieldsAfterFailure": [
+        "hardTimeoutSeconds",
+        "maxPoolAgeSeconds"
+      ],
+      "workerRulesAtFailureExit": {
+        "timeMs": 1796104330274.143,
+        "timeWib": "2026-12-01 12:52:10",
+        "policy": {
+          "tpPercent": 160.0,
+          "hardTimeoutSeconds": 360.0,
+          "maxPoolAgeSeconds": 400.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 30.0,
+          "trailingDistancePercent": 10.0
+        },
+        "message": "[12.52.10] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP160_TR30_10_TO360_SL25 | [DYN_TOP1_TP160_TR30_10_TO360_SL25] TP +160% \u00b7 Trail +30%/-10% \u00b7 TO 360s (Cap 400s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:KRUSTY]: TP +160% \u00b7 Trail +30%/-10% \u00b7 TO 360s \u00b7 SL -25% (+594%, 11W/0R)."
+      },
+      "workerRulesBeforeNextEntry": {
+        "timeMs": 1796104882964.107,
+        "timeWib": "2026-12-01 13:01:22",
+        "policy": {
+          "tpPercent": 160.0,
+          "hardTimeoutSeconds": 240.0,
+          "maxPoolAgeSeconds": 280.0,
+          "stopLossPercent": -25.0,
+          "wsGateMaxPoolAgeSeconds": 120.0,
+          "trailingTriggerPercent": 30.0,
+          "trailingDistancePercent": 10.0
+        },
+        "message": "[13.01.22] \ud83e\udde0 [ADAPTIVE POLICY RELOAD] Regime: DYN_TOP1_TP160_TR30_10_TO240_SL25 | [DYN_TOP1_TP160_TR30_10_TO240_SL25] TP +160% \u00b7 Trail +30%/-10% \u00b7 TO 240s (Cap 280s) \u00b7 Gate 120s \u00b7 Stall4s OFF \u00b7 SL -25% | Alasan: \u26a1 Auto-Promote [POST_SHADOW:KRUSTY]: TP +160% \u00b7 Trail +30%/-10% \u00b7 TO 240s \u00b7 SL -25% (+549.8%, 10W/0R)."
+      },
+      "policyWrittenBeforeNextEntry": {
+        "tpPercent": 160,
+        "trailingTriggerPercent": 30,
+        "trailingDistancePercent": 10,
+        "hardTimeoutSeconds": 240,
+        "maxPoolAgeSeconds": 280,
+        "stopLossPercent": -25,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "updatedAtMs": 1796104882948,
+        "updatedAtWib": "2026-12-01 13:01:22",
+        "regime": "DYN_TOP1_TP160_TR30_10_TO240_SL25"
+      },
+      "writtenPolicyMatchesWorkerReload": true,
+      "mismatchedFields": [],
+      "policyWritesBetweenFailureAndNextEntry": 3,
+      "workerReloadsBetweenFailureAndNextEntry": 3,
+      "nextPeakObservedPnlPct": 81.89
+    }
+  ],
+  "inputSha256": {
+    "data/follower-flash/trades.jsonl": "18db6f45521d398c22123a73a8d81efc8cf8f01c1c176e97768760f2cf8713a7",
+    "data/follower-flash/adaptive-policy-history.jsonl": "eebda53743291a26ff734e7e31b5dc8936febc76da39191cac9d38cf6fe8fef2",
+    "/tmp/crypto-next-trade-audit-20261201/worker-journal.jsonl": "422caf346704c110bf6a34cca015fb2d9e4a9fbd04e6782c48c23d461ed4be69"
+  },
+  "scriptSha256": "ecacecd1fbe00086d6d942cd91827fbd804c3c60fde291218ea0f82741c930e4"
+}
