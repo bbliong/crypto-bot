@@ -1,0 +1,298 @@
+[
+  {
+    "mint": "FF4GMo2bXu9i8JSwBB11ARG1Vb7QrRm7tfBbfkSAsJYs",
+    "signature": "675jiicx6NfD2yenzhYseerRUvNDCrwmf7ahXoaESJgpgxqp2RQDNJh1Zp1XdVcfdnjcayNScAtmQ21wKCugdrDY",
+    "receivedAtMs": 1796050887937.4001,
+    "loggedSolRounded": 10.6,
+    "onChainSol": 10.602821924,
+    "blockTimeMs": 1796050887000
+  },
+  {
+    "mint": "FF4GMo2bXu9i8JSwBB11ARG1Vb7QrRm7tfBbfkSAsJYs",
+    "signature": "2x6CWuS8Tv78KiebToUudkPfj42ahWctJzLcKwtKHUQUQyW9qD1TtRjfDR31oaR3JdWsnqNR7YKGpLd27BnKfGAu",
+    "receivedAtMs": 1796050909295.28,
+    "loggedSolRounded": 8.8,
+    "onChainSol": 8.785573201,
+    "blockTimeMs": 1796050909000
+  },
+  {
+    "mint": "8Cv9JxUm3iepGmvtqaDoTaz5MMDv6aYCiNE1cvYa1imk",
+    "signature": "a7YenPEVrmDfWgV1bY2Z2AHrj9zWgt8QMGfMBDsZ2988oFNvLCeWixtLpZErTwvpVBvYsxHe3oddBTMQJMg8Toi",
+    "receivedAtMs": 1796052880914.489,
+    "loggedSolRounded": 8.8,
+    "onChainSol": 8.849549172,
+    "blockTimeMs": 1796052880000
+  },
+  {
+    "mint": "ghYNG3Lh28jaua9Fr2E4ebhbAciJJmCpPsEUoJySy3z",
+    "signature": "4L663BbrUxKS1A598XBL3LqumiyEBfBq8ge79F2iHQXSSgFCh613Noa8MBE1DAtHcRhqedWuKH9zATyKpaFUQuXb",
+    "receivedAtMs": 1796054241182.138,
+    "loggedSolRounded": 9.5,
+    "onChainSol": 9.499392736,
+    "blockTimeMs": 1796054241000
+  },
+  {
+    "mint": "HKZWhmrpyKbekE27Pxg9kZXeNKv6rAZv6KvVUqGYfAPH",
+    "signature": "4Hw9VK5fTZedRQ4mT5KTRWdneobsYFVPdKwmZe9Nuto8n8QRFV68QnwbXvMF62k5WtS1FQ7hCrh1eNk1a2GQYJnC",
+    "receivedAtMs": 1796054312886.088,
+    "loggedSolRounded": 10.5,
+    "onChainSol": 10.505348165,
+    "blockTimeMs": 1796054312000
+  },
+  {
+    "mint": "5xZQMwEfEvYgMj5oqwK3vHx9xC3GfEzRtqwV3qBKGaiU",
+    "signature": "4qiSXbx2tUdMJ9banXsqd7UYbCoVz6rdQenpEMGr8FFVHGRPmYoN6n6CKYhXMqnaUzbfuvvUcb7viwKuRtdbqY4V",
+    "receivedAtMs": 1796055099920.35,
+    "loggedSolRounded": 10.2,
+    "onChainSol": 10.17467239,
+    "blockTimeMs": 1796055099000
+  },
+  {
+    "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+    "signature": "4735FX9d7g9dr3LWfwkDK3jhhb639adTj8w9mUetwyV52QRhmP4qdVeChft9r68Cs6k97EqwnLryHZ73gBqwqMLD",
+    "receivedAtMs": 1796058711162.583,
+    "loggedSolRounded": 10.1,
+    "onChainSol": 10.107970847,
+    "blockTimeMs": 1796058711000
+  },
+  {
+    "mint": "F4nSQV1MLvApivhwBmjoAbBegdZpRZf8pthkSo6XGXUV",
+    "signature": "5KGTZ4rrL2ypw97CzaQucs4YPqSBWt31ghTTYA7rqEepw4GNizBcBGQrkNxyGpRjKuYGqH7UwrEYZXqa15jNvaoZ",
+    "receivedAtMs": 1796058954789.752,
+    "loggedSolRounded": 10.3,
+    "onChainSol": 10.259383199,
+    "blockTimeMs": 1796058954000
+  },
+  {
+    "mint": "FYPqXdnNKYHcNWGvUSUfm2qCqr7FEzyskeFoUYRTJRSC",
+    "signature": "3K5H9PMnNu6WfudLGQripdQgEuKGeaw5YSJxi7PxLkPsrcNv1yqv9bAwai4oneVN7esXG9hkvqWSESYD5kzMNtNv",
+    "receivedAtMs": 1796059314975.599,
+    "loggedSolRounded": 9.3,
+    "onChainSol": 9.28557571,
+    "blockTimeMs": 1796059314000
+  },
+  {
+    "mint": "52SsUY66FHU1V4auJaMQgpLShhjkigdBAMb6Qp3M38RX",
+    "signature": "3kLJT5i5fvtgqibMt7bukCoKXsQ4wXxGxifKhc6k6HkBaywCgDn49YKbtJcUSMn158daqFf3qewq9j9JKxcvWqbT",
+    "receivedAtMs": 1796060238818.2239,
+    "loggedSolRounded": 9.7,
+    "onChainSol": 9.686502508,
+    "blockTimeMs": 1796060238000
+  },
+  {
+    "mint": "52SsUY66FHU1V4auJaMQgpLShhjkigdBAMb6Qp3M38RX",
+    "signature": "2ZP6EG8uLkhHgDmDt6tewF4Dz2ZDq9oMm8Uvfm4FkMhxQ9TRYKrLp79yNQSdArQrKfyw6UZsmC9Pkv3sCvRJE91A",
+    "receivedAtMs": 1796060255396.069,
+    "loggedSolRounded": 9.1,
+    "onChainSol": 9.068966748,
+    "blockTimeMs": 1796060255000
+  },
+  {
+    "mint": "52SsUY66FHU1V4auJaMQgpLShhjkigdBAMb6Qp3M38RX",
+    "signature": "4zds7Ajr6bwkpruiVWCMgbacuRPJvpfjunG7aL8f3Vi4jXCKqcVv8RFJnS5hpytooC51TonWWqgP79qQGHvbKaSq",
+    "receivedAtMs": 1796060454246.875,
+    "loggedSolRounded": 6.6,
+    "onChainSol": 6.64130673,
+    "blockTimeMs": 1796060454000
+  },
+  {
+    "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+    "signature": "4B799zNwMrSU3v5H8u6TABTB5WwsEU7EsHSWoK3TLx15JNSPSvyDE4fcbz4P8ycjeMBKy6WVPdnZhPWdQ5LJJkJ9",
+    "receivedAtMs": 1796062002947.4338,
+    "loggedSolRounded": 10.3,
+    "onChainSol": 10.306987755,
+    "blockTimeMs": 1796062002000
+  },
+  {
+    "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+    "signature": "2jboQk7aqdQW2dYjGqw7rEhe7yeqXfegbWop9k1mnRbW97uxoLp8dR2uogm3gmDUsm7RUSjnhCZPRY94BkBLJrZC",
+    "receivedAtMs": 1796062010384.9631,
+    "loggedSolRounded": 9.7,
+    "onChainSol": 9.731371901,
+    "blockTimeMs": 1796062010000
+  },
+  {
+    "mint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+    "signature": "2axjqVEC1e42ULrYAYMnM7Tkr6NLmA66vJDDxdNqiziJ4m7jyu6W32UB2xzkraKysFYtGRk5YabTzXDTwt2C1hUt",
+    "receivedAtMs": 1796062187701.199,
+    "loggedSolRounded": 10.5,
+    "onChainSol": 10.521637531,
+    "blockTimeMs": 1796062187000
+  },
+  {
+    "mint": "3qdkfoHSTpfsMeNSPX65FEr2zDGB5rgSVJLpk5JQbCQv",
+    "signature": "SfU5pQ9WY2DD8nUxU5tf2nzFWPkyUUWMK7TrFeaQJUtTkF6KAw6QQVujxmtraZjaiYVD5Epssk2dCqm1rehhYRM",
+    "receivedAtMs": 1796064628935.09,
+    "loggedSolRounded": 10.6,
+    "onChainSol": 10.563823045,
+    "blockTimeMs": 1796064628000
+  },
+  {
+    "mint": "3qdkfoHSTpfsMeNSPX65FEr2zDGB5rgSVJLpk5JQbCQv",
+    "signature": "4FxvRUepysSc2eaGXF6FbhQpZ2gvFEMzAenLomzdvjgS2AFVAL1EmHHNvgVsdHDb8W3cuuujCjVe77QzR7kT6mqs",
+    "receivedAtMs": 1796064761442.955,
+    "loggedSolRounded": 7.7,
+    "onChainSol": 7.705086447,
+    "blockTimeMs": 1796064761000
+  },
+  {
+    "mint": "3qdkfoHSTpfsMeNSPX65FEr2zDGB5rgSVJLpk5JQbCQv",
+    "signature": "3b9Ru2ndwauDw2WkqvwkhMXuVn7JLJvSUFCH7vSiDr3cFUoZCNB8JZ4UVpwmxDqrQPFyR5tvUoW1PdoruYX62Ehf",
+    "receivedAtMs": 1796064806637.989,
+    "loggedSolRounded": 16.1,
+    "onChainSol": 16.145420032,
+    "blockTimeMs": 1796064806000
+  },
+  {
+    "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+    "signature": "2QRMyFmKangVyZoJLk8dhJZnVdC6bA5D2sz6JZPVnVA9WKw1wQzVLvMmUuTKrAmEQmeRyEYbQn4b2FnU8ot8UAdS",
+    "receivedAtMs": 1796065104910.721,
+    "loggedSolRounded": 10.2,
+    "onChainSol": 10.165491959,
+    "blockTimeMs": 1796065104000
+  },
+  {
+    "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+    "signature": "2hkW4PiZ1MvGbiRGidXNM3NxtNxjk6LdNcPEmHZXZh3UETy6bD7P3WE2NrHGQbUCGZFDDzUHkdnkwCKJ51vTAtju",
+    "receivedAtMs": 1796065129180.762,
+    "loggedSolRounded": 9.0,
+    "onChainSol": 9.046401354,
+    "blockTimeMs": 1796065129000
+  },
+  {
+    "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+    "signature": "ZgpS93G7p97wcGU4488rXLWUejGLZ8UZNdrGzNxvtaaSD4ekipGuZGWLiar4uFdPuNbAPVf1stVThDShM2bZnNs",
+    "receivedAtMs": 1796065137964.112,
+    "loggedSolRounded": 8.1,
+    "onChainSol": 8.146360694,
+    "blockTimeMs": 1796065137000
+  },
+  {
+    "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+    "signature": "27zifjPfsxvhVncdhDaTipvYANHSnZAZTe73bKmm4v3NmHWsdPeHYYLZAiA2mqUpgFbhtu1WMFKX32ySVpVuF8Fq",
+    "receivedAtMs": 1796065158342.628,
+    "loggedSolRounded": 23.5,
+    "onChainSol": 23.512031615,
+    "blockTimeMs": 1796065158000
+  },
+  {
+    "mint": "GLpEtb7wyoHyWFfFfCj8vEvv72KYYLvyeRE1vei6hjyw",
+    "signature": "2QmjQPnDC1UrcPNKyZeCjeGAcLfrXF57Zcip9GCKmqms4ieXbDPurZ5DnULswWXT2cK5zoQsgwsr2XEHpzy5FiPX",
+    "receivedAtMs": 1796065371115.754,
+    "loggedSolRounded": 9.8,
+    "onChainSol": 9.777490446,
+    "blockTimeMs": 1796065371000
+  },
+  {
+    "mint": "5wav5WHxwtf47RDF5dtA7Diss1w7tDMKa1PZh8AX9MDs",
+    "signature": "4kwEPsYyfGkGRoQd69eU4PbXhFWMSd1FAzk7EQVA2tYjs8dAabavG1Sm43rcMK95QE97JPTDdEnE8RxvHdPQ57Za",
+    "receivedAtMs": 1796065739204.306,
+    "loggedSolRounded": 11.3,
+    "onChainSol": 11.259643553,
+    "blockTimeMs": 1796065739000
+  },
+  {
+    "mint": "H9qBnePYwsxNjcjuvyUXGEQ5URGmniyo2cFEbzwRj36q",
+    "signature": "24tKQYeSh72fqzLw5NHSPuE8FxixhgZUtCyKHwPsMvAZYTE2oexAJhKHKFYXMHqCLQVNyMrveH7JStbWy7wGfGbQ",
+    "receivedAtMs": 1796069203301.767,
+    "loggedSolRounded": 9.9,
+    "onChainSol": 9.893909931,
+    "blockTimeMs": 1796069203000
+  },
+  {
+    "mint": "DFYro6Ux6MsqPUhTKYcFCkM6ks7ytB6JuEb59vkcbgQc",
+    "signature": "4nLoY8bxDTQD527jMYipUbs1fMnqcnu5XCiZS3EU2aSCdzLHg6RSQsUgLyYoSt7CjLs4munUS6E9hyAgjBKpYnPk",
+    "receivedAtMs": 1796071301720.002,
+    "loggedSolRounded": 10.2,
+    "onChainSol": 10.181717078,
+    "blockTimeMs": 1796071301000
+  },
+  {
+    "mint": "BDUNNqJitsrrnZ1Q2KLEaktknAdVuerQuy18deFzPRYr",
+    "signature": "fSMVbPqmbsXYyGmhyp5iZfiZMPTFk9Fnva9ntv7uR9Kpd44n7D3pvUqmpJDxCjghNiB7mWERst3Bug93kRkhouT",
+    "receivedAtMs": 1796071661609.3892,
+    "loggedSolRounded": 10.6,
+    "onChainSol": 10.640684627,
+    "blockTimeMs": 1796071661000
+  },
+  {
+    "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+    "signature": "2mUkekNtEHj35CrU1EdAd31t2hxYggY7HgLR46AafmJ7GKMuo6aPSmYYa9AF1chYijFEvqTGrUucHXJjr1zw6jpq",
+    "receivedAtMs": 1796073354345.084,
+    "loggedSolRounded": 10.6,
+    "onChainSol": 10.58169363,
+    "blockTimeMs": 1796073354000
+  },
+  {
+    "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+    "signature": "qp7cvkYKyZctTCCMd8DrLEToVaZYmgm5VcniiV98E8CGCDmMTBstXsTLKBM55MxULiDVaDjtmejoQg7kveZ7bih",
+    "receivedAtMs": 1796074117663.32,
+    "loggedSolRounded": 11.0,
+    "onChainSol": 10.988754716,
+    "blockTimeMs": 1796074117000
+  },
+  {
+    "mint": "5LbK6XNoneNifBDC1HZNJ3Fao6hM3s5GJ6M6CPEWjBAk",
+    "signature": "4JYbaMNtWCP5WgkLis91GMRquStjjBoo9hHDRLANwomKGMEiy2rYRu1Zwfh4Q6Vua7R68ajNKbPtP5fJJ5qyyoWy",
+    "receivedAtMs": 1796076811753.26,
+    "loggedSolRounded": 20.8,
+    "onChainSol": 20.796365251,
+    "blockTimeMs": 1796076811000
+  },
+  {
+    "mint": "2cu9ZQWfdHedXec9ZkKeELym9SCmy6W6Voxy9ncgUK8g",
+    "signature": "2DYZJAJVhcU3gZL1Bt8PzUSjrqt7xMNHQSGDcNzjjZWQ1vRuHix2zDWzk5N4FXtkMao1GsPqS7qvEDiafW3CGib9",
+    "receivedAtMs": 1796077606410.877,
+    "loggedSolRounded": 20.1,
+    "onChainSol": 20.126946244,
+    "blockTimeMs": 1796077606000
+  },
+  {
+    "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+    "signature": "5HJVTpLzV6fAjtVzHaXXtKEpCjJN7z6t7sBMjvAeGXouKQ7rWRHY3fnwnC9KPu611xfdaPnXnCu4RSJkhkDkALux",
+    "receivedAtMs": 1796078033427.614,
+    "loggedSolRounded": 23.0,
+    "onChainSol": 23.017662208,
+    "blockTimeMs": 1796078033000
+  },
+  {
+    "mint": "A9iEKzJUJYA8cFk6s9185BDtAwvLYt2QsfvNDr8ZTaiJ",
+    "signature": "3TjaGiUhA3rWcL5aymmRSyXBVbFWVCxwYKBAVGfwAfBrothbF2nExNgteQQ4ENRBevCd2WfKYqHam4cCtobNiYji",
+    "receivedAtMs": 1796081689667.714,
+    "loggedSolRounded": 22.9,
+    "onChainSol": 22.946989867,
+    "blockTimeMs": 1796081689000
+  },
+  {
+    "mint": "3UWpbbC188EuH5jMes9JYBfkgUkMyC4rsV1mEbAvumvf",
+    "signature": "3ySG5EvTAugY2UPekETdegUJvcwugaTrfwBXqV9okCAwNnzv4pvQBRjJjEVLfiJmdxUGi31LA3M14sByoJ5R1vdh",
+    "receivedAtMs": 1796082050699.679,
+    "loggedSolRounded": 70.7,
+    "onChainSol": 70.71847365,
+    "blockTimeMs": 1796082050000
+  },
+  {
+    "mint": "gPENdXBVMYNZB5riAgTpqRGTNtuzSkr1tHDNxudyK37",
+    "signature": "AU9cX4sp9m47HAYH1oq4iNxgLwA96mhumhfeVcLRhGHepu13aDvbgadJmSnbWsvf1RJA5k9vP3ijEQ5h29S8PJu",
+    "receivedAtMs": 1796082167646.843,
+    "loggedSolRounded": 10.9,
+    "onChainSol": 10.874393171,
+    "blockTimeMs": 1796082167000
+  },
+  {
+    "mint": "gPENdXBVMYNZB5riAgTpqRGTNtuzSkr1tHDNxudyK37",
+    "signature": "xkSzt4eiLRyVf7W8g8sGcHxSL5qbonefJsCDMmNjtbk8CW3AzLiZMUPQrC1kXrTytqehSVVjbdiK63PQzdDurXv",
+    "receivedAtMs": 1796082173331.158,
+    "loggedSolRounded": 9.7,
+    "onChainSol": 9.744670878,
+    "blockTimeMs": 1796082173000
+  },
+  {
+    "mint": "4bV4P5Xr5T9AZt7aahoUdqujtaz61hMRGCN9VWTKmXq1",
+    "signature": "62YisKnxz6SU9zRS93WZPRW77p4DkEC5ksgwof1XfGzP66jhjR992BvwGoeBGoeooSGSSbepDD5T796JzZrzi4C3",
+    "receivedAtMs": 1796085593346.6091,
+    "loggedSolRounded": 37.4,
+    "onChainSol": 37.372254598,
+    "blockTimeMs": 1796085593000
+  }
+]
