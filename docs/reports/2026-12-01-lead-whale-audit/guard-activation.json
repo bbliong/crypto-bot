@@ -1,0 +1,34 @@
+{
+  "activatedAtMs": 1796131747788,
+  "backup": "data/flash-migrations/2026-12-01T13-29-07.662Z",
+  "preActivationHashes": {
+    "trades.jsonl": "6fad63b97824ce03b4ea0e61811148539aa250f86c9c27594e3eac8ef1efdf3f",
+    "flash-multi-lane-state.json": "7bec0f02c270fe2d16345ca4931dd9c081ae8cef30febf7ef167f9fae1a417fe",
+    "flash-adaptive-policy.json": "7a94a9c13724767dec37fec28b92529d36c920df2c4a3bc30052d45dd3edc64d",
+    "flash-settings.json": "303c9f6132707e213d29bc2150b0510637f579c548fe51d5ea3089abd483cd58"
+  },
+  "metadataMints": 242,
+  "adaptiveTrades": 242,
+  "seenSymbols": 148,
+  "pendingPostRug": null,
+  "guardConfig": {
+    "enabled": true,
+    "firstSymbolSeconds": 90,
+    "postRugSeconds": 60
+  },
+  "verifiedAtWib": "2026-12-01T20:30:49.275852+07:00",
+  "paperMode": true,
+  "testsPassed": 17,
+  "publicDashboardVerified": true,
+  "evaluatorVersion": 2,
+  "candidateCount": 5,
+  "policy": {
+    "regime": "DYN_TOP1_TP160_TR45_15_TO240_SL15",
+    "updatedAtWib": "2026-12-01 20:30:48",
+    "tpPercent": 160,
+    "hardTimeoutSeconds": 240,
+    "maxPoolAgeSeconds": 280,
+    "stopLossPercent": -15
+  },
+  "originalLedgerPreserved": true
+}
