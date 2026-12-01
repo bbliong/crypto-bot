@@ -134,10 +134,10 @@ report['provenance']={'inputDirectory':str(D),'rpcEndpoint':'https://solana-rpc.
  'reproduce':f'python3 scripts/audit-lead-whale-window.py {D} <output_directory>'}
 (OUT/'lead-whale-audit.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 with open(OUT/'all-tokens.csv','w',newline='')as f:
- w=csv.DictWriter(f,fieldnames=list(summary[0]));w.writeheader();w.writerows(summary)
+ w=csv.DictWriter(f,fieldnames=list(summary[0]),lineterminator='\n');w.writeheader();w.writerows(summary)
 with open(OUT/'all-wallet-sales.csv','w',newline='')as f:
  columns=['mint','symbol','outcome','signature','timeWib','wallet','role','solAmount','tokenDelta','tokenPre','tokenPost','fractionSold','multipleMints','secondsBeforeRemove','secondsBeforeBotExit']
- w=csv.DictWriter(f,fieldnames=columns);w.writeheader()
+ w=csv.DictWriter(f,fieldnames=columns,lineterminator='\n');w.writeheader()
  for mint,r in tokens.items():
   for e in r['events']:
    if e['action']=='SELL':w.writerow({k:({'mint':mint,'symbol':r['symbol'],'outcome':r['outcome']}|e).get(k)for k in columns})
