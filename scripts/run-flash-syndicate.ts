@@ -9,6 +9,7 @@ import { getBrowserBuySwapRoute, getBrowserSellSwapRoute, DEFAULT_SWAP_WALLET } 
 import { FollowerLiveAdapter } from '../src/follower-live-adapter.js';
 import { scanEmptyTokenAccounts, reclaimRentForMint, burnAndCloseTokenAccount } from './solana-rent-reclaimer.mjs';
 import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
+import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-audit.mjs';
 
 export interface FlashLaneDefinition {
   id: 'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5';
@@ -45,6 +46,10 @@ export interface AdaptiveLanePolicy {
   stopLossPercent: number;
   reason: string;
   planSummary: string;
+}
+
+interface TradePolicySnapshot extends Partial<AdaptiveLanePolicy> {
+  capturedAtMs: number;
 }
 
 export const DEFAULT_ADAPTIVE_POLICY: AdaptiveLanePolicy = {
@@ -196,6 +201,8 @@ export interface FlashPosition {
   simStakeUsd?: number;            // Simulasi Price 2 (default $5) via Router Swap AMM asli (tanpa auto-buy)
   simRawBaseUnits?: string;
   simEntryPriceUsd?: number;
+  adaptivePolicyEntry?: TradePolicySnapshot;
+  adaptivePolicyTimeline?: TradePolicySnapshot[];
 }
 
 interface WsPoolTracker {
@@ -270,6 +277,9 @@ export interface FlashTradeRecord {
   dryRun: boolean;
   isRealTrade?: boolean;
   reclaimRentDone?: boolean;
+  adaptivePolicyEntry?: TradePolicySnapshot;
+  adaptivePolicyExit?: TradePolicySnapshot;
+  adaptivePolicyTimeline?: TradePolicySnapshot[];
   priceSnapshots?: PriceSnapshot[]; // Harga swap AMM real tiap 2 detik selama posisi aktif
   distributionWaitSeconds?: number;
   entryClassification?: string;
@@ -2327,6 +2337,11 @@ export class FlashSyndicateRunner {
       }
 
       if (changed) {
+        const observedAtMs = Date.now();
+        const adaptivePositions = [this.lanes.lane5?.openPosition, ...this.detachedPositions.filter(p => p.laneId === 'lane5')];
+        for (const pos of adaptivePositions) {
+          if (pos) observeTradePolicy(pos, next, observedAtMs);
+        }
         if (logChanges) {
           this.logActivity(`🧠 [ADAPTIVE POLICY RELOAD] Regime: ${next.regime} | ${desc} | Alasan: ${next.planSummary || next.reason}`, 'lane5');
         }
@@ -3139,6 +3154,8 @@ export class FlashSyndicateRunner {
         this.logActivity(`↪️ [${def.name}] Melanjutkan pantauan posisi ${displaced.symbol} (${displaced.mint.slice(0, 6)}...) di background hingga durasi ${def.hardTimeoutSeconds}s penuh.`);
       }
 
+      const openedAtMs = Date.now();
+      const entryPolicy = laneId === 'lane5' ? captureTradePolicy(this.adaptivePolicy, openedAtMs) : undefined;
       lane.openPosition = {
         laneId,
         mint,
@@ -3146,7 +3163,7 @@ export class FlashSyndicateRunner {
         tokenName: tokenName || symbol,
         poolAddress: buyRoute.resolvedPairAddress || undefined,
         poolCreatedAtMs: poolCreatedAtMs || Date.now(),
-        entryTime: Date.now(),
+        entryTime: openedAtMs,
         entryPriceSol,
         entryPriceUsd,
         stakeUsd,
@@ -3167,6 +3184,7 @@ export class FlashSyndicateRunner {
         distributionWaitSeconds: waitedSeconds,
         entryClassification: classification,
         poolMode,
+        ...(entryPolicy ? { adaptivePolicyEntry: entryPolicy, adaptivePolicyTimeline: [entryPolicy] } : {}),
       };
       lane.investedCash = stakeUsd;
       lane.availableCash = Math.max(0, lane.availableCash - stakeUsd);
@@ -3761,6 +3779,11 @@ export class FlashSyndicateRunner {
     const lane = this.lanes[laneId];
     const def = LANES[laneId];
     const exitTime = Date.now();
+    const policyAudit = laneId === 'lane5' ? {
+      adaptivePolicyEntry: pos.adaptivePolicyEntry,
+      adaptivePolicyExit: captureTradePolicy(this.adaptivePolicy, exitTime),
+      adaptivePolicyTimeline: (pos.adaptivePolicyTimeline || []).map(p => ({ ...p })),
+    } : {};
     const elapsedSec = Math.floor((exitTime - pos.entryTime) / 1000);
     const wallet = pos.wallet || this.currentWallet || DEFAULT_SWAP_WALLET;
 
@@ -3964,6 +3987,7 @@ export class FlashSyndicateRunner {
       dryRun: !isRealLane,
       isRealTrade: isRealLane,
       reclaimRentDone: false,
+      ...policyAudit,
       priceSnapshots: pos.priceSnapshots || [],
       distributionWaitSeconds: pos.distributionWaitSeconds || 0,
       entryClassification: pos.entryClassification || '⚡ INSTANT (0s)',

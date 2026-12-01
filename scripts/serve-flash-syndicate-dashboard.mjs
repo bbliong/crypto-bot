@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
+import { buildTradePolicyAudit } from './flash-trade-policy-audit.mjs';
 
 const PORT = Number(process.env.FLASH_DASHBOARD_PORT ?? 4193);
 const ROOT = process.cwd();
@@ -41,7 +42,7 @@ const KNOWN_TOKENS = {
   '4te5hUAz9LwKNQrpcJUPmGaBmX6KhHUCmVLeFyzN18Ri': { name: 'Justice For Ansem', symbol: 'Ansem' },
 };
 
-function safeReadJsonl(filePath) {
+function safeReadJsonl(filePath, { deduplicateTrades = true } = {}) {
   try {
     if (existsSync(filePath)) {
       const content = readFileSync(filePath, 'utf8');
@@ -62,6 +63,8 @@ function safeReadJsonl(filePath) {
           }
         })
         .filter(Boolean);
+
+      if (!deduplicateTrades) return items;
 
       // Deduplicate by laneId + mint + entryTime (prefer records with non-zero pnl)
       const seen = new Map();
@@ -142,10 +145,12 @@ const server = createServer(async (req, res) => {
       emptyAccountsCount: 0,
       sessionReady: false,
     });
-    const trades = safeReadJsonl(TRADES_FILE).reverse(); // latest first
+    const policyHistory = safeReadJsonl(POLICY_HISTORY_FILE, { deduplicateTrades: false });
+    const trades = safeReadJsonl(TRADES_FILE).reverse().map(trade => trade.laneId === 'lane5'
+      ? { ...trade, adaptivePolicyAudit: buildTradePolicyAudit(trade, policyHistory) } : trade);
     const recentLogs = safeReadLastLogs(LOG_FILE, 60);
     const adaptivePolicy = safeReadJson(POLICY_FILE, multiState.adaptivePolicy || null);
-    const adaptiveHistory = safeReadJsonl(POLICY_HISTORY_FILE).slice(-10).reverse();
+    const adaptiveHistory = policyHistory.slice(-10).reverse();
     const isServiceActive = getServiceStatus();
     const pid = getServicePid();
 
@@ -1142,7 +1147,7 @@ function renderFullGoldenStyleDashboardHtml() {
             <tr>
               <th>Skenario Lane</th>
               <th>Token & GMGN</th>
-              <th>Waktu (WIB)</th>
+              <th>Entry / Exit (WIB)</th>
               <th>Durasi</th>
               <th>Entry &rarr; Exit Price ($)</th>
               <th>Modal ($ USD)</th>
@@ -1151,11 +1156,12 @@ function renderFullGoldenStyleDashboardHtml() {
               <th>Net After Fee (Price 1)</th>
               <th id="th-sim-price2">Compound $20 (Price 2)</th>
               <th>Alasan Exit</th>
+              <th>Rules Adaptive per Trade</th>
             </tr>
           </thead>
           <tbody id="history-tbody">
             <tr>
-              <td colspan="11" style="text-align: center; color: #64748b; padding: 30px;">
+              <td colspan="12" style="text-align: center; color: #64748b; padding: 30px;">
                 Memuat riwayat transaksi...
               </td>
             </tr>
@@ -1645,6 +1651,7 @@ function renderFullGoldenStyleDashboardHtml() {
       if (rChk) rChk.checked = simRentGuard;
 
       const tbody = document.getElementById('history-tbody');
+      const expandedPolicies = new Set(Array.from(tbody.querySelectorAll('details[data-policy-key][open]')).map(el => el.dataset.policyKey));
       if (filteredTrades.length > 0) {
         tbody.innerHTML = filteredTrades.map(t => {
           const pnlPct = Number(t.pnlPercent || 0);
@@ -1738,7 +1745,7 @@ function renderFullGoldenStyleDashboardHtml() {
           return '<tr>' +
             '<td>' + lTag + realBadge + '</td>' +
             '<td>' + tokenDisplay + '</td>' +
-            '<td class="mono">' + tWib + '</td>' +
+            '<td class="mono" style="white-space:nowrap; font-size:11px;">Masuk: ' + tWib + '<br>Keluar: ' + formatTradeTime(t.exitTime) + '</td>' +
             '<td class="mono">' + (t.elapsedSeconds || 0) + 's</td>' +
             '<td class="mono" style="font-size:11px;">$' + (t.entryPriceUsd||0).toFixed(6) + ' &rarr; $' + (t.exitPriceUsd||0).toFixed(6) + '</td>' +
             '<td class="mono">$' + tStakeUsd.toFixed(2) + '</td>' +
@@ -1747,10 +1754,12 @@ function renderFullGoldenStyleDashboardHtml() {
             '<td class="mono" style="color:' + netColor + '; font-weight:700;">' + netSign + '$' + netPnlUsdNum.toFixed(2) + ' <span style="font-size:10px; opacity:0.85;">(' + netSign + netPnlPctNum.toFixed(1) + '%)</span><br><span style="font-size:9.5px; color:#64748b; font-weight:400;">fee -$' + totalFeeUsd.toFixed(3) + '</span></td>' +
             '<td class="mono">' + simCellHtml + '</td>' +
             '<td><span class="' + rClass + '">' + reasonLabel + '</span></td>' +
+            '<td>' + renderTradePolicyAudit(t) + '</td>' +
           '</tr>';
         }).join('');
+        tbody.querySelectorAll('details[data-policy-key]').forEach(el => { el.open = expandedPolicies.has(el.dataset.policyKey); });
       } else {
-        tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada jendela waktu ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada jendela waktu ini.</td></tr>';
       }
 
       // 5. Console Stream
@@ -1760,6 +1769,55 @@ function renderFullGoldenStyleDashboardHtml() {
         cBox.innerHTML = logs.map(l => '<div class="log-line">' + escapeHtml(l) + '</div>').join('');
         cBox.scrollTop = cBox.scrollHeight;
       }
+    }
+
+    function formatTradeTime(time) {
+      if (!Number.isFinite(Number(time)) || Number(time) <= 0) return '-';
+      return new Date(Number(time)).toLocaleString('id-ID', {
+        timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      });
+    }
+
+    function renderTradePolicyAudit(trade) {
+      if (trade.laneId !== 'lane5') return '<span style="color:#64748b;">—</span>';
+      const audit = trade.adaptivePolicyAudit;
+      if (!audit) return '<span style="color:#64748b;">Rules belum tersedia</span>';
+      const rules = function(policy) {
+        if (!policy) return 'Tidak ada catatan rules pada waktu ini';
+        const value = function(key, suffix) {
+          return policy[key] === undefined || policy[key] === null ? '?' : escapeHtml(String(policy[key])) + suffix;
+        };
+        const trail = policy.trailingTriggerPercent > 0 && policy.trailingDistancePercent > 0
+          ? 'Trail +' + value('trailingTriggerPercent', '%') + ' / ' + value('trailingDistancePercent', '%')
+          : (policy.trailingTriggerPercent === undefined ? 'Trail ?' : 'Trailing nonaktif');
+        return 'TP +' + value('tpPercent', '%') + ' · ' + trail +
+          '<br>Timeout ' + value('hardTimeoutSeconds', 's') + ' · Umur pool ' + value('maxPoolAgeSeconds', 's') +
+          '<br>SL ' + value('stopLossPercent', '%') + ' · Gate ' + value('wsGateMaxPoolAgeSeconds', 's');
+      };
+      const phase = function(label, item, time) {
+        const policy = item && item.policy;
+        const mode = policy ? ('Mode A ' + (policy.allowModeA === undefined ? '?' : policy.allowModeA ? 'ON' : 'OFF') +
+          ' · Mode B ' + (policy.allowModeB === undefined ? '?' : policy.allowModeB ? 'ON' : 'OFF')) : '';
+        const source = item && item.source === 'recorded' ? 'Tercatat worker' :
+          item && item.source === 'reconstructed' ? 'Perkiraan dari riwayat policy' : 'Tidak tersedia';
+        return '<div style="margin-top:9px;"><strong>' + label + ' · ' + formatTradeTime(time) + '</strong>' +
+          '<br>' + rules(policy) + '<br><span style="color:#94a3b8;">' + mode + '</span>' +
+          '<br><span style="color:#94a3b8;">' + source + '</span></div>';
+      };
+      const estimated = audit.entry.source !== 'recorded' || audit.exit.source !== 'recorded' ||
+        (audit.changes || []).some(item => item.source !== 'recorded');
+      const caption = estimated ? 'Perkiraan historis' : 'Snapshot tersimpan';
+      const changes = (audit.changes || []).map(function(item) {
+        return phase('Perubahan rules', item, item.policy.capturedAtMs);
+      }).join('');
+      return '<details class="trade-policy-details" data-policy-key="' + escapeHtml(trade.mint + ':' + trade.entryTime) + '" style="min-width:250px; max-width:380px; font-size:11px; line-height:1.6;">' +
+        '<summary style="cursor:pointer; color:#38bdf8;">' + caption + ' · ' + (audit.changes || []).length + ' perubahan' +
+        '<div style="color:#cbd5e1;">' + rules(audit.exit.policy) + '</div></summary>' +
+        phase('Saat entry', audit.entry, trade.entryTime) + changes +
+        phase('Saat exit dipicu', audit.exit, trade.exitTime) +
+        (estimated ? '<div style="margin-top:8px; color:#fbbf24;">Trade lama: dicocokkan dengan waktu penyimpanan policy; waktu worker memuatnya dapat berbeda.</div>' : '') +
+        '</details>';
     }
 
     function renderLaneCard(laneId, laneData, laneTrades, settings, prefix, defaultTag, laneSim) {
