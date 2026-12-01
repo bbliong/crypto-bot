@@ -11,6 +11,8 @@ import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getSolanaRpcUrl } from './solana-rpc-config.mjs';
+import { buildFullTradeTimeline, simulatePolicyOnTrades } from './flash-adaptive-simulation.mjs';
+import { storedFlashTrades, guardConfig, bootstrapGuardState } from './flash-adaptive-guards.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const FLASH_DIR = join(ROOT, 'data', 'follower-flash');
@@ -237,121 +239,6 @@ function isDecoyMismatchTrade(t) {
   return false;
 }
 
-function buildFullTradeTimeline(trade, allShadows) {
-  const baseSnaps = Array.isArray(trade.priceSnapshots)
-    ? trade.priceSnapshots.map((s) => ({ sec: Number(s.sec || 0), pnlPct: Number(s.pnlPct || 0) }))
-    : [];
-  const lastBaseSec = baseSnaps.length ? baseSnaps[baseSnaps.length - 1].sec : (trade.elapsedSeconds || 0);
-
-  // Jangan sambung shadow kalau posisi aslinya sudah rugpull
-  if ((trade.pnlPercent || 0) <= -90 || /RUG|LP_REMOVE/i.test(trade.exitReason || '')) {
-    return { snaps: baseSnaps, shadowMatched: false, fullPeakPct: baseSnaps.reduce((m, s) => Math.max(m, s.pnlPct), 0), rugSec: trade.elapsedSeconds || lastBaseSec };
-  }
-
-  const shadow = allShadows.find(
-    (s) => s.mint === trade.mint && Math.abs((s.rejectedAtMs || 0) - (trade.exitTime || 0)) <= 120_000,
-  );
-  if (!shadow) {
-    return { snaps: baseSnaps, shadowMatched: false, fullPeakPct: baseSnaps.reduce((m, s) => Math.max(m, s.pnlPct), 0), rugSec: null };
-  }
-
-  const offsetSec = shadow.poolCreatedAtMs
-    ? Math.max(0, Math.round((trade.entryTime - shadow.poolCreatedAtMs) / 1000))
-    : (trade.distributionWaitSeconds || 0);
-
-  const rawPost = (Array.isArray(shadow.ammSnapshots) && shadow.ammSnapshots.length)
-    ? shadow.ammSnapshots
-    : (Array.isArray(shadow.priceSnapshots) ? shadow.priceSnapshots : []);
-
-  const merged = [...baseSnaps];
-  let prevSec = lastBaseSec;
-  for (const s of rawPost) {
-    const holdSec = Math.round(Number(s.sec || 0) - offsetSec);
-    if (holdSec <= prevSec) continue;
-    let pnlPct = Number(s.pnlPct);
-    if (!Number.isFinite(pnlPct) && trade.entryPriceUsd > 0 && Number(s.priceUsd) > 0) {
-      pnlPct = ((Number(s.priceUsd) - trade.entryPriceUsd) / trade.entryPriceUsd) * 100;
-    }
-    if (!Number.isFinite(pnlPct)) continue;
-    merged.push({ sec: holdSec, pnlPct: +pnlPct.toFixed(2) });
-    prevSec = holdSec;
-  }
-
-  let rugSec = null;
-  if (shadow.removed && shadow.removedAtSec != null) {
-    const rSec = Math.max(prevSec + 1, Math.round(shadow.removedAtSec - offsetSec));
-    const lastPnl = merged.length ? merged[merged.length - 1].pnlPct : 0;
-    if (lastPnl > -90) {
-      merged.push({ sec: rSec, pnlPct: -100 });
-    }
-    rugSec = rSec;
-  }
-
-  const fullPeakPct = merged.reduce((m, s) => Math.max(m, s.pnlPct), 0);
-  return { snaps: merged, shadowMatched: true, fullPeakPct: +fullPeakPct.toFixed(1), rugSec };
-}
-
-function simulatePolicyOnTrades(stitchedTrades, cfg) {
-  let sumPct = 0;
-  let wins = 0;
-  let rugs = 0;
-  let totalHold = 0;
-  for (const item of stitchedTrades) {
-    const t = item.trade;
-    const snaps = item.snaps;
-    let peak = 0;
-    let exitPnl = null;
-    let exitSec = t.elapsedSeconds || 0;
-    for (const s of snaps) {
-      if (s.pnlPct > peak) peak = s.pnlPct;
-      if (cfg.sl !== 0 && s.pnlPct <= cfg.sl) {
-        exitPnl = s.pnlPct;
-        exitSec = s.sec;
-        break;
-      }
-      if (cfg.tp > 0 && s.pnlPct >= cfg.tp) {
-        exitPnl = cfg.tp;
-        exitSec = s.sec;
-        break;
-      }
-      if (cfg.trailTrig > 0 && peak >= cfg.trailTrig && (peak - s.pnlPct) >= cfg.trailDist) {
-        exitPnl = s.pnlPct;
-        exitSec = s.sec;
-        break;
-      }
-      if (cfg.maxHold > 0 && s.sec >= cfg.maxHold) {
-        exitPnl = s.pnlPct;
-        exitSec = s.sec;
-        break;
-      }
-    }
-    if (exitPnl === null) {
-      exitPnl = snaps.length ? snaps[snaps.length - 1].pnlPct : (t.pnlPercent || 0);
-      exitSec = snaps.length ? snaps[snaps.length - 1].sec : (t.elapsedSeconds || 0);
-    }
-    sumPct += exitPnl;
-    totalHold += exitSec;
-    if (exitPnl > 0) wins++;
-    if (exitPnl <= -90) rugs++;
-  }
-  const avgHoldSec = stitchedTrades.length ? +(totalHold / stitchedTrades.length).toFixed(1) : 0;
-  return {
-    sumPct: +sumPct.toFixed(1),
-    wins,
-    rugs,
-    count: stitchedTrades.length,
-    avgHoldSec,
-    params: {
-      tpPercent: cfg.tp,
-      trailingTriggerPercent: cfg.trailTrig,
-      trailingDistancePercent: cfg.trailDist,
-      hardTimeoutSeconds: cfg.maxHold,
-      maxPoolAgeSeconds: cfg.maxPoolAge,
-      stopLossPercent: cfg.sl,
-    },
-  };
-}
-
 function computeRollingBacktest(trades, allShadows, postShadowsLast10) {
   const l5All = trades.filter((t) => t.laneId === 'lane5');
   const last12Raw = l5All.slice(-12);
@@ -360,7 +247,23 @@ function computeRollingBacktest(trades, allShadows, postShadowsLast10) {
 
   if (!cleanRecent.length) return { count: 0 };
 
-  const stitched = cleanRecent.map((t) => ({ trade: t, ...buildFullTradeTimeline(t, allShadows) }));
+  const history = storedFlashTrades(FLASH_DIR).filter(t => t.laneId === 'lane5');
+  const firstEntry = cleanRecent[0].entryTime;
+  const lastEntry = cleanRecent.at(-1).entryTime;
+  const prefix = history.filter(t => t.entryTime < firstEntry);
+  const initialGuardState = bootstrapGuardState(prefix, firstEntry);
+  const selectedKeys = new Set(cleanRecent.map(t => t.mint + ':' + t.entryTime));
+  const replayItems = history.filter(t => firstEntry <= t.entryTime && t.entryTime <= lastEntry).map(t => {
+    const shadow = allShadows.find(s => s.mint === t.mint && s.poolCreatedAtMs <= t.entryTime);
+    const poolStart = t.poolCreatedAtMs || shadow?.poolCreatedAtMs;
+    return { trade: t, ...buildFullTradeTimeline(t, allShadows),
+      poolAgeAtEntrySec: poolStart ? Math.max(0,(t.entryTime-poolStart)/1000) : 0,
+      fixedOutcome: !selectedKeys.has(t.mint + ':' + t.entryTime) };
+  });
+  const stitched = replayItems.filter(item => !item.fixedOutcome);
+  const simulationContext = { guardConfig: guardConfig(FLASH_DIR), initialGuardState,
+    initialPendingExits: prefix.filter(t => t.exitTime >= firstEntry) };
+  const simulate = cfg => simulatePolicyOnTrades(replayItems, { ...cfg, ...simulationContext });
   const matchedShadowCount = stitched.filter((x) => x.shadowMatched).length;
 
   const peaks = stitched.map((x) => x.fullPeakPct).sort((a, b) => a - b);
@@ -380,8 +283,8 @@ function computeRollingBacktest(trades, allShadows, postShadowsLast10) {
         if (trailTrig > 0 && trailTrig >= tp) continue;
         for (const sl of slGrid) {
           const maxPoolAge = maxHold + 40;
-          const res = simulatePolicyOnTrades(stitched, { tp, trailTrig, trailDist, maxHold, maxPoolAge, sl });
-          allResults.push(res);
+          const res = simulate({ tp, trailTrig, trailDist, maxHold, maxPoolAge, sl });
+          if (res.valid) allResults.push(res);
         }
       }
     }
@@ -432,17 +335,19 @@ function computeRollingBacktest(trades, allShadows, postShadowsLast10) {
   });
 
   const legacyPresets = {
-    SHORT_CYCLE_RUNNER: simulatePolicyOnTrades(stitched, { tp: 100, trailTrig: 35, trailDist: 12, maxHold: 105, maxPoolAge: 145, sl: -20 }),
-    SCALP_TIGHT: simulatePolicyOnTrades(stitched, { tp: 75, trailTrig: 30, trailDist: 10, maxHold: 95, maxPoolAge: 130, sl: -20 }),
-    DEFENSIVE_RUNNER: simulatePolicyOnTrades(stitched, { tp: 120, trailTrig: 45, trailDist: 15, maxHold: 180, maxPoolAge: 210, sl: -20 }),
-    EXTENDED_RUNNER: simulatePolicyOnTrades(stitched, { tp: 150, trailTrig: 0, trailDist: 0, maxHold: 295, maxPoolAge: 315, sl: -25 }),
+    SHORT_CYCLE_RUNNER: simulate({ tp: 100, trailTrig: 35, trailDist: 12, maxHold: 105, maxPoolAge: 145, sl: -20 }),
+    SCALP_TIGHT: simulate({ tp: 75, trailTrig: 30, trailDist: 10, maxHold: 95, maxPoolAge: 130, sl: -20 }),
+    DEFENSIVE_RUNNER: simulate({ tp: 120, trailTrig: 45, trailDist: 15, maxHold: 180, maxPoolAge: 210, sl: -20 }),
+    EXTENDED_RUNNER: simulate({ tp: 150, trailTrig: 0, trailDist: 0, maxHold: 295, maxPoolAge: 315, sl: -25 }),
   };
 
   const shadowOver120 = postShadowsLast10.filter((r) => Number(r.peakGainPct || 0) >= 120 && (r.removedAtSec == null || r.removedAtSec >= 300)).length;
   const { selected: promoted, reason: promotedReason } = selectPromotedCandidate(top5Candidates, rugsUnder220s);
 
   return {
-    timelineMode: 'IN_TRADE_PLUS_POST_EXIT_SHADOW',
+    timelineMode: 'IN_TRADE_PLUS_POST_EXIT_SHADOW_GUARDED',
+    guardConfig: simulationContext.guardConfig,
+    evaluatorVersion: 2,
     sampleSizeClean: cleanRecent.length,
     matchedShadowCount,
     decoyMismatchLast12,

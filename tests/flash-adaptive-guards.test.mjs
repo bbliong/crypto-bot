@@ -40,3 +40,7 @@ test('GMGN metadata validates mint, caches and does not request again',async()=>
  assert.equal(new FlashMetadataStore(dir).cache.mint.symbol,'GPU');
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+test('rolling boundary never imports a loss that closes in the future',()=>{
+ const state=bootstrapGuardState([{laneId:'lane5',mint:'a',symbol:'A',entryTime:1,exitTime:10,pnlPercent:-100}],5);
+ assert.equal(state.pendingPostRug,null);assert.ok(state.seenSymbols.a);
+});

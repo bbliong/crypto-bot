@@ -268,6 +268,7 @@ export interface FlashTradeRecord {
   wallet: string;
   entryTime: number;
   exitTime: number;
+  poolCreatedAtMs?: number;
   elapsedSeconds: number;
   entryPriceUsd: number;
   exitPriceUsd: number;
@@ -4002,6 +4003,7 @@ export class FlashSyndicateRunner {
       tokenName: pos.tokenName,
       wallet,
       entryTime: pos.entryTime,
+      poolCreatedAtMs: pos.poolCreatedAtMs,
       exitTime,
       elapsedSeconds: elapsedSec,
       entryPriceUsd: pos.entryPriceUsd,

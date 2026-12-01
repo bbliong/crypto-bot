@@ -45,13 +45,13 @@ export function assignEntryGuard(state, trade, config) {
 export function observeGuardExit(state, trade) {
   if (Number(trade.pnlPercent) <= -99) state.pendingPostRug = { mint: trade.mint, symbol: trade.symbol, exitTime: trade.exitTime };
 }
-export function bootstrapGuardState(trades) {
+export function bootstrapGuardState(trades, cutoffMs = Infinity) {
   const state = emptyGuardState(); const events = [];
   for (const t of trades.filter(t => t.laneId === 'lane5')) {
     events.push({ time: t.entryTime, type: 'entry', trade: t }, { time: t.exitTime, type: 'exit', trade: t });
   }
   events.sort((a, b) => a.time - b.time || (a.type === 'exit' ? -1 : 1));
-  for (const e of events) {
+  for (const e of events.filter(e => e.time < cutoffMs)) {
     if (e.type === 'entry') assignEntryGuard(state, e.trade, { ...GUARD_DEFAULTS, enabled: true });
     else observeGuardExit(state, e.trade);
   }
