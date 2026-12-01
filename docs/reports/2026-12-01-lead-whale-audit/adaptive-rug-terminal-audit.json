@@ -1,0 +1,119 @@
+{
+  "sourcePath": "scripts/adaptive-lane-helper.mjs",
+  "sourceSha256": "d262da8958d3c753c88d6f28c61cdf1ffe98f1712ee912004942cff1940c4d75",
+  "configuration": {
+    "tp": 120,
+    "trailTrig": 0,
+    "trailDist": 0,
+    "maxHold": 450,
+    "maxPoolAge": 600,
+    "sl": -25
+  },
+  "rows": [
+    {
+      "mint": "ghYNG3Lh28jaua9Fr2E4ebhbAciJJmCpPsEUoJySy3z",
+      "symbol": "SLOP",
+      "actualPnl": -100,
+      "elapsedSeconds": 10,
+      "lastSnapshot": {
+        "sec": 10,
+        "pnlPct": -3.59
+      },
+      "recordedRugSec": 10,
+      "currentEvaluatorPct": -3.6,
+      "evaluatorWithTerminalEventPct": -100
+    },
+    {
+      "mint": "2qemG2iivT9H2pxQMhDuzF3fkYFJPdW2tRixmqTmpCJf",
+      "symbol": "NAT",
+      "actualPnl": -100,
+      "elapsedSeconds": 66,
+      "lastSnapshot": {
+        "sec": 66,
+        "pnlPct": 45.15
+      },
+      "recordedRugSec": 66,
+      "currentEvaluatorPct": 45.1,
+      "evaluatorWithTerminalEventPct": -100
+    },
+    {
+      "mint": "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM",
+      "symbol": "NAT",
+      "actualPnl": -100,
+      "elapsedSeconds": 99,
+      "lastSnapshot": {
+        "sec": 98,
+        "pnlPct": 52.68
+      },
+      "recordedRugSec": 99,
+      "currentEvaluatorPct": 52.7,
+      "evaluatorWithTerminalEventPct": -100
+    },
+    {
+      "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+      "symbol": "Valueless",
+      "actualPnl": -100,
+      "elapsedSeconds": 133,
+      "lastSnapshot": {
+        "sec": 132,
+        "pnlPct": 24.76
+      },
+      "recordedRugSec": 133,
+      "currentEvaluatorPct": 24.8,
+      "evaluatorWithTerminalEventPct": -100
+    },
+    {
+      "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+      "symbol": "GPU",
+      "actualPnl": -100,
+      "elapsedSeconds": 50,
+      "lastSnapshot": {
+        "sec": 50,
+        "pnlPct": -3.6
+      },
+      "recordedRugSec": 50,
+      "currentEvaluatorPct": -3.6,
+      "evaluatorWithTerminalEventPct": -100
+    },
+    {
+      "mint": "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC",
+      "symbol": "GPU",
+      "actualPnl": -100,
+      "elapsedSeconds": 22,
+      "lastSnapshot": {
+        "sec": 22,
+        "pnlPct": 7.34
+      },
+      "recordedRugSec": 22,
+      "currentEvaluatorPct": 7.3,
+      "evaluatorWithTerminalEventPct": -100
+    },
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "symbol": "geeg",
+      "actualPnl": -100,
+      "elapsedSeconds": 129,
+      "lastSnapshot": {
+        "sec": 128,
+        "pnlPct": 41.2
+      },
+      "recordedRugSec": 129,
+      "currentEvaluatorPct": 41.2,
+      "evaluatorWithTerminalEventPct": -100
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "symbol": "geeg",
+      "actualPnl": -100,
+      "elapsedSeconds": 138,
+      "lastSnapshot": {
+        "sec": 138,
+        "pnlPct": 34.72
+      },
+      "recordedRugSec": 138,
+      "currentEvaluatorPct": 34.7,
+      "evaluatorWithTerminalEventPct": -100
+    }
+  ],
+  "note": "Production helper is read, never changed. Reference adds the known terminal -100% event. Current evaluator stores rugSec but does not use it in policy simulation."
+}
