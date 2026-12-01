@@ -13,7 +13,9 @@ from pathlib import Path
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('data_dir', type=Path)
 p.add_argument('output_dir', type=Path)
+p.add_argument('--metadata-cache', type=Path)
 a = p.parse_args()
+metadata = json.loads(a.metadata_cache.read_text()) if a.metadata_cache else {}
 tz = dt.timezone(dt.timedelta(hours=7))
 def wib(ms):
     return dt.datetime.fromtimestamp(ms / 1000, tz).strftime('%Y-%m-%d %H:%M:%S')
@@ -57,6 +59,9 @@ for key, copies in grouped.items():
     if len(signatures) > 1:
         conflicts.append({'laneId': key[0], 'mint': key[1], 'entryTime': key[2], 'chosenSource': str(path),
             'versions': [{'source': str(q), 'exitTime': t['exitTime'], 'pnlPercent': t['pnlPercent'], 'exitReason': t['exitReason']} for q, t in copies]})
+    info = metadata.get(chosen['mint'], {})
+    if info.get('symbol') and info['symbol'] != 'SYNDICATE':
+        chosen = {**chosen, 'symbol': info['symbol'], 'tokenName': info.get('name') or chosen.get('tokenName')}
     trades.append({**chosen, '_source': str(path), '_copies': len(copies)})
 
 def outcome(pnl):
@@ -125,6 +130,7 @@ for lane in ['lane1', 'lane2', 'lane3', 'lane4', 'lane5']:
         'missingSnapshots': sum(not t.get('priceSnapshots') for t in items)})
     results[lane] = {variant: replay(items, variant) for variant in ['ORIGINAL', 'FIRST90', 'FIRST90_POSTRUG30', 'FIRST90_POSTRUG60']}
 report = {'checkedAtWib': wib(dt.datetime.now(tz).timestamp() * 1000),
+    'metadataRecovery': {'source': str(a.metadata_cache) if a.metadata_cache else None, 'mints': len(metadata), 'sha256': hashlib.sha256(a.metadata_cache.read_bytes()).hexdigest() if a.metadata_cache else None},
     'scope': 'All compatible stored Flash multi-lane ledgers, backups, and closed-trade state snapshots under data/follower-flash. Other bot strategies and raw feed events are not treated as Flash executions.',
     'sourceCount': len(sources), 'compatibleRowsIncludingCopies': sum(len(v) for v in grouped.values()),
     'uniqueTrades': len(trades), 'distinctMintsAcrossLanes': len({t['mint'] for t in trades}),

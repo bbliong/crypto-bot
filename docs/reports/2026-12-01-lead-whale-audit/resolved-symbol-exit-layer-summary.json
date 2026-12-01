@@ -1,0 +1,2164 @@
+{
+  "checkedAtWib": "2026-12-01 20:27:14",
+  "metadataRecovery": {
+    "source": "/tmp/flash-guard-activation-20261201/token-metadata-cache.json",
+    "mints": 242,
+    "sha256": "32dfb8d1c20f23e666aa36f3e885b343b741ef70ff963b4fa1a3cd8cc025a1ec"
+  },
+  "scope": "All compatible stored Flash multi-lane ledgers, backups, and closed-trade state snapshots under data/follower-flash. Other bot strategies and raw feed events are not treated as Flash executions.",
+  "sourceCount": 16,
+  "compatibleRowsIncludingCopies": 2832,
+  "uniqueTrades": 1767,
+  "distinctMintsAcrossLanes": 543,
+  "removedDuplicateCopies": 1065,
+  "sourcePriority": "Current main ledger, then archived canonical ledgers, then backup ledgers, then state snapshots; latest mtime breaks ties within a priority.",
+  "sources": [
+    {
+      "path": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+      "priority": 3,
+      "sha256": "adf13fd8d2bff561f63e26b92f77d32913c9db50b645f2f11b6a581a04fdf140",
+      "rows": 192,
+      "invalidJsonLines": [],
+      "mtime": 1795535451.9188418
+    },
+    {
+      "path": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "priority": 1,
+      "sha256": "78b1178daeb04a6694c6e009a4a3f92a54dd20ebd7fa6a8d43a511987a5bb8c2",
+      "rows": 270,
+      "invalidJsonLines": [],
+      "mtime": 1795535451.9148414
+    },
+    {
+      "path": "data/follower-flash/archive_20261128_1123_reset/flash-multi-lane-state.json",
+      "priority": 3,
+      "sha256": "0529a800f3c7fce20dc103164dd413a16f9d7509fb98ebea642a09d111b77e8e",
+      "rows": 11,
+      "invalidJsonLines": [],
+      "mtime": 1795839848.713504
+    },
+    {
+      "path": "data/follower-flash/archive_20261128_1123_reset/trades.jsonl",
+      "priority": 1,
+      "sha256": "6c49b3c30c6c0d23063dcd165bbacc044602469919f8e4f97a0320f984fad332",
+      "rows": 816,
+      "invalidJsonLines": [],
+      "mtime": 1795839362.7854245
+    },
+    {
+      "path": "data/follower-flash/bak_before_0900_restore/flash-multi-lane-state.json",
+      "priority": 3,
+      "sha256": "e2b35f9d77a07b27a5115315c4c96739cc1cdd823ad28ca751e63907b4fb48c8",
+      "rows": 4,
+      "invalidJsonLines": [],
+      "mtime": 1795854800.8880384
+    },
+    {
+      "path": "data/follower-flash/bak_before_0900_restore/trades.jsonl",
+      "priority": 1,
+      "sha256": "3ae3ba9516906c615b7deef415972dfddda21ab0fddb442a21526833d2d4b7a6",
+      "rows": 5,
+      "invalidJsonLines": [],
+      "mtime": 1795854334.4612691
+    },
+    {
+      "path": "data/follower-flash/flash-multi-lane-state.json",
+      "priority": 3,
+      "sha256": "2992b0f3815624e0327069f478e4548b6e6fb50fb5da6d238f33bedc204a7c49",
+      "rows": 27,
+      "invalidJsonLines": [],
+      "mtime": 1796131633.6422
+    },
+    {
+      "path": "data/follower-flash/flash-multi-lane-state.json.bak-20261126-1248",
+      "priority": 3,
+      "sha256": "6b2d854233d2f48c2bcb560919ee67c9a698e87a5718758883a8188ce19d3a53",
+      "rows": 177,
+      "invalidJsonLines": [],
+      "mtime": 1795672114.9476938
+    },
+    {
+      "path": "data/follower-flash/flash-multi-lane-state.json.bak-before-5NcT1NoR-fix",
+      "priority": 3,
+      "sha256": "87923998affaa12537969e6d94dcc5b47dffc49ec2fffdec2b81765dd0e3987b",
+      "rows": 63,
+      "invalidJsonLines": [],
+      "mtime": 1795592527.7301705
+    },
+    {
+      "path": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+      "priority": 3,
+      "sha256": "d7ad27c40aaf850d9b867b3099a339431c6040dae83ee9a6243d4f6515ba0e6b",
+      "rows": 228,
+      "invalidJsonLines": [],
+      "mtime": 1795532168.0150836
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl",
+      "priority": 0,
+      "sha256": "6fad63b97824ce03b4ea0e61811148539aa250f86c9c27594e3eac8ef1efdf3f",
+      "rows": 442,
+      "invalidJsonLines": [],
+      "mtime": 1796131057.5608344
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak-20261126-1248",
+      "priority": 2,
+      "sha256": "5a9a150083aa0bcd2f27965ce20a50188418044ed8cc54e7613c6a64091aac56",
+      "rows": 177,
+      "invalidJsonLines": [],
+      "mtime": 1795672114.9446936
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak-before-5NcT1NoR-fix",
+      "priority": 2,
+      "sha256": "19f599cbd62162f1bbd22b7779837f37912af6a8f39db46fd6ed99a850d5cb5f",
+      "rows": 63,
+      "invalidJsonLines": [],
+      "mtime": 1795592527.7301705
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "priority": 2,
+      "sha256": "3ed56abc598abaacb560d635b1bf2a2fc130b852b49a0d32f2353f566a94b5b2",
+      "rows": 129,
+      "invalidJsonLines": [],
+      "mtime": 1795454649.101814
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+      "priority": 2,
+      "sha256": "d3f1c1f67c469f996e4bce4582c32ac68762984c1dac3c91a357e0c714d81501",
+      "rows": 228,
+      "invalidJsonLines": [],
+      "mtime": 1795532168.0110834
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_tokenname",
+      "priority": 2,
+      "sha256": "78b8ac973460aab78b88a064f5a2738c85026eb2ee72a719b1ce981ffac02613",
+      "rows": 24,
+      "invalidJsonLines": [],
+      "mtime": 1795511566.6436324
+    }
+  ],
+  "outcomeConflictsResolved": [
+    {
+      "laneId": "lane1",
+      "mint": "5HSeniXdk7mL5gVpn56suwGWGMgeFwZ2GJY6hqoLP42y",
+      "entryTime": 1795527258532,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795527294358,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795527294358,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795527294358,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795527294358,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane1",
+      "mint": "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf",
+      "entryTime": 1795524476937,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795524512538,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795524512538,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795524512538,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795524512538,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane1",
+      "mint": "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+      "entryTime": 1795524458971,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795524476930,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795524476930,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795524476930,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795524476930,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane1",
+      "mint": "HXD4hMTmsoqXQ417h9Nm3sTq3MQJ3WbZS7eJMpQJh8f",
+      "entryTime": 1795524259762,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795524278700,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795524278700,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795524278700,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795524278700,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane1",
+      "mint": "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h",
+      "entryTime": 1795522387604,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795522412294,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795522412294,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795522412294,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795522412294,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane1",
+      "mint": "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm",
+      "entryTime": 1795522358312,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795522387596,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795522387596,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795522387596,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795522387596,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane1",
+      "mint": "3bwJFV9mqbzpcko7X9C4bZzVXv1QLTUQFwcPJHTjYvQv",
+      "entryTime": 1795522321663,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795522358305,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795522358305,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795522358305,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795522358305,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane1",
+      "mint": "Bjz4nndEQjqnTWNNfoqhh8bPLKSpMhvsGC7LWCMHwGqw",
+      "entryTime": 1795521908728,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795521940753,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795521940753,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795521940753,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795521940753,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane1",
+      "mint": "HE2YQS8zeWTRv7NjNdUs3ZTE7sUcS1bVCz6THRCdqyKN",
+      "entryTime": 1795521876490,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795521908722,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795521908722,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795521908722,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795521908722,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane1",
+      "mint": "Ei9UhyGAG4gU96S1qJyThHd932aaBxK1wM3Xxxw4LbJU",
+      "entryTime": 1795518322023,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795518348721,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795518348721,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795518348721,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795518348721,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "5HSeniXdk7mL5gVpn56suwGWGMgeFwZ2GJY6hqoLP42y",
+      "entryTime": 1795527258533,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795527294369,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795527294369,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795527294369,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795527294369,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf",
+      "entryTime": 1795524478000,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795524512545,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795524512545,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795524512545,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795524512545,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+      "entryTime": 1795524458972,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795524476938,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795524476938,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795524476938,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795524476938,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "HXD4hMTmsoqXQ417h9Nm3sTq3MQJ3WbZS7eJMpQJh8f",
+      "entryTime": 1795524259762,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795524278706,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795524278706,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795524278706,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795524278706,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "FDL3NyJXs7VBitQjkWmYjB1mbNzZhK3uMUL3PTQmt4ir",
+      "entryTime": 1795522412306,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795522460602,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795522460602,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795522460602,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795522460602,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h",
+      "entryTime": 1795522387614,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795522412301,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795522412301,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795522412301,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795522412301,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm",
+      "entryTime": 1795522358320,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795522387606,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795522387606,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795522387606,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795522387606,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "3bwJFV9mqbzpcko7X9C4bZzVXv1QLTUQFwcPJHTjYvQv",
+      "entryTime": 1795522321663,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795522358313,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795522358313,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795522358313,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795522358313,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "Bjz4nndEQjqnTWNNfoqhh8bPLKSpMhvsGC7LWCMHwGqw",
+      "entryTime": 1795521908735,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795521940760,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795521940760,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795521940760,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795521940760,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "HE2YQS8zeWTRv7NjNdUs3ZTE7sUcS1bVCz6THRCdqyKN",
+      "entryTime": 1795521876492,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795521908728,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795521908728,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795521908728,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795521908728,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "Ei9UhyGAG4gU96S1qJyThHd932aaBxK1wM3Xxxw4LbJU",
+      "entryTime": 1795518322024,
+      "chosenSource": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+      "versions": [
+        {
+          "source": "data/follower-flash/archive_20261124_reset/trades.jsonl",
+          "exitTime": 1795518348727,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak_before_override_fix",
+          "exitTime": 1795518348727,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        },
+        {
+          "source": "data/follower-flash/archive_20261124_reset/flash-multi-lane-state.json",
+          "exitTime": 1795518348727,
+          "pnlPercent": -100,
+          "exitReason": "RUG_NO_ROUTE (EX-OVERRIDE)"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak_before_override_fix",
+          "exitTime": 1795518348727,
+          "pnlPercent": 0,
+          "exitReason": "NEW_POOL_OVERRIDE"
+        }
+      ]
+    },
+    {
+      "laneId": "lane1",
+      "mint": "5NcT1NoRkgwRHhTUGETSmVribcgnK96T38CWPrKoXSwH",
+      "entryTime": 1795553831896,
+      "chosenSource": "data/follower-flash/trades.jsonl.bak-20261126-1248",
+      "versions": [
+        {
+          "source": "data/follower-flash/trades.jsonl.bak-20261126-1248",
+          "exitTime": 1795553868583,
+          "pnlPercent": -100,
+          "exitReason": "RUGPULL_LITTLE_POOL_HIT"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak-before-5NcT1NoR-fix",
+          "exitTime": 1795553868583,
+          "pnlPercent": 35.08,
+          "exitReason": "TAKE_PROFIT"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak-20261126-1248",
+          "exitTime": 1795553868583,
+          "pnlPercent": 35.08,
+          "exitReason": "TAKE_PROFIT"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak-before-5NcT1NoR-fix",
+          "exitTime": 1795553868583,
+          "pnlPercent": 35.08,
+          "exitReason": "TAKE_PROFIT"
+        }
+      ]
+    },
+    {
+      "laneId": "lane2",
+      "mint": "5NcT1NoRkgwRHhTUGETSmVribcgnK96T38CWPrKoXSwH",
+      "entryTime": 1795553831897,
+      "chosenSource": "data/follower-flash/trades.jsonl.bak-20261126-1248",
+      "versions": [
+        {
+          "source": "data/follower-flash/trades.jsonl.bak-20261126-1248",
+          "exitTime": 1795553869783,
+          "pnlPercent": -100,
+          "exitReason": "RUGPULL_LITTLE_POOL_HIT"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak-before-5NcT1NoR-fix",
+          "exitTime": 1795553869783,
+          "pnlPercent": 38.4,
+          "exitReason": "ZERO_LAG_DEV_DUMP"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak-20261126-1248",
+          "exitTime": 1795553869783,
+          "pnlPercent": 38.4,
+          "exitReason": "ZERO_LAG_DEV_DUMP"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak-before-5NcT1NoR-fix",
+          "exitTime": 1795553869783,
+          "pnlPercent": 38.4,
+          "exitReason": "ZERO_LAG_DEV_DUMP"
+        }
+      ]
+    },
+    {
+      "laneId": "lane3",
+      "mint": "5NcT1NoRkgwRHhTUGETSmVribcgnK96T38CWPrKoXSwH",
+      "entryTime": 1795553831897,
+      "chosenSource": "data/follower-flash/trades.jsonl.bak-20261126-1248",
+      "versions": [
+        {
+          "source": "data/follower-flash/trades.jsonl.bak-20261126-1248",
+          "exitTime": 1795553848410,
+          "pnlPercent": -100,
+          "exitReason": "RUGPULL_LITTLE_POOL_HIT"
+        },
+        {
+          "source": "data/follower-flash/trades.jsonl.bak-before-5NcT1NoR-fix",
+          "exitTime": 1795553848410,
+          "pnlPercent": 17.62,
+          "exitReason": "POOL_AGE_CAP_23S"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak-20261126-1248",
+          "exitTime": 1795553848410,
+          "pnlPercent": 17.62,
+          "exitReason": "POOL_AGE_CAP_23S"
+        },
+        {
+          "source": "data/follower-flash/flash-multi-lane-state.json.bak-before-5NcT1NoR-fix",
+          "exitTime": 1795553848410,
+          "pnlPercent": 17.62,
+          "exitReason": "POOL_AGE_CAP_23S"
+        }
+      ]
+    }
+  ],
+  "rejectedRows": [
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "E13ZXNHRiyYg1o63zV5xyqSFV8AoJc242dzPiZywMKXK",
+      "entryTime": 1795422549028,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "b9bdPCxs4H1DNhSNy4JU2JS3ER4VVUtJeqtFivUvoKy",
+      "entryTime": 1795422984171,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "643u2VCzRRaDFZPyMWJk1Th6Z6fFVGZNEAbTe9hak21E",
+      "entryTime": 1795423731387,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "8eTFpjJc2nTYYvzgeQMgFoMd3qEED6MvUeuW9dBQvPRA",
+      "entryTime": 1795423945965,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "GcY1Ma7dcYupCcZ3eTYQMngaDbs9VVxGErK5ZXpaoCbJ",
+      "entryTime": 1795424330082,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "5ufUYkVRhyPQ71CvbKoD6fzzyQg5tj8QYfBZVhRiicxe",
+      "entryTime": 1795424595673,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "91P45U2kKEuCgpnGNXHGvLm9CGb7JV4y8KPT7CBT45NR",
+      "entryTime": 1795424721714,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "HEV6vWQe9YBLRRjuEMnzBdYUHE83UiRr1woVoYV41MYn",
+      "entryTime": 1795424846236,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "H3URS4yNacxv8m29kvfH9Druiy9TyuWRXsZRrchJujAi",
+      "entryTime": 1795425101330,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "3az9noPi5zxjUNx4v5F2TP7iSvoabQtabcMKXmqmUvDj",
+      "entryTime": 1795425512483,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "AsRQuE95vGnGGMuBYmv5Q74LbjthW4UduVY3QQMPmwLA",
+      "entryTime": 1795425889098,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "27XX4HmxYrSSzwmJbmcQh8bqitfWami9ahS1pDsohyVL",
+      "entryTime": 1795426304674,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "AT9H3JrHaLrwUTwjqhs1xzdy7RhmpyFzBgvQK5TK1WzV",
+      "entryTime": 1795426469771,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "5cxkCMQwwsyoCHQL2VaFAWvmbmwH4YAYTwXrEHvJn3DA",
+      "entryTime": 1795426846358,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "4MMV2u1zQ2gyN4wG9TYT5mT649hkJmWhGwqqE2wTZyH5",
+      "entryTime": 1795427095463,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "EnQ3HNQXSGx2NZWdQU86pvcHJjPgHuhE1PWJLoKsmfSg",
+      "entryTime": 1795427410387,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "7pBonsqJqS9QBWNGpHvX9BLYBL8XPgMXJTJdas4J1jDB",
+      "entryTime": 1795427800429,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "3QWaDo1zf9rgP2TMGuLPXmqKsfM27V1x8R25wHBsNsU5",
+      "entryTime": 1795427952900,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "EBGN6raeAyHFVNq7D3KbkXcUXbt6W5pjBA5UzibTkvpH",
+      "entryTime": 1795428332340,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "4GwvhAWpGuQY3KxGt7grgNX96NCcfYTbVWbM44LqC6We",
+      "entryTime": 1795428709715,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "Xzys2cMrgxKGUgqRWzFb2TSRMzrzYj97zjRrcKCYPEY",
+      "entryTime": 1795429061588,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "67zPfKmpUGtRfQWnSFJd4CbabJq6QbS5KHmh5jygYcFK",
+      "entryTime": 1795429423993,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "GobfkXKCM9NnyUVwYup5u1JJiHzGwK4YYRMdzEuznGr1",
+      "entryTime": 1795429558488,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    },
+    {
+      "path": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+      "laneId": null,
+      "mint": "CEZVe1r2KsLc4EN3wzU22m9z43S3NBzNAGKB6uoCMWST",
+      "entryTime": 1795429701333,
+      "reason": "MISSING_COMPATIBLE_MULTI_LANE_SCHEMA"
+    }
+  ],
+  "laneInventory": [
+    {
+      "laneId": "lane1",
+      "trades": 407,
+      "firstEntryWib": "2026-11-23 19:47:30",
+      "lastEntryWib": "2026-12-01 20:17:32",
+      "stakes": {
+        "5": 61,
+        "0.25": 154,
+        "1": 69,
+        "0.5": 123
+      },
+      "missingSnapshots": 27
+    },
+    {
+      "laneId": "lane2",
+      "trades": 407,
+      "firstEntryWib": "2026-11-23 19:47:30",
+      "lastEntryWib": "2026-12-01 20:17:32",
+      "stakes": {
+        "5": 61,
+        "0.25": 154,
+        "1": 69,
+        "0.5": 123
+      },
+      "missingSnapshots": 27
+    },
+    {
+      "laneId": "lane3",
+      "trades": 407,
+      "firstEntryWib": "2026-11-23 19:47:30",
+      "lastEntryWib": "2026-12-01 20:17:32",
+      "stakes": {
+        "5": 61,
+        "0.25": 154,
+        "1": 69,
+        "0.5": 123
+      },
+      "missingSnapshots": 27
+    },
+    {
+      "laneId": "lane4",
+      "trades": 304,
+      "firstEntryWib": "2026-11-26 12:51:44",
+      "lastEntryWib": "2026-12-01 20:17:32",
+      "stakes": {
+        "0.25": 155,
+        "0.5": 149
+      },
+      "missingSnapshots": 0
+    },
+    {
+      "laneId": "lane5",
+      "trades": 242,
+      "firstEntryWib": "2026-11-27 02:12:20",
+      "lastEntryWib": "2026-12-01 20:17:32",
+      "stakes": {
+        "0.25": 57,
+        "0.5": 185
+      },
+      "missingSnapshots": 0
+    }
+  ],
+  "limitations": [
+    "All data means all surviving compatible Flash executions, not proof that no earlier history was lost.",
+    "The five lanes often trade the same mint; lane counts are not independent tokens.",
+    "First family is determined over each lane entire available history, without daily or archive resets. Names come from stored trade metadata.",
+    "Missing generic SYNDICATE names are kept as separate mints; no guess about their family identity is made.",
+    "Prior TP/SL/trailing exits and terminal rug losses are preserved if earlier; capped exits require an AMM snapshot between the cap and cap+2s before original exit.",
+    "If a required quote is missing, that whole lane/variant is marked unsupported; no exit price or downstream guard state is invented.",
+    "This is fixed-policy historical replay. Later recommendations from auto-promote are not recomputed.",
+    "PnL excludes incremental fees, execution slippage and compounding. Recorded stakes vary; normalized $0.50 returns are also provided.",
+    "Snapshot seconds are nominal elapsed times, not archived exact response-receipt timestamps.",
+    "These are exploratory retrospective comparisons, not independent fresh validation.",
+    "Recovered current API metadata does not prove labels were available at historical entry; replay remains retrospective."
+  ],
+  "scriptSha256": "3e2c0de3972869b36a77db8d8e9e48c2803cf0e99c2fca2c4ba8a995de0de705",
+  "results": {
+    "lane1": {
+      "ORIGINAL": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 407,
+          "outcomes": {
+            "WIN": 295,
+            "RUGPULL": 53,
+            "ORDINARY_LOSS": 58,
+            "BREAKEVEN": 1
+          },
+          "grossPnlRecordedStakeUsd": -67.564575,
+          "grossPnlAt050Usd": -1.7667,
+          "changedExits": 0,
+          "guardedEntries": 0,
+          "rugToRugTransitionCount": 26,
+          "rugToRugTransitions": [
+            [
+              "DqkSCSGpgUoiH9BDXAMqszJ8h76zR7QnLmxLMyugj2p3",
+              "GgMuJcrWV9YHtakAsfvUkuubRawALm1nkGNqNc6Jxpgb"
+            ],
+            [
+              "BDTyD8oh1t9HKQ1eEUYyDiuKBMfrAZFNFAHSVhWxfMFD",
+              "ergj32fa8rjxtj2YM1BEbbNbaLxerSHX494EuQ3BStG"
+            ],
+            [
+              "7zZTVSt6FZPoArzTYRodTnF1WpCS2qjdWnbrNnLE5LE9",
+              "7epL8BC55SoinHiKwbuSrtjpUYcPCq8Cc3yAqKAGvWx5"
+            ],
+            [
+              "7epL8BC55SoinHiKwbuSrtjpUYcPCq8Cc3yAqKAGvWx5",
+              "Baa3vLchbLj3wziHb3jCWDv6VaMh8oEis81QSkmXJLBi"
+            ],
+            [
+              "Baa3vLchbLj3wziHb3jCWDv6VaMh8oEis81QSkmXJLBi",
+              "6vQ6xx4YdqmvRcskf2urcyyVVepB6VZ42HAbrCeLNCLW"
+            ],
+            [
+              "6vQ6xx4YdqmvRcskf2urcyyVVepB6VZ42HAbrCeLNCLW",
+              "HzdwUZkzqY8kMFgRQrRGEZVWb9gNHozJ5E2rUbS3osaR"
+            ],
+            [
+              "HzdwUZkzqY8kMFgRQrRGEZVWb9gNHozJ5E2rUbS3osaR",
+              "DGnmgk2Zpkj3gZd8evBfjHgCooJ9pD4trroNvgNiDgPf"
+            ],
+            [
+              "DGnmgk2Zpkj3gZd8evBfjHgCooJ9pD4trroNvgNiDgPf",
+              "9ZX1uFKXZL5VwmoMH8ZeksCfCycDUk7PSsq95xPBXHTS"
+            ],
+            [
+              "9ZX1uFKXZL5VwmoMH8ZeksCfCycDUk7PSsq95xPBXHTS",
+              "5mtRcjH8WYijFNggkaM4L5gNEC65op6cK8UdscByyrmQ"
+            ],
+            [
+              "5mtRcjH8WYijFNggkaM4L5gNEC65op6cK8UdscByyrmQ",
+              "3p6fRCDfGvf5RY5gEFmGsfuzR7z7ZJHfFKP7x4Jr1nyD"
+            ],
+            [
+              "3p6fRCDfGvf5RY5gEFmGsfuzR7z7ZJHfFKP7x4Jr1nyD",
+              "7peDjfRNWMBk942TEDsc4oJTuz2vDpx4paa4p7pTNCWq"
+            ],
+            [
+              "7peDjfRNWMBk942TEDsc4oJTuz2vDpx4paa4p7pTNCWq",
+              "7iqyjft4pswjB891yUPmrkJ8Z6Bfg4K1Cui9EYM44L4y"
+            ],
+            [
+              "7iqyjft4pswjB891yUPmrkJ8Z6Bfg4K1Cui9EYM44L4y",
+              "4KrLBsq1hWMJ45MGoLLx9NeJ3oZvwwwpfQFp2CqGZWgh"
+            ],
+            [
+              "4KrLBsq1hWMJ45MGoLLx9NeJ3oZvwwwpfQFp2CqGZWgh",
+              "DJ4NuMt33GMGoGieKZ1UdhC2ZVdQ1trL3PcMhDyVVhst"
+            ],
+            [
+              "DJ4NuMt33GMGoGieKZ1UdhC2ZVdQ1trL3PcMhDyVVhst",
+              "DgtiMscrvS4Bd8Ub9S7tZ89u2npsTCNozJNnhXNSPKbz"
+            ],
+            [
+              "DgtiMscrvS4Bd8Ub9S7tZ89u2npsTCNozJNnhXNSPKbz",
+              "7NyHfSMRhRphtjR6n9JjCzeKAJxqwqG1DxFV7vSvJ29d"
+            ],
+            [
+              "7NyHfSMRhRphtjR6n9JjCzeKAJxqwqG1DxFV7vSvJ29d",
+              "hKb5WQphq8P6awyBkBQnHVJSqZ9Z3CjegVuS45Dmjnx"
+            ],
+            [
+              "hKb5WQphq8P6awyBkBQnHVJSqZ9Z3CjegVuS45Dmjnx",
+              "KqYC1s5b7LjwcwPZcpqoy5JaYp7HPFHjPE3xjkx6Xoq"
+            ],
+            [
+              "KqYC1s5b7LjwcwPZcpqoy5JaYp7HPFHjPE3xjkx6Xoq",
+              "66dBrBo72dp5HJxM8HNDsfVSc3rkSxPozYk8fuCZiDow"
+            ],
+            [
+              "66dBrBo72dp5HJxM8HNDsfVSc3rkSxPozYk8fuCZiDow",
+              "GgYCWM5BaYKrHB5rsGtisWtLpsKysxNF3FPyCRFvJo2o"
+            ],
+            [
+              "GgYCWM5BaYKrHB5rsGtisWtLpsKysxNF3FPyCRFvJo2o",
+              "FYt4KcWfTEvXSUf7Cj5GYjWqh1HxTAC8ZouptKnYBvha"
+            ],
+            [
+              "HE2YQS8zeWTRv7NjNdUs3ZTE7sUcS1bVCz6THRCdqyKN",
+              "Bjz4nndEQjqnTWNNfoqhh8bPLKSpMhvsGC7LWCMHwGqw"
+            ],
+            [
+              "3bwJFV9mqbzpcko7X9C4bZzVXv1QLTUQFwcPJHTjYvQv",
+              "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm"
+            ],
+            [
+              "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm",
+              "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h"
+            ],
+            [
+              "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h",
+              "FDL3NyJXs7VBitQjkWmYjB1mbNzZhK3uMUL3PTQmt4ir"
+            ],
+            [
+              "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+              "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf"
+            ]
+          ]
+        }
+      },
+      "FIRST90": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 407,
+          "outcomes": {
+            "WIN": 295,
+            "RUGPULL": 53,
+            "ORDINARY_LOSS": 58,
+            "BREAKEVEN": 1
+          },
+          "grossPnlRecordedStakeUsd": -67.564575,
+          "grossPnlAt050Usd": -1.7667,
+          "changedExits": 0,
+          "guardedEntries": 0,
+          "rugToRugTransitionCount": 26,
+          "rugToRugTransitions": [
+            [
+              "DqkSCSGpgUoiH9BDXAMqszJ8h76zR7QnLmxLMyugj2p3",
+              "GgMuJcrWV9YHtakAsfvUkuubRawALm1nkGNqNc6Jxpgb"
+            ],
+            [
+              "BDTyD8oh1t9HKQ1eEUYyDiuKBMfrAZFNFAHSVhWxfMFD",
+              "ergj32fa8rjxtj2YM1BEbbNbaLxerSHX494EuQ3BStG"
+            ],
+            [
+              "7zZTVSt6FZPoArzTYRodTnF1WpCS2qjdWnbrNnLE5LE9",
+              "7epL8BC55SoinHiKwbuSrtjpUYcPCq8Cc3yAqKAGvWx5"
+            ],
+            [
+              "7epL8BC55SoinHiKwbuSrtjpUYcPCq8Cc3yAqKAGvWx5",
+              "Baa3vLchbLj3wziHb3jCWDv6VaMh8oEis81QSkmXJLBi"
+            ],
+            [
+              "Baa3vLchbLj3wziHb3jCWDv6VaMh8oEis81QSkmXJLBi",
+              "6vQ6xx4YdqmvRcskf2urcyyVVepB6VZ42HAbrCeLNCLW"
+            ],
+            [
+              "6vQ6xx4YdqmvRcskf2urcyyVVepB6VZ42HAbrCeLNCLW",
+              "HzdwUZkzqY8kMFgRQrRGEZVWb9gNHozJ5E2rUbS3osaR"
+            ],
+            [
+              "HzdwUZkzqY8kMFgRQrRGEZVWb9gNHozJ5E2rUbS3osaR",
+              "DGnmgk2Zpkj3gZd8evBfjHgCooJ9pD4trroNvgNiDgPf"
+            ],
+            [
+              "DGnmgk2Zpkj3gZd8evBfjHgCooJ9pD4trroNvgNiDgPf",
+              "9ZX1uFKXZL5VwmoMH8ZeksCfCycDUk7PSsq95xPBXHTS"
+            ],
+            [
+              "9ZX1uFKXZL5VwmoMH8ZeksCfCycDUk7PSsq95xPBXHTS",
+              "5mtRcjH8WYijFNggkaM4L5gNEC65op6cK8UdscByyrmQ"
+            ],
+            [
+              "5mtRcjH8WYijFNggkaM4L5gNEC65op6cK8UdscByyrmQ",
+              "3p6fRCDfGvf5RY5gEFmGsfuzR7z7ZJHfFKP7x4Jr1nyD"
+            ],
+            [
+              "3p6fRCDfGvf5RY5gEFmGsfuzR7z7ZJHfFKP7x4Jr1nyD",
+              "7peDjfRNWMBk942TEDsc4oJTuz2vDpx4paa4p7pTNCWq"
+            ],
+            [
+              "7peDjfRNWMBk942TEDsc4oJTuz2vDpx4paa4p7pTNCWq",
+              "7iqyjft4pswjB891yUPmrkJ8Z6Bfg4K1Cui9EYM44L4y"
+            ],
+            [
+              "7iqyjft4pswjB891yUPmrkJ8Z6Bfg4K1Cui9EYM44L4y",
+              "4KrLBsq1hWMJ45MGoLLx9NeJ3oZvwwwpfQFp2CqGZWgh"
+            ],
+            [
+              "4KrLBsq1hWMJ45MGoLLx9NeJ3oZvwwwpfQFp2CqGZWgh",
+              "DJ4NuMt33GMGoGieKZ1UdhC2ZVdQ1trL3PcMhDyVVhst"
+            ],
+            [
+              "DJ4NuMt33GMGoGieKZ1UdhC2ZVdQ1trL3PcMhDyVVhst",
+              "DgtiMscrvS4Bd8Ub9S7tZ89u2npsTCNozJNnhXNSPKbz"
+            ],
+            [
+              "DgtiMscrvS4Bd8Ub9S7tZ89u2npsTCNozJNnhXNSPKbz",
+              "7NyHfSMRhRphtjR6n9JjCzeKAJxqwqG1DxFV7vSvJ29d"
+            ],
+            [
+              "7NyHfSMRhRphtjR6n9JjCzeKAJxqwqG1DxFV7vSvJ29d",
+              "hKb5WQphq8P6awyBkBQnHVJSqZ9Z3CjegVuS45Dmjnx"
+            ],
+            [
+              "hKb5WQphq8P6awyBkBQnHVJSqZ9Z3CjegVuS45Dmjnx",
+              "KqYC1s5b7LjwcwPZcpqoy5JaYp7HPFHjPE3xjkx6Xoq"
+            ],
+            [
+              "KqYC1s5b7LjwcwPZcpqoy5JaYp7HPFHjPE3xjkx6Xoq",
+              "66dBrBo72dp5HJxM8HNDsfVSc3rkSxPozYk8fuCZiDow"
+            ],
+            [
+              "66dBrBo72dp5HJxM8HNDsfVSc3rkSxPozYk8fuCZiDow",
+              "GgYCWM5BaYKrHB5rsGtisWtLpsKysxNF3FPyCRFvJo2o"
+            ],
+            [
+              "GgYCWM5BaYKrHB5rsGtisWtLpsKysxNF3FPyCRFvJo2o",
+              "FYt4KcWfTEvXSUf7Cj5GYjWqh1HxTAC8ZouptKnYBvha"
+            ],
+            [
+              "HE2YQS8zeWTRv7NjNdUs3ZTE7sUcS1bVCz6THRCdqyKN",
+              "Bjz4nndEQjqnTWNNfoqhh8bPLKSpMhvsGC7LWCMHwGqw"
+            ],
+            [
+              "3bwJFV9mqbzpcko7X9C4bZzVXv1QLTUQFwcPJHTjYvQv",
+              "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm"
+            ],
+            [
+              "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm",
+              "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h"
+            ],
+            [
+              "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h",
+              "FDL3NyJXs7VBitQjkWmYjB1mbNzZhK3uMUL3PTQmt4ir"
+            ],
+            [
+              "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+              "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf"
+            ]
+          ]
+        }
+      },
+      "FIRST90_POSTRUG30": {
+        "status": "UNSUPPORTED_MISSING_AMM_QUOTE",
+        "summary": null,
+        "firstMissingQuote": {
+          "mint": "GgMuJcrWV9YHtakAsfvUkuubRawALm1nkGNqNc6Jxpgb",
+          "symbol": "bruv",
+          "entryWib": "2026-11-23 19:49:25",
+          "requestedCapSec": 30,
+          "originalHoldSec": 37.387,
+          "source": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+          "note": "No aggregate result claimed for this lane/variant; guard state after this missing exit is unknown."
+        }
+      },
+      "FIRST90_POSTRUG60": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 407,
+          "outcomes": {
+            "WIN": 295,
+            "RUGPULL": 53,
+            "ORDINARY_LOSS": 58,
+            "BREAKEVEN": 1
+          },
+          "grossPnlRecordedStakeUsd": -67.564575,
+          "grossPnlAt050Usd": -1.7667,
+          "changedExits": 0,
+          "guardedEntries": 52,
+          "rugToRugTransitionCount": 26,
+          "rugToRugTransitions": [
+            [
+              "DqkSCSGpgUoiH9BDXAMqszJ8h76zR7QnLmxLMyugj2p3",
+              "GgMuJcrWV9YHtakAsfvUkuubRawALm1nkGNqNc6Jxpgb"
+            ],
+            [
+              "BDTyD8oh1t9HKQ1eEUYyDiuKBMfrAZFNFAHSVhWxfMFD",
+              "ergj32fa8rjxtj2YM1BEbbNbaLxerSHX494EuQ3BStG"
+            ],
+            [
+              "7zZTVSt6FZPoArzTYRodTnF1WpCS2qjdWnbrNnLE5LE9",
+              "7epL8BC55SoinHiKwbuSrtjpUYcPCq8Cc3yAqKAGvWx5"
+            ],
+            [
+              "7epL8BC55SoinHiKwbuSrtjpUYcPCq8Cc3yAqKAGvWx5",
+              "Baa3vLchbLj3wziHb3jCWDv6VaMh8oEis81QSkmXJLBi"
+            ],
+            [
+              "Baa3vLchbLj3wziHb3jCWDv6VaMh8oEis81QSkmXJLBi",
+              "6vQ6xx4YdqmvRcskf2urcyyVVepB6VZ42HAbrCeLNCLW"
+            ],
+            [
+              "6vQ6xx4YdqmvRcskf2urcyyVVepB6VZ42HAbrCeLNCLW",
+              "HzdwUZkzqY8kMFgRQrRGEZVWb9gNHozJ5E2rUbS3osaR"
+            ],
+            [
+              "HzdwUZkzqY8kMFgRQrRGEZVWb9gNHozJ5E2rUbS3osaR",
+              "DGnmgk2Zpkj3gZd8evBfjHgCooJ9pD4trroNvgNiDgPf"
+            ],
+            [
+              "DGnmgk2Zpkj3gZd8evBfjHgCooJ9pD4trroNvgNiDgPf",
+              "9ZX1uFKXZL5VwmoMH8ZeksCfCycDUk7PSsq95xPBXHTS"
+            ],
+            [
+              "9ZX1uFKXZL5VwmoMH8ZeksCfCycDUk7PSsq95xPBXHTS",
+              "5mtRcjH8WYijFNggkaM4L5gNEC65op6cK8UdscByyrmQ"
+            ],
+            [
+              "5mtRcjH8WYijFNggkaM4L5gNEC65op6cK8UdscByyrmQ",
+              "3p6fRCDfGvf5RY5gEFmGsfuzR7z7ZJHfFKP7x4Jr1nyD"
+            ],
+            [
+              "3p6fRCDfGvf5RY5gEFmGsfuzR7z7ZJHfFKP7x4Jr1nyD",
+              "7peDjfRNWMBk942TEDsc4oJTuz2vDpx4paa4p7pTNCWq"
+            ],
+            [
+              "7peDjfRNWMBk942TEDsc4oJTuz2vDpx4paa4p7pTNCWq",
+              "7iqyjft4pswjB891yUPmrkJ8Z6Bfg4K1Cui9EYM44L4y"
+            ],
+            [
+              "7iqyjft4pswjB891yUPmrkJ8Z6Bfg4K1Cui9EYM44L4y",
+              "4KrLBsq1hWMJ45MGoLLx9NeJ3oZvwwwpfQFp2CqGZWgh"
+            ],
+            [
+              "4KrLBsq1hWMJ45MGoLLx9NeJ3oZvwwwpfQFp2CqGZWgh",
+              "DJ4NuMt33GMGoGieKZ1UdhC2ZVdQ1trL3PcMhDyVVhst"
+            ],
+            [
+              "DJ4NuMt33GMGoGieKZ1UdhC2ZVdQ1trL3PcMhDyVVhst",
+              "DgtiMscrvS4Bd8Ub9S7tZ89u2npsTCNozJNnhXNSPKbz"
+            ],
+            [
+              "DgtiMscrvS4Bd8Ub9S7tZ89u2npsTCNozJNnhXNSPKbz",
+              "7NyHfSMRhRphtjR6n9JjCzeKAJxqwqG1DxFV7vSvJ29d"
+            ],
+            [
+              "7NyHfSMRhRphtjR6n9JjCzeKAJxqwqG1DxFV7vSvJ29d",
+              "hKb5WQphq8P6awyBkBQnHVJSqZ9Z3CjegVuS45Dmjnx"
+            ],
+            [
+              "hKb5WQphq8P6awyBkBQnHVJSqZ9Z3CjegVuS45Dmjnx",
+              "KqYC1s5b7LjwcwPZcpqoy5JaYp7HPFHjPE3xjkx6Xoq"
+            ],
+            [
+              "KqYC1s5b7LjwcwPZcpqoy5JaYp7HPFHjPE3xjkx6Xoq",
+              "66dBrBo72dp5HJxM8HNDsfVSc3rkSxPozYk8fuCZiDow"
+            ],
+            [
+              "66dBrBo72dp5HJxM8HNDsfVSc3rkSxPozYk8fuCZiDow",
+              "GgYCWM5BaYKrHB5rsGtisWtLpsKysxNF3FPyCRFvJo2o"
+            ],
+            [
+              "GgYCWM5BaYKrHB5rsGtisWtLpsKysxNF3FPyCRFvJo2o",
+              "FYt4KcWfTEvXSUf7Cj5GYjWqh1HxTAC8ZouptKnYBvha"
+            ],
+            [
+              "HE2YQS8zeWTRv7NjNdUs3ZTE7sUcS1bVCz6THRCdqyKN",
+              "Bjz4nndEQjqnTWNNfoqhh8bPLKSpMhvsGC7LWCMHwGqw"
+            ],
+            [
+              "3bwJFV9mqbzpcko7X9C4bZzVXv1QLTUQFwcPJHTjYvQv",
+              "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm"
+            ],
+            [
+              "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm",
+              "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h"
+            ],
+            [
+              "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h",
+              "FDL3NyJXs7VBitQjkWmYjB1mbNzZhK3uMUL3PTQmt4ir"
+            ],
+            [
+              "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+              "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf"
+            ]
+          ]
+        }
+      }
+    },
+    "lane2": {
+      "ORIGINAL": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 407,
+          "outcomes": {
+            "RUGPULL": 56,
+            "WIN": 288,
+            "ORDINARY_LOSS": 61,
+            "BREAKEVEN": 2
+          },
+          "grossPnlRecordedStakeUsd": -61.504675,
+          "grossPnlAt050Usd": 0.7187,
+          "changedExits": 0,
+          "guardedEntries": 0,
+          "rugToRugTransitionCount": 29,
+          "rugToRugTransitions": [
+            [
+              "HnyWWw47dWEB714HgCMcMHdA8yBNjCSLsAXEXLR1NVNg",
+              "DqkSCSGpgUoiH9BDXAMqszJ8h76zR7QnLmxLMyugj2p3"
+            ],
+            [
+              "DqkSCSGpgUoiH9BDXAMqszJ8h76zR7QnLmxLMyugj2p3",
+              "GgMuJcrWV9YHtakAsfvUkuubRawALm1nkGNqNc6Jxpgb"
+            ],
+            [
+              "BDTyD8oh1t9HKQ1eEUYyDiuKBMfrAZFNFAHSVhWxfMFD",
+              "ergj32fa8rjxtj2YM1BEbbNbaLxerSHX494EuQ3BStG"
+            ],
+            [
+              "7zZTVSt6FZPoArzTYRodTnF1WpCS2qjdWnbrNnLE5LE9",
+              "7epL8BC55SoinHiKwbuSrtjpUYcPCq8Cc3yAqKAGvWx5"
+            ],
+            [
+              "7epL8BC55SoinHiKwbuSrtjpUYcPCq8Cc3yAqKAGvWx5",
+              "Baa3vLchbLj3wziHb3jCWDv6VaMh8oEis81QSkmXJLBi"
+            ],
+            [
+              "Baa3vLchbLj3wziHb3jCWDv6VaMh8oEis81QSkmXJLBi",
+              "6vQ6xx4YdqmvRcskf2urcyyVVepB6VZ42HAbrCeLNCLW"
+            ],
+            [
+              "6vQ6xx4YdqmvRcskf2urcyyVVepB6VZ42HAbrCeLNCLW",
+              "HzdwUZkzqY8kMFgRQrRGEZVWb9gNHozJ5E2rUbS3osaR"
+            ],
+            [
+              "HzdwUZkzqY8kMFgRQrRGEZVWb9gNHozJ5E2rUbS3osaR",
+              "DGnmgk2Zpkj3gZd8evBfjHgCooJ9pD4trroNvgNiDgPf"
+            ],
+            [
+              "DGnmgk2Zpkj3gZd8evBfjHgCooJ9pD4trroNvgNiDgPf",
+              "9ZX1uFKXZL5VwmoMH8ZeksCfCycDUk7PSsq95xPBXHTS"
+            ],
+            [
+              "9ZX1uFKXZL5VwmoMH8ZeksCfCycDUk7PSsq95xPBXHTS",
+              "5mtRcjH8WYijFNggkaM4L5gNEC65op6cK8UdscByyrmQ"
+            ],
+            [
+              "5mtRcjH8WYijFNggkaM4L5gNEC65op6cK8UdscByyrmQ",
+              "3p6fRCDfGvf5RY5gEFmGsfuzR7z7ZJHfFKP7x4Jr1nyD"
+            ],
+            [
+              "3p6fRCDfGvf5RY5gEFmGsfuzR7z7ZJHfFKP7x4Jr1nyD",
+              "7peDjfRNWMBk942TEDsc4oJTuz2vDpx4paa4p7pTNCWq"
+            ],
+            [
+              "7peDjfRNWMBk942TEDsc4oJTuz2vDpx4paa4p7pTNCWq",
+              "7iqyjft4pswjB891yUPmrkJ8Z6Bfg4K1Cui9EYM44L4y"
+            ],
+            [
+              "7iqyjft4pswjB891yUPmrkJ8Z6Bfg4K1Cui9EYM44L4y",
+              "4KrLBsq1hWMJ45MGoLLx9NeJ3oZvwwwpfQFp2CqGZWgh"
+            ],
+            [
+              "4KrLBsq1hWMJ45MGoLLx9NeJ3oZvwwwpfQFp2CqGZWgh",
+              "DJ4NuMt33GMGoGieKZ1UdhC2ZVdQ1trL3PcMhDyVVhst"
+            ],
+            [
+              "DJ4NuMt33GMGoGieKZ1UdhC2ZVdQ1trL3PcMhDyVVhst",
+              "DgtiMscrvS4Bd8Ub9S7tZ89u2npsTCNozJNnhXNSPKbz"
+            ],
+            [
+              "DgtiMscrvS4Bd8Ub9S7tZ89u2npsTCNozJNnhXNSPKbz",
+              "7NyHfSMRhRphtjR6n9JjCzeKAJxqwqG1DxFV7vSvJ29d"
+            ],
+            [
+              "7NyHfSMRhRphtjR6n9JjCzeKAJxqwqG1DxFV7vSvJ29d",
+              "hKb5WQphq8P6awyBkBQnHVJSqZ9Z3CjegVuS45Dmjnx"
+            ],
+            [
+              "hKb5WQphq8P6awyBkBQnHVJSqZ9Z3CjegVuS45Dmjnx",
+              "KqYC1s5b7LjwcwPZcpqoy5JaYp7HPFHjPE3xjkx6Xoq"
+            ],
+            [
+              "KqYC1s5b7LjwcwPZcpqoy5JaYp7HPFHjPE3xjkx6Xoq",
+              "66dBrBo72dp5HJxM8HNDsfVSc3rkSxPozYk8fuCZiDow"
+            ],
+            [
+              "66dBrBo72dp5HJxM8HNDsfVSc3rkSxPozYk8fuCZiDow",
+              "GgYCWM5BaYKrHB5rsGtisWtLpsKysxNF3FPyCRFvJo2o"
+            ],
+            [
+              "GgYCWM5BaYKrHB5rsGtisWtLpsKysxNF3FPyCRFvJo2o",
+              "FYt4KcWfTEvXSUf7Cj5GYjWqh1HxTAC8ZouptKnYBvha"
+            ],
+            [
+              "HE2YQS8zeWTRv7NjNdUs3ZTE7sUcS1bVCz6THRCdqyKN",
+              "Bjz4nndEQjqnTWNNfoqhh8bPLKSpMhvsGC7LWCMHwGqw"
+            ],
+            [
+              "3bwJFV9mqbzpcko7X9C4bZzVXv1QLTUQFwcPJHTjYvQv",
+              "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm"
+            ],
+            [
+              "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm",
+              "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h"
+            ],
+            [
+              "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h",
+              "FDL3NyJXs7VBitQjkWmYjB1mbNzZhK3uMUL3PTQmt4ir"
+            ],
+            [
+              "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+              "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf"
+            ],
+            [
+              "3N3bdWo72e9Zo5iJpnDAyBLYaLLZgs8VhnKcAisgDoJp",
+              "8NsNVfeBUUHbRWTrRUgeBdyCWm7msQjxqRvQD6qEMFpd"
+            ],
+            [
+              "4bNX9FHztByTCZr8ETUg6utkF77Lgt9riiNBMo39mjrJ",
+              "8zKbiZGdwGbefvCrzDqSoKhTn3sGfwr6vUL3Fun8Lim"
+            ]
+          ]
+        }
+      },
+      "FIRST90": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 407,
+          "outcomes": {
+            "RUGPULL": 56,
+            "WIN": 288,
+            "ORDINARY_LOSS": 61,
+            "BREAKEVEN": 2
+          },
+          "grossPnlRecordedStakeUsd": -61.504675,
+          "grossPnlAt050Usd": 0.7187,
+          "changedExits": 0,
+          "guardedEntries": 0,
+          "rugToRugTransitionCount": 29,
+          "rugToRugTransitions": [
+            [
+              "HnyWWw47dWEB714HgCMcMHdA8yBNjCSLsAXEXLR1NVNg",
+              "DqkSCSGpgUoiH9BDXAMqszJ8h76zR7QnLmxLMyugj2p3"
+            ],
+            [
+              "DqkSCSGpgUoiH9BDXAMqszJ8h76zR7QnLmxLMyugj2p3",
+              "GgMuJcrWV9YHtakAsfvUkuubRawALm1nkGNqNc6Jxpgb"
+            ],
+            [
+              "BDTyD8oh1t9HKQ1eEUYyDiuKBMfrAZFNFAHSVhWxfMFD",
+              "ergj32fa8rjxtj2YM1BEbbNbaLxerSHX494EuQ3BStG"
+            ],
+            [
+              "7zZTVSt6FZPoArzTYRodTnF1WpCS2qjdWnbrNnLE5LE9",
+              "7epL8BC55SoinHiKwbuSrtjpUYcPCq8Cc3yAqKAGvWx5"
+            ],
+            [
+              "7epL8BC55SoinHiKwbuSrtjpUYcPCq8Cc3yAqKAGvWx5",
+              "Baa3vLchbLj3wziHb3jCWDv6VaMh8oEis81QSkmXJLBi"
+            ],
+            [
+              "Baa3vLchbLj3wziHb3jCWDv6VaMh8oEis81QSkmXJLBi",
+              "6vQ6xx4YdqmvRcskf2urcyyVVepB6VZ42HAbrCeLNCLW"
+            ],
+            [
+              "6vQ6xx4YdqmvRcskf2urcyyVVepB6VZ42HAbrCeLNCLW",
+              "HzdwUZkzqY8kMFgRQrRGEZVWb9gNHozJ5E2rUbS3osaR"
+            ],
+            [
+              "HzdwUZkzqY8kMFgRQrRGEZVWb9gNHozJ5E2rUbS3osaR",
+              "DGnmgk2Zpkj3gZd8evBfjHgCooJ9pD4trroNvgNiDgPf"
+            ],
+            [
+              "DGnmgk2Zpkj3gZd8evBfjHgCooJ9pD4trroNvgNiDgPf",
+              "9ZX1uFKXZL5VwmoMH8ZeksCfCycDUk7PSsq95xPBXHTS"
+            ],
+            [
+              "9ZX1uFKXZL5VwmoMH8ZeksCfCycDUk7PSsq95xPBXHTS",
+              "5mtRcjH8WYijFNggkaM4L5gNEC65op6cK8UdscByyrmQ"
+            ],
+            [
+              "5mtRcjH8WYijFNggkaM4L5gNEC65op6cK8UdscByyrmQ",
+              "3p6fRCDfGvf5RY5gEFmGsfuzR7z7ZJHfFKP7x4Jr1nyD"
+            ],
+            [
+              "3p6fRCDfGvf5RY5gEFmGsfuzR7z7ZJHfFKP7x4Jr1nyD",
+              "7peDjfRNWMBk942TEDsc4oJTuz2vDpx4paa4p7pTNCWq"
+            ],
+            [
+              "7peDjfRNWMBk942TEDsc4oJTuz2vDpx4paa4p7pTNCWq",
+              "7iqyjft4pswjB891yUPmrkJ8Z6Bfg4K1Cui9EYM44L4y"
+            ],
+            [
+              "7iqyjft4pswjB891yUPmrkJ8Z6Bfg4K1Cui9EYM44L4y",
+              "4KrLBsq1hWMJ45MGoLLx9NeJ3oZvwwwpfQFp2CqGZWgh"
+            ],
+            [
+              "4KrLBsq1hWMJ45MGoLLx9NeJ3oZvwwwpfQFp2CqGZWgh",
+              "DJ4NuMt33GMGoGieKZ1UdhC2ZVdQ1trL3PcMhDyVVhst"
+            ],
+            [
+              "DJ4NuMt33GMGoGieKZ1UdhC2ZVdQ1trL3PcMhDyVVhst",
+              "DgtiMscrvS4Bd8Ub9S7tZ89u2npsTCNozJNnhXNSPKbz"
+            ],
+            [
+              "DgtiMscrvS4Bd8Ub9S7tZ89u2npsTCNozJNnhXNSPKbz",
+              "7NyHfSMRhRphtjR6n9JjCzeKAJxqwqG1DxFV7vSvJ29d"
+            ],
+            [
+              "7NyHfSMRhRphtjR6n9JjCzeKAJxqwqG1DxFV7vSvJ29d",
+              "hKb5WQphq8P6awyBkBQnHVJSqZ9Z3CjegVuS45Dmjnx"
+            ],
+            [
+              "hKb5WQphq8P6awyBkBQnHVJSqZ9Z3CjegVuS45Dmjnx",
+              "KqYC1s5b7LjwcwPZcpqoy5JaYp7HPFHjPE3xjkx6Xoq"
+            ],
+            [
+              "KqYC1s5b7LjwcwPZcpqoy5JaYp7HPFHjPE3xjkx6Xoq",
+              "66dBrBo72dp5HJxM8HNDsfVSc3rkSxPozYk8fuCZiDow"
+            ],
+            [
+              "66dBrBo72dp5HJxM8HNDsfVSc3rkSxPozYk8fuCZiDow",
+              "GgYCWM5BaYKrHB5rsGtisWtLpsKysxNF3FPyCRFvJo2o"
+            ],
+            [
+              "GgYCWM5BaYKrHB5rsGtisWtLpsKysxNF3FPyCRFvJo2o",
+              "FYt4KcWfTEvXSUf7Cj5GYjWqh1HxTAC8ZouptKnYBvha"
+            ],
+            [
+              "HE2YQS8zeWTRv7NjNdUs3ZTE7sUcS1bVCz6THRCdqyKN",
+              "Bjz4nndEQjqnTWNNfoqhh8bPLKSpMhvsGC7LWCMHwGqw"
+            ],
+            [
+              "3bwJFV9mqbzpcko7X9C4bZzVXv1QLTUQFwcPJHTjYvQv",
+              "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm"
+            ],
+            [
+              "FGyyhpmr7Ef7N6kHzkhb6QSFwLzp6MoZEBM9pTpFS2Fm",
+              "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h"
+            ],
+            [
+              "5XjM5QdtEChPBPgYb2bUWAFeLtEgidszi1GgzY5xRn9h",
+              "FDL3NyJXs7VBitQjkWmYjB1mbNzZhK3uMUL3PTQmt4ir"
+            ],
+            [
+              "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+              "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf"
+            ],
+            [
+              "3N3bdWo72e9Zo5iJpnDAyBLYaLLZgs8VhnKcAisgDoJp",
+              "8NsNVfeBUUHbRWTrRUgeBdyCWm7msQjxqRvQD6qEMFpd"
+            ],
+            [
+              "4bNX9FHztByTCZr8ETUg6utkF77Lgt9riiNBMo39mjrJ",
+              "8zKbiZGdwGbefvCrzDqSoKhTn3sGfwr6vUL3Fun8Lim"
+            ]
+          ]
+        }
+      },
+      "FIRST90_POSTRUG30": {
+        "status": "UNSUPPORTED_MISSING_AMM_QUOTE",
+        "summary": null,
+        "firstMissingQuote": {
+          "mint": "GgMuJcrWV9YHtakAsfvUkuubRawALm1nkGNqNc6Jxpgb",
+          "symbol": "bruv",
+          "entryWib": "2026-11-23 19:49:25",
+          "requestedCapSec": 30,
+          "originalHoldSec": 37.388,
+          "source": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+          "note": "No aggregate result claimed for this lane/variant; guard state after this missing exit is unknown."
+        }
+      },
+      "FIRST90_POSTRUG60": {
+        "status": "UNSUPPORTED_MISSING_AMM_QUOTE",
+        "summary": null,
+        "firstMissingQuote": {
+          "mint": "BsC35mMvApPKLJTUTjJgZ1tx51R3kYnmSto3jr38P58w",
+          "symbol": "bruv",
+          "entryWib": "2026-11-23 19:50:10",
+          "requestedCapSec": 60,
+          "originalHoldSec": 60.199,
+          "source": "data/follower-flash/trades.jsonl.bak_before_dev55_filter",
+          "note": "No aggregate result claimed for this lane/variant; guard state after this missing exit is unknown."
+        }
+      }
+    },
+    "lane3": {
+      "ORIGINAL": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 407,
+          "outcomes": {
+            "ORDINARY_LOSS": 86,
+            "WIN": 297,
+            "RUGPULL": 15,
+            "BREAKEVEN": 9
+          },
+          "grossPnlRecordedStakeUsd": 5.1268,
+          "grossPnlAt050Usd": 0.4575,
+          "changedExits": 0,
+          "guardedEntries": 0,
+          "rugToRugTransitionCount": 3,
+          "rugToRugTransitions": [
+            [
+              "BDTyD8oh1t9HKQ1eEUYyDiuKBMfrAZFNFAHSVhWxfMFD",
+              "ergj32fa8rjxtj2YM1BEbbNbaLxerSHX494EuQ3BStG"
+            ],
+            [
+              "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+              "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf"
+            ],
+            [
+              "3TWNGP6TrFhzBBW2Rj4zSCpFMdKFJcbMR391ReEo6kHZ",
+              "7gaeQ8vJVD5PQeCbXPVUmmhrBKT3zAoFA3t4EHCcaEG9"
+            ]
+          ]
+        }
+      },
+      "FIRST90": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 407,
+          "outcomes": {
+            "ORDINARY_LOSS": 86,
+            "WIN": 297,
+            "RUGPULL": 15,
+            "BREAKEVEN": 9
+          },
+          "grossPnlRecordedStakeUsd": 5.1268,
+          "grossPnlAt050Usd": 0.4575,
+          "changedExits": 0,
+          "guardedEntries": 0,
+          "rugToRugTransitionCount": 3,
+          "rugToRugTransitions": [
+            [
+              "BDTyD8oh1t9HKQ1eEUYyDiuKBMfrAZFNFAHSVhWxfMFD",
+              "ergj32fa8rjxtj2YM1BEbbNbaLxerSHX494EuQ3BStG"
+            ],
+            [
+              "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+              "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf"
+            ],
+            [
+              "3TWNGP6TrFhzBBW2Rj4zSCpFMdKFJcbMR391ReEo6kHZ",
+              "7gaeQ8vJVD5PQeCbXPVUmmhrBKT3zAoFA3t4EHCcaEG9"
+            ]
+          ]
+        }
+      },
+      "FIRST90_POSTRUG30": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 407,
+          "outcomes": {
+            "ORDINARY_LOSS": 86,
+            "WIN": 297,
+            "RUGPULL": 15,
+            "BREAKEVEN": 9
+          },
+          "grossPnlRecordedStakeUsd": 5.1268,
+          "grossPnlAt050Usd": 0.4575,
+          "changedExits": 0,
+          "guardedEntries": 14,
+          "rugToRugTransitionCount": 3,
+          "rugToRugTransitions": [
+            [
+              "BDTyD8oh1t9HKQ1eEUYyDiuKBMfrAZFNFAHSVhWxfMFD",
+              "ergj32fa8rjxtj2YM1BEbbNbaLxerSHX494EuQ3BStG"
+            ],
+            [
+              "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+              "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf"
+            ],
+            [
+              "3TWNGP6TrFhzBBW2Rj4zSCpFMdKFJcbMR391ReEo6kHZ",
+              "7gaeQ8vJVD5PQeCbXPVUmmhrBKT3zAoFA3t4EHCcaEG9"
+            ]
+          ]
+        }
+      },
+      "FIRST90_POSTRUG60": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 407,
+          "outcomes": {
+            "ORDINARY_LOSS": 86,
+            "WIN": 297,
+            "RUGPULL": 15,
+            "BREAKEVEN": 9
+          },
+          "grossPnlRecordedStakeUsd": 5.1268,
+          "grossPnlAt050Usd": 0.4575,
+          "changedExits": 0,
+          "guardedEntries": 14,
+          "rugToRugTransitionCount": 3,
+          "rugToRugTransitions": [
+            [
+              "BDTyD8oh1t9HKQ1eEUYyDiuKBMfrAZFNFAHSVhWxfMFD",
+              "ergj32fa8rjxtj2YM1BEbbNbaLxerSHX494EuQ3BStG"
+            ],
+            [
+              "A3m1JGgc72MNWPddDYpNDxAZf5WdUDqBqTYkdNyjjkZQ",
+              "3Vn4MetQGv2qJ8jSDSmyHfkVsRCNKtQMAewg4gEG9DMf"
+            ],
+            [
+              "3TWNGP6TrFhzBBW2Rj4zSCpFMdKFJcbMR391ReEo6kHZ",
+              "7gaeQ8vJVD5PQeCbXPVUmmhrBKT3zAoFA3t4EHCcaEG9"
+            ]
+          ]
+        }
+      }
+    },
+    "lane4": {
+      "ORIGINAL": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 304,
+          "outcomes": {
+            "WIN": 237,
+            "ORDINARY_LOSS": 54,
+            "RUGPULL": 13
+          },
+          "grossPnlRecordedStakeUsd": 1.2306,
+          "grossPnlAt050Usd": 6.03,
+          "changedExits": 0,
+          "guardedEntries": 0,
+          "rugToRugTransitionCount": 1,
+          "rugToRugTransitions": [
+            [
+              "4bNX9FHztByTCZr8ETUg6utkF77Lgt9riiNBMo39mjrJ",
+              "8zKbiZGdwGbefvCrzDqSoKhTn3sGfwr6vUL3Fun8Lim"
+            ]
+          ]
+        }
+      },
+      "FIRST90": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 304,
+          "outcomes": {
+            "WIN": 237,
+            "ORDINARY_LOSS": 54,
+            "RUGPULL": 13
+          },
+          "grossPnlRecordedStakeUsd": 1.2306,
+          "grossPnlAt050Usd": 6.03,
+          "changedExits": 0,
+          "guardedEntries": 0,
+          "rugToRugTransitionCount": 1,
+          "rugToRugTransitions": [
+            [
+              "4bNX9FHztByTCZr8ETUg6utkF77Lgt9riiNBMo39mjrJ",
+              "8zKbiZGdwGbefvCrzDqSoKhTn3sGfwr6vUL3Fun8Lim"
+            ]
+          ]
+        }
+      },
+      "FIRST90_POSTRUG30": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 304,
+          "outcomes": {
+            "WIN": 237,
+            "ORDINARY_LOSS": 54,
+            "RUGPULL": 13
+          },
+          "grossPnlRecordedStakeUsd": 1.1769,
+          "grossPnlAt050Usd": 5.9411,
+          "changedExits": 5,
+          "guardedEntries": 13,
+          "rugToRugTransitionCount": 1,
+          "rugToRugTransitions": [
+            [
+              "4bNX9FHztByTCZr8ETUg6utkF77Lgt9riiNBMo39mjrJ",
+              "8zKbiZGdwGbefvCrzDqSoKhTn3sGfwr6vUL3Fun8Lim"
+            ]
+          ]
+        }
+      },
+      "FIRST90_POSTRUG60": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 304,
+          "outcomes": {
+            "WIN": 237,
+            "ORDINARY_LOSS": 54,
+            "RUGPULL": 13
+          },
+          "grossPnlRecordedStakeUsd": 1.2306,
+          "grossPnlAt050Usd": 6.03,
+          "changedExits": 0,
+          "guardedEntries": 13,
+          "rugToRugTransitionCount": 1,
+          "rugToRugTransitions": [
+            [
+              "4bNX9FHztByTCZr8ETUg6utkF77Lgt9riiNBMo39mjrJ",
+              "8zKbiZGdwGbefvCrzDqSoKhTn3sGfwr6vUL3Fun8Lim"
+            ]
+          ]
+        }
+      }
+    },
+    "lane5": {
+      "ORIGINAL": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 242,
+          "outcomes": {
+            "WIN": 188,
+            "RUGPULL": 24,
+            "ORDINARY_LOSS": 30
+          },
+          "grossPnlRecordedStakeUsd": 9.148675,
+          "grossPnlAt050Usd": 11.3088,
+          "changedExits": 0,
+          "guardedEntries": 0,
+          "rugToRugTransitionCount": 3,
+          "rugToRugTransitions": [
+            [
+              "2qemG2iivT9H2pxQMhDuzF3fkYFJPdW2tRixmqTmpCJf",
+              "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM"
+            ],
+            [
+              "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+              "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC"
+            ],
+            [
+              "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+              "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H"
+            ]
+          ]
+        }
+      },
+      "FIRST90": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 242,
+          "outcomes": {
+            "WIN": 194,
+            "RUGPULL": 17,
+            "ORDINARY_LOSS": 31
+          },
+          "grossPnlRecordedStakeUsd": 9.744025,
+          "grossPnlAt050Usd": 11.91515,
+          "changedExits": 59,
+          "guardedEntries": 0,
+          "rugToRugTransitionCount": 2,
+          "rugToRugTransitions": [
+            [
+              "2qemG2iivT9H2pxQMhDuzF3fkYFJPdW2tRixmqTmpCJf",
+              "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM"
+            ],
+            [
+              "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+              "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC"
+            ]
+          ]
+        }
+      },
+      "FIRST90_POSTRUG30": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 242,
+          "outcomes": {
+            "WIN": 195,
+            "RUGPULL": 16,
+            "ORDINARY_LOSS": 31
+          },
+          "grossPnlRecordedStakeUsd": 9.471875,
+          "grossPnlAt050Usd": 11.63875,
+          "changedExits": 65,
+          "guardedEntries": 16,
+          "rugToRugTransitionCount": 1,
+          "rugToRugTransitions": [
+            [
+              "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+              "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC"
+            ]
+          ]
+        }
+      },
+      "FIRST90_POSTRUG60": {
+        "status": "COMPLETE",
+        "summary": {
+          "trades": 242,
+          "outcomes": {
+            "WIN": 195,
+            "RUGPULL": 16,
+            "ORDINARY_LOSS": 31
+          },
+          "grossPnlRecordedStakeUsd": 9.552875,
+          "grossPnlAt050Usd": 11.724,
+          "changedExits": 64,
+          "guardedEntries": 16,
+          "rugToRugTransitionCount": 1,
+          "rugToRugTransitions": [
+            [
+              "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+              "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC"
+            ]
+          ]
+        }
+      }
+    }
+  }
+}
