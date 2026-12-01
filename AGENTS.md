@@ -47,6 +47,14 @@ Setiap AI Agent (Hermes, Claude, Antigravity, dsb.) yang bekerja pada repositori
 - **ALWAYS:** `pauseEntries: false`, `allowNoDevStale: false`, `allowModeA: true`, `allowModeB: false`, `enableStall4sGuard: false`, `ignorePartialRemoveMinSol: 15`, `zeroLagMinBundlerDumpUsd: 1000`.
 - **NEVER:** `pauseEntries: true`, `allowModeB: true`, `enableStall4sGuard: true`, atau `Cap 34s / Stall4s ON`.
 
+### Pengaman Tambahan Adaptive (Disetujui User 1 Desember 2026)
+- Evaluasi 15 menit dan auto-promote tetap berlaku.
+- Lane 5 memakai batas hold tambahan: simbol pertama 90 detik, satu entry berikutnya setelah rugpull 60 detik. Timeout efektif adalah nilai terkecil dengan timeout policy dinamis; TP/SL/trailing dan cap umur pool tetap bisa keluar lebih awal.
+- Simbol dibaca dari metadata GMGN berdasarkan mint. Jangan menggabungkan label placeholder `SYNDICATE` menjadi satu keluarga.
+- Status pada `adaptive-guard-state.json` harus bertahan melewati restart dan pergantian policy; jangan reset daftar simbol atau pemicu rugpull pada review 15 menit.
+- Konfigurasi pengaman terpisah di `adaptive-guard-config.json`; supervisor policy tidak boleh menonaktifkan atau mengubah pengaman ini tanpa instruksi user.
+- Evaluator harus menghitung terminal rugpull −100% dan menjalankan pengaman yang sama. Detail: `docs/flash-adaptive-guards.md`.
+
 ### 2. Aturan Pemilihan Dinamis (Top 5 Kandidat Backtest — Bebas dari Preset Kaku)
 Jalankan `node scripts/adaptive-lane-helper.mjs report`. Mesin backtest otomatis menggabungkan histori **in-trade + `POST_EXIT_SHADOW` (0s–600s)** pada 12 trade bersih terakhir dan melakukan *grid search* dinamis untuk menghasilkan **`rollingBacktest.top5Candidates`** (5 kombinasi parameter dengan keuntungan terbesar):
 

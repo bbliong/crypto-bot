@@ -729,6 +729,9 @@ export class FlashSyndicateRunner {
     this.logActivity(`Target Dev: ${this.settings.targetDevWallet}`);
     this.logActivity(`Mode: ${this.settings.dryRun ? '🧪 DRY-RUN (Semua 3 Lane Paralel Simulasi AMM)' : `⚡ REAL AUTO-BUY (On-Chain di ${this.settings.activeRealLane.toUpperCase()})`} | Modal: $${stakeUsd.toFixed(2)} USD/entry`);
 
+    if (this.guardStore.config.enabled) {
+      this.logActivity(`🛡️ [ADAPTIVE GUARDS ACTIVE] Simbol pertama ${this.guardStore.config.firstSymbolSeconds}s · Setelah rugpull ${this.guardStore.config.postRugSeconds}s · ${Object.keys(this.guardStore.state.seenSymbols).length} simbol tersimpan · Pemicu tertunda: ${this.guardStore.state.pendingPostRug?.mint || 'tidak ada'}`, 'lane5');
+    }
     await this.connectTab();
     this.startDetectionLoop();
     this.startWalletReadinessLoop();
@@ -3202,6 +3205,9 @@ export class FlashSyndicateRunner {
         ...(adaptiveGuard ? { adaptiveGuard } : {}),
         ...(entryPolicy ? { adaptivePolicyEntry: entryPolicy, adaptivePolicyTimeline: [entryPolicy] } : {}),
       };
+      if (laneId === 'lane5' && adaptiveGuard?.enabled) {
+        this.logActivity(`🛡️ [ADAPTIVE ENTRY GUARD] ${symbol} (${mint.slice(0,8)}) | First=${adaptiveGuard.firstSymbol} | PostRug=${adaptiveGuard.postRug} | Hold efektif=${effectiveHoldSeconds(def.hardTimeoutSeconds, adaptiveGuard)}s`, laneId);
+      }
       lane.investedCash = stakeUsd;
       lane.availableCash = Math.max(0, lane.availableCash - stakeUsd);
 
@@ -4079,6 +4085,7 @@ export class FlashSyndicateRunner {
     this.persistMultiLaneState();
     if (laneId === 'lane5') {
       this.guardStore.exit(record);
+      if (record.pnlPercent <= -99 && this.guardStore.config.enabled) this.logActivity(`🛡️ [ADAPTIVE GUARD ARMED] Rugpull ${record.symbol} (${record.mint.slice(0,8)}): entry berikutnya dibatasi ${this.guardStore.config.postRugSeconds}s`, laneId);
       this.triggerAutoPromoteAsync(`POST_TRADE:${pos.symbol}`);
     }
 
