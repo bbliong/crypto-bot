@@ -1,0 +1,232 @@
+{
+  "startWib": "2026-11-30 22:00:00",
+  "endWib": "2026-12-01 16:16:47",
+  "rows": [
+    {
+      "previousRugMint": "ghYNG3Lh28jaua9Fr2E4ebhbAciJJmCpPsEUoJySy3z",
+      "previousRugExitWib": "2026-11-30 22:57:26",
+      "nextMint": "HKZWhmrpyKbekE27Pxg9kZXeNKv6rAZv6KvVUqGYfAPH",
+      "nextSymbol": "SLOP",
+      "nextOutcome": "WIN",
+      "nextEntryWib": "2026-11-30 22:58:17",
+      "nextExitWib": "2026-11-30 23:00:47",
+      "holdUntilPaperExitSec": 150.165,
+      "holdUntilVerifiedDrainSec": 258.636,
+      "poolAgeAtVerifiedDrainSec": 275.0,
+      "poolAgeAtEntrySec": 16.364,
+      "waitFromPreviousRugExitUntilNextEntrySec": 50.61,
+      "timeBetweenPaperExitsSec": 200.775
+    },
+    {
+      "previousRugMint": "2qemG2iivT9H2pxQMhDuzF3fkYFJPdW2tRixmqTmpCJf",
+      "previousRugExitWib": "2026-11-30 23:07:28",
+      "nextMint": "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM",
+      "nextSymbol": "NAT",
+      "nextOutcome": "RUGPULL",
+      "nextEntryWib": "2026-11-30 23:08:27",
+      "nextExitWib": "2026-11-30 23:10:07",
+      "holdUntilPaperExitSec": 99.212,
+      "holdUntilVerifiedDrainSec": 99.148,
+      "poolAgeAtVerifiedDrainSec": 118.0,
+      "poolAgeAtEntrySec": 18.852,
+      "waitFromPreviousRugExitUntilNextEntrySec": 58.973,
+      "timeBetweenPaperExitsSec": 158.185
+    },
+    {
+      "previousRugMint": "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM",
+      "previousRugExitWib": "2026-11-30 23:10:07",
+      "nextMint": "5xZQMwEfEvYgMj5oqwK3vHx9xC3GfEzRtqwV3qBKGaiU",
+      "nextSymbol": "DELIA",
+      "nextOutcome": "WIN",
+      "nextEntryWib": "2026-11-30 23:11:31",
+      "nextExitWib": "2026-11-30 23:14:01",
+      "holdUntilPaperExitSec": 150.109,
+      "holdUntilVerifiedDrainSec": 3163.408,
+      "poolAgeAtVerifiedDrainSec": 3183.0,
+      "poolAgeAtEntrySec": 19.592,
+      "waitFromPreviousRugExitUntilNextEntrySec": 84.528,
+      "timeBetweenPaperExitsSec": 234.637
+    },
+    {
+      "previousRugMint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+      "previousRugExitWib": "2026-12-01 00:13:47",
+      "nextMint": "F4nSQV1MLvApivhwBmjoAbBegdZpRZf8pthkSo6XGXUV",
+      "nextSymbol": "OHSHIT",
+      "nextOutcome": "WIN",
+      "nextEntryWib": "2026-12-01 00:15:46",
+      "nextExitWib": "2026-12-01 00:18:16",
+      "holdUntilPaperExitSec": 150.183,
+      "holdUntilVerifiedDrainSec": 316.758,
+      "poolAgeAtVerifiedDrainSec": 331.0,
+      "poolAgeAtEntrySec": 14.242,
+      "waitFromPreviousRugExitUntilNextEntrySec": 119.035,
+      "timeBetweenPaperExitsSec": 269.218
+    },
+    {
+      "previousRugMint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+      "previousRugExitWib": "2026-12-01 01:07:25",
+      "nextMint": "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC",
+      "nextSymbol": "GPU",
+      "nextOutcome": "RUGPULL",
+      "nextEntryWib": "2026-12-01 01:08:09",
+      "nextExitWib": "2026-12-01 01:08:31",
+      "holdUntilPaperExitSec": 22.312,
+      "holdUntilVerifiedDrainSec": 21.826,
+      "poolAgeAtVerifiedDrainSec": 37.0,
+      "poolAgeAtEntrySec": 15.174,
+      "waitFromPreviousRugExitUntilNextEntrySec": 43.727,
+      "timeBetweenPaperExitsSec": 66.039
+    },
+    {
+      "previousRugMint": "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC",
+      "previousRugExitWib": "2026-12-01 01:08:31",
+      "nextMint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+      "nextSymbol": "GPU",
+      "nextOutcome": "WIN",
+      "nextEntryWib": "2026-12-01 01:09:12",
+      "nextExitWib": "2026-12-01 01:13:25",
+      "holdUntilPaperExitSec": 253.423,
+      "holdUntilVerifiedDrainSec": 1861.895,
+      "poolAgeAtVerifiedDrainSec": 1872.0,
+      "poolAgeAtEntrySec": 10.105,
+      "waitFromPreviousRugExitUntilNextEntrySec": 40.619,
+      "timeBetweenPaperExitsSec": 294.042
+    },
+    {
+      "previousRugMint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "previousRugExitWib": "2026-12-01 04:17:37",
+      "nextMint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "nextSymbol": "geeg",
+      "nextOutcome": "RUGPULL",
+      "nextEntryWib": "2026-12-01 04:28:20",
+      "nextExitWib": "2026-12-01 04:30:39",
+      "holdUntilPaperExitSec": 138.853,
+      "holdUntilVerifiedDrainSec": 138.485,
+      "poolAgeAtVerifiedDrainSec": 158.0,
+      "poolAgeAtEntrySec": 19.515,
+      "waitFromPreviousRugExitUntilNextEntrySec": 642.529,
+      "timeBetweenPaperExitsSec": 781.382
+    },
+    {
+      "previousRugMint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "previousRugExitWib": "2026-12-01 04:30:39",
+      "nextMint": "EkKuAPtWeEaKFusxSmLhGGuGuPTGTt2Gt67BjbitDpES",
+      "nextSymbol": "FUGGLER",
+      "nextOutcome": "WIN",
+      "nextEntryWib": "2026-12-01 04:37:57",
+      "nextExitWib": "2026-12-01 04:40:28",
+      "holdUntilPaperExitSec": 150.177,
+      "holdUntilVerifiedDrainSec": 160.119,
+      "poolAgeAtVerifiedDrainSec": 180.0,
+      "poolAgeAtEntrySec": 19.881,
+      "waitFromPreviousRugExitUntilNextEntrySec": 438.513,
+      "timeBetweenPaperExitsSec": 588.69
+    },
+    {
+      "previousRugMint": "5etzZuBVHYkJrZgqsnrbQDhAmdvxSeMiMQRJ9Riu5FpX",
+      "previousRugExitWib": "2026-12-01 11:29:55",
+      "nextMint": "Fix4nsT5SezFquQnEcH77TsYk1S77hT5rFmeXJ5TfgbY",
+      "nextSymbol": "jack",
+      "nextOutcome": "WIN",
+      "nextEntryWib": "2026-12-01 11:42:17",
+      "nextExitWib": "2026-12-01 11:44:47",
+      "holdUntilPaperExitSec": 150.351,
+      "holdUntilVerifiedDrainSec": null,
+      "poolAgeAtVerifiedDrainSec": null,
+      "poolAgeAtEntrySec": null,
+      "waitFromPreviousRugExitUntilNextEntrySec": 742.043,
+      "timeBetweenPaperExitsSec": 892.394
+    }
+  ],
+  "summaries": [
+    {
+      "nextOutcome": "RUGPULL",
+      "count": 3,
+      "holdUntilPaperExitSec": {
+        "n": 3,
+        "mean": 86.79233333333333,
+        "median": 99.212,
+        "min": 22.312,
+        "max": 138.853
+      },
+      "holdUntilVerifiedDrainSec": {
+        "n": 3,
+        "mean": 86.48633333333333,
+        "median": 99.148,
+        "min": 21.826,
+        "max": 138.485
+      },
+      "poolAgeAtVerifiedDrainSec": {
+        "n": 3,
+        "mean": 104.33333333333333,
+        "median": 118.0,
+        "min": 37.0,
+        "max": 158.0
+      },
+      "waitFromPreviousRugExitUntilNextEntrySec": {
+        "n": 3,
+        "mean": 248.40966666666665,
+        "median": 58.973,
+        "min": 43.727,
+        "max": 642.529
+      },
+      "timeBetweenPaperExitsSec": {
+        "n": 3,
+        "mean": 335.202,
+        "median": 158.185,
+        "min": 66.039,
+        "max": 781.382
+      }
+    },
+    {
+      "nextOutcome": "WIN",
+      "count": 6,
+      "holdUntilPaperExitSec": {
+        "n": 6,
+        "mean": 167.40133333333333,
+        "median": 150.18,
+        "min": 150.109,
+        "max": 253.423
+      },
+      "holdUntilVerifiedDrainSec": {
+        "n": 5,
+        "mean": 1152.1632,
+        "median": 316.758,
+        "min": 160.119,
+        "max": 3163.408
+      },
+      "poolAgeAtVerifiedDrainSec": {
+        "n": 5,
+        "mean": 1168.2,
+        "median": 331.0,
+        "min": 180.0,
+        "max": 3183.0
+      },
+      "waitFromPreviousRugExitUntilNextEntrySec": {
+        "n": 6,
+        "mean": 245.89133333333334,
+        "median": 101.7815,
+        "min": 40.619,
+        "max": 742.043
+      },
+      "timeBetweenPaperExitsSec": {
+        "n": 6,
+        "mean": 413.29266666666666,
+        "median": 281.63,
+        "min": 200.775,
+        "max": 892.394
+      }
+    }
+  ],
+  "limitations": [
+    "Only three rug-to-rug transitions in this frozen sample; means are not safe holding limits.",
+    "Paper exit time includes detection latency after on-chain drain. Both clocks are reported separately.",
+    "Winning successor holding times end at the bot exit, not at token death. Their eventual drain ages are separately reported where known.",
+    "Time between rug exits includes waiting for a new entry, so it is not the next token lifetime.",
+    "No entry, exit, cooldown, or policy changes were applied."
+  ],
+  "provenance": {
+    "transitionReportSha256": "088a30c64daf91b35878a697b19caac4054476eb6b3a6f66c1d7b7000f5a0f88",
+    "scriptSha256": "f3db84623c6a7ae58d40df823e88800bba6506c69ab6d4bceec1ee9ab68c8f3f"
+  }
+}
