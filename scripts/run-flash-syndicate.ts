@@ -10,6 +10,8 @@ import { FollowerLiveAdapter } from '../src/follower-live-adapter.js';
 import { scanEmptyTokenAccounts, reclaimRentForMint, burnAndCloseTokenAccount } from './solana-rent-reclaimer.mjs';
 import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-audit.mjs';
+import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
+import { AdaptiveGuardStore, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
 
 export interface FlashLaneDefinition {
   id: 'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5';
@@ -201,6 +203,7 @@ export interface FlashPosition {
   simStakeUsd?: number;            // Simulasi Price 2 (default $5) via Router Swap AMM asli (tanpa auto-buy)
   simRawBaseUnits?: string;
   simEntryPriceUsd?: number;
+  adaptiveGuard?: any;
   adaptivePolicyEntry?: TradePolicySnapshot;
   adaptivePolicyTimeline?: TradePolicySnapshot[];
 }
@@ -277,6 +280,7 @@ export interface FlashTradeRecord {
   dryRun: boolean;
   isRealTrade?: boolean;
   reclaimRentDone?: boolean;
+  adaptiveGuard?: any;
   adaptivePolicyEntry?: TradePolicySnapshot;
   adaptivePolicyExit?: TradePolicySnapshot;
   adaptivePolicyTimeline?: TradePolicySnapshot[];
@@ -450,6 +454,8 @@ export interface FlashMultiLaneState {
   updatedAt: number;
   solPriceUsd: number;
   adaptivePolicy?: AdaptiveLanePolicy;
+  adaptiveGuardConfig?: any;
+  adaptiveGuardStatus?: any;
   latestRaceWave?: {
     waveId: string;
     startTime: number;
@@ -542,6 +548,8 @@ export class FlashSyndicateRunner {
   private lastBalanceCheckAt = 0;
   private lastRentScanAt = 0;
 
+  private metadataStore: any;
+  private guardStore: any;
   private liveAdapter: FollowerLiveAdapter = new FollowerLiveAdapter();
   private currentWallet: string | null = null;
   private currentBalanceSol: number | null = null;
@@ -567,6 +575,8 @@ export class FlashSyndicateRunner {
       mkdirSync(this.dataDir, { recursive: true });
     }
 
+    this.metadataStore = new FlashMetadataStore(this.dataDir);
+    this.guardStore = new AdaptiveGuardStore(this.dataDir);
     this.settings = this.loadSettings();
     if (options.dryRun !== undefined) this.settings.dryRun = options.dryRun;
     if (options.stakeUsd !== undefined) this.settings.stakeUsd = options.stakeUsd;
@@ -677,6 +687,8 @@ export class FlashSyndicateRunner {
         updatedAt: Date.now(),
         solPriceUsd: this.solPriceUsd,
         adaptivePolicy: this.adaptivePolicy,
+        adaptiveGuardConfig: this.guardStore?.config,
+        adaptiveGuardStatus: this.guardStore?.state?.pendingPostRug,
         latestRaceWave: this.currentRaceWave ? {
           waveId: this.currentRaceWave.waveId,
           startTime: this.currentRaceWave.startTime,
@@ -1442,17 +1454,18 @@ export class FlashSyndicateRunner {
 
   private async resolvePoolMetadata(mint: string): Promise<{ symbol: string; name: string; pairCreatedAtMs: number | null }> {
     try {
-      const dexRes = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`, { signal: AbortSignal.timeout(2500) })
-        .then((r) => r.json())
-        .catch(() => null);
+      const [metadata, dexRes] = await Promise.all([
+        this.metadataStore.resolve(this.page, mint),
+        fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`, { signal: AbortSignal.timeout(2500) }).then(r => r.json()).catch(() => null),
+      ]);
       const pairs: any[] = Array.isArray(dexRes?.pairs) ? dexRes.pairs : [];
       const firstPair = pairs[0];
       const createdTimes = pairs
         .map((p) => (p?.pairCreatedAt ? Number(p.pairCreatedAt) : 0))
         .filter((t) => Number.isFinite(t) && t > 0);
       return {
-        symbol: firstPair?.baseToken?.symbol || 'SYNDICATE',
-        name: firstPair?.baseToken?.name || 'Syndicate Token',
+        symbol: symbolKey(metadata?.symbol) ? metadata.symbol : firstPair?.baseToken?.symbol || 'SYNDICATE',
+        name: symbolKey(metadata?.symbol) ? metadata.name : firstPair?.baseToken?.name || 'Syndicate Token',
         pairCreatedAtMs: createdTimes.length > 0 ? Math.min(...createdTimes) : null,
       };
     } catch {
@@ -3156,6 +3169,7 @@ export class FlashSyndicateRunner {
 
       const openedAtMs = Date.now();
       const entryPolicy = laneId === 'lane5' ? captureTradePolicy(this.adaptivePolicy, openedAtMs) : undefined;
+      const adaptiveGuard = laneId === 'lane5' ? this.guardStore.enter({ mint, symbol, entryTime: openedAtMs }) : undefined;
       lane.openPosition = {
         laneId,
         mint,
@@ -3184,6 +3198,7 @@ export class FlashSyndicateRunner {
         distributionWaitSeconds: waitedSeconds,
         entryClassification: classification,
         poolMode,
+        ...(adaptiveGuard ? { adaptiveGuard } : {}),
         ...(entryPolicy ? { adaptivePolicyEntry: entryPolicy, adaptivePolicyTimeline: [entryPolicy] } : {}),
       };
       lane.investedCash = stakeUsd;
@@ -3328,11 +3343,16 @@ export class FlashSyndicateRunner {
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
         const isModeBRunner = pos.poolMode === 'MODE_B' && (laneId === 'lane1' || laneId === 'lane2' || laneId === 'lane4');
         const effectiveHardTimeout = laneId === 'lane5'
-          ? def.hardTimeoutSeconds
+          ? effectiveHoldSeconds(def.hardTimeoutSeconds, pos.adaptiveGuard)
           : (isModeBRunner ? (laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds);
         const maxPoolAgeExit = laneId === 'lane5'
           ? (this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
           : (isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15));
+
+        if (laneId === 'lane5' && pos.adaptiveGuard?.enabled && pos.adaptiveGuard.capSeconds && elapsedSec >= effectiveHardTimeout) {
+          void this.closeLanePosition(laneId, holdExitReason(def.hardTimeoutSeconds, pos.adaptiveGuard), pos.currentPriceUsd || pos.entryPriceUsd);
+          continue;
+        }
 
         // Evaluasi timeout 6s Shakeout Watch (berjalan walau tick WS sedang sepi)
         if (pos.shakeoutWatchStartMs && now - pos.shakeoutWatchStartMs >= SHAKEOUT_WATCH_MS) {
@@ -3354,7 +3374,7 @@ export class FlashSyndicateRunner {
 
         // Hard Timeout Exit (baik berdasarkan durasi hold maupun batas umur pool total agar selalu keluar sebelum zona rug)
         if (elapsedSec >= effectiveHardTimeout || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
-          const reasonTag = elapsedSec >= effectiveHardTimeout ? `TIMEOUT_${effectiveHardTimeout}S` : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
+          const reasonTag = elapsedSec >= effectiveHardTimeout ? holdExitReason(def.hardTimeoutSeconds, pos.adaptiveGuard) : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
           this.logActivity(`⏰ [${def.name}] ${reasonTag} TERCAPAI (hold=${elapsedSec}s, pool=${poolAgeSec}s)! Wajib sell 100% mendahului rug.`, laneId);
           const currentPrice = pos.currentPriceUsd || pos.peakPriceUsd || pos.entryPriceUsd;
           const pnlPercent = ((currentPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
@@ -3372,11 +3392,16 @@ export class FlashSyndicateRunner {
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
         const isModeBRunner = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2' || pos.laneId === 'lane4');
         const effectiveHardTimeout = pos.laneId === 'lane5'
-          ? def.hardTimeoutSeconds
+          ? effectiveHoldSeconds(def.hardTimeoutSeconds, pos.adaptiveGuard)
           : (isModeBRunner ? (pos.laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds);
         const maxPoolAgeExit = pos.laneId === 'lane5'
           ? (this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
           : (isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15));
+
+        if (pos.laneId === 'lane5' && pos.adaptiveGuard?.enabled && pos.adaptiveGuard.capSeconds && elapsedSec >= effectiveHardTimeout) {
+          void this.closeDetachedPosition(pos, holdExitReason(def.hardTimeoutSeconds, pos.adaptiveGuard), pos.currentPriceUsd || pos.entryPriceUsd);
+          continue;
+        }
 
         if (pos.shakeoutWatchStartMs && now - pos.shakeoutWatchStartMs >= SHAKEOUT_WATCH_MS) {
           const curPnl = pos.currentPnlPercent ?? 0;
@@ -3396,7 +3421,7 @@ export class FlashSyndicateRunner {
         }
 
         if (elapsedSec >= effectiveHardTimeout || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
-          const reasonTag = elapsedSec >= effectiveHardTimeout ? `TIMEOUT_${effectiveHardTimeout}S` : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
+          const reasonTag = elapsedSec >= effectiveHardTimeout ? holdExitReason(def.hardTimeoutSeconds, pos.adaptiveGuard) : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
           this.logActivity(`⏰ [${def.name} BG] ${reasonTag} TERCAPAI untuk ${pos.symbol} (hold=${elapsedSec}s, pool=${poolAgeSec}s)! Mengecek kuotasi exit AMM...`, pos.laneId);
           const currentPrice = pos.currentPriceUsd || pos.peakPriceUsd || pos.entryPriceUsd;
           const pnlPercent = ((currentPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
@@ -3524,15 +3549,13 @@ export class FlashSyndicateRunner {
           }
 
           if ((!pos.tokenName || pos.symbol === 'SYNDICATE') && elapsedSec >= 4) {
-            void fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`)
-              .then(r => r.json())
-              .then(d => {
-                const pair = d?.pairs?.[0];
-                if (pair?.baseToken?.symbol) {
-                  pos.symbol = pair.baseToken.symbol;
-                  if (pair.baseToken.name) pos.tokenName = pair.baseToken.name;
-                }
-              }).catch(() => {});
+            void this.metadataStore.resolve(this.page, mint).then((metadata: any) => {
+              if (symbolKey(metadata?.symbol)) {
+                pos.symbol = metadata.symbol;
+                pos.tokenName = metadata.name || metadata.symbol;
+                if (pos.laneId === 'lane5') this.guardStore.resolveSymbol(mint, metadata.symbol);
+              }
+            }).catch(() => {});
           }
         }
 
@@ -3603,6 +3626,10 @@ export class FlashSyndicateRunner {
         this.logActivity(`[TICK ${def.tag}] +${elapsedSec}s | ${pos.symbol} | Price: $${currentPriceUsd.toFixed(8)} | PnL: ${sign}${pnlPercent.toFixed(1)}% (${sign}$${pnlUsd.toFixed(2)}) | Peak: +${pos.peakPnlPercent.toFixed(1)}%`, pos.laneId);
         this.persistMultiLaneState();
       }
+    }
+
+    if (pos.laneId === 'lane5' && pos.adaptiveGuard?.enabled && elapsedSec >= effectiveHoldSeconds(def.hardTimeoutSeconds, pos.adaptiveGuard)) {
+      return holdExitReason(def.hardTimeoutSeconds, pos.adaptiveGuard);
     }
 
     if (pnlPercent >= def.tpPercent) {
@@ -3780,6 +3807,7 @@ export class FlashSyndicateRunner {
     const def = LANES[laneId];
     const exitTime = Date.now();
     const policyAudit = laneId === 'lane5' ? {
+      adaptiveGuard: pos.adaptiveGuard ? structuredClone(pos.adaptiveGuard) : undefined,
       adaptivePolicyEntry: pos.adaptivePolicyEntry,
       adaptivePolicyExit: captureTradePolicy(this.adaptivePolicy, exitTime),
       adaptivePolicyTimeline: (pos.adaptivePolicyTimeline || []).map(p => ({ ...p })),
@@ -4048,6 +4076,7 @@ export class FlashSyndicateRunner {
 
     this.persistMultiLaneState();
     if (laneId === 'lane5') {
+      this.guardStore.exit(record);
       this.triggerAutoPromoteAsync(`POST_TRADE:${pos.symbol}`);
     }
 

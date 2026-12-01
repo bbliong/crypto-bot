@@ -3,6 +3,8 @@ import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 import { buildTradePolicyAudit } from './flash-trade-policy-audit.mjs';
+import { readJson, enrichTrade } from './flash-metadata.mjs';
+import { guardConfig } from './flash-adaptive-guards.mjs';
 
 const PORT = Number(process.env.FLASH_DASHBOARD_PORT ?? 4193);
 const ROOT = process.cwd();
@@ -145,8 +147,10 @@ const server = createServer(async (req, res) => {
       emptyAccountsCount: 0,
       sessionReady: false,
     });
+    const metadataCache = readJson(join(DATA_DIR, 'token-metadata-cache.json'));
+    const adaptiveGuards = { config: guardConfig(DATA_DIR), pending: readJson(join(DATA_DIR, 'adaptive-guard-state.json')).pendingPostRug || null };
     const policyHistory = safeReadJsonl(POLICY_HISTORY_FILE, { deduplicateTrades: false });
-    const trades = safeReadJsonl(TRADES_FILE).reverse().map(trade => trade.laneId === 'lane5'
+    const trades = safeReadJsonl(TRADES_FILE).reverse().map(trade => enrichTrade(trade, metadataCache)).map(trade => trade.laneId === 'lane5'
       ? { ...trade, adaptivePolicyAudit: buildTradePolicyAudit(trade, policyHistory) } : trade);
     const recentLogs = safeReadLastLogs(LOG_FILE, 60);
     const adaptivePolicy = safeReadJson(POLICY_FILE, multiState.adaptivePolicy || null);
@@ -168,6 +172,7 @@ const server = createServer(async (req, res) => {
         multiState,
         adaptivePolicy,
         adaptiveHistory,
+        adaptiveGuards,
         trades,
         recentLogs,
         timestamp: Date.now(),
@@ -1608,7 +1613,7 @@ function renderFullGoldenStyleDashboardHtml() {
         const subEl = document.getElementById('l5-param-sub');
         if (subEl) {
           const trailTxt = pol.trailingTriggerPercent ? (' · Trail +' + pol.trailingTriggerPercent + '%/-' + pol.trailingDistancePercent + '%') : ' · No-Trail';
-          subEl.innerText = 'TP +' + (pol.tpPercent || 22) + '%' + trailTxt + ' · Cap ' + (pol.maxPoolAgeSeconds || 34) + 's · Gate ' + (pol.wsGateMaxPoolAgeSeconds || 35) + 's';
+          subEl.innerText = 'TP +' + (pol.tpPercent || 22) + '%' + trailTxt + ' · Cap ' + (pol.maxPoolAgeSeconds || 34) + 's · Gate ' + (pol.wsGateMaxPoolAgeSeconds || 35) + 's' + (data.adaptiveGuards?.config?.enabled ? ' · Pengaman simbol pertama 90s / setelah rugpull 60s' : '');
         }
       }
 
@@ -1808,13 +1813,23 @@ function renderFullGoldenStyleDashboardHtml() {
       const estimated = audit.entry.source !== 'recorded' || audit.exit.source !== 'recorded' ||
         (audit.changes || []).some(item => item.source !== 'recorded');
       const caption = estimated ? 'Perkiraan historis' : 'Snapshot tersimpan';
+      const guard = trade.adaptiveGuard;
+      const guardLabel = !guard ? 'Trade sebelum pencatatan pengaman' : !guard.enabled ? 'Pengaman tidak aktif pada trade ini' :
+        [guard.firstSymbol ? 'Simbol pertama: 90s' : '', guard.postRug ? 'Setelah rugpull: 60s' : ''].filter(Boolean).join(' · ') || 'Tanpa batas tambahan';
+      const hold = function(item) {
+        const dynamic = item && item.policy && item.policy.hardTimeoutSeconds;
+        return dynamic ? Math.min(Number(dynamic), guard && guard.enabled && guard.capSeconds ? guard.capSeconds : Infinity) + 's' : '?';
+      };
+      const guardHtml = '<div style="margin-top:8px;color:#fbbf24;">' + guardLabel +
+        (guard && guard.enabled ? '<br>Hold efektif entry: ' + hold(audit.entry) + ' · Exit: ' + hold(audit.exit) +
+          (guard.trigger ? '<br>Pemicu: ' + escapeHtml(String(guard.trigger.symbol || '')) + ' ' + escapeHtml(String(guard.trigger.mint || '')) : '') : '') + '</div>';
       const changes = (audit.changes || []).map(function(item) {
         return phase('Perubahan rules', item, item.policy.capturedAtMs);
       }).join('');
       return '<details class="trade-policy-details" data-policy-key="' + escapeHtml(trade.mint + ':' + trade.entryTime) + '" style="min-width:250px; max-width:380px; font-size:11px; line-height:1.6;">' +
         '<summary style="cursor:pointer; color:#38bdf8;">' + caption + ' · ' + (audit.changes || []).length + ' perubahan' +
         '<div style="color:#cbd5e1;">' + rules(audit.exit.policy) + '</div></summary>' +
-        phase('Saat entry', audit.entry, trade.entryTime) + changes +
+        guardHtml + phase('Saat entry', audit.entry, trade.entryTime) + changes +
         phase('Saat exit dipicu', audit.exit, trade.exitTime) +
         (estimated ? '<div style="margin-top:8px; color:#fbbf24;">Trade lama: dicocokkan dengan waktu penyimpanan policy; waktu worker memuatnya dapat berbeda.</div>' : '') +
         '</details>';
