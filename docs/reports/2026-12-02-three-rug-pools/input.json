@@ -1,0 +1,4951 @@
+{
+  "cases": [
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "symbol": "geeg",
+      "suppliedPool": "D3MmNaFRh8btwbeE6JDFGFQXAP18L3Vdt41vrPgUwkde",
+      "initialGenesisSignature": "2BhvtRUmoiVM4yJKxqqDULxupEgrCfmxSeM4qZxCoyhrmfuVrd2Er3WEkL7GfgBhZ5s7Ts7zCPVwYoM2DkAxj5PN",
+      "paperTrade": {
+        "laneId": "lane5",
+        "laneName": "🧠 Lane 5: AI Adaptive Regime",
+        "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+        "symbol": "geeg",
+        "tokenName": "geeg",
+        "wallet": "F2yWctiAKCa3EDCsXUgTQfHd1r3u5VpaWsDymkDGxqt6",
+        "entryTime": 1796073328455,
+        "exitTime": 1796073457986,
+        "elapsedSeconds": 129,
+        "entryPriceUsd": 7.689940268819453e-05,
+        "exitPriceUsd": 0,
+        "stakeUsd": 0.5,
+        "stakeSol": 0.00703,
+        "pnlPercent": -100,
+        "pnlUsd": -0.5,
+        "pnlSol": -0.007,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "dryRun": true,
+        "isRealTrade": false,
+        "reclaimRentDone": false,
+        "priceSnapshots": [
+          {
+            "sec": 0,
+            "priceUsd": 7.689940268819453e-05,
+            "pnlPct": 0,
+            "source": "AMM"
+          },
+          {
+            "sec": 2,
+            "priceUsd": 7.733493834443156e-05,
+            "pnlPct": 0.57,
+            "source": "AMM"
+          },
+          {
+            "sec": 4,
+            "priceUsd": 7.914026181321357e-05,
+            "pnlPct": 2.91,
+            "source": "AMM"
+          },
+          {
+            "sec": 6,
+            "priceUsd": 8.095922605776591e-05,
+            "pnlPct": 5.28,
+            "source": "AMM"
+          },
+          {
+            "sec": 8,
+            "priceUsd": 7.996422137148533e-05,
+            "pnlPct": 3.99,
+            "source": "AMM"
+          },
+          {
+            "sec": 10,
+            "priceUsd": 7.888326885811295e-05,
+            "pnlPct": 2.58,
+            "source": "AMM"
+          },
+          {
+            "sec": 12,
+            "priceUsd": 8.498391591676295e-05,
+            "pnlPct": 10.51,
+            "source": "AMM"
+          },
+          {
+            "sec": 14,
+            "priceUsd": 8.749421310542174e-05,
+            "pnlPct": 13.78,
+            "source": "AMM"
+          },
+          {
+            "sec": 16,
+            "priceUsd": 8.729008990509426e-05,
+            "pnlPct": 13.51,
+            "source": "AMM"
+          },
+          {
+            "sec": 18,
+            "priceUsd": 8.699356597256642e-05,
+            "pnlPct": 13.13,
+            "source": "AMM"
+          },
+          {
+            "sec": 20,
+            "priceUsd": 9.040730685582218e-05,
+            "pnlPct": 17.57,
+            "source": "AMM"
+          },
+          {
+            "sec": 22,
+            "priceUsd": 8.66629824728407e-05,
+            "pnlPct": 12.7,
+            "source": "AMM"
+          },
+          {
+            "sec": 24,
+            "priceUsd": 9.021415575131086e-05,
+            "pnlPct": 17.31,
+            "source": "AMM"
+          },
+          {
+            "sec": 26,
+            "priceUsd": 7.591598796185343e-05,
+            "pnlPct": -1.28,
+            "source": "AMM"
+          },
+          {
+            "sec": 28,
+            "priceUsd": 7.597506255160084e-05,
+            "pnlPct": -1.2,
+            "source": "AMM"
+          },
+          {
+            "sec": 30,
+            "priceUsd": 7.659745511049427e-05,
+            "pnlPct": -0.39,
+            "source": "AMM"
+          },
+          {
+            "sec": 32,
+            "priceUsd": 7.619429491799674e-05,
+            "pnlPct": -0.92,
+            "source": "AMM"
+          },
+          {
+            "sec": 34,
+            "priceUsd": 7.782208799668733e-05,
+            "pnlPct": 1.2,
+            "source": "AMM"
+          },
+          {
+            "sec": 36,
+            "priceUsd": 7.585145891076787e-05,
+            "pnlPct": -1.36,
+            "source": "AMM"
+          },
+          {
+            "sec": 38,
+            "priceUsd": 7.703246535110522e-05,
+            "pnlPct": 0.17,
+            "source": "AMM"
+          },
+          {
+            "sec": 40,
+            "priceUsd": 7.776865892850577e-05,
+            "pnlPct": 1.13,
+            "source": "AMM"
+          },
+          {
+            "sec": 42,
+            "priceUsd": 7.836449565656204e-05,
+            "pnlPct": 1.91,
+            "source": "AMM"
+          },
+          {
+            "sec": 46,
+            "priceUsd": 7.922023438576598e-05,
+            "pnlPct": 3.02,
+            "source": "AMM"
+          },
+          {
+            "sec": 48,
+            "priceUsd": 8.166069135717178e-05,
+            "pnlPct": 6.19,
+            "source": "AMM"
+          },
+          {
+            "sec": 50,
+            "priceUsd": 8.030338717337308e-05,
+            "pnlPct": 4.43,
+            "source": "AMM"
+          },
+          {
+            "sec": 52,
+            "priceUsd": 8.247368344205223e-05,
+            "pnlPct": 7.25,
+            "source": "AMM"
+          },
+          {
+            "sec": 54,
+            "priceUsd": 8.106212123521325e-05,
+            "pnlPct": 5.41,
+            "source": "AMM"
+          },
+          {
+            "sec": 56,
+            "priceUsd": 8.624056371755621e-05,
+            "pnlPct": 12.15,
+            "source": "AMM"
+          },
+          {
+            "sec": 58,
+            "priceUsd": 8.569432406747018e-05,
+            "pnlPct": 11.44,
+            "source": "AMM"
+          },
+          {
+            "sec": 60,
+            "priceUsd": 8.414585950346776e-05,
+            "pnlPct": 9.42,
+            "source": "AMM"
+          },
+          {
+            "sec": 62,
+            "priceUsd": 8.783301681736191e-05,
+            "pnlPct": 14.22,
+            "source": "AMM"
+          },
+          {
+            "sec": 64,
+            "priceUsd": 8.594425241657205e-05,
+            "pnlPct": 11.76,
+            "source": "AMM"
+          },
+          {
+            "sec": 66,
+            "priceUsd": 8.790969976422024e-05,
+            "pnlPct": 14.32,
+            "source": "AMM"
+          },
+          {
+            "sec": 68,
+            "priceUsd": 9.051308796719225e-05,
+            "pnlPct": 17.7,
+            "source": "AMM"
+          },
+          {
+            "sec": 70,
+            "priceUsd": 9.092046997439786e-05,
+            "pnlPct": 18.23,
+            "source": "AMM"
+          },
+          {
+            "sec": 72,
+            "priceUsd": 9.384680697203041e-05,
+            "pnlPct": 22.04,
+            "source": "AMM"
+          },
+          {
+            "sec": 74,
+            "priceUsd": 9.402929568319141e-05,
+            "pnlPct": 22.28,
+            "source": "AMM"
+          },
+          {
+            "sec": 76,
+            "priceUsd": 9.177225190791918e-05,
+            "pnlPct": 19.34,
+            "source": "AMM"
+          },
+          {
+            "sec": 78,
+            "priceUsd": 9.636817794985235e-05,
+            "pnlPct": 25.32,
+            "source": "AMM"
+          },
+          {
+            "sec": 80,
+            "priceUsd": 9.520879983544832e-05,
+            "pnlPct": 23.81,
+            "source": "AMM"
+          },
+          {
+            "sec": 82,
+            "priceUsd": 9.740999085110256e-05,
+            "pnlPct": 26.67,
+            "source": "AMM"
+          },
+          {
+            "sec": 84,
+            "priceUsd": 9.239800188807133e-05,
+            "pnlPct": 20.15,
+            "source": "AMM"
+          },
+          {
+            "sec": 86,
+            "priceUsd": 8.898021946467714e-05,
+            "pnlPct": 15.71,
+            "source": "AMM"
+          },
+          {
+            "sec": 88,
+            "priceUsd": 8.917895137680624e-05,
+            "pnlPct": 15.97,
+            "source": "AMM"
+          },
+          {
+            "sec": 90,
+            "priceUsd": 9.107208396909151e-05,
+            "pnlPct": 18.43,
+            "source": "AMM"
+          },
+          {
+            "sec": 92,
+            "priceUsd": 9.352420485923459e-05,
+            "pnlPct": 21.62,
+            "source": "AMM"
+          },
+          {
+            "sec": 94,
+            "priceUsd": 9.383725704226372e-05,
+            "pnlPct": 22.03,
+            "source": "AMM"
+          },
+          {
+            "sec": 96,
+            "priceUsd": 9.679806038048209e-05,
+            "pnlPct": 25.88,
+            "source": "AMM"
+          },
+          {
+            "sec": 98,
+            "priceUsd": 9.689259975458567e-05,
+            "pnlPct": 26,
+            "source": "AMM"
+          },
+          {
+            "sec": 100,
+            "priceUsd": 9.856842136840968e-05,
+            "pnlPct": 28.18,
+            "source": "AMM"
+          },
+          {
+            "sec": 102,
+            "priceUsd": 0.0001001955626851946,
+            "pnlPct": 30.29,
+            "source": "AMM"
+          },
+          {
+            "sec": 104,
+            "priceUsd": 9.763339418553306e-05,
+            "pnlPct": 26.96,
+            "source": "AMM"
+          },
+          {
+            "sec": 106,
+            "priceUsd": 9.995613494457288e-05,
+            "pnlPct": 29.98,
+            "source": "AMM"
+          },
+          {
+            "sec": 108,
+            "priceUsd": 0.00010177858757908837,
+            "pnlPct": 32.35,
+            "source": "AMM"
+          },
+          {
+            "sec": 110,
+            "priceUsd": 9.927427180820212e-05,
+            "pnlPct": 29.1,
+            "source": "AMM"
+          },
+          {
+            "sec": 112,
+            "priceUsd": 0.0001010544446633053,
+            "pnlPct": 31.41,
+            "source": "AMM"
+          },
+          {
+            "sec": 114,
+            "priceUsd": 0.00010451485508878484,
+            "pnlPct": 35.91,
+            "source": "AMM"
+          },
+          {
+            "sec": 116,
+            "priceUsd": 9.982422788787789e-05,
+            "pnlPct": 29.81,
+            "source": "AMM"
+          },
+          {
+            "sec": 118,
+            "priceUsd": 9.818551201923636e-05,
+            "pnlPct": 27.68,
+            "source": "AMM"
+          },
+          {
+            "sec": 120,
+            "priceUsd": 9.93398840475139e-05,
+            "pnlPct": 29.18,
+            "source": "AMM"
+          },
+          {
+            "sec": 122,
+            "priceUsd": 9.98707294819983e-05,
+            "pnlPct": 29.87,
+            "source": "AMM"
+          },
+          {
+            "sec": 124,
+            "priceUsd": 0.00010174649100164892,
+            "pnlPct": 32.31,
+            "source": "AMM"
+          },
+          {
+            "sec": 126,
+            "priceUsd": 0.00010902414302151334,
+            "pnlPct": 41.78,
+            "source": "AMM"
+          },
+          {
+            "sec": 128,
+            "priceUsd": 0.0001085824456729341,
+            "pnlPct": 41.2,
+            "source": "AMM"
+          }
+        ],
+        "distributionWaitSeconds": 24,
+        "entryClassification": "⚡ WS CONFIRMED (+24s)",
+        "simRouterStakeUsd": 5,
+        "simRouterEntryPriceUsd": 7.694403740863233e-05,
+        "simRouterExitPriceUsd": 0,
+        "simRouterPnlPercent": -100,
+        "simRouterPnlUsd": -5
+      },
+      "pool": "4kEr8Y2GbUcHupjwEy43tapesaN2A9HxkGePA7EAfJxM",
+      "creator": "BoqttVXZ8miUBWqAozsbJ1RfFEXXVow6C9VkgNJotKqw",
+      "mainGenesisSignature": "4JLaRCNAQya2pkGcN3jT2cvBUhAV1i4jhrwumVY79uzUJMCRwmjHwBiJNSUcXW3111YRoF5e83z1g2MH2cQWW2qB",
+      "drainSignature": "4mz5fc6VBqo8KvzMQc2XErndR7ZHnd8MdNrRe6Gz4XLwU1zU7Kx99uFrnsTcvfongye7oRqJLjLV183szqtkMSFb",
+      "whaleSignatures": [
+        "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"
+      ],
+      "liquidityScanSignatures": [
+        "46cvtbq4w1tkhXdatTKYx7RezniNzoThyfqCUAoeQ3Bpoyw4tWowpYcsPHnwhQbYyfY8BiMCeewetscAaLPzDift",
+        "4mz5fc6VBqo8KvzMQc2XErndR7ZHnd8MdNrRe6Gz4XLwU1zU7Kx99uFrnsTcvfongye7oRqJLjLV183szqtkMSFb"
+      ],
+      "liquidityScanNote": "Full first 90s plus terminal withdrawal; does not claim complete late pool activity.",
+      "leadSwapCountBeforeDrain": 0
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "symbol": "geeg",
+      "suppliedPool": "GnRiiGwkMqA2fXbKaDzbF98gkCFLEB2wM2bQx9WZtJUf",
+      "initialGenesisSignature": "3z4rHijiVFdcXSRY3aWx4Jxc2sFyNWo8y74HjRk1okLcHkjGMc23Z5FV8U3QhZeedNHbjjDKyxpFAci6LKXiG91z",
+      "paperTrade": {
+        "laneId": "lane5",
+        "laneName": "🧠 Lane 5: AI Adaptive Regime",
+        "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+        "symbol": "geeg",
+        "tokenName": "geeg",
+        "wallet": "F2yWctiAKCa3EDCsXUgTQfHd1r3u5VpaWsDymkDGxqt6",
+        "entryTime": 1796074100515,
+        "exitTime": 1796074239368,
+        "elapsedSeconds": 138,
+        "entryPriceUsd": 7.525720902433495e-05,
+        "exitPriceUsd": 0,
+        "stakeUsd": 0.5,
+        "stakeSol": 0.00704,
+        "pnlPercent": -100,
+        "pnlUsd": -0.5,
+        "pnlSol": -0.007,
+        "exitReason": "RUGPULL_EMERGENCY_LP_REMOVE",
+        "dryRun": true,
+        "isRealTrade": false,
+        "reclaimRentDone": false,
+        "priceSnapshots": [
+          {
+            "sec": 0,
+            "priceUsd": 7.525720902433495e-05,
+            "pnlPct": 0,
+            "source": "AMM"
+          },
+          {
+            "sec": 2,
+            "priceUsd": 8.197321593924426e-05,
+            "pnlPct": 8.92,
+            "source": "AMM"
+          },
+          {
+            "sec": 4,
+            "priceUsd": 8.457764257050463e-05,
+            "pnlPct": 12.38,
+            "source": "AMM"
+          },
+          {
+            "sec": 6,
+            "priceUsd": 8.481555574999753e-05,
+            "pnlPct": 12.7,
+            "source": "AMM"
+          },
+          {
+            "sec": 8,
+            "priceUsd": 8.603731997044665e-05,
+            "pnlPct": 14.32,
+            "source": "AMM"
+          },
+          {
+            "sec": 10,
+            "priceUsd": 8.784077715311698e-05,
+            "pnlPct": 16.72,
+            "source": "AMM"
+          },
+          {
+            "sec": 12,
+            "priceUsd": 9.131691069432047e-05,
+            "pnlPct": 21.34,
+            "source": "AMM"
+          },
+          {
+            "sec": 14,
+            "priceUsd": 9.398545671156191e-05,
+            "pnlPct": 24.89,
+            "source": "AMM"
+          },
+          {
+            "sec": 16,
+            "priceUsd": 9.135493147705863e-05,
+            "pnlPct": 21.39,
+            "source": "AMM"
+          },
+          {
+            "sec": 18,
+            "priceUsd": 8.112475818342557e-05,
+            "pnlPct": 7.8,
+            "source": "AMM"
+          },
+          {
+            "sec": 20,
+            "priceUsd": 7.55915363510504e-05,
+            "pnlPct": 0.44,
+            "source": "AMM"
+          },
+          {
+            "sec": 22,
+            "priceUsd": 8.023555978465775e-05,
+            "pnlPct": 6.62,
+            "source": "AMM"
+          },
+          {
+            "sec": 24,
+            "priceUsd": 7.983563485430641e-05,
+            "pnlPct": 6.08,
+            "source": "AMM"
+          },
+          {
+            "sec": 26,
+            "priceUsd": 8.25210033199661e-05,
+            "pnlPct": 9.65,
+            "source": "AMM"
+          },
+          {
+            "sec": 28,
+            "priceUsd": 8.488114732624237e-05,
+            "pnlPct": 12.79,
+            "source": "AMM"
+          },
+          {
+            "sec": 30,
+            "priceUsd": 8.532930796031245e-05,
+            "pnlPct": 13.38,
+            "source": "AMM"
+          },
+          {
+            "sec": 32,
+            "priceUsd": 8.490160579831102e-05,
+            "pnlPct": 12.82,
+            "source": "AMM"
+          },
+          {
+            "sec": 34,
+            "priceUsd": 8.237790100167668e-05,
+            "pnlPct": 9.46,
+            "source": "AMM"
+          },
+          {
+            "sec": 36,
+            "priceUsd": 7.926316681408597e-05,
+            "pnlPct": 5.32,
+            "source": "AMM"
+          },
+          {
+            "sec": 38,
+            "priceUsd": 7.921916535257926e-05,
+            "pnlPct": 5.26,
+            "source": "AMM"
+          },
+          {
+            "sec": 40,
+            "priceUsd": 7.73165606008456e-05,
+            "pnlPct": 2.74,
+            "source": "AMM"
+          },
+          {
+            "sec": 42,
+            "priceUsd": 7.711298848185536e-05,
+            "pnlPct": 2.47,
+            "source": "AMM"
+          },
+          {
+            "sec": 44,
+            "priceUsd": 7.87342828385421e-05,
+            "pnlPct": 4.62,
+            "source": "AMM"
+          },
+          {
+            "sec": 46,
+            "priceUsd": 7.854015714817368e-05,
+            "pnlPct": 4.36,
+            "source": "AMM"
+          },
+          {
+            "sec": 48,
+            "priceUsd": 7.885715723247051e-05,
+            "pnlPct": 4.78,
+            "source": "AMM"
+          },
+          {
+            "sec": 50,
+            "priceUsd": 8.107387645503622e-05,
+            "pnlPct": 7.73,
+            "source": "AMM"
+          },
+          {
+            "sec": 52,
+            "priceUsd": 8.393684802535078e-05,
+            "pnlPct": 11.53,
+            "source": "AMM"
+          },
+          {
+            "sec": 54,
+            "priceUsd": 8.384810071954279e-05,
+            "pnlPct": 11.42,
+            "source": "AMM"
+          },
+          {
+            "sec": 56,
+            "priceUsd": 8.500076843585198e-05,
+            "pnlPct": 12.95,
+            "source": "AMM"
+          },
+          {
+            "sec": 58,
+            "priceUsd": 8.643135764659071e-05,
+            "pnlPct": 14.85,
+            "source": "AMM"
+          },
+          {
+            "sec": 60,
+            "priceUsd": 8.727598348854988e-05,
+            "pnlPct": 15.97,
+            "source": "AMM"
+          },
+          {
+            "sec": 62,
+            "priceUsd": 9.09526046313742e-05,
+            "pnlPct": 20.86,
+            "source": "AMM"
+          },
+          {
+            "sec": 64,
+            "priceUsd": 9.209239030616355e-05,
+            "pnlPct": 22.37,
+            "source": "AMM"
+          },
+          {
+            "sec": 66,
+            "priceUsd": 8.775290984640215e-05,
+            "pnlPct": 16.6,
+            "source": "AMM"
+          },
+          {
+            "sec": 68,
+            "priceUsd": 8.775448148861822e-05,
+            "pnlPct": 16.61,
+            "source": "AMM"
+          },
+          {
+            "sec": 70,
+            "priceUsd": 8.733188000629216e-05,
+            "pnlPct": 16.04,
+            "source": "AMM"
+          },
+          {
+            "sec": 72,
+            "priceUsd": 8.655309889100187e-05,
+            "pnlPct": 15.01,
+            "source": "AMM"
+          },
+          {
+            "sec": 74,
+            "priceUsd": 9.111307487697182e-05,
+            "pnlPct": 21.07,
+            "source": "AMM"
+          },
+          {
+            "sec": 76,
+            "priceUsd": 8.818399789532546e-05,
+            "pnlPct": 17.18,
+            "source": "AMM"
+          },
+          {
+            "sec": 78,
+            "priceUsd": 8.80493685820034e-05,
+            "pnlPct": 17,
+            "source": "AMM"
+          },
+          {
+            "sec": 80,
+            "priceUsd": 8.826718191919508e-05,
+            "pnlPct": 17.29,
+            "source": "AMM"
+          },
+          {
+            "sec": 82,
+            "priceUsd": 8.768205635777137e-05,
+            "pnlPct": 16.51,
+            "source": "AMM"
+          },
+          {
+            "sec": 84,
+            "priceUsd": 8.669191874795086e-05,
+            "pnlPct": 15.19,
+            "source": "AMM"
+          },
+          {
+            "sec": 86,
+            "priceUsd": 8.649504004672072e-05,
+            "pnlPct": 14.93,
+            "source": "AMM"
+          },
+          {
+            "sec": 88,
+            "priceUsd": 8.633514843066382e-05,
+            "pnlPct": 14.72,
+            "source": "AMM"
+          },
+          {
+            "sec": 90,
+            "priceUsd": 9.009252606561269e-05,
+            "pnlPct": 19.71,
+            "source": "AMM"
+          },
+          {
+            "sec": 92,
+            "priceUsd": 8.754029965453368e-05,
+            "pnlPct": 16.32,
+            "source": "AMM"
+          },
+          {
+            "sec": 94,
+            "priceUsd": 8.61695835327819e-05,
+            "pnlPct": 14.5,
+            "source": "AMM"
+          },
+          {
+            "sec": 96,
+            "priceUsd": 8.963569653636615e-05,
+            "pnlPct": 19.11,
+            "source": "AMM"
+          },
+          {
+            "sec": 98,
+            "priceUsd": 8.909763887164542e-05,
+            "pnlPct": 18.39,
+            "source": "AMM"
+          },
+          {
+            "sec": 100,
+            "priceUsd": 8.715900538991533e-05,
+            "pnlPct": 15.81,
+            "source": "AMM"
+          },
+          {
+            "sec": 102,
+            "priceUsd": 8.691505728513447e-05,
+            "pnlPct": 15.49,
+            "source": "AMM"
+          },
+          {
+            "sec": 104,
+            "priceUsd": 8.662941922331424e-05,
+            "pnlPct": 15.11,
+            "source": "AMM"
+          },
+          {
+            "sec": 106,
+            "priceUsd": 8.50645382331522e-05,
+            "pnlPct": 13.03,
+            "source": "AMM"
+          },
+          {
+            "sec": 108,
+            "priceUsd": 8.66333566165171e-05,
+            "pnlPct": 15.12,
+            "source": "AMM"
+          },
+          {
+            "sec": 110,
+            "priceUsd": 8.87723586588948e-05,
+            "pnlPct": 17.96,
+            "source": "AMM"
+          },
+          {
+            "sec": 112,
+            "priceUsd": 8.927814567193825e-05,
+            "pnlPct": 18.63,
+            "source": "AMM"
+          },
+          {
+            "sec": 114,
+            "priceUsd": 9.055438695953756e-05,
+            "pnlPct": 20.33,
+            "source": "AMM"
+          },
+          {
+            "sec": 116,
+            "priceUsd": 9.387674819344681e-05,
+            "pnlPct": 24.74,
+            "source": "AMM"
+          },
+          {
+            "sec": 118,
+            "priceUsd": 9.611598725581998e-05,
+            "pnlPct": 27.72,
+            "source": "AMM"
+          },
+          {
+            "sec": 120,
+            "priceUsd": 9.433248676491348e-05,
+            "pnlPct": 25.35,
+            "source": "AMM"
+          },
+          {
+            "sec": 122,
+            "priceUsd": 9.425580629598591e-05,
+            "pnlPct": 25.24,
+            "source": "AMM"
+          },
+          {
+            "sec": 124,
+            "priceUsd": 9.497128624363005e-05,
+            "pnlPct": 26.2,
+            "source": "AMM"
+          },
+          {
+            "sec": 126,
+            "priceUsd": 9.481464188450089e-05,
+            "pnlPct": 25.99,
+            "source": "AMM"
+          },
+          {
+            "sec": 128,
+            "priceUsd": 9.676633220209125e-05,
+            "pnlPct": 28.58,
+            "source": "AMM"
+          },
+          {
+            "sec": 130,
+            "priceUsd": 9.917294136596556e-05,
+            "pnlPct": 31.78,
+            "source": "AMM"
+          },
+          {
+            "sec": 132,
+            "priceUsd": 0.00010289456903775404,
+            "pnlPct": 36.72,
+            "source": "AMM"
+          },
+          {
+            "sec": 134,
+            "priceUsd": 0.00010148183446615072,
+            "pnlPct": 34.85,
+            "source": "AMM"
+          },
+          {
+            "sec": 136,
+            "priceUsd": 0.00010479934214341764,
+            "pnlPct": 39.25,
+            "source": "AMM"
+          },
+          {
+            "sec": 138,
+            "priceUsd": 0.00010138450114179317,
+            "pnlPct": 34.72,
+            "source": "AMM"
+          }
+        ],
+        "distributionWaitSeconds": 17,
+        "entryClassification": "⚡ WS CONFIRMED (+17s)",
+        "simRouterStakeUsd": 5,
+        "simRouterEntryPriceUsd": 7.531066197020673e-05,
+        "simRouterExitPriceUsd": 0,
+        "simRouterPnlPercent": -100,
+        "simRouterPnlUsd": -5
+      },
+      "pool": "3q5RHLLwz7FXzYDXv83kE7wwdzTr6a9dpMftXX3PzkaL",
+      "creator": "3ANbPy4x1kBnC55HX8xviFzbW2vjLyhY226V578SguyG",
+      "mainGenesisSignature": "4snVy4UrK1jYtmkVd5J7d19uE4yKq9oeebTJ7orVTXmZMRamgZcz4DfvAtz1W8JyMUJ9GMTPwxTQUqejvvRJ2ntt",
+      "drainSignature": "4Yk8Za7f8aNA7VuUDu9NCLaHm6DzVvpks9N2zJ9oTs45ix6vSJiLSRVzHdUT9RsTHiWNd8f6X23PpgMTzHhNNr5h",
+      "whaleSignatures": [
+        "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"
+      ],
+      "liquidityScanSignatures": [
+        "2j17umRMRojtbd2F7YZRXx5knGQ8kmKnjgv3wKYi2r8D8oDkmhJNDoN5b63UQJEC4xVdNBCWcdhyDLtP2Qt1s1h4",
+        "4Yk8Za7f8aNA7VuUDu9NCLaHm6DzVvpks9N2zJ9oTs45ix6vSJiLSRVzHdUT9RsTHiWNd8f6X23PpgMTzHhNNr5h"
+      ],
+      "liquidityScanNote": "Full first 90s plus terminal withdrawal; does not claim complete late pool activity.",
+      "leadSwapCountBeforeDrain": 0
+    },
+    {
+      "mint": "8tJCVkG4AZvBbuwVtWUGjPgxKkX8g38TC8ZhpWLVPid1",
+      "symbol": "jack",
+      "suppliedPool": "2KqLrwJDBzZ8gHhvKM7en7s8HGtxVg6t7NigBxHPs96g",
+      "initialGenesisSignature": "zc8maedjhFZ1dkj2iKWRHJDYTLkZEsohDG7QxDVo8R6cmWwvMJmwX7Ey1juqDn85KByZvHn6HKfHMjw2SmMgURx",
+      "paperTrade": {
+        "laneId": "lane5",
+        "laneName": "🧠 Lane 5: AI Adaptive Regime",
+        "mint": "8tJCVkG4AZvBbuwVtWUGjPgxKkX8g38TC8ZhpWLVPid1",
+        "symbol": "jack",
+        "tokenName": "noesis",
+        "wallet": "F2yWctiAKCa3EDCsXUgTQfHd1r3u5VpaWsDymkDGxqt6",
+        "entryTime": 1796097371175,
+        "exitTime": 1796097521458,
+        "elapsedSeconds": 150,
+        "entryPriceUsd": 0.0001456078547571932,
+        "exitPriceUsd": 0.0002038586461463514,
+        "stakeUsd": 0.5,
+        "stakeSol": 0.00677,
+        "pnlPercent": 39.93,
+        "pnlUsd": 0.2,
+        "pnlSol": 0.0027,
+        "exitReason": "TIMEOUT_150S",
+        "dryRun": true,
+        "isRealTrade": false,
+        "reclaimRentDone": false,
+        "priceSnapshots": [
+          {
+            "sec": 0,
+            "priceUsd": 0.0001456078547571932,
+            "pnlPct": 0,
+            "source": "AMM"
+          },
+          {
+            "sec": 2,
+            "priceUsd": 0.0001518141235791777,
+            "pnlPct": 4.26,
+            "source": "AMM"
+          },
+          {
+            "sec": 4,
+            "priceUsd": 0.0001554871362646573,
+            "pnlPct": 6.78,
+            "source": "AMM"
+          },
+          {
+            "sec": 6,
+            "priceUsd": 0.00016448615842903623,
+            "pnlPct": 12.97,
+            "source": "AMM"
+          },
+          {
+            "sec": 8,
+            "priceUsd": 0.00016222960078587746,
+            "pnlPct": 11.42,
+            "source": "AMM"
+          },
+          {
+            "sec": 10,
+            "priceUsd": 0.00016501049308121875,
+            "pnlPct": 13.33,
+            "source": "AMM"
+          },
+          {
+            "sec": 12,
+            "priceUsd": 0.00016804634687608087,
+            "pnlPct": 15.41,
+            "source": "AMM"
+          },
+          {
+            "sec": 14,
+            "priceUsd": 0.00016691055178273285,
+            "pnlPct": 14.63,
+            "source": "AMM"
+          },
+          {
+            "sec": 16,
+            "priceUsd": 0.00017462706507661175,
+            "pnlPct": 19.93,
+            "source": "AMM"
+          },
+          {
+            "sec": 18,
+            "priceUsd": 0.0001732442022452126,
+            "pnlPct": 18.98,
+            "source": "AMM"
+          },
+          {
+            "sec": 20,
+            "priceUsd": 0.00017656321704050284,
+            "pnlPct": 21.26,
+            "source": "AMM"
+          },
+          {
+            "sec": 22,
+            "priceUsd": 0.00018257632773470913,
+            "pnlPct": 25.39,
+            "source": "AMM"
+          },
+          {
+            "sec": 24,
+            "priceUsd": 0.00018602925955203635,
+            "pnlPct": 27.76,
+            "source": "AMM"
+          },
+          {
+            "sec": 26,
+            "priceUsd": 0.0001823536612807282,
+            "pnlPct": 25.24,
+            "source": "AMM"
+          },
+          {
+            "sec": 28,
+            "priceUsd": 0.00018666735998067256,
+            "pnlPct": 28.2,
+            "source": "AMM"
+          },
+          {
+            "sec": 30,
+            "priceUsd": 0.00018481864862343006,
+            "pnlPct": 26.93,
+            "source": "AMM"
+          },
+          {
+            "sec": 32,
+            "priceUsd": 0.00018764173523091052,
+            "pnlPct": 28.87,
+            "source": "AMM"
+          },
+          {
+            "sec": 34,
+            "priceUsd": 0.0001929329398678795,
+            "pnlPct": 32.5,
+            "source": "AMM"
+          },
+          {
+            "sec": 36,
+            "priceUsd": 0.0001934835297303859,
+            "pnlPct": 32.88,
+            "source": "AMM"
+          },
+          {
+            "sec": 38,
+            "priceUsd": 0.0001936807746578614,
+            "pnlPct": 33.02,
+            "source": "AMM"
+          },
+          {
+            "sec": 40,
+            "priceUsd": 0.00019325417631598722,
+            "pnlPct": 32.72,
+            "source": "AMM"
+          },
+          {
+            "sec": 42,
+            "priceUsd": 0.00019820816459333577,
+            "pnlPct": 36.12,
+            "source": "AMM"
+          },
+          {
+            "sec": 44,
+            "priceUsd": 0.00020554041377644213,
+            "pnlPct": 41.16,
+            "source": "AMM"
+          },
+          {
+            "sec": 46,
+            "priceUsd": 0.0002041023237645395,
+            "pnlPct": 40.17,
+            "source": "AMM"
+          },
+          {
+            "sec": 48,
+            "priceUsd": 0.0002069528811283308,
+            "pnlPct": 42.13,
+            "source": "AMM"
+          },
+          {
+            "sec": 50,
+            "priceUsd": 0.00020874107753427734,
+            "pnlPct": 43.36,
+            "source": "AMM"
+          },
+          {
+            "sec": 52,
+            "priceUsd": 0.00021757601848027968,
+            "pnlPct": 49.43,
+            "source": "AMM"
+          },
+          {
+            "sec": 54,
+            "priceUsd": 0.00022226160137779063,
+            "pnlPct": 52.64,
+            "source": "AMM"
+          },
+          {
+            "sec": 56,
+            "priceUsd": 0.0002190769204464466,
+            "pnlPct": 50.46,
+            "source": "AMM"
+          },
+          {
+            "sec": 58,
+            "priceUsd": 0.00022163621608487467,
+            "pnlPct": 52.21,
+            "source": "AMM"
+          },
+          {
+            "sec": 60,
+            "priceUsd": 0.0002275248892667557,
+            "pnlPct": 56.26,
+            "source": "AMM"
+          },
+          {
+            "sec": 62,
+            "priceUsd": 0.0002356513126512482,
+            "pnlPct": 61.84,
+            "source": "AMM"
+          },
+          {
+            "sec": 64,
+            "priceUsd": 0.00023387564190742685,
+            "pnlPct": 60.62,
+            "source": "AMM"
+          },
+          {
+            "sec": 66,
+            "priceUsd": 0.0002304531395494724,
+            "pnlPct": 58.27,
+            "source": "AMM"
+          },
+          {
+            "sec": 68,
+            "priceUsd": 0.0002255161601710069,
+            "pnlPct": 54.88,
+            "source": "AMM"
+          },
+          {
+            "sec": 70,
+            "priceUsd": 0.00022478942982454055,
+            "pnlPct": 54.38,
+            "source": "AMM"
+          },
+          {
+            "sec": 72,
+            "priceUsd": 0.00022299335714699467,
+            "pnlPct": 53.15,
+            "source": "AMM"
+          },
+          {
+            "sec": 74,
+            "priceUsd": 0.00022585084632938818,
+            "pnlPct": 55.11,
+            "source": "AMM"
+          },
+          {
+            "sec": 76,
+            "priceUsd": 0.00022392782342814822,
+            "pnlPct": 53.79,
+            "source": "AMM"
+          },
+          {
+            "sec": 78,
+            "priceUsd": 0.00021872593955888685,
+            "pnlPct": 50.22,
+            "source": "AMM"
+          },
+          {
+            "sec": 80,
+            "priceUsd": 0.00021857507485251296,
+            "pnlPct": 50.11,
+            "source": "AMM"
+          },
+          {
+            "sec": 82,
+            "priceUsd": 0.00021928414334493776,
+            "pnlPct": 50.6,
+            "source": "AMM"
+          },
+          {
+            "sec": 84,
+            "priceUsd": 0.00021580788587056483,
+            "pnlPct": 48.21,
+            "source": "AMM"
+          },
+          {
+            "sec": 86,
+            "priceUsd": 0.000216588683236137,
+            "pnlPct": 48.75,
+            "source": "AMM"
+          },
+          {
+            "sec": 88,
+            "priceUsd": 0.00020881607118321716,
+            "pnlPct": 43.41,
+            "source": "AMM"
+          },
+          {
+            "sec": 90,
+            "priceUsd": 0.00021195632492897832,
+            "pnlPct": 45.57,
+            "source": "AMM"
+          },
+          {
+            "sec": 92,
+            "priceUsd": 0.00021220198181749056,
+            "pnlPct": 45.74,
+            "source": "AMM"
+          },
+          {
+            "sec": 94,
+            "priceUsd": 0.00021100108651184526,
+            "pnlPct": 44.91,
+            "source": "AMM"
+          },
+          {
+            "sec": 96,
+            "priceUsd": 0.00020221900286891852,
+            "pnlPct": 38.88,
+            "source": "AMM"
+          },
+          {
+            "sec": 98,
+            "priceUsd": 0.00020038484308377953,
+            "pnlPct": 37.62,
+            "source": "AMM"
+          },
+          {
+            "sec": 100,
+            "priceUsd": 0.00019789551567155357,
+            "pnlPct": 35.91,
+            "source": "AMM"
+          },
+          {
+            "sec": 102,
+            "priceUsd": 0.00019571117078795428,
+            "pnlPct": 34.41,
+            "source": "AMM"
+          },
+          {
+            "sec": 104,
+            "priceUsd": 0.00019788878207148162,
+            "pnlPct": 35.91,
+            "source": "AMM"
+          },
+          {
+            "sec": 106,
+            "priceUsd": 0.00020675393093849936,
+            "pnlPct": 41.99,
+            "source": "AMM"
+          },
+          {
+            "sec": 108,
+            "priceUsd": 0.0002025278244240797,
+            "pnlPct": 39.09,
+            "source": "AMM"
+          },
+          {
+            "sec": 110,
+            "priceUsd": 0.00019878309744034468,
+            "pnlPct": 36.52,
+            "source": "AMM"
+          },
+          {
+            "sec": 112,
+            "priceUsd": 0.00019459082799503115,
+            "pnlPct": 33.64,
+            "source": "AMM"
+          },
+          {
+            "sec": 114,
+            "priceUsd": 0.00020001326787392183,
+            "pnlPct": 37.36,
+            "source": "AMM"
+          },
+          {
+            "sec": 116,
+            "priceUsd": 0.00020346878527707752,
+            "pnlPct": 39.74,
+            "source": "AMM"
+          },
+          {
+            "sec": 118,
+            "priceUsd": 0.00020595029763225027,
+            "pnlPct": 41.44,
+            "source": "AMM"
+          },
+          {
+            "sec": 120,
+            "priceUsd": 0.00020481955419644545,
+            "pnlPct": 40.67,
+            "source": "AMM"
+          },
+          {
+            "sec": 122,
+            "priceUsd": 0.0002008555625385061,
+            "pnlPct": 37.94,
+            "source": "AMM"
+          },
+          {
+            "sec": 124,
+            "priceUsd": 0.00020081853648304556,
+            "pnlPct": 37.92,
+            "source": "AMM"
+          },
+          {
+            "sec": 126,
+            "priceUsd": 0.00020319399609457434,
+            "pnlPct": 39.55,
+            "source": "AMM"
+          },
+          {
+            "sec": 128,
+            "priceUsd": 0.0002052859711430741,
+            "pnlPct": 40.99,
+            "source": "AMM"
+          },
+          {
+            "sec": 130,
+            "priceUsd": 0.00020914951847578436,
+            "pnlPct": 43.64,
+            "source": "AMM"
+          },
+          {
+            "sec": 132,
+            "priceUsd": 0.0002094167782691162,
+            "pnlPct": 43.82,
+            "source": "AMM"
+          },
+          {
+            "sec": 134,
+            "priceUsd": 0.00020747044720070075,
+            "pnlPct": 42.49,
+            "source": "AMM"
+          },
+          {
+            "sec": 136,
+            "priceUsd": 0.00020588641879589674,
+            "pnlPct": 41.4,
+            "source": "AMM"
+          },
+          {
+            "sec": 138,
+            "priceUsd": 0.00020295850665067288,
+            "pnlPct": 39.39,
+            "source": "AMM"
+          },
+          {
+            "sec": 140,
+            "priceUsd": 0.00020199828653547793,
+            "pnlPct": 38.73,
+            "source": "AMM"
+          },
+          {
+            "sec": 142,
+            "priceUsd": 0.0002001467826289415,
+            "pnlPct": 37.46,
+            "source": "AMM"
+          },
+          {
+            "sec": 144,
+            "priceUsd": 0.00020199920475366955,
+            "pnlPct": 38.73,
+            "source": "AMM"
+          },
+          {
+            "sec": 146,
+            "priceUsd": 0.00019968456325118888,
+            "pnlPct": 37.14,
+            "source": "AMM"
+          },
+          {
+            "sec": 148,
+            "priceUsd": 0.00019991479698906015,
+            "pnlPct": 37.3,
+            "source": "AMM"
+          },
+          {
+            "sec": 150,
+            "priceUsd": 0.00020402888671405784,
+            "pnlPct": 40.12,
+            "source": "AMM"
+          }
+        ],
+        "distributionWaitSeconds": 27,
+        "entryClassification": "⚡ WS CONFIRMED (+27s)",
+        "simRouterStakeUsd": 5,
+        "simRouterEntryPriceUsd": 0.00014693203118181945,
+        "simRouterExitPriceUsd": 0.00020375605559079304,
+        "simRouterPnlPercent": 38.67,
+        "simRouterPnlUsd": 1.93
+      },
+      "pool": "B9gocr3b3qZhkGdjEqPBKXHfrfaE7diEVd7Y9tbpKw9f",
+      "creator": "3ANbPy4x1kBnC55HX8xviFzbW2vjLyhY226V578SguyG",
+      "mainGenesisSignature": "4XyNH4aDDH4FkpLVrq5gXdGyTAV2Ni2aAqCGzrWdEtTU8kYacvRaRToFS1gsncHA1RsA1QhDbKVxhC532wK8cG8i",
+      "drainSignature": "2r9AFyxa8gApSwujfgCA3yDN2Ma9CoUSC6spxmXzCu58SFFZBEF4zosbg4NtbWxkcFdKass15nKWLigQgHq8gSaA",
+      "whaleSignatures": [
+        "7Wp6pDWz8pGjjDS774WweM7bjRS6mq4TtjdYMxmpZLLauzJFtSgqMYWSCFCmFpeeh3d5reXD5ZQqyv3hxUhTara",
+        "5LqSoDi3cNx64cqqip38KaH6MN7sUP22CJxDg4N5bT6tCAiYkCf75uFTP9kknDYjDFUPi3da3gx4jYXbpxdFnqae",
+        "54BtDiRXjAxa9BfJguk9jzDwpzJh79k1xPNbyJhcKfJnnxuep9xmRSHSu5HH1hk64PZc4EP99ZFqbH6vXykRPBN8",
+        "WBAU4uSuuE1qmJ1zgLPYwATBNKhDxQTH3jmn8b4jo6yCY5WpV3AEXytVoyQosH8AYryuMVFFhvpqKnHQNbYp7Ni",
+        "2ez1WAMHFEsYBcMpeq6xpiMmj4eb8WhNh4DQXyMTaDgQAVXVdxT3Jym9dgdK5gNcebZmV4kkB4zz2nwvcVsgLkJ1",
+        "3o9e2qfxsx2R2B4rBQ2Zrtrdc6Bg4jSarfbqFMWM8Uv53Uc5RbndRHcKsRd1dKXHWyDb4rjAxVmX8MW9VJMvLVJz",
+        "2EbHgk3HMWa3T5MnjM3JXJfqKBZnNtwwpYjm8wksoog52gw8MaDCNC4c4PZ4HTf3Pg3tLKBvJacE88oSFAWE4kFi",
+        "4vhUQwctj5ru7BugC8Zg2LLEtaitcCEq7wL32D9qJ3MMtMPrBB59tBCwNCnt9ZQtTMx2a5PUc1Pgs7fjdmhXq8Ct",
+        "31AYnuj1Hp2PXidipW5yzQATMxGmvsta4SJTgvv2get41xkfc3p6FBPsExeL357PAnpvGY3DUieJRYVUNhzgd5wJ",
+        "4rLp34A8fzWVogF6zvMKeUHDiZQxA524ryHMZs7s6XVz91aACGRJitzPbwr5ZW6XocgkMmzQwC28JFZjHNA8bLMy",
+        "44UXduH2vg4QmnqQThkvv8gny72LMmF4xvUK9jjgc3rPSugdBbigw4mNzRz6riJ26ZjezgXEHRHmxVQ5KNZF6fHi",
+        "4DXefrEhBU8Fp4Er8fe9hWZtkH5gUmcD4NABLxn1y7kkCSu2F3nxJ9UsNEFXiCzK1wUUTjuU3UuU7FmJiszRw7Cd",
+        "2R133yxaFCaMhypwTGqjYCB15MWrz6WAG1bCNyFNKpd3Rw49DmwwLCaTQFpro2jbXusqLP4ioymSA2fLYHWUvxMe",
+        "4VNXTsE33YGE8gBSXRoLRbFUzZGQDHLu3QD3LQSaUrbtgoELS5Aa1kYqXADhPbWwacebuEYp6Tt5hFEHcap8hL3K",
+        "3ibGJujkHVzqGJQ77Di5Pyc5i3T3DZor15Qxc5Uw1QZpLLmpwn7RYHDJczwjE2YFU3yNk81D7TjYaeAy7S96dhUZ",
+        "5BpynPP9UX2xKteMpoLc3sch9HCdYcaz7Bc8AvfmCMQAF1inxME5CzEXYCkCKUpCtSi8xxKkhijsf8cQdzuAoLXA",
+        "5V6X952w3xncXPQ5qrzMVqrSHXKUknArRHgeNqH5WKBSbqE3u4ED4nqbD1mx9xrDNLs7bFBtFGpwHNG97zobLm8h",
+        "3FDq15oAH79hutvuP2pcgTqd4mk9QfgRbD5M3dSSHwhEeeyh4thMG8CxTwV5p3MedxwFuf5FDCY93ghCD9kjLi4e",
+        "3xCjibXrjAUnNsqXbX9Nt19Ewjbpv8WoZrkcTJGB7YkSJs8vKu28rLmpJckksCA1KHuaekwsxstk1j7mkRCABRKL",
+        "5QRMDFpjQdEtxx7uiDT2HvFGnnmUFDBFQpYmWrwCdqcgPBpALwRZFZATpWCCYV6YnMUPd1Kct71fqRcdLbAaG113",
+        "AMdonXprytHhPyxGyZwYMJnPwYV5zn5odUhvEncxwnBjLQhEoTBbWovmeEmWiu7hLm2P2AvqabyEeVGd1VzaPMi",
+        "5DTXSG29g7sBvW79AJt64Zgen4A24yZfNfzQNJ3YPouJaifuXsNWKYHG2chzqJ24aEa5q4G5DvpYSk5x7nkEwnne",
+        "3U1M5JxrfCaPyFW7ewyusNq7V3dL1oxMUUf3rHKV5kYeDZdYXBmEYw1hTzvgS3DU529yYtLciMbudaxUT9TirEfX",
+        "ukxtnHMscVHB1QvckxfCmF3FEyh1YLAKcu5eNh3CbJRAjUcX5MhuHrnYbDTNbxZN52AazGsodiaAWwqs8BMDveG",
+        "5owQ9g61ECBv5VWhgpJcLXv1CXih913MXC3FhTk7Q8bH3EBiw9qKVkWpE8W7KfdLLrFF2PkH9KrouyVvopndwVM6",
+        "R6jcTZnHUQuUjwFYqWSzsSyzomyr4bWGhEoFZXEeM6zGrodsY5iUGwkNMAaUkEUbJpBGWQve7kUZKbnaQqJd2TG",
+        "5ibBEvHHLcB2ZhJ7ikHtxcVbaqV3JwBcLAJ9XehH7EwuwSdcaHbU4i5sDE4yYqF9hRFPXP3pMQw7efiCcBigeiZg",
+        "65XPhDGCMgLih9JMU9woy9i3xZSMnjWuSWDSWjBinc1fi8StiEDG2VxE1QPjSoWJAdMTGEdfzi3ZhNuAhAoi9PEj",
+        "1ZNFaiB22ZEDUXX4ty8GRQS9enwe6bgGrAyiND9qFYzjrPmj6v7zpTbdMVoadsKSaX4XC3TD38GwpAU2HTPMK26",
+        "4FuZMzaieDsJPLpsfps6o4q4oFb55vogFMHSiAP9DGY4vFDea3XfK8bDnQiEoPHjngesfJNy9RM4yohZeWnUTQms",
+        "4wbQ31ci9fTp49soEzjr5HoUPaiWUfg3WtSrJgdVYMUGaMVoCWUuqxWPnpwvgKnVZz65NtZ18ofWbpWzRRbWMETR",
+        "3NgDJJo8K3NprfXjHVdLAmzS2JBtri366SWw4NcahaZMpLPXXUt3JqVrZU9mMfjmLhBYTpoANGSaQ21kfJjTyo42",
+        "xE4VtuvzEiyt7FiZQe1SD3rwidjVTcSYibSS6oLrCWixiR5UGZZRBP8V71ZbHsmmCXaEeg1hWbpC5oD2kjrCcHp",
+        "eqzqqQnKpqVi3FKDxHc2R5DCFyFa1Gww8zcH1vpRjAJvV9SjRzXT6ALmRxGbuDcea5mtDgHMEHdva2rz2K3AGBS",
+        "5m7RqyHy8FMFCPZa8CYwVkZL8EqSA4oaszZG6oW4eLrURyQPoz2zC9SGu5QQ2aixdqPDo5MA8tf9tLmENpkxHTQL",
+        "2wMWuXE1jKG88ioDF8G1TPQ1SdqTWokpjBBJiYVijp5kdpLvDvg6gjy5icSojNZNmB6bopBoW1DMBVqouinSjgze",
+        "2vnczvB8684zDcaBUaoLDFkCKtueNHVVFwKmuMKMRHUASayGvpH2VwD373MCp4tGsMq4LcVxt9SdzHTxFijVMVCu",
+        "5J76Mtehec4piqUxyr8BJsomyzG66FfdXUefz9hTJJSoT1Q83tJhi6vQf22CKLhxBgeDktbQV33zt5UbBTBNnwBH",
+        "3qcaeRbihbcytkhCe6HLK8oR7XWarx9iJj7ta6KYqTNrGaJJiumQ3qua73av6DJc8TwuNnv3SE7HGAAWkp7GtydL",
+        "5Uhc8XSe3h6ZweZF5Hk7EaiFvdAUjzdsf3Ss9Zry46uuuhRhQurQoTzQiVRj5FfV2DBagKwdA98jsbNBvPoe9pmd",
+        "4BsKtHzdkReuD7qBryU75x6TdmirMVqicY5Cgx8p95XY59BhGfiKqTUqLQgA2LU5D9ExxEGH9c8NqA1QDDybGxX5",
+        "3wBcHsQcnKkoZ1no3hXddhFvk9QdEj7CZ5ikfrdb1kBnW1qZVrmY2QkAQ5qEztJyc1Jnv3uMJoLeAxXau7NBNssk",
+        "2dxJcGRStfx3Ub4TiEAdpijFgKx7rMe8e1G9qwmXtc8AkqtdoTi4bfAu543JaK5mKcPyxRwZH8RewGVx77akWk3p",
+        "2sCKuQ3NZygS25LDWru2qbPTB4SAHqPZyRjQmdpGXUNStHXcnPyS6ctecpQkKztKD4vZnh4akEDwPtfoqNHcBYfC",
+        "kCL4PNpqyRjMRdo8e3a5igeMWfg1dRxMcqx8X1WBRNGLRqryS9Vp7xPAbqdVuFAxxVmftvSV2MkkWcu9mhD7PKn",
+        "4UEytN4v2bXJfSVb4XDisWhHAvXKsyiBfoV1QDTJKVLWpZdG9Rk36V4Fr699m17t6HYTh6TXrihxQPtMCZHFSKhb",
+        "2uqsaiq9n3esHnuYfUGmp3jRW168woJpJPjQJpA4R2C6THpnhwZ3QWsytyE1bE3LXMM2kHH7d13r5xvZCBo3SnJR",
+        "2cKgUr4egMi1HcRN1BGQYMAC28jV7WpruH5mL833NMq8Hm849epMYsDr7LnfGfh4nZF1X6LdW4rYgM1hpPfotCXH",
+        "cmE7ttk7hhjqjgoaxvRTFgSR1CNici69jvGBAWXirQQnDWFssuSaQ984K1UN4mapMAWGEFkSJVApwzvg2JYYyNz",
+        "3wnUi3r2jVcGGYL6EkB74xwy6aPHYVJzNYTMxfuZfjDFUH7646gi5Dc7d6Z1EeG5GJe4yY2cYVzAjLq9Y1Pb3RXe",
+        "5zQpm6JtuKgiEVpWfQ2MHS29Cn4xT1HPR8scGBYZkZFKGsfg3MTa5xJYmUHyBnRuiVaoBQCckYabqeWWRDsHwqxe",
+        "2YSpdckR1nHLFxtNK6jpggikPNWJ7LENqTe85HHcyQMzpLim66fTBAcdcWVCobYpJrKsT7kNGEkSsGZcLq3Gxrpv",
+        "3Xn9mHTQXHWofbpx86NW3NNgXCGxkZ4CVuQJri418JiH83Gkt92TMwguj4RZnKmxXDMsg75DJgRC4CNUiLw12GbQ",
+        "4NQCVAupkXL2CBrB7a8weJZ3i9Ah8LQDwxaJiRr9ntqp2UjqGFTT1EARZUiu7iDFqnYH1ZPBdLBLTqMY2rTzuaS6",
+        "4fBtxrvcG6eKgfC46AibnFjbPQG2CunCdptCsV21JCPKjgL8cbRLEETNgqQmtg7XqE2T5gZu1iyBLkaCXJPwapuP",
+        "2YmqEkj9zrhpEYGtVFLZswMu3qxz7mt6p9cFmnUYgWAUNcg75j5FidecCSqoztykubSnRN1Kozk15guv8KZR3Unw",
+        "2tKYUeZ2DZNDhPmHDBEhwpY2rV7B8YbZZfhHJYN9Lwysq3zEn2VbB7WKm1hCWLTcve3zGQT8FJdyA79c5yKyu8vk",
+        "3RKdyMLMtiEsKrterPApN8jPVqWh7gnYG7zh76rBQBgxze5UYZhDvTzPHNmFyiceLczJVR2ki5FXEzRb8WCJyBUJ",
+        "4RiiChfAQFj5oZgFnqz5WRCmW91d8HrWRWFz6b9aWGpGU9gwT5CvJCjFo4EmdwKp8NpaBM2XfJbM55KznRB6Y7Ax",
+        "mv9PwaWd1JQAuGoB2dgzDQv7bEoW5JFzEjDJhKkx2cjAdpmdEyAZEajfJk7BaPUbFNvN1cNG2dEZpVg2mrKsiYj",
+        "UWJwDp75wrEeChVELrYuahCVb8dZNk1LrSoWFSS5kn71G3dGT4NKvLfySouE9kVTWFCHipPMDU7fQEUPNBY4Apr",
+        "2CUu2XsyXwgrB8VbucUj3cF7a3fvCXsaethb4dW45HViX6VKsjdHMbnbZqFXyr9tK96hzydy1tuowKnAhfc2zGMK",
+        "2drEi93f34fPQcSpRskXvvpDFXAGtXXQTjrHMAsUKdi5vkeFkhTV4AewT5AxRTd8XevMgPM1NDHB3uogibpgPkHZ",
+        "51JCBHvwffo1ZBFXVM1cb5Mnfw4xQKTFtu43etHLwxkhBeEFccKh6QMMwpwcukMJqsBFT193CsvMvZYq1wprD3up",
+        "5Ag7EdhdefjhbNgTLME6pzrLqsshqoud6EnNyCnPV35XahCe2pEJy4U82Bm2EySgpqwDKNLxG9BS9BRBLqLTxfmV",
+        "2M8NmgTHnkDZG41iHcqv9bg9wfCHf7URE3b5y4337cVRgQC6qXuyShCETtCM4Hg9LYq3ErXvsEX3ggt62nrCQt6Q",
+        "2f3rzSHZ2hNmJzmAanx6rmT4U5PkUt73poA3yuw78AGDnjQqScjN9ANigrgekP52czz1hRtiWoLgLgXs1D1dFXLK",
+        "4ixRdZsJyiDWagriS4wJtTi6eJBegHqywvuPEGC6DF5586qZZSpuEUSpaUskTe6MwkjsnZqcrVJCT2A18ecfkgSd",
+        "Hf5LKA2bTgWD778QiqKAvAb8PAz1EJxCco37ZTjAc7nVdyx6ndUDiwTdo5x49LPAbrKW451Kf2hUfSrNDZW72MU",
+        "593kjS83YZhkuYV6y9UviETxb7LMb5s5U6SxMgnpQBQV7GRAG1AHtf4a45HhPyJKZh7ocNP1kZdUnK3FkBhRweyu",
+        "PLMDJrqPQ6maBBECu4q2eq8V8ewdJumXn433A2BzB7vFshtWmCUyHG6cys4bbSkNbMJbVBK1RndGfr6us3eg9tr",
+        "Wa4epEc3dvNuEyT8LP5qxqNg75Jq7RiZ8WteLg9vrUu6Xemp5HnFSLg4g1QL5ucYsQqWvtFQPcRZ24d9pJVJ8Yy",
+        "2v7GDfR1N9BVXM7LM4wZef3A4rtuzhDt762YSdNypfnGnLPkkL1fdiS11LWLsDCZa4jGwETgf9kWYDQP65NWjFcW",
+        "4hSQBGJMXku81eyCzffbX4YwweTTx48nLHq75dE5BPq7zHJvXgyqbi7yDXBgmRi5QMHcD9z9xTJMC7JYE1BSRCVL",
+        "4u6rEGxMZZjM6c1TpbGy5AcrSwBqpq4mziKB2WigcXECdVauutkLtZaLAHJSJFbFxHSKaGYN26uxW3qJCLRasd4p",
+        "2TCgMXTYYZcBctW3zuamPNY5CaSg4yYfdhevFwWVgpZDPSUMYVuPbFB9oeL1k2g6EVKeX4SCa54t46pkXZm2BACZ",
+        "5pRAXa5dvy8ydTGARE53ubB21VYXrTqNR1R3dVJDXxJ99cAuDDD73eUXe1FgzGFQhs8ePGpyRS23wSF1gfVJ1caQ",
+        "5htg7gbdaPrMF5go216BmbKq9nXQNUr9jpmsNa77Zema29kWNAsSt4b9QufmkE7qVQLSRxeuQ8PGor1ZuStrMZn7",
+        "3TrR9NnEJbToeWk47Ccsy4saNrcedVxZ8WKoBgArbfgiNi2nD1w5mhKMDuxEJUkZiy2RH6LLYyMnXUhRXAXvKXy3",
+        "3GBij3ipgepiibFbQtbKVR4ELkhnhK5RfjhZnfQToDsktv327aar4jJ6TLqqS87QcVnTWj3MPPc6UxwGkWzXiixf",
+        "29A83TGhjbi185RUSDL3YMzbUaK7un7vbhWNDkmXVd1ct9Kytyi2ARCfwpKzPzExk7HPkBUNrwBTADVhBs7enFC1",
+        "29d6XtKBWE62RVt8ZemPNQXoQD4DxDEFYH6RkyNZYrfyBGxuVrpp6caJr4fx7GV27NYWUDBz4dJ4EvLjdRZouMUU",
+        "27LgP6vhkVnUaZWSaaqk2F9bZnzn2BrvxWHPWh6cpVZSacQ1yRHtrn23wasi8ebsxWicKrk3CRTLSDDHAg9ydsey",
+        "yMpTVxSduJnpYDJuM5pkkDY6wFEBQkVfERDNfD9V166gt4JyPYgPrMw3Np24sx3iCEqeCtpmYEJhLm42z22p6ss",
+        "3rDsyzq4RZxAZNCLgzNCAVJfjp6LH44Y9xVF61pdaNcSkfPBJ3B4iVr6GLaHKVHto22GS9D3Y1JwnX7eHUbNibxK",
+        "x6yFfssY3T7CZAScJvQw5qgntvrQuXECDvjfUrF5FNaHYvXEQawSqkVNnMXB29f3XtqNnkgpoEQYpZyGQoN9PQg",
+        "Bv46VYxjZL1ifoetwhounrrjiWDuQg1U7vD4VpDNgmVQD9FHjaz4kDt7mY3udoyGxsStWAxU7DLb8YjpgyaaEyD",
+        "56oQFrxwUNWJuqDy5WR8nM8VjopxcZ7Br5HKxfdssi7ndqfZLawguNqFY9Vr4jGFRWCQZbdybGRYgYiXvtsTvzxa",
+        "26kF9DKKoKJ1x1s1YmjwbAvMb76wh3Rm9g2zyrS9p2WUWCQ4n1QydvMsEM6PRxCiY312ZuzQZK64U3kVEWFMC1t8",
+        "2SzbmQKyW6eCbUoKeFf4pB1BPVKicXTdLJ9Hgn3es8XThrihvmyFPzSpSaBtMgoHG9GBafhSSkoz14cQQrXU3BrE",
+        "66Van3NStfFXR2umjTezmnirxBfM6VF86vw4kQcmtvgCet3UCrosPFb98atkcYTPHDa9sCMbK9Qtod1FyZETngyL",
+        "4AiXGYEnh9S75AoNNLioiouZ6bPKBPTpkzqtQAUpYwtgLFNU3QVNPYKcLg3c9ELbT22VAWYdeSo7Xp32bxa16uME",
+        "4djsoZQqWAyZhoH34LYbVe8j4pzAPmkAQaUo8FJJs22UejVJHt7Y4PXbd6meQpP6nst1PnKW8yrdr7BCigVMvaKD",
+        "66MuFEaQeELEanBMRCnrdnDaNBPzDqf9YcSz6JdmigR5TWMVBymKV4aw4XTJqovf7GGSS72HbGk4QmRVpi8Wqcxv",
+        "5xUhucoizypn6ADU234adY7SuPvAF7UYbyDJLykNJSixPHBEr4HWPrrP5pWVXVA1waPUkFRQp3qrhLDAiJ8gMjZh",
+        "2XZTERg31TfeKVNi2zCbkfxvT22iv527GyphfPRXC8MU3yLWP1ybGgJwSxeSNVTbqnoqw54MAiN82diTG4gDn3ZL",
+        "4Gk9Lzi1euAuPVR74VDBX7ce9Q12hL7mbPQtBGR85q22S2Bb55DsHL7MPqNFg8DXhxbZTx3kyNscE2TPbM1qQYEb",
+        "3EYZjKT4crD5QPKeWrc3vWQhMTxzr7oukWVKcL3bukgMssqGrXC695jAbP8iNXtBZDSmQfBtiTGQN1qrySc2PbGt",
+        "3SnSBY1gvr1HadCfcLxdyunyx5iFj1tym8vWNEYkHyFBRaFb2HSpjVArnAr5h2goRPKRsoP2d7XScCTP2165RSyx",
+        "FSv74roeBiRouJ6hSVrmHLs6f7VdwTkwLr9XF9xtBzANmjHFdm1qJD4cBvxW7gChzyHjRY9AWF1mnkGSheX6tCH",
+        "5BDRr4VfVcs4tSjYQym9kfJduyTu8LDKb8dqdiJC4RUpXPg4Ev1SuPr8prZNjSTBB8awigeab5Doqavr3hrMLJNH",
+        "5ZFbNB4VyZgnhpuDzYagtvyfdwa5uuw6FagVb4FuXHCwJKhw9VsrDAx338X3dQYRveeB7kAV5aWdJaZZVnzZTSog",
+        "5sjSh5gAfwtpoSYFrvs1pbZ7UpndHSHPiXFELkdfzoPhqRFcMmwq6ZRE3rRrFVU3cKmyzLZKQU6bmWmBbdaoBcqd",
+        "2Q4s6TcwBxGp65diFzopQK5DcsDW8XrsF3n3zKATHfpd2bxs8CSvbbPQ2ox5nrAat7aftbBGbLKx3zjFhCv2go3S",
+        "4SWTosqrKTgdCi5ZrmEZyeuZ9EFFVV9TLoVSPEao9KYxemcBGostx1RRUjkNkWp2Rm5KFzPejfJK2ujX9wnJPUh9",
+        "Jzbu7c8zg8Qf81vVy8XahpmaDdnSLRTdEifD3ENsQXGVYXpwc4DKCQWCARxMXepub8piWbwgpEyxv58Pyjk2Gfz",
+        "eqzeX2S7czhBoADNrLMdKTaeoYJCVVkRefrqjsEgwUmqBmSWQTqvVtwtm9zkVhZ5B86mfFZVPgMjfLMVuMt8gSV",
+        "2tS1MtNQJEHyb2Azy1TZXqNPymHrqPKhNZ5Tejz32ncPEop5sD8V3uFRicubBJMpjzLD26oW6v8cj9eY789TtWxa",
+        "7NQfryi6F5efAvcMdqU5t6rCmFCYSxeunjDiB26QDiAG7UrSxwGMNuB5S5kKvZQr8HzT1JBA32vEWnNk4EziHLc",
+        "2dhwa78w8gBTCFx5xebFiBXs5A3if7ppCL2hbirjNbfxQ9246kLYdzDvutzbsoMUDjyejnzFKgbXi8VF8BWkuB8T",
+        "4DFXhKWggSwByvAtxV6922akpjkUK6NRJ2VngX7uDfnXdMMzZ8sPk7i9j297eQg9szKEPUxcKv5EKv19FC97RYWv",
+        "4VdK9wgMbUutEprFKjXL3pfQHRBVFv8n3qGo41j1pzAfY5dMr6Ho46MRmfyx9xvvCVFSdWxYfpreCM63c4k7uJqi",
+        "667DbiLjfkPrEt7x8ECMJEAMe1oxURJc1A3YZF5xRyBwMRdnrWejmkQ7VtTAaddeG1kNV5xcwiCG4fKWRWthUsAP",
+        "2xtRQGZhE4jWELxdaXNfX9k8J9tWWbXCtG8PKW2jyMPjRo2y6xruSD5sLEKs6noagDWbhAiUkWFJDxVL3VsxANEJ",
+        "CcRDwCm5cSmBjEZhe35xYZarw1UY4yS9TJsEqvbRHovP4S9oyLQAfEYEJhr62q2M9idV6hR2Hng9XVWQ3vWgZLu",
+        "C32ewMFnuSME1dV2dcQ9Bv69iAFx55JyVW631ANE92EJ22wPcn2HLSQ1Rh8NLHGv6BQ6guA4A7PxE9o4UPTqYLy",
+        "4EA4SLSs76PvFLXDGqnbrCoeKf37Hx2ZgtinWhMiRLUoCJBUPx14yaCi7kw6BtAmAiu6fhUPhMfiANgcdx73RL9g",
+        "52REVcXDmZ3SaFmPmJvXUeVTrsUBEqWMp5vwHdLLosvKtM3TCuss5nFup3trL1zXARVaeJPzBERqGCsYpVbYehXd",
+        "3fo75xcYSieTYTSd47Avr2t1cJqT9oXR2in8VARyv9XtAU5MDw7UW5ymkHWGKr1xvM9Da6JxE8ZSYajdpcnK3nq3",
+        "yGqJTGNvddMUY8a2Rj6EMPt29cBer6k9YjeXyq2Q6wCoEWj6F6ZzCaouyqQPeF64siWhoT5UayWHmzTy8grwb8B",
+        "51dHpqu8gHB34U4veHRsV94DnqtoDCMLaLYrbn8cAk7XTesnUWbrC3gnLDkHc18STFiyJCDmEnpyZNgRi4eQ3Mzv",
+        "4yqhpVbuEAFZk5VbTRaPJ8Pyfx47nbMTWUAZshphBucy1Zn8BPkSq64ho4A34strbCKFXqdS4ty7SiASzBhEcXRU",
+        "RxPidPrNiXJKBoHr1u3ishpLTmahvC9v8uYTnpMia1J26qGP1ogLyvMnqBzgCgBbCYyUb7irzmaNw2jsraTvLjC",
+        "5b9YuE5ZgB5Lx8q8UUXRMjGoEKpRhYgqhyp61F3q6iaYf1DK52ECXnpKtC6uCyyCP7h6VV99myKXHVQS1EQYvubs",
+        "2F3CyPcNHP6VGUqJV5JVE5B5brXqagoevJqrnjFkPE24a9yyXqFSikhganBC3gQUE1B8w4WHixFQJdY487D9kpxw",
+        "2Z9EmzEMXTdwsQTjs2VS3WgXcBU7UpHviyoJbczapLHZdwo6A5qRRbUbuz1gNDzVUJAuXPWjmFR2dnHCm8nDcDw9",
+        "46BeXcn4JtRbCkggUNu67rX4ubhzUYm7gvACxv6GTtUkMs2cpACdR6qJRC5Ldk54bBjvEUUHeyftKgSUcaS4hoD5",
+        "3x54dqZFZvYo5v75uQ9ZoBagPFHiJ1G2zYT1qgCXAqHUdgyrvGaPuLn3EeFPRD5o6o9w4RwxUadAyweT8RQsUdHa",
+        "6158e4fhsEz4zprNEKBpfn6eeuXW2fCNSTvXGaBaA8NxqvWyudi86B9HKQvaz6e2iLG2c9jKuXiV2hseRNW3ZMMi",
+        "4BgsbyHx68DmqzGLCVKaaYuFHFGMB9gYRfDreXVESRTKPTAqmeV3vK6hpYVhzt49sdvJVC3zCEvgECaXJ4zpwhhN",
+        "3sRBh6ofUHMmMRYtDFKiLuGzMd6URMwpEmE8SnvrjBUYkxKpckAM3ih6VZotwaFXvHeVHSfmExEaGoopBKRbErxD",
+        "3Yy5hMj1VgqbRXJ86HugiaHd1RH2JYPjo1kT3vn9fSASMLRYfXvWQNjwx2LYi9d4e6Xv493zt6bkEgYjLupgAiM1",
+        "3t73rYCciwJ1TiuAEHLR7uprJZQHrbMqqM1M1rc9uAt6MdxYwdxeHaj2NTTZrSi7vWdhmdiPNBv6ECxAwPAghCMW",
+        "3H5oDdDrBKQg4tj8VKGPiTvved5z7DwH8wnpRHtSdJ66GaWMrXnk8a9Wzrd6qqdfqCFJmp3B9bEFbMqVTC5bgwqT",
+        "4kmEdM35oio7GKv878ffKaBmfuEFy9Kx8HKmYhFSiMfA9v1cvCdLcqznE3p9FGpp5YPqc1Ue5sNRW1inBsW8wZmA",
+        "5Sns9vY7qcWMJaFmcEd1XRLvLVkbp5JVkjYTLM635iiiNydDPmoLX32SPMv5mepJMD7CtnMoDbwJsj3gBbJSnJbs",
+        "3qZjT5TJn4vfszSJ35JFgsqXoL4iBgZBJ45D43K2YB4uPLp9dLvJL1px1QYE3wizrQHAP8Qw1F52Te23jn8gVXiK",
+        "RhBkrfWxJt6e4QDrrt2i6juvRAS5yN7JbxCaLWWDTxT9mwZpEmebM8Cq5Uj8aTLPxSssXPVvtnt8QSFyyF3mshs",
+        "FLZUh2VdCHpFoeagoG6LZKhkNtrz7hmoMuDwF93suEZMzoJD41Qb7d3yp3xQ1NcntGqiSHQ59PaVrqA5nU9c7h3",
+        "2TfgiV2yjVrcXeuQnXtcy5FKAaEpQWQxQZ1W54Cq2aARv27Xx3bgHgT6GwGa71DjDq7wb5ACwqfmP9Hxx9bDGpaS",
+        "9RuCx5uWwRSFTkd3uoa5vFyVMMsZ9snjYq6Q1Yz3yfdFzjUDeKjvV5njZWgLiYEHhgLMPuiQsMLUda8ktvAefzF",
+        "4VTnL2pXZaN1ntFeTSvirRhky6ow41FhzNgffSjVMXXbMMSAzancQaNfFVJ4SB6LdKJJng7mhpifCDVqQTt2uDnW",
+        "4itc2uzXuhY8XUY6yNAV1TKeLGpz48AaJFEtrP5PcEu7utLgTozxUoT1xWnxbYUX26vfu1DksdzsZrkJYwa9Ah9N",
+        "PrHk3d5oTogAQYmfRUjFoipavAV1U5CXaknur8A7TsuNwvKVPr13d32bsmvNeQPyQUYcvwmQqmmwjA3nTahMD1S",
+        "Ku2uAcfcvm29WFwpCThnq31fNadE5eBogUNUTvMK3GRGDETsw5AXWoVBiS9o4QCYXcRB5X37UpBFb3ggMxSB5Va",
+        "4nsiDap9sfpydmqwB58m6RRpdMb59UtEyZM3bm6MLTMAQxbHpYhjtSn2a6vu2AnSAdawBKQyzY5DGJiWeY3BaBUz",
+        "3a5pGd5paAPBnaWentEjj9aPZvG5PBfU3DwfDa55jLV4QrvTmZAf6TaQphe3Q2uDS4PRdxtWaiU6vhvSqugATVEf",
+        "3ybR828YuH59ChCAcL19bD2Nip91Dxhc2PtP83Y6fi9gkhAutAw9qFxREfXo1NfubX3jkUuVnxwcctMhaWx7TssM"
+      ],
+      "liquidityScanSignatures": [
+        "2r9AFyxa8gApSwujfgCA3yDN2Ma9CoUSC6spxmXzCu58SFFZBEF4zosbg4NtbWxkcFdKass15nKWLigQgHq8gSaA"
+      ],
+      "liquidityScanNote": "Complete creator signatures through drain; no creator transaction strictly between main genesis and drain.",
+      "shadow": {
+        "mint": "8tJCVkG4AZvBbuwVtWUGjPgxKkX8g38TC8ZhpWLVPid1",
+        "symbol": "jack",
+        "poolCreatedAtMs": 1796097339000,
+        "rejectedAtMs": 1796097521830,
+        "finalizedAtMs": 1796098121831,
+        "watchDurationSec": 600,
+        "endReason": "MAX_WATCH_10M",
+        "rejectReason": "POST_EXIT_SHADOW",
+        "initLpPct": 0,
+        "minLpPct": 0,
+        "finalLpPct": 0.56,
+        "uniqueBuyers": 1599,
+        "syndicateBundlers": 0,
+        "buyCount": 3606,
+        "sellCount": 1595,
+        "addBuySol": 1648.06,
+        "addSellSol": 1646.52,
+        "netAddedSol": 1.54,
+        "firstPriceUsd": 0.0001456078547571932,
+        "peakPriceUsd": 0.00022296461,
+        "lastPriceUsd": 0.00019175816,
+        "peakGainPct": 53.13,
+        "firstAmmPriceUsd": 0.0001456078547571932,
+        "peakAmmPriceUsd": 0.00022116375472818977,
+        "peakAmmGainPct": 51.89,
+        "removed": false,
+        "removedAtSec": null,
+        "priceSnapshots": [
+          {
+            "sec": 182,
+            "priceUsd": 0.00020436571,
+            "pnlPct": 40.35
+          },
+          {
+            "sec": 184,
+            "priceUsd": 0.00020199358,
+            "pnlPct": 38.72
+          },
+          {
+            "sec": 186,
+            "priceUsd": 0.00019729751,
+            "pnlPct": 35.5
+          },
+          {
+            "sec": 188,
+            "priceUsd": 0.00020160768,
+            "pnlPct": 38.46
+          },
+          {
+            "sec": 190,
+            "priceUsd": 0.0002093398,
+            "pnlPct": 43.77
+          },
+          {
+            "sec": 192,
+            "priceUsd": 0.00020986312,
+            "pnlPct": 44.13
+          },
+          {
+            "sec": 194,
+            "priceUsd": 0.00020877211,
+            "pnlPct": 43.38
+          },
+          {
+            "sec": 196,
+            "priceUsd": 0.00020895124,
+            "pnlPct": 43.5
+          },
+          {
+            "sec": 198,
+            "priceUsd": 0.00020682341,
+            "pnlPct": 42.04
+          },
+          {
+            "sec": 200,
+            "priceUsd": 0.00020755838,
+            "pnlPct": 42.55
+          },
+          {
+            "sec": 202,
+            "priceUsd": 0.00020583273,
+            "pnlPct": 41.36
+          },
+          {
+            "sec": 204,
+            "priceUsd": 0.00021041283,
+            "pnlPct": 44.51
+          },
+          {
+            "sec": 206,
+            "priceUsd": 0.00020678984,
+            "pnlPct": 42.02
+          },
+          {
+            "sec": 208,
+            "priceUsd": 0.00020377313,
+            "pnlPct": 39.95
+          },
+          {
+            "sec": 210,
+            "priceUsd": 0.00019603129,
+            "pnlPct": 34.63
+          },
+          {
+            "sec": 212,
+            "priceUsd": 0.00019500962,
+            "pnlPct": 33.93
+          },
+          {
+            "sec": 214,
+            "priceUsd": 0.00019870971,
+            "pnlPct": 36.47
+          },
+          {
+            "sec": 216,
+            "priceUsd": 0.00019733067,
+            "pnlPct": 35.52
+          },
+          {
+            "sec": 218,
+            "priceUsd": 0.00019020071,
+            "pnlPct": 30.63
+          },
+          {
+            "sec": 220,
+            "priceUsd": 0.00019604294,
+            "pnlPct": 34.64
+          },
+          {
+            "sec": 222,
+            "priceUsd": 0.0001878445,
+            "pnlPct": 29.01
+          },
+          {
+            "sec": 224,
+            "priceUsd": 0.00019002281,
+            "pnlPct": 30.5
+          },
+          {
+            "sec": 226,
+            "priceUsd": 0.00018848076,
+            "pnlPct": 29.44
+          },
+          {
+            "sec": 228,
+            "priceUsd": 0.00018897319,
+            "pnlPct": 29.78
+          },
+          {
+            "sec": 230,
+            "priceUsd": 0.00018646458,
+            "pnlPct": 28.06
+          },
+          {
+            "sec": 232,
+            "priceUsd": 0.00018200904,
+            "pnlPct": 25
+          },
+          {
+            "sec": 234,
+            "priceUsd": 0.00018397523,
+            "pnlPct": 26.35
+          },
+          {
+            "sec": 236,
+            "priceUsd": 0.00018445784,
+            "pnlPct": 26.68
+          },
+          {
+            "sec": 238,
+            "priceUsd": 0.0001878719,
+            "pnlPct": 29.03
+          },
+          {
+            "sec": 240,
+            "priceUsd": 0.00019373196,
+            "pnlPct": 33.05
+          },
+          {
+            "sec": 242,
+            "priceUsd": 0.00018768875,
+            "pnlPct": 28.9
+          },
+          {
+            "sec": 244,
+            "priceUsd": 0.00018651726,
+            "pnlPct": 28.1
+          },
+          {
+            "sec": 246,
+            "priceUsd": 0.00018339737,
+            "pnlPct": 25.95
+          },
+          {
+            "sec": 248,
+            "priceUsd": 0.00018059744,
+            "pnlPct": 24.03
+          },
+          {
+            "sec": 250,
+            "priceUsd": 0.00018111125,
+            "pnlPct": 24.38
+          },
+          {
+            "sec": 252,
+            "priceUsd": 0.00018186246,
+            "pnlPct": 24.9
+          },
+          {
+            "sec": 254,
+            "priceUsd": 0.00018428421,
+            "pnlPct": 26.56
+          },
+          {
+            "sec": 256,
+            "priceUsd": 0.00018862069,
+            "pnlPct": 29.54
+          },
+          {
+            "sec": 258,
+            "priceUsd": 0.00018240254,
+            "pnlPct": 25.27
+          },
+          {
+            "sec": 260,
+            "priceUsd": 0.00017570261,
+            "pnlPct": 20.67
+          },
+          {
+            "sec": 262,
+            "priceUsd": 0.00018437484,
+            "pnlPct": 26.62
+          },
+          {
+            "sec": 264,
+            "priceUsd": 0.00017830729,
+            "pnlPct": 22.46
+          },
+          {
+            "sec": 266,
+            "priceUsd": 0.0001755962,
+            "pnlPct": 20.6
+          },
+          {
+            "sec": 268,
+            "priceUsd": 0.00018059409,
+            "pnlPct": 24.03
+          },
+          {
+            "sec": 270,
+            "priceUsd": 0.00017987222,
+            "pnlPct": 23.53
+          },
+          {
+            "sec": 272,
+            "priceUsd": 0.00017597008,
+            "pnlPct": 20.85
+          },
+          {
+            "sec": 274,
+            "priceUsd": 0.00016924567,
+            "pnlPct": 16.23
+          },
+          {
+            "sec": 276,
+            "priceUsd": 0.00017062884,
+            "pnlPct": 17.18
+          },
+          {
+            "sec": 278,
+            "priceUsd": 0.00017130102,
+            "pnlPct": 17.65
+          },
+          {
+            "sec": 280,
+            "priceUsd": 0.00017285235,
+            "pnlPct": 18.71
+          },
+          {
+            "sec": 282,
+            "priceUsd": 0.00017944864,
+            "pnlPct": 23.24
+          },
+          {
+            "sec": 284,
+            "priceUsd": 0.00017889892,
+            "pnlPct": 22.86
+          },
+          {
+            "sec": 286,
+            "priceUsd": 0.00018114278,
+            "pnlPct": 24.4
+          },
+          {
+            "sec": 288,
+            "priceUsd": 0.00018126615,
+            "pnlPct": 24.49
+          },
+          {
+            "sec": 290,
+            "priceUsd": 0.00017625384,
+            "pnlPct": 21.05
+          },
+          {
+            "sec": 292,
+            "priceUsd": 0.0001754357,
+            "pnlPct": 20.49
+          },
+          {
+            "sec": 294,
+            "priceUsd": 0.00018136014,
+            "pnlPct": 24.55
+          },
+          {
+            "sec": 296,
+            "priceUsd": 0.0001837749,
+            "pnlPct": 26.21
+          },
+          {
+            "sec": 298,
+            "priceUsd": 0.00017654518,
+            "pnlPct": 21.25
+          },
+          {
+            "sec": 300,
+            "priceUsd": 0.0001788043,
+            "pnlPct": 22.8
+          },
+          {
+            "sec": 302,
+            "priceUsd": 0.00018069168,
+            "pnlPct": 24.09
+          },
+          {
+            "sec": 304,
+            "priceUsd": 0.00018527909,
+            "pnlPct": 27.25
+          },
+          {
+            "sec": 306,
+            "priceUsd": 0.00018236985,
+            "pnlPct": 25.25
+          },
+          {
+            "sec": 308,
+            "priceUsd": 0.00018113077,
+            "pnlPct": 24.4
+          },
+          {
+            "sec": 310,
+            "priceUsd": 0.00018340396,
+            "pnlPct": 25.96
+          },
+          {
+            "sec": 312,
+            "priceUsd": 0.00018178389,
+            "pnlPct": 24.84
+          },
+          {
+            "sec": 314,
+            "priceUsd": 0.00017938883,
+            "pnlPct": 23.2
+          },
+          {
+            "sec": 316,
+            "priceUsd": 0.00018101437,
+            "pnlPct": 24.32
+          },
+          {
+            "sec": 318,
+            "priceUsd": 0.00017479221,
+            "pnlPct": 20.04
+          },
+          {
+            "sec": 320,
+            "priceUsd": 0.00017381986,
+            "pnlPct": 19.38
+          },
+          {
+            "sec": 322,
+            "priceUsd": 0.00017014024,
+            "pnlPct": 16.85
+          },
+          {
+            "sec": 324,
+            "priceUsd": 0.00017104058,
+            "pnlPct": 17.47
+          },
+          {
+            "sec": 326,
+            "priceUsd": 0.00016845216,
+            "pnlPct": 15.69
+          },
+          {
+            "sec": 328,
+            "priceUsd": 0.00017269674,
+            "pnlPct": 18.6
+          },
+          {
+            "sec": 330,
+            "priceUsd": 0.00017467128,
+            "pnlPct": 19.96
+          },
+          {
+            "sec": 332,
+            "priceUsd": 0.0001688581,
+            "pnlPct": 15.97
+          },
+          {
+            "sec": 334,
+            "priceUsd": 0.0001694863,
+            "pnlPct": 16.4
+          },
+          {
+            "sec": 336,
+            "priceUsd": 0.00017439486,
+            "pnlPct": 19.77
+          },
+          {
+            "sec": 338,
+            "priceUsd": 0.00017313734,
+            "pnlPct": 18.91
+          },
+          {
+            "sec": 340,
+            "priceUsd": 0.00016789526,
+            "pnlPct": 15.31
+          },
+          {
+            "sec": 342,
+            "priceUsd": 0.00016946565,
+            "pnlPct": 16.38
+          },
+          {
+            "sec": 344,
+            "priceUsd": 0.00016374885,
+            "pnlPct": 12.46
+          },
+          {
+            "sec": 346,
+            "priceUsd": 0.00016252222,
+            "pnlPct": 11.62
+          },
+          {
+            "sec": 348,
+            "priceUsd": 0.00016127764,
+            "pnlPct": 10.76
+          },
+          {
+            "sec": 350,
+            "priceUsd": 0.00016348623,
+            "pnlPct": 12.28
+          },
+          {
+            "sec": 352,
+            "priceUsd": 0.00016552475,
+            "pnlPct": 13.68
+          },
+          {
+            "sec": 354,
+            "priceUsd": 0.00016693631,
+            "pnlPct": 14.65
+          },
+          {
+            "sec": 356,
+            "priceUsd": 0.00016838014,
+            "pnlPct": 15.64
+          },
+          {
+            "sec": 358,
+            "priceUsd": 0.00017010257,
+            "pnlPct": 16.82
+          },
+          {
+            "sec": 360,
+            "priceUsd": 0.00016623349,
+            "pnlPct": 14.17
+          },
+          {
+            "sec": 362,
+            "priceUsd": 0.00016499722,
+            "pnlPct": 13.32
+          },
+          {
+            "sec": 364,
+            "priceUsd": 0.00016992391,
+            "pnlPct": 16.7
+          },
+          {
+            "sec": 366,
+            "priceUsd": 0.00017319738,
+            "pnlPct": 18.95
+          },
+          {
+            "sec": 368,
+            "priceUsd": 0.00017494715,
+            "pnlPct": 20.15
+          },
+          {
+            "sec": 370,
+            "priceUsd": 0.00017515393,
+            "pnlPct": 20.29
+          },
+          {
+            "sec": 372,
+            "priceUsd": 0.00018550495,
+            "pnlPct": 27.4
+          },
+          {
+            "sec": 374,
+            "priceUsd": 0.00017842341,
+            "pnlPct": 22.54
+          },
+          {
+            "sec": 376,
+            "priceUsd": 0.00017929374,
+            "pnlPct": 23.13
+          },
+          {
+            "sec": 378,
+            "priceUsd": 0.00018638142,
+            "pnlPct": 28
+          },
+          {
+            "sec": 380,
+            "priceUsd": 0.00017167408,
+            "pnlPct": 17.9
+          },
+          {
+            "sec": 382,
+            "priceUsd": 0.00016620279,
+            "pnlPct": 14.14
+          },
+          {
+            "sec": 384,
+            "priceUsd": 0.00016676832,
+            "pnlPct": 14.53
+          },
+          {
+            "sec": 386,
+            "priceUsd": 0.00016635345,
+            "pnlPct": 14.25
+          },
+          {
+            "sec": 388,
+            "priceUsd": 0.00017160356,
+            "pnlPct": 17.85
+          },
+          {
+            "sec": 390,
+            "priceUsd": 0.00017271974,
+            "pnlPct": 18.62
+          },
+          {
+            "sec": 392,
+            "priceUsd": 0.00016948843,
+            "pnlPct": 16.4
+          },
+          {
+            "sec": 394,
+            "priceUsd": 0.00017154675,
+            "pnlPct": 17.81
+          },
+          {
+            "sec": 396,
+            "priceUsd": 0.00017084928,
+            "pnlPct": 17.34
+          },
+          {
+            "sec": 398,
+            "priceUsd": 0.00016925744,
+            "pnlPct": 16.24
+          },
+          {
+            "sec": 400,
+            "priceUsd": 0.00017050983,
+            "pnlPct": 17.1
+          },
+          {
+            "sec": 402,
+            "priceUsd": 0.00017405771,
+            "pnlPct": 19.54
+          },
+          {
+            "sec": 404,
+            "priceUsd": 0.00017708608,
+            "pnlPct": 21.62
+          },
+          {
+            "sec": 406,
+            "priceUsd": 0.00017753669,
+            "pnlPct": 21.93
+          },
+          {
+            "sec": 408,
+            "priceUsd": 0.00017632758,
+            "pnlPct": 21.1
+          },
+          {
+            "sec": 410,
+            "priceUsd": 0.00017091628,
+            "pnlPct": 17.38
+          },
+          {
+            "sec": 412,
+            "priceUsd": 0.0001681984,
+            "pnlPct": 15.51
+          },
+          {
+            "sec": 414,
+            "priceUsd": 0.00016805326,
+            "pnlPct": 15.41
+          },
+          {
+            "sec": 416,
+            "priceUsd": 0.00017091726,
+            "pnlPct": 17.38
+          },
+          {
+            "sec": 418,
+            "priceUsd": 0.00016667632,
+            "pnlPct": 14.47
+          },
+          {
+            "sec": 420,
+            "priceUsd": 0.00016433447,
+            "pnlPct": 12.86
+          },
+          {
+            "sec": 422,
+            "priceUsd": 0.00016899495,
+            "pnlPct": 16.06
+          },
+          {
+            "sec": 424,
+            "priceUsd": 0.00016557418,
+            "pnlPct": 13.71
+          },
+          {
+            "sec": 426,
+            "priceUsd": 0.00017110993,
+            "pnlPct": 17.51
+          },
+          {
+            "sec": 428,
+            "priceUsd": 0.00016679729,
+            "pnlPct": 14.55
+          },
+          {
+            "sec": 430,
+            "priceUsd": 0.00016325342,
+            "pnlPct": 12.12
+          },
+          {
+            "sec": 432,
+            "priceUsd": 0.00016389848,
+            "pnlPct": 12.56
+          },
+          {
+            "sec": 434,
+            "priceUsd": 0.00016243787,
+            "pnlPct": 11.56
+          },
+          {
+            "sec": 436,
+            "priceUsd": 0.0001626422,
+            "pnlPct": 11.7
+          },
+          {
+            "sec": 438,
+            "priceUsd": 0.00015945199,
+            "pnlPct": 9.51
+          },
+          {
+            "sec": 440,
+            "priceUsd": 0.00015706194,
+            "pnlPct": 7.87
+          },
+          {
+            "sec": 442,
+            "priceUsd": 0.00015873709,
+            "pnlPct": 9.02
+          },
+          {
+            "sec": 444,
+            "priceUsd": 0.00016410608,
+            "pnlPct": 12.7
+          },
+          {
+            "sec": 446,
+            "priceUsd": 0.00016199163,
+            "pnlPct": 11.25
+          },
+          {
+            "sec": 448,
+            "priceUsd": 0.00015761669,
+            "pnlPct": 8.25
+          },
+          {
+            "sec": 450,
+            "priceUsd": 0.00015769745,
+            "pnlPct": 8.3
+          },
+          {
+            "sec": 452,
+            "priceUsd": 0.00015492581,
+            "pnlPct": 6.4
+          },
+          {
+            "sec": 454,
+            "priceUsd": 0.00016370402,
+            "pnlPct": 12.43
+          },
+          {
+            "sec": 456,
+            "priceUsd": 0.00016150197,
+            "pnlPct": 10.92
+          },
+          {
+            "sec": 458,
+            "priceUsd": 0.00016195116,
+            "pnlPct": 11.22
+          },
+          {
+            "sec": 460,
+            "priceUsd": 0.00016189963,
+            "pnlPct": 11.19
+          },
+          {
+            "sec": 462,
+            "priceUsd": 0.00015762266,
+            "pnlPct": 8.25
+          },
+          {
+            "sec": 464,
+            "priceUsd": 0.00015501515,
+            "pnlPct": 6.46
+          },
+          {
+            "sec": 466,
+            "priceUsd": 0.00015449487,
+            "pnlPct": 6.1
+          },
+          {
+            "sec": 468,
+            "priceUsd": 0.00014740478,
+            "pnlPct": 1.23
+          },
+          {
+            "sec": 470,
+            "priceUsd": 0.00014287364,
+            "pnlPct": -1.88
+          },
+          {
+            "sec": 472,
+            "priceUsd": 0.00014003299,
+            "pnlPct": -3.83
+          },
+          {
+            "sec": 474,
+            "priceUsd": 0.00014402633,
+            "pnlPct": -1.09
+          },
+          {
+            "sec": 476,
+            "priceUsd": 0.00014446584,
+            "pnlPct": -0.78
+          },
+          {
+            "sec": 478,
+            "priceUsd": 0.00014414274,
+            "pnlPct": -1.01
+          },
+          {
+            "sec": 480,
+            "priceUsd": 0.00014370262,
+            "pnlPct": -1.31
+          },
+          {
+            "sec": 482,
+            "priceUsd": 0.00014663488,
+            "pnlPct": 0.71
+          },
+          {
+            "sec": 484,
+            "priceUsd": 0.00014880773,
+            "pnlPct": 2.2
+          },
+          {
+            "sec": 486,
+            "priceUsd": 0.00014538232,
+            "pnlPct": -0.15
+          },
+          {
+            "sec": 488,
+            "priceUsd": 0.00014668513,
+            "pnlPct": 0.74
+          },
+          {
+            "sec": 490,
+            "priceUsd": 0.00014812748,
+            "pnlPct": 1.73
+          },
+          {
+            "sec": 492,
+            "priceUsd": 0.00015419826,
+            "pnlPct": 5.9
+          },
+          {
+            "sec": 494,
+            "priceUsd": 0.00015802424,
+            "pnlPct": 8.53
+          },
+          {
+            "sec": 496,
+            "priceUsd": 0.00015693479,
+            "pnlPct": 7.78
+          },
+          {
+            "sec": 498,
+            "priceUsd": 0.00015653652,
+            "pnlPct": 7.51
+          },
+          {
+            "sec": 500,
+            "priceUsd": 0.00015691275,
+            "pnlPct": 7.76
+          },
+          {
+            "sec": 502,
+            "priceUsd": 0.00015810618,
+            "pnlPct": 8.58
+          },
+          {
+            "sec": 504,
+            "priceUsd": 0.00015599857,
+            "pnlPct": 7.14
+          },
+          {
+            "sec": 506,
+            "priceUsd": 0.00016166043,
+            "pnlPct": 11.02
+          },
+          {
+            "sec": 508,
+            "priceUsd": 0.00016461412,
+            "pnlPct": 13.05
+          },
+          {
+            "sec": 510,
+            "priceUsd": 0.00017059449,
+            "pnlPct": 17.16
+          },
+          {
+            "sec": 512,
+            "priceUsd": 0.00017502564,
+            "pnlPct": 20.2
+          },
+          {
+            "sec": 514,
+            "priceUsd": 0.0001759901,
+            "pnlPct": 20.87
+          },
+          {
+            "sec": 516,
+            "priceUsd": 0.00017594447,
+            "pnlPct": 20.83
+          },
+          {
+            "sec": 518,
+            "priceUsd": 0.00016970413,
+            "pnlPct": 16.55
+          },
+          {
+            "sec": 520,
+            "priceUsd": 0.00016135864,
+            "pnlPct": 10.82
+          },
+          {
+            "sec": 522,
+            "priceUsd": 0.00016302985,
+            "pnlPct": 11.97
+          },
+          {
+            "sec": 524,
+            "priceUsd": 0.00016210461,
+            "pnlPct": 11.33
+          },
+          {
+            "sec": 526,
+            "priceUsd": 0.00016552781,
+            "pnlPct": 13.68
+          },
+          {
+            "sec": 528,
+            "priceUsd": 0.00016552862,
+            "pnlPct": 13.68
+          },
+          {
+            "sec": 530,
+            "priceUsd": 0.00016370423,
+            "pnlPct": 12.43
+          },
+          {
+            "sec": 532,
+            "priceUsd": 0.00016423951,
+            "pnlPct": 12.8
+          },
+          {
+            "sec": 534,
+            "priceUsd": 0.00017198464,
+            "pnlPct": 18.11
+          },
+          {
+            "sec": 536,
+            "priceUsd": 0.00017325939,
+            "pnlPct": 18.99
+          },
+          {
+            "sec": 538,
+            "priceUsd": 0.00017816474,
+            "pnlPct": 22.36
+          },
+          {
+            "sec": 540,
+            "priceUsd": 0.00017175196,
+            "pnlPct": 17.96
+          },
+          {
+            "sec": 542,
+            "priceUsd": 0.00017195628,
+            "pnlPct": 18.1
+          },
+          {
+            "sec": 544,
+            "priceUsd": 0.00017281832,
+            "pnlPct": 18.69
+          },
+          {
+            "sec": 546,
+            "priceUsd": 0.00017524673,
+            "pnlPct": 20.36
+          },
+          {
+            "sec": 548,
+            "priceUsd": 0.00017176553,
+            "pnlPct": 17.96
+          },
+          {
+            "sec": 550,
+            "priceUsd": 0.00017238688,
+            "pnlPct": 18.39
+          },
+          {
+            "sec": 552,
+            "priceUsd": 0.00017088308,
+            "pnlPct": 17.36
+          },
+          {
+            "sec": 554,
+            "priceUsd": 0.00016971523,
+            "pnlPct": 16.56
+          },
+          {
+            "sec": 556,
+            "priceUsd": 0.00017212136,
+            "pnlPct": 18.21
+          },
+          {
+            "sec": 558,
+            "priceUsd": 0.00018096659,
+            "pnlPct": 24.28
+          },
+          {
+            "sec": 560,
+            "priceUsd": 0.00017640048,
+            "pnlPct": 21.15
+          },
+          {
+            "sec": 562,
+            "priceUsd": 0.00017755894,
+            "pnlPct": 21.94
+          },
+          {
+            "sec": 564,
+            "priceUsd": 0.00017788819,
+            "pnlPct": 22.17
+          },
+          {
+            "sec": 566,
+            "priceUsd": 0.00017520143,
+            "pnlPct": 20.32
+          },
+          {
+            "sec": 568,
+            "priceUsd": 0.00017467752,
+            "pnlPct": 19.96
+          },
+          {
+            "sec": 570,
+            "priceUsd": 0.00017600093,
+            "pnlPct": 20.87
+          },
+          {
+            "sec": 572,
+            "priceUsd": 0.00017954277,
+            "pnlPct": 23.31
+          },
+          {
+            "sec": 574,
+            "priceUsd": 0.00017945142,
+            "pnlPct": 23.24
+          },
+          {
+            "sec": 576,
+            "priceUsd": 0.00017945703,
+            "pnlPct": 23.25
+          },
+          {
+            "sec": 578,
+            "priceUsd": 0.0001788012,
+            "pnlPct": 22.8
+          },
+          {
+            "sec": 580,
+            "priceUsd": 0.00018391222,
+            "pnlPct": 26.31
+          },
+          {
+            "sec": 582,
+            "priceUsd": 0.00018784753,
+            "pnlPct": 29.01
+          },
+          {
+            "sec": 584,
+            "priceUsd": 0.00018339286,
+            "pnlPct": 25.95
+          },
+          {
+            "sec": 586,
+            "priceUsd": 0.00018111101,
+            "pnlPct": 24.38
+          },
+          {
+            "sec": 588,
+            "priceUsd": 0.00017321025,
+            "pnlPct": 18.96
+          },
+          {
+            "sec": 590,
+            "priceUsd": 0.00017291341,
+            "pnlPct": 18.75
+          },
+          {
+            "sec": 592,
+            "priceUsd": 0.0001746856,
+            "pnlPct": 19.97
+          },
+          {
+            "sec": 594,
+            "priceUsd": 0.00018038933,
+            "pnlPct": 23.89
+          },
+          {
+            "sec": 596,
+            "priceUsd": 0.00018404971,
+            "pnlPct": 26.4
+          },
+          {
+            "sec": 598,
+            "priceUsd": 0.00018375092,
+            "pnlPct": 26.2
+          },
+          {
+            "sec": 600,
+            "priceUsd": 0.00018375946,
+            "pnlPct": 26.2
+          },
+          {
+            "sec": 602,
+            "priceUsd": 0.00018206438,
+            "pnlPct": 25.04
+          },
+          {
+            "sec": 604,
+            "priceUsd": 0.00017901849,
+            "pnlPct": 22.95
+          },
+          {
+            "sec": 606,
+            "priceUsd": 0.00017953837,
+            "pnlPct": 23.3
+          },
+          {
+            "sec": 608,
+            "priceUsd": 0.00017956904,
+            "pnlPct": 23.32
+          },
+          {
+            "sec": 610,
+            "priceUsd": 0.00018068222,
+            "pnlPct": 24.09
+          },
+          {
+            "sec": 612,
+            "priceUsd": 0.00018041597,
+            "pnlPct": 23.91
+          },
+          {
+            "sec": 614,
+            "priceUsd": 0.00017898083,
+            "pnlPct": 22.92
+          },
+          {
+            "sec": 616,
+            "priceUsd": 0.0001760536,
+            "pnlPct": 20.91
+          },
+          {
+            "sec": 618,
+            "priceUsd": 0.00018272815,
+            "pnlPct": 25.49
+          },
+          {
+            "sec": 620,
+            "priceUsd": 0.00018164746,
+            "pnlPct": 24.75
+          },
+          {
+            "sec": 622,
+            "priceUsd": 0.00018816922,
+            "pnlPct": 29.23
+          },
+          {
+            "sec": 624,
+            "priceUsd": 0.00018528208,
+            "pnlPct": 27.25
+          },
+          {
+            "sec": 626,
+            "priceUsd": 0.00018256423,
+            "pnlPct": 25.38
+          },
+          {
+            "sec": 628,
+            "priceUsd": 0.00018162399,
+            "pnlPct": 24.74
+          },
+          {
+            "sec": 630,
+            "priceUsd": 0.00018543868,
+            "pnlPct": 27.35
+          },
+          {
+            "sec": 632,
+            "priceUsd": 0.00018900853,
+            "pnlPct": 29.81
+          },
+          {
+            "sec": 634,
+            "priceUsd": 0.00019326875,
+            "pnlPct": 32.73
+          },
+          {
+            "sec": 636,
+            "priceUsd": 0.00019900017,
+            "pnlPct": 36.67
+          },
+          {
+            "sec": 638,
+            "priceUsd": 0.00020098808,
+            "pnlPct": 38.03
+          },
+          {
+            "sec": 640,
+            "priceUsd": 0.00021205631,
+            "pnlPct": 45.64
+          },
+          {
+            "sec": 642,
+            "priceUsd": 0.00020704032,
+            "pnlPct": 42.19
+          },
+          {
+            "sec": 644,
+            "priceUsd": 0.00020346998,
+            "pnlPct": 39.74
+          },
+          {
+            "sec": 646,
+            "priceUsd": 0.00019945611,
+            "pnlPct": 36.98
+          },
+          {
+            "sec": 648,
+            "priceUsd": 0.0002081708,
+            "pnlPct": 42.97
+          },
+          {
+            "sec": 650,
+            "priceUsd": 0.00021815702,
+            "pnlPct": 49.83
+          },
+          {
+            "sec": 652,
+            "priceUsd": 0.00021440116,
+            "pnlPct": 47.25
+          },
+          {
+            "sec": 654,
+            "priceUsd": 0.0002105399,
+            "pnlPct": 44.59
+          },
+          {
+            "sec": 656,
+            "priceUsd": 0.00021283397,
+            "pnlPct": 46.17
+          },
+          {
+            "sec": 658,
+            "priceUsd": 0.00021020815,
+            "pnlPct": 44.37
+          },
+          {
+            "sec": 660,
+            "priceUsd": 0.0002107879,
+            "pnlPct": 44.76
+          },
+          {
+            "sec": 662,
+            "priceUsd": 0.00021208487,
+            "pnlPct": 45.65
+          },
+          {
+            "sec": 664,
+            "priceUsd": 0.00021319426,
+            "pnlPct": 46.42
+          },
+          {
+            "sec": 666,
+            "priceUsd": 0.00021604746,
+            "pnlPct": 48.38
+          },
+          {
+            "sec": 668,
+            "priceUsd": 0.0002100689,
+            "pnlPct": 44.27
+          },
+          {
+            "sec": 670,
+            "priceUsd": 0.00020855849,
+            "pnlPct": 43.23
+          },
+          {
+            "sec": 672,
+            "priceUsd": 0.00020744043,
+            "pnlPct": 42.47
+          },
+          {
+            "sec": 674,
+            "priceUsd": 0.00020869935,
+            "pnlPct": 43.33
+          },
+          {
+            "sec": 676,
+            "priceUsd": 0.0002149358,
+            "pnlPct": 47.61
+          },
+          {
+            "sec": 678,
+            "priceUsd": 0.00021103176,
+            "pnlPct": 44.93
+          },
+          {
+            "sec": 680,
+            "priceUsd": 0.00021643319,
+            "pnlPct": 48.64
+          },
+          {
+            "sec": 682,
+            "priceUsd": 0.00022115718,
+            "pnlPct": 51.89
+          },
+          {
+            "sec": 684,
+            "priceUsd": 0.00021814012,
+            "pnlPct": 49.81
+          },
+          {
+            "sec": 686,
+            "priceUsd": 0.00021779004,
+            "pnlPct": 49.57
+          },
+          {
+            "sec": 688,
+            "priceUsd": 0.00021710911,
+            "pnlPct": 49.11
+          },
+          {
+            "sec": 690,
+            "priceUsd": 0.0002131,
+            "pnlPct": 46.35
+          },
+          {
+            "sec": 692,
+            "priceUsd": 0.00020919865,
+            "pnlPct": 43.67
+          },
+          {
+            "sec": 694,
+            "priceUsd": 0.00021481753,
+            "pnlPct": 47.53
+          },
+          {
+            "sec": 696,
+            "priceUsd": 0.00021334768,
+            "pnlPct": 46.52
+          },
+          {
+            "sec": 698,
+            "priceUsd": 0.00021136998,
+            "pnlPct": 45.16
+          },
+          {
+            "sec": 700,
+            "priceUsd": 0.00020963907,
+            "pnlPct": 43.98
+          },
+          {
+            "sec": 702,
+            "priceUsd": 0.00020700993,
+            "pnlPct": 42.17
+          },
+          {
+            "sec": 704,
+            "priceUsd": 0.000200107,
+            "pnlPct": 37.43
+          },
+          {
+            "sec": 706,
+            "priceUsd": 0.00019299899,
+            "pnlPct": 32.55
+          },
+          {
+            "sec": 708,
+            "priceUsd": 0.00019104202,
+            "pnlPct": 31.2
+          },
+          {
+            "sec": 710,
+            "priceUsd": 0.00018458574,
+            "pnlPct": 26.77
+          },
+          {
+            "sec": 712,
+            "priceUsd": 0.00018428011,
+            "pnlPct": 26.56
+          },
+          {
+            "sec": 714,
+            "priceUsd": 0.00018168243,
+            "pnlPct": 24.78
+          },
+          {
+            "sec": 716,
+            "priceUsd": 0.00018063584,
+            "pnlPct": 24.06
+          },
+          {
+            "sec": 718,
+            "priceUsd": 0.00018170752,
+            "pnlPct": 24.79
+          },
+          {
+            "sec": 720,
+            "priceUsd": 0.00018123488,
+            "pnlPct": 24.47
+          },
+          {
+            "sec": 722,
+            "priceUsd": 0.00018250437,
+            "pnlPct": 25.34
+          },
+          {
+            "sec": 724,
+            "priceUsd": 0.00018079485,
+            "pnlPct": 24.17
+          },
+          {
+            "sec": 726,
+            "priceUsd": 0.00018243416,
+            "pnlPct": 25.29
+          },
+          {
+            "sec": 728,
+            "priceUsd": 0.00018253979,
+            "pnlPct": 25.36
+          },
+          {
+            "sec": 730,
+            "priceUsd": 0.00017969666,
+            "pnlPct": 23.41
+          },
+          {
+            "sec": 732,
+            "priceUsd": 0.00018463354,
+            "pnlPct": 26.8
+          },
+          {
+            "sec": 734,
+            "priceUsd": 0.00017964807,
+            "pnlPct": 23.38
+          },
+          {
+            "sec": 736,
+            "priceUsd": 0.00018551687,
+            "pnlPct": 27.41
+          },
+          {
+            "sec": 738,
+            "priceUsd": 0.00017892356,
+            "pnlPct": 22.88
+          },
+          {
+            "sec": 740,
+            "priceUsd": 0.00018065268,
+            "pnlPct": 24.07
+          },
+          {
+            "sec": 742,
+            "priceUsd": 0.00017987142,
+            "pnlPct": 23.53
+          },
+          {
+            "sec": 744,
+            "priceUsd": 0.00017809135,
+            "pnlPct": 22.31
+          },
+          {
+            "sec": 746,
+            "priceUsd": 0.00017863615,
+            "pnlPct": 22.68
+          },
+          {
+            "sec": 748,
+            "priceUsd": 0.0001804929,
+            "pnlPct": 23.96
+          },
+          {
+            "sec": 750,
+            "priceUsd": 0.00018335271,
+            "pnlPct": 25.92
+          },
+          {
+            "sec": 752,
+            "priceUsd": 0.00018016591,
+            "pnlPct": 23.73
+          },
+          {
+            "sec": 754,
+            "priceUsd": 0.00018779912,
+            "pnlPct": 28.98
+          },
+          {
+            "sec": 756,
+            "priceUsd": 0.00018528015,
+            "pnlPct": 27.25
+          },
+          {
+            "sec": 758,
+            "priceUsd": 0.00018734988,
+            "pnlPct": 28.67
+          },
+          {
+            "sec": 760,
+            "priceUsd": 0.00018716724,
+            "pnlPct": 28.54
+          },
+          {
+            "sec": 762,
+            "priceUsd": 0.000191241,
+            "pnlPct": 31.34
+          },
+          {
+            "sec": 764,
+            "priceUsd": 0.00019747113,
+            "pnlPct": 35.62
+          },
+          {
+            "sec": 766,
+            "priceUsd": 0.00020036148,
+            "pnlPct": 37.6
+          },
+          {
+            "sec": 768,
+            "priceUsd": 0.00019928315,
+            "pnlPct": 36.86
+          },
+          {
+            "sec": 770,
+            "priceUsd": 0.00019785884,
+            "pnlPct": 35.88
+          },
+          {
+            "sec": 772,
+            "priceUsd": 0.00019667324,
+            "pnlPct": 35.07
+          },
+          {
+            "sec": 774,
+            "priceUsd": 0.00019517225,
+            "pnlPct": 34.04
+          },
+          {
+            "sec": 776,
+            "priceUsd": 0.00019471275,
+            "pnlPct": 33.72
+          },
+          {
+            "sec": 778,
+            "priceUsd": 0.00019721909,
+            "pnlPct": 35.45
+          },
+          {
+            "sec": 780,
+            "priceUsd": 0.00019477532,
+            "pnlPct": 33.77
+          }
+        ],
+        "ammSnapshots": [
+          {
+            "sec": 183,
+            "priceUsd": 0.00020342378335683073,
+            "pnlPct": 39.71
+          },
+          {
+            "sec": 188,
+            "priceUsd": 0.00020257913954636864,
+            "pnlPct": 39.13
+          },
+          {
+            "sec": 193,
+            "priceUsd": 0.00020975792377848204,
+            "pnlPct": 44.06
+          },
+          {
+            "sec": 198,
+            "priceUsd": 0.0002076733843457506,
+            "pnlPct": 42.63
+          },
+          {
+            "sec": 203,
+            "priceUsd": 0.00020798610097952334,
+            "pnlPct": 42.84
+          },
+          {
+            "sec": 208,
+            "priceUsd": 0.00020038060045006942,
+            "pnlPct": 37.62
+          },
+          {
+            "sec": 213,
+            "priceUsd": 0.00019841510800630994,
+            "pnlPct": 36.27
+          },
+          {
+            "sec": 218,
+            "priceUsd": 0.00019001346687351733,
+            "pnlPct": 30.5
+          },
+          {
+            "sec": 223,
+            "priceUsd": 0.00019242343715683615,
+            "pnlPct": 32.15
+          },
+          {
+            "sec": 228,
+            "priceUsd": 0.000189673256146501,
+            "pnlPct": 30.26
+          },
+          {
+            "sec": 233,
+            "priceUsd": 0.0001834724027477493,
+            "pnlPct": 26
+          },
+          {
+            "sec": 238,
+            "priceUsd": 0.00018855240948590805,
+            "pnlPct": 29.49
+          },
+          {
+            "sec": 243,
+            "priceUsd": 0.00018670853921294326,
+            "pnlPct": 28.23
+          },
+          {
+            "sec": 248,
+            "priceUsd": 0.00018210386721653556,
+            "pnlPct": 25.06
+          },
+          {
+            "sec": 253,
+            "priceUsd": 0.00018274701762983358,
+            "pnlPct": 25.51
+          },
+          {
+            "sec": 258,
+            "priceUsd": 0.0001831780031550773,
+            "pnlPct": 25.8
+          },
+          {
+            "sec": 263,
+            "priceUsd": 0.00017923711518226426,
+            "pnlPct": 23.1
+          },
+          {
+            "sec": 268,
+            "priceUsd": 0.00018207329227631184,
+            "pnlPct": 25.04
+          },
+          {
+            "sec": 273,
+            "priceUsd": 0.00017347829435413343,
+            "pnlPct": 19.14
+          },
+          {
+            "sec": 278,
+            "priceUsd": 0.00017109475970472626,
+            "pnlPct": 17.5
+          },
+          {
+            "sec": 283,
+            "priceUsd": 0.00017928263876930122,
+            "pnlPct": 23.13
+          },
+          {
+            "sec": 288,
+            "priceUsd": 0.00018070733884419362,
+            "pnlPct": 24.11
+          },
+          {
+            "sec": 293,
+            "priceUsd": 0.000179938575338268,
+            "pnlPct": 23.58
+          },
+          {
+            "sec": 298,
+            "priceUsd": 0.0001782566718666544,
+            "pnlPct": 22.42
+          },
+          {
+            "sec": 303,
+            "priceUsd": 0.00018276097904484521,
+            "pnlPct": 25.52
+          },
+          {
+            "sec": 308,
+            "priceUsd": 0.00018206556338823523,
+            "pnlPct": 25.04
+          },
+          {
+            "sec": 313,
+            "priceUsd": 0.00017367249670884058,
+            "pnlPct": 19.27
+          },
+          {
+            "sec": 318,
+            "priceUsd": 0.00017803816072163212,
+            "pnlPct": 22.27
+          },
+          {
+            "sec": 323,
+            "priceUsd": 0.00017142755168251845,
+            "pnlPct": 17.73
+          },
+          {
+            "sec": 328,
+            "priceUsd": 0.00017611456558940992,
+            "pnlPct": 20.95
+          },
+          {
+            "sec": 333,
+            "priceUsd": 0.0001700580047385775,
+            "pnlPct": 16.79
+          },
+          {
+            "sec": 338,
+            "priceUsd": 0.00017215377825862403,
+            "pnlPct": 18.23
+          },
+          {
+            "sec": 343,
+            "priceUsd": 0.00016183053055173708,
+            "pnlPct": 11.14
+          },
+          {
+            "sec": 348,
+            "priceUsd": 0.00016117728600261634,
+            "pnlPct": 10.69
+          },
+          {
+            "sec": 353,
+            "priceUsd": 0.0001679261186257044,
+            "pnlPct": 15.33
+          },
+          {
+            "sec": 358,
+            "priceUsd": 0.0001699869287690247,
+            "pnlPct": 16.74
+          },
+          {
+            "sec": 363,
+            "priceUsd": 0.0001678928644201674,
+            "pnlPct": 15.3
+          },
+          {
+            "sec": 368,
+            "priceUsd": 0.00017483941824079227,
+            "pnlPct": 20.08
+          },
+          {
+            "sec": 373,
+            "priceUsd": 0.0001812862267131846,
+            "pnlPct": 24.5
+          },
+          {
+            "sec": 378,
+            "priceUsd": 0.00018492976724447161,
+            "pnlPct": 27.01
+          },
+          {
+            "sec": 383,
+            "priceUsd": 0.00016650538375327452,
+            "pnlPct": 14.35
+          },
+          {
+            "sec": 388,
+            "priceUsd": 0.00017260942374920977,
+            "pnlPct": 18.54
+          },
+          {
+            "sec": 393,
+            "priceUsd": 0.00016678192281078933,
+            "pnlPct": 14.54
+          },
+          {
+            "sec": 398,
+            "priceUsd": 0.0001689740751789805,
+            "pnlPct": 16.05
+          },
+          {
+            "sec": 403,
+            "priceUsd": 0.0001759502914539749,
+            "pnlPct": 20.84
+          },
+          {
+            "sec": 408,
+            "priceUsd": 0.00017626561882824954,
+            "pnlPct": 21.06
+          },
+          {
+            "sec": 413,
+            "priceUsd": 0.00016701051282707493,
+            "pnlPct": 14.7
+          },
+          {
+            "sec": 418,
+            "priceUsd": 0.00016667534565999517,
+            "pnlPct": 14.47
+          },
+          {
+            "sec": 423,
+            "priceUsd": 0.0001642775841684857,
+            "pnlPct": 12.82
+          },
+          {
+            "sec": 428,
+            "priceUsd": 0.00016666353654614082,
+            "pnlPct": 14.46
+          },
+          {
+            "sec": 433,
+            "priceUsd": 0.0001643731804330877,
+            "pnlPct": 12.89
+          },
+          {
+            "sec": 438,
+            "priceUsd": 0.00015935242826532005,
+            "pnlPct": 9.44
+          },
+          {
+            "sec": 443,
+            "priceUsd": 0.00016238527145014147,
+            "pnlPct": 11.52
+          },
+          {
+            "sec": 448,
+            "priceUsd": 0.00015751828089573158,
+            "pnlPct": 8.18
+          },
+          {
+            "sec": 453,
+            "priceUsd": 0.000161408021454467,
+            "pnlPct": 10.85
+          },
+          {
+            "sec": 458,
+            "priceUsd": 0.00015985755401526778,
+            "pnlPct": 9.79
+          },
+          {
+            "sec": 463,
+            "priceUsd": 0.0001599983601585286,
+            "pnlPct": 9.88
+          },
+          {
+            "sec": 468,
+            "priceUsd": 0.00014584205820521062,
+            "pnlPct": 0.16
+          },
+          {
+            "sec": 473,
+            "priceUsd": 0.00014243882820991818,
+            "pnlPct": -2.18
+          },
+          {
+            "sec": 478,
+            "priceUsd": 0.0001440198347562494,
+            "pnlPct": -1.09
+          },
+          {
+            "sec": 483,
+            "priceUsd": 0.00014864664603808918,
+            "pnlPct": 2.09
+          },
+          {
+            "sec": 488,
+            "priceUsd": 0.00014643415074791155,
+            "pnlPct": 0.57
+          },
+          {
+            "sec": 493,
+            "priceUsd": 0.00015639804359484825,
+            "pnlPct": 7.41
+          },
+          {
+            "sec": 498,
+            "priceUsd": 0.00015749257863638107,
+            "pnlPct": 8.16
+          },
+          {
+            "sec": 503,
+            "priceUsd": 0.000154119106222049,
+            "pnlPct": 5.85
+          },
+          {
+            "sec": 508,
+            "priceUsd": 0.00016410118940856936,
+            "pnlPct": 12.7
+          },
+          {
+            "sec": 513,
+            "priceUsd": 0.00017715707561095624,
+            "pnlPct": 21.67
+          },
+          {
+            "sec": 518,
+            "priceUsd": 0.00016657887594765658,
+            "pnlPct": 14.4
+          },
+          {
+            "sec": 523,
+            "priceUsd": 0.00016308419744455173,
+            "pnlPct": 12
+          },
+          {
+            "sec": 528,
+            "priceUsd": 0.00016540578804617094,
+            "pnlPct": 13.6
+          },
+          {
+            "sec": 533,
+            "priceUsd": 0.00016812354252352987,
+            "pnlPct": 15.46
+          },
+          {
+            "sec": 538,
+            "priceUsd": 0.00017904695452235727,
+            "pnlPct": 22.97
+          },
+          {
+            "sec": 543,
+            "priceUsd": 0.0001748105389370426,
+            "pnlPct": 20.06
+          },
+          {
+            "sec": 548,
+            "priceUsd": 0.00017266845735184846,
+            "pnlPct": 18.58
+          },
+          {
+            "sec": 553,
+            "priceUsd": 0.00016938426983133698,
+            "pnlPct": 16.33
+          },
+          {
+            "sec": 558,
+            "priceUsd": 0.00017677180645882276,
+            "pnlPct": 21.4
+          },
+          {
+            "sec": 563,
+            "priceUsd": 0.00017809848842770409,
+            "pnlPct": 22.31
+          },
+          {
+            "sec": 568,
+            "priceUsd": 0.00017630254640092907,
+            "pnlPct": 21.08
+          },
+          {
+            "sec": 573,
+            "priceUsd": 0.00018184015124781585,
+            "pnlPct": 24.88
+          },
+          {
+            "sec": 578,
+            "priceUsd": 0.00017918675667424221,
+            "pnlPct": 23.06
+          },
+          {
+            "sec": 583,
+            "priceUsd": 0.0001828054211770614,
+            "pnlPct": 25.55
+          },
+          {
+            "sec": 588,
+            "priceUsd": 0.00017248906292044542,
+            "pnlPct": 18.46
+          },
+          {
+            "sec": 593,
+            "priceUsd": 0.00017756917040787312,
+            "pnlPct": 21.95
+          },
+          {
+            "sec": 598,
+            "priceUsd": 0.0001841296046204064,
+            "pnlPct": 26.46
+          },
+          {
+            "sec": 603,
+            "priceUsd": 0.0001813647798764734,
+            "pnlPct": 24.56
+          },
+          {
+            "sec": 608,
+            "priceUsd": 0.00017836564922474223,
+            "pnlPct": 22.5
+          },
+          {
+            "sec": 613,
+            "priceUsd": 0.00017855364035557894,
+            "pnlPct": 22.63
+          },
+          {
+            "sec": 618,
+            "priceUsd": 0.00018498852154353,
+            "pnlPct": 27.05
+          },
+          {
+            "sec": 623,
+            "priceUsd": 0.00018711420189064355,
+            "pnlPct": 28.51
+          },
+          {
+            "sec": 628,
+            "priceUsd": 0.00018249859140991606,
+            "pnlPct": 25.34
+          },
+          {
+            "sec": 633,
+            "priceUsd": 0.00019101453509354373,
+            "pnlPct": 31.18
+          },
+          {
+            "sec": 638,
+            "priceUsd": 0.00020569127306592386,
+            "pnlPct": 41.26
+          },
+          {
+            "sec": 643,
+            "priceUsd": 0.0002047708847444734,
+            "pnlPct": 40.63
+          },
+          {
+            "sec": 648,
+            "priceUsd": 0.00020853592699814134,
+            "pnlPct": 43.22
+          },
+          {
+            "sec": 653,
+            "priceUsd": 0.00021381399443763937,
+            "pnlPct": 46.84
+          },
+          {
+            "sec": 658,
+            "priceUsd": 0.00021450348558310086,
+            "pnlPct": 47.32
+          },
+          {
+            "sec": 663,
+            "priceUsd": 0.00021254251032307432,
+            "pnlPct": 45.97
+          },
+          {
+            "sec": 668,
+            "priceUsd": 0.0002108943359546284,
+            "pnlPct": 44.84
+          },
+          {
+            "sec": 673,
+            "priceUsd": 0.00020660183867391338,
+            "pnlPct": 41.89
+          },
+          {
+            "sec": 678,
+            "priceUsd": 0.00021118309092601036,
+            "pnlPct": 45.04
+          },
+          {
+            "sec": 683,
+            "priceUsd": 0.00022116375472818977,
+            "pnlPct": 51.89
+          },
+          {
+            "sec": 688,
+            "priceUsd": 0.0002179059360012911,
+            "pnlPct": 49.65
+          },
+          {
+            "sec": 693,
+            "priceUsd": 0.0002141510709995643,
+            "pnlPct": 47.07
+          },
+          {
+            "sec": 698,
+            "priceUsd": 0.00020859065130293943,
+            "pnlPct": 43.26
+          },
+          {
+            "sec": 703,
+            "priceUsd": 0.00020054187987491565,
+            "pnlPct": 37.73
+          },
+          {
+            "sec": 708,
+            "priceUsd": 0.00018963400856707998,
+            "pnlPct": 30.24
+          },
+          {
+            "sec": 713,
+            "priceUsd": 0.00018038788713392996,
+            "pnlPct": 23.89
+          },
+          {
+            "sec": 718,
+            "priceUsd": 0.00018433680989708747,
+            "pnlPct": 26.6
+          },
+          {
+            "sec": 723,
+            "priceUsd": 0.0001822081277269153,
+            "pnlPct": 25.14
+          },
+          {
+            "sec": 728,
+            "priceUsd": 0.00018259308089067742,
+            "pnlPct": 25.4
+          },
+          {
+            "sec": 733,
+            "priceUsd": 0.0001799759127150494,
+            "pnlPct": 23.6
+          },
+          {
+            "sec": 738,
+            "priceUsd": 0.0001795320538245857,
+            "pnlPct": 23.3
+          },
+          {
+            "sec": 743,
+            "priceUsd": 0.00018191025372257358,
+            "pnlPct": 24.93
+          },
+          {
+            "sec": 748,
+            "priceUsd": 0.00018202811951399366,
+            "pnlPct": 25.01
+          },
+          {
+            "sec": 753,
+            "priceUsd": 0.00018624685657764095,
+            "pnlPct": 27.91
+          },
+          {
+            "sec": 758,
+            "priceUsd": 0.00018757614446620265,
+            "pnlPct": 28.82
+          },
+          {
+            "sec": 763,
+            "priceUsd": 0.00019457931492473902,
+            "pnlPct": 33.63
+          },
+          {
+            "sec": 768,
+            "priceUsd": 0.00019881877416712116,
+            "pnlPct": 36.54
+          },
+          {
+            "sec": 773,
+            "priceUsd": 0.0001999035947141909,
+            "pnlPct": 37.29
+          },
+          {
+            "sec": 778,
+            "priceUsd": 0.00019630678480742265,
+            "pnlPct": 34.82
+          }
+        ]
+      }
+    }
+  ],
+  "controls": [
+    {
+      "mint": "FF4GMo2bXu9i8JSwBB11ARG1Vb7QrRm7tfBbfkSAsJYs",
+      "symbol": "FTCG",
+      "outcome": "BOT_WIN",
+      "pool": "6GKo4aRu5Wg2FPEWhL49DRJ5GEbhAMC6W6NvB6VMacFF",
+      "poolStartMs": 1796050863000,
+      "withdrawalSignatures": [
+        "gMsoHTLy6SzAcaSqbVYKN5e23dTSeaxjB74qfSLoWX4861Gdu5bArorAkQBonjd1W4zoWNDEVjSSaX2q7mqqxDK"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 762
+    },
+    {
+      "mint": "HKZWhmrpyKbekE27Pxg9kZXeNKv6rAZv6KvVUqGYfAPH",
+      "symbol": "SLOP",
+      "outcome": "BOT_WIN",
+      "pool": "EpthUDZwQrBRQ9hr5Siih2sockMUsR9Nt7Evy16giLFL",
+      "poolStartMs": 1796054281000,
+      "withdrawalSignatures": [
+        "4KieCKzgWDsF9snY82M2jvv7JZiBLPQAmbC9veESCtDqVZn9AvJUFJ37K1ikEqsefpV7K2fQ8kvZVAPcgAj9ECNm"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 814
+    },
+    {
+      "mint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+      "symbol": "GPU",
+      "outcome": "BOT_WIN",
+      "pool": "7nbiJLoKYBqs9KUm948ZLgSx4jxcmQNoGTsMGVoar5qe",
+      "poolStartMs": 1796062142000,
+      "withdrawalSignatures": [
+        "iuWZ4m5EaU4RQrGRNhx4Kswcin8toYvxHoZYWanKdSQv7WAYSm78qa2uPQ2EAeUu7ipQXqRB52fp3SEX6EXRQHr"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 866
+    },
+    {
+      "mint": "3tvhzrfSErFzkRe7qtFSXCFU9aUw37kQs3G9jN8EX1Zc",
+      "symbol": "geeg",
+      "outcome": "BOT_WIN",
+      "pool": "3ZQJt5VeHdrww1weCDYkQ6tCxgKc643Ry7FUCQkZa4Up",
+      "poolStartMs": 1796074927000,
+      "withdrawalSignatures": [
+        "FjV7Qpiddk4aTVnA5mMiD3rPzwqbvxftqcEjePEYCupZXYAZLXvbkt7hfwDBbfkTxcp7ukhMJzdskhhMV3HF5zZ"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 835
+    },
+    {
+      "mint": "CfKyJJVTXRSyqUE9U8nTXLwzQTbLZoKbb6eRJXVEwtqA",
+      "symbol": "geeg",
+      "outcome": "BOT_WIN",
+      "pool": "4t7rfPF5e6SJVGhtPX8ZNCotjajvGuiKQSRKUVPdBxDM",
+      "poolStartMs": 1796075811000,
+      "withdrawalSignatures": [
+        "3rHW8Lf5N41DTJJzzHq4zvw8trig3dNTxe1gxdHKYaNUCpmqDDdP2APXXwvWfdktLd4guW8xQmrZBTb4fBGCYoU8"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 772
+    },
+    {
+      "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+      "symbol": "ISHI-GO",
+      "outcome": "BOT_WIN",
+      "pool": "2SB5oxaWD5RBZoUiukPNFNeUQq4n1vzkB4K5qUfQLj2r",
+      "poolStartMs": 1796077987000,
+      "withdrawalSignatures": [
+        "S22hCmehyfDAQGNwppJLDP7ycXbheY8hTENp2ytRX4nv2EXa22SUuyrYfUPe5rTar3QBytc2MLyi7AAxAtj9dLm"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 762
+    },
+    {
+      "mint": "ghYNG3Lh28jaua9Fr2E4ebhbAciJJmCpPsEUoJySy3z",
+      "symbol": "SLOP",
+      "outcome": "BOT_RUG_100",
+      "pool": "6jvEM7gWHgcrWNRnRiJSdVTgz6uGmcbRPyFoVDqWATiK",
+      "poolStartMs": 1796054222000,
+      "withdrawalSignatures": [
+        "32ivhGseiqm4cXrSVma86izFa37MS96DHWsNW7hoQEvGDt1GbyzamgrYiY6SpkGkDwqtQAwgJAJoa4KchTWPN7uV"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 154
+    },
+    {
+      "mint": "2qemG2iivT9H2pxQMhDuzF3fkYFJPdW2tRixmqTmpCJf",
+      "symbol": "NAT",
+      "outcome": "BOT_RUG_100",
+      "pool": "H2593SyYmfJ1DC2wLzyYLChnXk1eLdMQwNjxxmZkyNmN",
+      "poolStartMs": 1796054763000,
+      "withdrawalSignatures": [
+        "26WqP9v87Spgh4dQDgX3sfLL1CCPt7R6hHQPdWomoPUgp7HsepCLomh8ZUk61E4e8uHjWMyy8om3CCeWBRd9C4T4",
+        "2Kice1mhk4774UQJAW49UWyec4b5jxzr6Dm8xQX4kVFR6nczG7sD67wXQSWnvBvGcFXp2F4Jk8yLniie93bsR8VK"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 819
+    },
+    {
+      "mint": "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM",
+      "symbol": "NAT",
+      "outcome": "BOT_RUG_100",
+      "pool": "DjKKskTZYLZwQKANKqWP4TaK515WprRsU7npLPk9UCq5",
+      "poolStartMs": 1796054889000,
+      "withdrawalSignatures": [
+        "49PCtiwtSMV9jNe3MA8K4389ANcCxkyRHMuQX96ZeWESrFChHz4F72mDdB3cY5nFPv2nsF23PytU45xyUf5kqPhh"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 1135
+    },
+    {
+      "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+      "symbol": "Valueless",
+      "outcome": "BOT_RUG_100",
+      "pool": "4sTo6MhidzWjNQ9gg4VYTh5ENaFd5cNGPHsn5PP492Cz",
+      "poolStartMs": 1796058676000,
+      "withdrawalSignatures": [
+        "5r9xeipsxW7bpxVT77k7P9y2mTEm5PPvjG9cLKdzV9fKgjrMLdv1BAytJzYcSPPDw63fWkLVnM4KvriDYXiHSYAM"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 1164
+    },
+    {
+      "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+      "symbol": "GPU",
+      "outcome": "BOT_RUG_100",
+      "pool": "8mYUFEAfwkxWwLscfuYwJDksCF2gqXM6FDyxdawcqH1p",
+      "poolStartMs": 1796061974000,
+      "withdrawalSignatures": [
+        "2PdhiDFUXoiJrRh3FiD9cftABGwAB7RTqyhon1tykApPpmKGaNrCJv4GanYnXVUc87rJAAqLM9ZzcxVFjthatobS"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 523
+    },
+    {
+      "mint": "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC",
+      "symbol": "GPU",
+      "outcome": "BOT_RUG_100",
+      "pool": "CDgeKkNcM4B3KBKjQdLWjv1FqfoybkL3r9oCSdSiEJH3",
+      "poolStartMs": 1796062074000,
+      "withdrawalSignatures": [
+        "2nytSpfZRb2B7LF2w6X7C7bGWk2QKoa3Zb615ho9STYG4VGRQ9mW6yir1bdgzjhuF7PeYTnXWU4bbTZ8csHzDNH4",
+        "3iDd22Rd1FF83mdCoAQVb7Sg2na4Wn46oNCqaNsDtrysWv46s9FbeFvCd4SE4Ta41bm7YZuy81Uei7hmxmH1Dsoy"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 335
+    },
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "symbol": "geeg",
+      "outcome": "BOT_RUG_100",
+      "pool": "4kEr8Y2GbUcHupjwEy43tapesaN2A9HxkGePA7EAfJxM",
+      "poolStartMs": 1796073309000,
+      "withdrawalSignatures": [
+        "46cvtbq4w1tkhXdatTKYx7RezniNzoThyfqCUAoeQ3Bpoyw4tWowpYcsPHnwhQbYyfY8BiMCeewetscAaLPzDift"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 1078
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "symbol": "geeg",
+      "outcome": "BOT_RUG_100",
+      "pool": "3q5RHLLwz7FXzYDXv83kE7wwdzTr6a9dpMftXX3PzkaL",
+      "poolStartMs": 1796074081000,
+      "withdrawalSignatures": [
+        "2j17umRMRojtbd2F7YZRXx5knGQ8kmKnjgv3wKYi2r8D8oDkmhJNDoN5b63UQJEC4xVdNBCWcdhyDLtP2Qt1s1h4"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 1073
+    },
+    {
+      "mint": "BDUNNqJitsrrnZ1Q2KLEaktknAdVuerQuy18deFzPRYr",
+      "symbol": "Winston",
+      "outcome": "BOT_WIN",
+      "pool": "Cs7pBaPvuHRdYEQnzKNytYEZbLHbdJaF3BQv3eVNTWPA",
+      "poolStartMs": 1796071628000,
+      "withdrawalSignatures": [
+        "4UgsPfP84yZ6F7mypXgghMESaoJ5iu2BVykekCeGs4QvWufPhcztrLzppnbU1SRjQKQvzT7oLNpUatsoc3Hm4giC"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 735
+    },
+    {
+      "mint": "3UWpbbC188EuH5jMes9JYBfkgUkMyC4rsV1mEbAvumvf",
+      "symbol": "RASMR",
+      "outcome": "BOT_LOSS",
+      "pool": "A97BjcbUB1JEJ1hZWGp4oTx2h1L9rUvj8V7DiqM8y1wZ",
+      "poolStartMs": 1796082007000,
+      "withdrawalSignatures": [
+        "4awurPyHbJz6WPhLb2F4YUTfNpF7ZqvnQCr4QbU9cHjsNpnA8FtcL73DGHKKkpznufq9fdmCLMLPHPvYY8LyTrsT"
+      ],
+      "windowSec": 90,
+      "sourceSelected": 830
+    }
+  ],
+  "baselineThresholdMetrics": [
+    {
+      "thresholdSol": 10,
+      "outcome": "BOT_RUG_100",
+      "tokens": 8,
+      "anywhereInWindow": 4,
+      "duringBotPosition": 4,
+      "beforeObservedLpRemoval": 4
+    },
+    {
+      "thresholdSol": 10,
+      "outcome": "BOT_WIN",
+      "tokens": 25,
+      "anywhereInWindow": 16,
+      "duringBotPosition": 12,
+      "beforeObservedLpRemoval": 8
+    },
+    {
+      "thresholdSol": 10,
+      "outcome": "BOT_LOSS",
+      "tokens": 9,
+      "anywhereInWindow": 5,
+      "duringBotPosition": 5,
+      "beforeObservedLpRemoval": 4
+    },
+    {
+      "thresholdSol": 10,
+      "outcome": "REJECTED",
+      "tokens": 42,
+      "anywhereInWindow": 1,
+      "duringBotPosition": 0,
+      "beforeObservedLpRemoval": 1
+    }
+  ],
+  "wallets": {
+    "WHALE": "3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34",
+    "LEAD": "F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk"
+  },
+  "sourceHashes": {
+    "docs/reports/2026-12-01-lead-whale-audit/lead-whale-audit.json": "4309b9b74dd7c2f280088fb3fc16141426fc6a50b839edca4c24c4615b8c5432",
+    "docs/reports/2026-12-01-lead-whale-audit/paper-price-snapshot.json": "53484e3636693e7bfbe1f0fbe787e4bc89124ffe507da751c77a66368c3b81ad",
+    "data/follower-flash/trades.jsonl": "f85079eb59e04db343d0e0a666a69d420f0e2333725338f4c93ce38de7172268",
+    "data/follower-flash/rejected-watches.jsonl": "a3647d5849ced28fce64a07dc368c1b5ad7199d0341a91b58c86ab46ac405551",
+    "/tmp/crypto-landmark-audit-20261201/manifest.json": "3b8f7eaa6a3ef7c00865b5d0c22e82117febc61fcdbaa0aab1ecc828f776c240",
+    "/tmp/crypto-landmark-audit-20261201/pool-outcomes.json": "b143b3af9891a3493270e6ee1f4771d810196c116345cf2508f1044cfddac929",
+    "docs/reports/2026-12-01-lead-whale-audit/rugpull-fund-flow-analysis.json": "69fb2269390c559ce4873368d230cfb7be7634c3b4e5d721f70a867885dab539"
+  },
+  "thirdCreatorSignaturesCoverage": {
+    "returned": 1000,
+    "oldestBlockTime": 1796084769,
+    "newestBlockTime": 1796098287,
+    "windowStart": 1796097339,
+    "windowEnd": 1796098179,
+    "selected": [
+      {
+        "blockTime": 1796098179,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "2r9AFyxa8gApSwujfgCA3yDN2Ma9CoUSC6spxmXzCu58SFFZBEF4zosbg4NtbWxkcFdKass15nKWLigQgHq8gSaA",
+        "slot": 476025779,
+        "transactionIndex": 55
+      },
+      {
+        "blockTime": 1796097356,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "2T9dzQ5v3fExmCLd8qLRGXZqTv8xq5mYJ4dFfsD4NfDNQvXYMHnLsBQW8EgKFHqMTdyU8q5L2KTbp6UVGrkaPtCz",
+        "slot": 476021912,
+        "transactionIndex": 243
+      },
+      {
+        "blockTime": 1796097356,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "3a5pGd5paAPBnaWentEjj9aPZvG5PBfU3DwfDa55jLV4QrvTmZAf6TaQphe3Q2uDS4PRdxtWaiU6vhvSqugATVEf",
+        "slot": 476021912,
+        "transactionIndex": 242
+      },
+      {
+        "blockTime": 1796097356,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "3ybR828YuH59ChCAcL19bD2Nip91Dxhc2PtP83Y6fi9gkhAutAw9qFxREfXo1NfubX3jkUuVnxwcctMhaWx7TssM",
+        "slot": 476021912,
+        "transactionIndex": 241
+      },
+      {
+        "blockTime": 1796097356,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "4XyNH4aDDH4FkpLVrq5gXdGyTAV2Ni2aAqCGzrWdEtTU8kYacvRaRToFS1gsncHA1RsA1QhDbKVxhC532wK8cG8i",
+        "slot": 476021912,
+        "transactionIndex": 240
+      },
+      {
+        "blockTime": 1796097339,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "3vsbvuBxZkutSdCPQpsEM4qA1B5u2myi8v2917tf7gVdbyGAJNivxEzmqRiuiyfhYfWWJ7isvXBBDmxNcmpxXcAH",
+        "slot": 476021835,
+        "transactionIndex": 261
+      },
+      {
+        "blockTime": 1796097339,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "zc8maedjhFZ1dkj2iKWRHJDYTLkZEsohDG7QxDVo8R6cmWwvMJmwX7Ey1juqDn85KByZvHn6HKfHMjw2SmMgURx",
+        "slot": 476021835,
+        "transactionIndex": 260
+      },
+      {
+        "blockTime": 1796097339,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "655g9TZTftQgJFjN1R2LgowuqKCLCt7K4MR58GuRdd1pM8G1G5ih5JxBQg4KBnvU5RPCRpXk6RYZPod74t2KCyeJ",
+        "slot": 476021835,
+        "transactionIndex": 259
+      }
+    ]
+  },
+  "thirdLeadSignaturesCoverage": {
+    "returned": 1000,
+    "oldestBlockTime": 1796026490,
+    "newestBlockTime": 1796058345,
+    "windowStart": 1796097339,
+    "windowEnd": 1796098179,
+    "selected": []
+  },
+  "velocityControls": [
+    {
+      "mint": "FF4GMo2bXu9i8JSwBB11ARG1Vb7QrRm7tfBbfkSAsJYs",
+      "symbol": "FTCG",
+      "outcome": "BOT_WIN",
+      "netReduction60": 28.141031341870505,
+      "drainAge": 1943.0
+    },
+    {
+      "mint": "8Cv9JxUm3iepGmvtqaDoTaz5MMDv6aYCiNE1cvYa1imk",
+      "symbol": "SYNDICATE",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 21.192021845013375,
+      "drainAge": 1233.0
+    },
+    {
+      "mint": "HKZWhmrpyKbekE27Pxg9kZXeNKv6rAZv6KvVUqGYfAPH",
+      "symbol": "SLOP",
+      "outcome": "BOT_WIN",
+      "netReduction60": 11.904678619022846,
+      "drainAge": 275.0
+    },
+    {
+      "mint": "5xZQMwEfEvYgMj5oqwK3vHx9xC3GfEzRtqwV3qBKGaiU",
+      "symbol": "DELIA",
+      "outcome": "BOT_WIN",
+      "netReduction60": 15.217316154157512,
+      "drainAge": 3183.0
+    },
+    {
+      "mint": "F4nSQV1MLvApivhwBmjoAbBegdZpRZf8pthkSo6XGXUV",
+      "symbol": "OHSHIT",
+      "outcome": "BOT_WIN",
+      "netReduction60": 19.1991241786987,
+      "drainAge": 331.0
+    },
+    {
+      "mint": "FYPqXdnNKYHcNWGvUSUfm2qCqr7FEzyskeFoUYRTJRSC",
+      "symbol": "OHSHIT",
+      "outcome": "BOT_WIN",
+      "netReduction60": 15.246241161123885,
+      "drainAge": 694.0
+    },
+    {
+      "mint": "52SsUY66FHU1V4auJaMQgpLShhjkigdBAMb6Qp3M38RX",
+      "symbol": "RAM",
+      "outcome": "BOT_WIN",
+      "netReduction60": 29.853206203608284,
+      "drainAge": 791.0
+    },
+    {
+      "mint": "GZxVhM9DVUMPhLh3d1Spc3E6aCiHDPCeQxuDdysj7z9Z",
+      "symbol": "BENI",
+      "outcome": "BOT_WIN",
+      "netReduction60": -0.8418872386285914,
+      "drainAge": 790.0
+    },
+    {
+      "mint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+      "symbol": "GPU",
+      "outcome": "BOT_WIN",
+      "netReduction60": 15.573422696743666,
+      "drainAge": 1872.0
+    },
+    {
+      "mint": "3FqtdDmAehR6YKbd8mQSxcwthhnGGdwuZwU13E4mYKzY",
+      "symbol": "BENI",
+      "outcome": "BOT_WIN",
+      "netReduction60": 12.093035791312634,
+      "drainAge": 435.0
+    },
+    {
+      "mint": "3qdkfoHSTpfsMeNSPX65FEr2zDGB5rgSVJLpk5JQbCQv",
+      "symbol": "BENI",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 21.75682602815485,
+      "drainAge": 389.0
+    },
+    {
+      "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+      "symbol": "BENI",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 35.62570856139582,
+      "drainAge": 226.0
+    },
+    {
+      "mint": "GLpEtb7wyoHyWFfFfCj8vEvv72KYYLvyeRE1vei6hjyw",
+      "symbol": "BENI",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 21.691142996276934,
+      "drainAge": 202.0
+    },
+    {
+      "mint": "5wav5WHxwtf47RDF5dtA7Diss1w7tDMKa1PZh8AX9MDs",
+      "symbol": "DOG",
+      "outcome": "BOT_WIN",
+      "netReduction60": 20.638309762311557,
+      "drainAge": 256.0
+    },
+    {
+      "mint": "H9qBnePYwsxNjcjuvyUXGEQ5URGmniyo2cFEbzwRj36q",
+      "symbol": "SYNDICATE",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 29.23638841415248,
+      "drainAge": 1981.0
+    },
+    {
+      "mint": "DFYro6Ux6MsqPUhTKYcFCkM6ks7ytB6JuEb59vkcbgQc",
+      "symbol": "Winston",
+      "outcome": "BOT_WIN",
+      "netReduction60": 14.87967466204313,
+      "drainAge": 308.0
+    },
+    {
+      "mint": "BDUNNqJitsrrnZ1Q2KLEaktknAdVuerQuy18deFzPRYr",
+      "symbol": "Winston",
+      "outcome": "BOT_WIN",
+      "netReduction60": 17.058989225273237,
+      "drainAge": 152.0
+    },
+    {
+      "mint": "AiDbex1gEqrsXdix8sBN2Bwja4EPpc79Gt2cGCek1j2G",
+      "symbol": "Call",
+      "outcome": "BOT_WIN",
+      "netReduction60": 7.334123788567304,
+      "drainAge": 1143.0
+    },
+    {
+      "mint": "EkKuAPtWeEaKFusxSmLhGGuGuPTGTt2Gt67BjbitDpES",
+      "symbol": "FUGGLER",
+      "outcome": "BOT_WIN",
+      "netReduction60": 10.963849517050594,
+      "drainAge": 180.0
+    },
+    {
+      "mint": "3tvhzrfSErFzkRe7qtFSXCFU9aUw37kQs3G9jN8EX1Zc",
+      "symbol": "geeg",
+      "outcome": "BOT_WIN",
+      "netReduction60": 40.174869859526666,
+      "drainAge": 659.0
+    },
+    {
+      "mint": "CfKyJJVTXRSyqUE9U8nTXLwzQTbLZoKbb6eRJXVEwtqA",
+      "symbol": "geeg",
+      "outcome": "BOT_WIN",
+      "netReduction60": 13.368669056645754,
+      "drainAge": 297.0
+    },
+    {
+      "mint": "5LbK6XNoneNifBDC1HZNJ3Fao6hM3s5GJ6M6CPEWjBAk",
+      "symbol": "ENERGY",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 16.691776447019635,
+      "drainAge": 754.0
+    },
+    {
+      "mint": "2cu9ZQWfdHedXec9ZkKeELym9SCmy6W6Voxy9ncgUK8g",
+      "symbol": "ISHI-GO",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 33.634265343064044,
+      "drainAge": 312.0
+    },
+    {
+      "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+      "symbol": "ISHI-GO",
+      "outcome": "BOT_WIN",
+      "netReduction60": 13.076751874069782,
+      "drainAge": 2968.0
+    },
+    {
+      "mint": "A9iEKzJUJYA8cFk6s9185BDtAwvLYt2QsfvNDr8ZTaiJ",
+      "symbol": "🟢",
+      "outcome": "BOT_WIN",
+      "netReduction60": 11.34147869197869,
+      "drainAge": 316.0
+    },
+    {
+      "mint": "3UWpbbC188EuH5jMes9JYBfkgUkMyC4rsV1mEbAvumvf",
+      "symbol": "RASMR",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 52.12648981697486,
+      "drainAge": 90.0
+    },
+    {
+      "mint": "gPENdXBVMYNZB5riAgTpqRGTNtuzSkr1tHDNxudyK37",
+      "symbol": "RASMR",
+      "outcome": "BOT_WIN",
+      "netReduction60": 11.290416750945976,
+      "drainAge": 630.0
+    },
+    {
+      "mint": "4bV4P5Xr5T9AZt7aahoUdqujtaz61hMRGCN9VWTKmXq1",
+      "symbol": "pork",
+      "outcome": "BOT_WIN",
+      "netReduction60": 1.3802991189326708,
+      "drainAge": 785.0
+    },
+    {
+      "mint": "AzFpMc94d1SBQK5saRQ8z7iTwcHmyRxshEizKXmWQjeQ",
+      "symbol": "pork",
+      "outcome": "BOT_WIN",
+      "netReduction60": 1.0691034817666978,
+      "drainAge": 477.0
+    },
+    {
+      "mint": "HCdLMCNCuVWNJV5A8YRavTqeaP4Sp5FnBSctWNXDLkHH",
+      "symbol": "pork",
+      "outcome": "BOT_WIN",
+      "netReduction60": 12.028453963460395,
+      "drainAge": 853.0
+    },
+    {
+      "mint": "3UQk5BVKWPsKHDH8EvJviQtyzY7uNmckwhXKVkJtFMMz",
+      "symbol": "LMSM",
+      "outcome": "BOT_WIN",
+      "netReduction60": 13.641988783120096,
+      "drainAge": null
+    },
+    {
+      "mint": "2qemG2iivT9H2pxQMhDuzF3fkYFJPdW2tRixmqTmpCJf",
+      "symbol": "NAT",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 5.31657332148654,
+      "drainAge": 85.0
+    },
+    {
+      "mint": "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM",
+      "symbol": "NAT",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 5.186440926897262,
+      "drainAge": 118.0
+    },
+    {
+      "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+      "symbol": "Valueless",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 20.83748642296782,
+      "drainAge": 151.0
+    },
+    {
+      "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+      "symbol": "GPU",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 27.26000771736462,
+      "drainAge": 71.0
+    },
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "symbol": "geeg",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 20.504544058827523,
+      "drainAge": 148.0
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "symbol": "geeg",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 20.685606169553992,
+      "drainAge": 158.0
+    }
+  ],
+  "velocityControlDefinition": "Identified main pools with whale initial purchase and still alive at the first-minute observation deadline (pool genesis +59s). 37/42 historical trades; three have no identified main pool and two drained earlier. Descriptive only; the paper position may already have exited.",
+  "knownWalletFlowWindows": [
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "anchorMs": 1796073354000,
+      "startMs": 1796073339000,
+      "endMs": 1796073384000,
+      "flowWindows": {
+        "PRE15": {
+          "WHALE": {
+            "buySol": 0.8412166189999937,
+            "sellSol": 3.5414840780000105,
+            "netSol": -2.700267459000017,
+            "buyTx": 1,
+            "sellTx": 3,
+            "uniqueBuyers": 1,
+            "uniqueSellers": 1
+          },
+          "LEAD": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "DEV_LP_CONTROLLER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_BUNDLER": {
+            "buySol": 12.970162247000033,
+            "sellSol": 6.114124067000034,
+            "netSol": 6.856038179999999,
+            "buyTx": 17,
+            "sellTx": 9,
+            "uniqueBuyers": 14,
+            "uniqueSellers": 8
+          },
+          "OTHER_KNOWN_MEV": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_RELAYER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "OTHER_UNCLASSIFIED": {
+            "buySol": 32.372291936999986,
+            "sellSol": 27.76410798599997,
+            "netSol": 4.608183951000015,
+            "buyTx": 93,
+            "sellTx": 37,
+            "uniqueBuyers": 83,
+            "uniqueSellers": 26
+          },
+          "ROUTED_OR_AMBIGUOUS": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          }
+        },
+        "POST10": {
+          "WHALE": {
+            "buySol": 0,
+            "sellSol": 4.018109805999998,
+            "netSol": -4.018109805999998,
+            "buyTx": 0,
+            "sellTx": 2,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 1
+          },
+          "LEAD": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "DEV_LP_CONTROLLER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_BUNDLER": {
+            "buySol": 10.65262084799997,
+            "sellSol": 9.18748463599998,
+            "netSol": 1.4651362119999902,
+            "buyTx": 13,
+            "sellTx": 10,
+            "uniqueBuyers": 13,
+            "uniqueSellers": 8
+          },
+          "OTHER_KNOWN_MEV": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_RELAYER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "OTHER_UNCLASSIFIED": {
+            "buySol": 14.864104888000043,
+            "sellSol": 11.145878789000022,
+            "netSol": 3.71822609900002,
+            "buyTx": 60,
+            "sellTx": 17,
+            "uniqueBuyers": 57,
+            "uniqueSellers": 16
+          },
+          "ROUTED_OR_AMBIGUOUS": {
+            "buySol": 0.03297089999999514,
+            "sellSol": 0,
+            "netSol": 0.03297089999999514,
+            "buyTx": 1,
+            "sellTx": 0,
+            "uniqueBuyers": 1,
+            "uniqueSellers": 0
+          }
+        },
+        "POST30": {
+          "WHALE": {
+            "buySol": 0,
+            "sellSol": 7.735770849999994,
+            "netSol": -7.735770849999994,
+            "buyTx": 0,
+            "sellTx": 5,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 1
+          },
+          "LEAD": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "DEV_LP_CONTROLLER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_BUNDLER": {
+            "buySol": 24.340333476999987,
+            "sellSol": 20.697921189000013,
+            "netSol": 3.6424122879999743,
+            "buyTx": 37,
+            "sellTx": 24,
+            "uniqueBuyers": 24,
+            "uniqueSellers": 18
+          },
+          "OTHER_KNOWN_MEV": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_RELAYER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "OTHER_UNCLASSIFIED": {
+            "buySol": 43.69925319700009,
+            "sellSol": 33.029989710000066,
+            "netSol": 10.669263487000023,
+            "buyTx": 166,
+            "sellTx": 55,
+            "uniqueBuyers": 141,
+            "uniqueSellers": 37
+          },
+          "ROUTED_OR_AMBIGUOUS": {
+            "buySol": 0.06310285399999316,
+            "sellSol": 0,
+            "netSol": 0.06310285399999316,
+            "buyTx": 2,
+            "sellTx": 0,
+            "uniqueBuyers": 2,
+            "uniqueSellers": 0
+          }
+        },
+        "ALL_WINDOW": {
+          "WHALE": {
+            "buySol": 0.8412166189999937,
+            "sellSol": 21.858948557999994,
+            "netSol": -21.017731939,
+            "buyTx": 1,
+            "sellTx": 9,
+            "uniqueBuyers": 1,
+            "uniqueSellers": 1
+          },
+          "LEAD": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "DEV_LP_CONTROLLER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_BUNDLER": {
+            "buySol": 37.31049572400002,
+            "sellSol": 26.812045256000047,
+            "netSol": 10.498450467999973,
+            "buyTx": 54,
+            "sellTx": 33,
+            "uniqueBuyers": 27,
+            "uniqueSellers": 18
+          },
+          "OTHER_KNOWN_MEV": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_RELAYER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "OTHER_UNCLASSIFIED": {
+            "buySol": 76.14611705000007,
+            "sellSol": 60.80458006200004,
+            "netSol": 15.34153698800003,
+            "buyTx": 262,
+            "sellTx": 94,
+            "uniqueBuyers": 211,
+            "uniqueSellers": 51
+          },
+          "ROUTED_OR_AMBIGUOUS": {
+            "buySol": 0.06310285399999316,
+            "sellSol": 0,
+            "netSol": 0.06310285399999316,
+            "buyTx": 2,
+            "sellTx": 0,
+            "uniqueBuyers": 2,
+            "uniqueSellers": 0
+          }
+        }
+      }
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "anchorMs": 1796074117000,
+      "startMs": 1796074102000,
+      "endMs": 1796074147000,
+      "flowWindows": {
+        "PRE15": {
+          "WHALE": {
+            "buySol": 1.0572165380000058,
+            "sellSol": 2.520604407999997,
+            "netSol": -1.4633878699999912,
+            "buyTx": 1,
+            "sellTx": 2,
+            "uniqueBuyers": 1,
+            "uniqueSellers": 1
+          },
+          "LEAD": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "DEV_LP_CONTROLLER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_BUNDLER": {
+            "buySol": 14.768092287999991,
+            "sellSol": 12.13228351799998,
+            "netSol": 2.6358087700000112,
+            "buyTx": 19,
+            "sellTx": 15,
+            "uniqueBuyers": 19,
+            "uniqueSellers": 14
+          },
+          "OTHER_KNOWN_MEV": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_RELAYER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "OTHER_UNCLASSIFIED": {
+            "buySol": 29.897242503999948,
+            "sellSol": 22.664785166999977,
+            "netSol": 7.232457336999971,
+            "buyTx": 101,
+            "sellTx": 41,
+            "uniqueBuyers": 96,
+            "uniqueSellers": 33
+          },
+          "ROUTED_OR_AMBIGUOUS": {
+            "buySol": 0.0992959450000086,
+            "sellSol": 0,
+            "netSol": 0.0992959450000086,
+            "buyTx": 2,
+            "sellTx": 0,
+            "uniqueBuyers": 2,
+            "uniqueSellers": 0
+          }
+        },
+        "POST10": {
+          "WHALE": {
+            "buySol": 0,
+            "sellSol": 2.333983070000002,
+            "netSol": -2.333983070000002,
+            "buyTx": 0,
+            "sellTx": 1,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 1
+          },
+          "LEAD": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "DEV_LP_CONTROLLER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_BUNDLER": {
+            "buySol": 13.271047439000029,
+            "sellSol": 9.291139909000009,
+            "netSol": 3.9799075300000197,
+            "buyTx": 18,
+            "sellTx": 9,
+            "uniqueBuyers": 16,
+            "uniqueSellers": 9
+          },
+          "OTHER_KNOWN_MEV": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_RELAYER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "OTHER_UNCLASSIFIED": {
+            "buySol": 13.862158239999957,
+            "sellSol": 10.87469133899998,
+            "netSol": 2.9874669009999764,
+            "buyTx": 56,
+            "sellTx": 18,
+            "uniqueBuyers": 55,
+            "uniqueSellers": 17
+          },
+          "ROUTED_OR_AMBIGUOUS": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          }
+        },
+        "POST30": {
+          "WHALE": {
+            "buySol": 0,
+            "sellSol": 9.789165747000013,
+            "netSol": -9.789165747000013,
+            "buyTx": 0,
+            "sellTx": 5,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 1
+          },
+          "LEAD": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "DEV_LP_CONTROLLER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_BUNDLER": {
+            "buySol": 30.867731688000006,
+            "sellSol": 25.942752440000007,
+            "netSol": 4.924979248,
+            "buyTx": 51,
+            "sellTx": 30,
+            "uniqueBuyers": 36,
+            "uniqueSellers": 22
+          },
+          "OTHER_KNOWN_MEV": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_RELAYER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "OTHER_UNCLASSIFIED": {
+            "buySol": 47.40116502099994,
+            "sellSol": 40.798263283999944,
+            "netSol": 6.602901736999996,
+            "buyTx": 183,
+            "sellTx": 54,
+            "uniqueBuyers": 164,
+            "uniqueSellers": 43
+          },
+          "ROUTED_OR_AMBIGUOUS": {
+            "buySol": 0.03714468300000817,
+            "sellSol": 0,
+            "netSol": 0.03714468300000817,
+            "buyTx": 1,
+            "sellTx": 0,
+            "uniqueBuyers": 1,
+            "uniqueSellers": 0
+          }
+        },
+        "ALL_WINDOW": {
+          "WHALE": {
+            "buySol": 1.0572165380000058,
+            "sellSol": 23.298524870999998,
+            "netSol": -22.241308332999992,
+            "buyTx": 1,
+            "sellTx": 8,
+            "uniqueBuyers": 1,
+            "uniqueSellers": 1
+          },
+          "LEAD": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "DEV_LP_CONTROLLER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_BUNDLER": {
+            "buySol": 45.888169106999996,
+            "sellSol": 39.04743949999998,
+            "netSol": 6.840729607000014,
+            "buyTx": 71,
+            "sellTx": 46,
+            "uniqueBuyers": 39,
+            "uniqueSellers": 28
+          },
+          "OTHER_KNOWN_MEV": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "KNOWN_RELAYER": {
+            "buySol": 0,
+            "sellSol": 0,
+            "netSol": 0,
+            "buyTx": 0,
+            "sellTx": 0,
+            "uniqueBuyers": 0,
+            "uniqueSellers": 0
+          },
+          "OTHER_UNCLASSIFIED": {
+            "buySol": 79.86182764099989,
+            "sellSol": 64.35488217099993,
+            "netSol": 15.506945469999962,
+            "buyTx": 292,
+            "sellTx": 96,
+            "uniqueBuyers": 244,
+            "uniqueSellers": 61
+          },
+          "ROUTED_OR_AMBIGUOUS": {
+            "buySol": 0.13644062800001677,
+            "sellSol": 0,
+            "netSol": 0.13644062800001677,
+            "buyTx": 3,
+            "sellTx": 0,
+            "uniqueBuyers": 3,
+            "uniqueSellers": 0
+          }
+        }
+      }
+    }
+  ]
+}
