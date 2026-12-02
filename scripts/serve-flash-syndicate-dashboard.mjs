@@ -640,6 +640,10 @@ function renderFullGoldenStyleDashboardHtml() {
     .comparison-lane:not([open]) .panel-desc { display: none; }
     .comparison-summary { color: var(--muted); font-size: .78rem; margin-top: 8px; }
     .history-header { gap: 14px; }
+    .overview-calculation-note { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; }
+    .overview-calculation-note .quiet { flex:1 1 440px; line-height:1.7; }
+    .overview-calculation-note .nav-btn { flex-shrink:0; }
+    .overview-card .overview-note { line-height:1.7; }
     .nav-group { gap: 10px; }
     .time-window-picker { display:flex; gap:6px; }
     .lane-filter-group .lane-btn { flex: 0 1 auto; }
@@ -656,6 +660,9 @@ function renderFullGoldenStyleDashboardHtml() {
       .lane-filter-group .lane-btn { flex: 1 1 calc(50% - 8px); font-size: .72rem; }
       .lane-filter-group > span { flex-basis: 100%; }
       .history-header h2 { font-size: 1rem !important; }
+      .trade-history > tbody > tr:not(.expanded-row) > td:nth-child(9),
+      .trade-history > tbody > tr:not(.expanded-row) > td:nth-child(10) { display:block; }
+      .overview-calculation-note .nav-btn { width:100%; }
       .tag-pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
       .simple-config-row .cfg-group { border: 0 !important; padding-left: 0 !important; }
       .comparison-lane .panel-title { font-size: .9rem; }
@@ -689,6 +696,10 @@ function renderFullGoldenStyleDashboardHtml() {
       <div class="section-heading"><h2>Adaptive, sekilas</h2><span class="quiet" id="overview-window">Seluruh riwayat · Lane 5</span></div>
       <div class="overview-grid" id="flash-overview">
         <div class="overview-card primary"><div class="overview-label">Memuat performa Adaptive</div><div class="overview-value">—</div><div class="overview-note">Mengambil riwayat trade…</div></div>
+      </div>
+      <div class="overview-calculation-note">
+        <p class="quiet" id="overview-fee-note">Net adalah estimasi setelah fee. Compound memakai persentase PnL historis dan saldo yang berkembang per trade.</p>
+        <button type="button" class="nav-btn" id="overview-compound-settings" onclick="openCompoundSettings()">Atur simulasi compound ↓</button>
       </div>
       <div id="active-rules" class="rules-strip"><span class="quiet">Memuat rules aktif…</span></div>
     </section>
@@ -1162,7 +1173,7 @@ function renderFullGoldenStyleDashboardHtml() {
           <label class="filter-field">Cari token atau mint<input id="history-search" type="search" placeholder="Nama, symbol, atau alamat token…" oninput="refreshHistoryFilters()"></label>
           <label class="filter-field narrow">Hasil trade<select id="history-outcome" onchange="refreshHistoryFilters()"><option value="all">Semua hasil</option><option value="win">Menang</option><option value="loss">Rugi (termasuk rugpull)</option><option value="rug">Rugpull saja</option></select></label>
         </div>
-        <details class="simulation-settings"><summary>Pengaturan simulasi compound & asumsi biaya</summary>
+        <details class="simulation-settings" id="compound-settings"><summary>Pengaturan simulasi compound & asumsi biaya</summary>
         <!-- Multiple Simulation Pricing Bar (Price 1 Actual vs Price 2 Compound Bankroll) -->
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; background:#0b1120; padding:10px 14px; border-radius:10px; border:1px solid rgba(56,189,248,0.28);">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1191,7 +1202,7 @@ function renderFullGoldenStyleDashboardHtml() {
             </label>
           </div>
           <div style="font-size:0.72rem; color:#64748b;" id="sim-fee-note">
-            Replay kronologis + Gas asli (pri+tip+base) + 1%/2% Swap Fee — berhenti otomatis bila saldo &lt; Min Bet + Gas
+            Replay PnL historis + estimasi gas (priority, tip, base) + swap 1% buy / 1% sell. Harga quote tidak dihitung ulang untuk ukuran entry compound.
           </div>
         </div>
         </details>
@@ -1248,6 +1259,11 @@ function renderFullGoldenStyleDashboardHtml() {
   <script>
     ${dashboardClient}
     let historyLimit = 30;
+    function openCompoundSettings() {
+      const panel = document.getElementById('compound-settings');
+      panel.open = true;
+      panel.scrollIntoView({ block:'center', behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
     function refreshHistoryFilters() {
       historyLimit = 30;
       if (window._lastData) renderDashboardData(window._lastData);
@@ -1309,6 +1325,22 @@ function renderFullGoldenStyleDashboardHtml() {
       if (window._lastData) renderDashboardData(window._lastData);
     }
 
+    function estimateTradeFeeUsd(trade, settings, solUsd, stakeUsd) {
+      const rug = isDashboardRug(trade);
+      const gasPerTx = (Number(settings.priorityFeeSol ?? 0.0001) + Number(settings.tipFeeSol ?? 0.0001) + 0.000025) * solUsd;
+      return (rug ? 1 : 2) * gasPerTx + stakeUsd * (rug ? 0.01 : 0.02);
+    }
+
+    function tradeStakeUsd(trade, settings) {
+      return Number(trade.stakeUsd || settings.stakeUsd || 5);
+    }
+
+    function tradePnlUsd(trade, settings, solUsd) {
+      if (trade.pnlUsd != null) return Number(trade.pnlUsd);
+      if (trade.pnlSol != null) return Number(trade.pnlSol) * solUsd;
+      return Number(trade.pnlPercent || 0) / 100 * tradeStakeUsd(trade, settings);
+    }
+
     function simulatePrice2Compound(laneTrades, settings, solUsd) {
       const sorted = [...(laneTrades || [])].sort((a, b) => Number(a.entryTime || 0) - Number(b.entryTime || 0));
       const cfgPri = Number(settings?.priorityFeeSol ?? 0.0001);
@@ -1343,14 +1375,10 @@ function renderFullGoldenStyleDashboardHtml() {
         }
 
         const pnlPct = Number(t.pnlPercent || 0);
-        const isRug = isDashboardRug(t);
-        const txCnt = isRug ? 1 : 2;
-        const gasUsd = txCnt * txFeePerTxUsd;
         const maxSafeBet = Math.max(simMinOrderUsd, (bal - txFeePerTxUsd - rentBufferUsd) / 1.01);
         const betUsd = Math.min(maxSafeBet, Math.max(simMinOrderUsd, bal * (simCompoundPct / 100)));
         const grossUsd = (pnlPct / 100) * betUsd;
-        const swapFeeUsd = betUsd * (isRug ? 0.01 : 0.02);
-        const feeUsd = gasUsd + swapFeeUsd;
+        const feeUsd = estimateTradeFeeUsd(t, settings, solUsd, betUsd);
         const netUsd = grossUsd - feeUsd;
         const balBefore = bal;
         bal = Math.max(0, balBefore + netUsd);
@@ -1657,8 +1685,6 @@ function renderFullGoldenStyleDashboardHtml() {
         ? allTrades
         : allTrades.filter(t => (now - t.entryTime) <= cutoff);
 
-      renderFlashOverview(data, timeFilteredTrades);
-
       // 4. Hitung Simulasi Compound Bankroll ($20/lane) lalu Render Setiap Lane (Lane 1..5)
       const laneSimMap = {
         lane1: simulatePrice2Compound(timeFilteredTrades.filter(t => t.laneId === 'lane1'), s, liveSolUsd),
@@ -1667,6 +1693,7 @@ function renderFullGoldenStyleDashboardHtml() {
         lane4: simulatePrice2Compound(timeFilteredTrades.filter(t => t.laneId === 'lane4'), s, liveSolUsd),
         lane5: simulatePrice2Compound(timeFilteredTrades.filter(t => t.laneId === 'lane5'), s, liveSolUsd),
       };
+      renderFlashOverview(data, timeFilteredTrades, laneSimMap.lane5);
       renderLaneCard('lane1', lanes.lane1, timeFilteredTrades.filter(t => t.laneId === 'lane1'), s, 'l1', 'SCALPER +35%', laneSimMap.lane1);
       renderLaneCard('lane2', lanes.lane2, timeFilteredTrades.filter(t => t.laneId === 'lane2'), s, 'l2', 'TRAILING RUNNER', laneSimMap.lane2);
       renderLaneCard('lane3', lanes.lane3, timeFilteredTrades.filter(t => t.laneId === 'lane3'), s, 'l3', 'ZERO-LAG GUARD', laneSimMap.lane3);
@@ -1750,15 +1777,9 @@ function renderFullGoldenStyleDashboardHtml() {
           const pColor = pnlPct > 0 ? '#10b981' : (pnlPct < 0 ? '#f43f5e' : '#94a3b8');
           const dObj = new Date(t.entryTime);
           const tWib = dObj.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit' }) + ' ' + dObj.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
-          const tStakeUsd = Number(t.stakeUsd || 5.0);
-          const tPnlUsdNum = Number(t.pnlUsd !== undefined ? t.pnlUsd : ((t.pnlSol || 0) * liveSolUsd));
-          const isRugTradeFee = isDashboardRug(t);
-          const cfgPri = Number(s.priorityFeeSol ?? 0.0001);
-          const cfgTip = Number(s.tipFeeSol ?? 0.0001);
-          const txCount = isRugTradeFee ? 1 : 2;
-          const gasFeeUsd = txCount * (cfgPri + cfgTip + 0.000025) * liveSolUsd;
-          const swapFeeUsd = tStakeUsd * (isRugTradeFee ? 0.01 : 0.02);
-          const totalFeeUsd = gasFeeUsd + swapFeeUsd;
+          const tStakeUsd = tradeStakeUsd(t, s);
+          const tPnlUsdNum = tradePnlUsd(t, s, liveSolUsd);
+          const totalFeeUsd = estimateTradeFeeUsd(t, s, liveSolUsd, tStakeUsd);
           const netPnlUsdNum = tPnlUsdNum - totalFeeUsd;
           const netPnlPctNum = tStakeUsd > 0 ? (netPnlUsdNum / tStakeUsd) * 100 : 0;
           const netSign = netPnlUsdNum > 0 ? '+' : '';
@@ -1864,16 +1885,19 @@ function renderFullGoldenStyleDashboardHtml() {
       }
     }
 
-    function renderFlashOverview(data, trades) {
+    function renderFlashOverview(data, trades, compound) {
       const adaptive = trades.filter(t => t.laneId === 'lane5');
       const wins = adaptive.filter(t => Number(t.pnlPercent) > 0 && !isDashboardRug(t)).length;
       const rugs = adaptive.filter(isDashboardRug).length;
       const losses = adaptive.filter(t => Number(t.pnlPercent) < 0 || isDashboardRug(t)).length;
       const flat = adaptive.length - wins - losses;
-      const pnl = adaptive.reduce((sum, t) => sum + Number(t.pnlUsd ?? (Number(t.pnlPercent || 0) * Number(t.stakeUsd || 0) / 100)), 0);
       const real = adaptive.filter(t => t.isRealTrade).length;
       const multi = data.multiState || {};
       const settings = data.settings || {};
+      const pnl = adaptive.reduce((sum, t) => sum + tradePnlUsd(t, settings, liveSolUsd), 0);
+      const totalFee = adaptive.reduce((sum, t) => sum + estimateTradeFeeUsd(t, settings, liveSolUsd, tradeStakeUsd(t, settings)), 0);
+      const net = pnl - totalFee;
+      const netWins = adaptive.filter(t => tradePnlUsd(t, settings, liveSolUsd) - estimateTradeFeeUsd(t, settings, liveSolUsd, tradeStakeUsd(t, settings)) > 0).length;
       const open = Object.values(multi.lanes || {}).filter(l => l.openPosition).length;
       const active = !!data.service?.active;
       const stateAt = Number(multi.updatedAt) || Date.parse(multi.updatedAt) || 0;
@@ -1882,12 +1906,19 @@ function renderFullGoldenStyleDashboardHtml() {
       const mode = settings.enabled === false ? 'Entry nonaktif' : settings.dryRun ? 'Mode paper' : 'Real · ' + (settings.activeRealLane || 'lane belum dipilih');
       dashboardConnection(active && fresh ? 'good' : 'bad', (active ? 'Worker berjalan' : 'Worker berhenti') + ' · ' + mode + ' · ' + (age === null ? 'Waktu data worker belum tersedia' : 'Data worker ' + (age < 60 ? age + ' detik' : Math.floor(age / 60) + ' menit') + ' lalu') + (active && !fresh ? ' · Data perlu diperiksa' : ''));
       document.getElementById('overview-window').textContent = (activeTimeWindow === 'all' ? 'Seluruh riwayat' : activeTimeWindow.replace('h', ' jam terakhir')) + ' · Lane 5';
-      const card = (label, value, note, cls) => '<div class="overview-card ' + (cls || '') + '"><div class="overview-label">' + label + '</div><div class="overview-value">' + value + '</div><div class="overview-note">' + note + '</div></div>';
+      const money = value => '<span class="' + (value >= 0 ? 'positive' : 'negative') + '">' + (value >= 0 ? '+' : '−') + '$' + Math.abs(value).toFixed(2) + '</span>';
+      const card = (id, label, value, note, cls) => '<div id="' + id + '" class="overview-card ' + (cls || '') + '"><div class="overview-label">' + label + '</div><div class="overview-value">' + value + '</div><div class="overview-note">' + note + '</div></div>';
       document.getElementById('flash-overview').innerHTML =
-        card('PnL Adaptive · sebelum estimasi fee', '<span class="' + (pnl >= 0 ? 'positive' : 'negative') + '">' + (pnl >= 0 ? '+' : '−') + '$' + Math.abs(pnl).toFixed(2) + '</span>', adaptive.length + ' trade selesai · ' + (real ? real + ' real + ' + (adaptive.length - real) + ' paper' : 'Paper / simulasi'), 'primary') +
-        card('Win rate Adaptive', adaptive.length ? (wins / adaptive.length * 100).toFixed(1) + '%' : '—', wins + ' menang · ' + losses + ' rugi' + (flat ? ' · ' + flat + ' impas' : '')) +
-        card('Rugpull Adaptive', '<span class="' + (rugs ? 'negative' : '') + '">' + rugs + '</span>', (adaptive.length ? (rugs / adaptive.length * 100).toFixed(1) + '%' : '0%') + ' dari trade selesai · termasuk dalam rugi') +
-        card('Posisi terbuka · 5 lane', String(open), mode + ' · posisi saat ini, semua rentang');
+        card('overview-gross', 'PnL Adaptive · sebelum fee', money(pnl), adaptive.length + ' trade selesai · ' + (real ? real + ' real + ' + (adaptive.length - real) + ' paper' : 'Paper / simulasi')) +
+        card('overview-net', 'PnL Adaptive · setelah fee', money(net), 'Estimasi fee −$' + totalFee.toFixed(2) + ' · gas + priority + tip + swap', 'primary') +
+        card('overview-compound-pnl', 'Compound · laba bersih', money(compound.netTotalUsd), 'Modal awal $' + compound.initBankroll.toFixed(2) + ' · entry ' + compound.compoundPct + '% saldo') +
+        card('overview-compound-balance', 'Compound · saldo akhir', '$' + compound.finalBal.toFixed(2), 'ROI ' + (compound.roiPct >= 0 ? '+' : '') + compound.roiPct.toFixed(1) + '% · sudah dipotong fee') +
+        card('overview-winrate', 'Win rate · sebelum fee', adaptive.length ? (wins / adaptive.length * 100).toFixed(1) + '%' : '—', wins + ' menang · ' + losses + ' rugi' + (flat ? ' · ' + flat + ' impas' : '') + '<br>Setelah fee: ' + (adaptive.length ? (netWins / adaptive.length * 100).toFixed(1) + '%' : '—') + ' (' + netWins + ' menang)') +
+        card('overview-rugs', 'Rugpull Adaptive', '<span class="' + (rugs ? 'negative' : '') + '">' + rugs + '</span>', (adaptive.length ? (rugs / adaptive.length * 100).toFixed(1) + '%' : '0%') + ' dari trade selesai · termasuk dalam rugi') +
+        card('overview-compound-fees', 'Compound · total fee', '−$' + compound.totalFeeUsd.toFixed(2), compound.tradesExecuted + '/' + compound.totalTrades + ' trade disimulasikan' + (compound.busted ? ' · berhenti: saldo tidak cukup untuk entry' : '') + '<br>Min saldo $' + compound.minBal.toFixed(2) + ' · tertinggi $' + compound.peakBal.toFixed(2)) +
+        card('overview-positions', 'Posisi terbuka · 5 lane', String(open), mode + ' · posisi saat ini, semua rentang');
+      document.getElementById('overview-compound-settings').textContent = 'Atur compound · $' + compound.initBankroll.toFixed(2) + ' / ' + compound.compoundPct + '% ↓';
+      document.getElementById('overview-fee-note').textContent = 'Lane 5 · Net memakai estimasi gas, priority, tip dan swap 1% buy + 1% sell (rugpull: buy saja). Compound mengulang PnL historis dalam rentang terpilih dengan ukuran entry mengikuti saldo; harga quote tidak dihitung ulang.' + (compound.busted ? ' Simulasi berhenti sebelum trade #' + compound.bustedAtIdx + ' karena saldo tidak cukup.' : '');
       const pol = data.adaptivePolicy || multi.adaptivePolicy;
       const rules = document.getElementById('active-rules');
       if (!pol) { rules.innerHTML = '<span class="quiet">Rules Adaptive belum tersedia.</span>'; return; }
@@ -1969,7 +2000,7 @@ function renderFullGoldenStyleDashboardHtml() {
       const rugs = tList.filter(isDashboardRug).length;
       const losses = totalTrades - wins;
       const winRate = totalTrades > 0 ? Math.round((wins / totalTrades) * 100) : 0;
-      const realizedPnl = tList.reduce((acc, t) => acc + (t.pnlUsd !== undefined ? Number(t.pnlUsd) : ((Number(t.pnlPercent || 0) / 100) * Number(t.stakeUsd || 1))), 0);
+      const realizedPnl = tList.reduce((acc, t) => acc + tradePnlUsd(t, settings, liveSolUsd), 0);
 
       const summary = document.getElementById(prefix + '-summary');
       if (summary) summary.textContent = totalTrades + ' trade · ' + winRate + '% menang · PnL ' + (realizedPnl >= 0 ? '+' : '') + '$' + realizedPnl.toFixed(2) + ' · ' + rugs + ' rugpull';
@@ -2002,18 +2033,8 @@ function renderFullGoldenStyleDashboardHtml() {
       const pnlSolEst = (realizedPnl / liveSolUsd).toFixed(4);
       document.getElementById(prefix + '-pnl-sol').innerText = pnlSign + pnlSolEst + ' SOL';
 
-      // Net PnL After Fee (Priority + Tip + Base Gas + 2% Swap Fee)
-      const cfgPri = Number(settings.priorityFeeSol ?? 0.0001);
-      const cfgTip = Number(settings.tipFeeSol ?? 0.0001);
-      let totalFeeUsd = 0;
-      for (const t of tList) {
-        const tStake = Number(t.stakeUsd || stakeVal);
-        const tPnlPct = Number(t.pnlPercent || 0);
-        const isRug = isDashboardRug(t);
-        const txCnt = isRug ? 1 : 2;
-        const gasUsd = txCnt * (cfgPri + cfgTip + 0.000025) * liveSolUsd;
-        totalFeeUsd += gasUsd + tStake * (isRug ? 0.01 : 0.02);
-      }
+      // Share fee estimates with the overview, trade history and compound replay.
+      const totalFeeUsd = tList.reduce((sum, t) => sum + estimateTradeFeeUsd(t, settings, liveSolUsd, tradeStakeUsd(t, settings)), 0);
       const netRealizedPnl = realizedPnl - totalFeeUsd;
       const netSign = netRealizedPnl >= 0 ? '+' : '';
       const netEl = document.getElementById(prefix + '-net-pnl');
