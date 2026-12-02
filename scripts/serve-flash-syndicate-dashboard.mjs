@@ -5,6 +5,7 @@ import { execSync } from 'node:child_process';
 import { buildTradePolicyAudit } from './flash-trade-policy-audit.mjs';
 import { readJson, enrichTrade } from './flash-metadata.mjs';
 import { guardConfig } from './flash-adaptive-guards.mjs';
+import { dashboardStyles, dashboardClient, workspaceNav, connectionStrip } from './dashboard-ui.mjs';
 
 const PORT = Number(process.env.FLASH_DASHBOARD_PORT ?? 4193);
 const ROOT = process.cwd();
@@ -236,7 +237,7 @@ function renderFullGoldenStyleDashboardHtml() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🏆 FLASH SYNDICATE (Zero-Rug Scalper) | cr.bbliong.io/add-syncidcate</title>
+  <title>Flash Trade · Trading Workspace</title>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -631,37 +632,74 @@ function renderFullGoldenStyleDashboardHtml() {
       .wallet-strip { grid-template-columns: 1fr; }
       .lane-btn { flex: 1 1 100%; }
     }
+    ${dashboardStyles}
+    .scenarios-grid-3col { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    #panel-lane5 { order: -1; grid-column: 1 / -1; border-color: #3a615f; }
+    .comparison-lane > summary { cursor: pointer; display: block; }
+    .comparison-lane > summary .panel-title:after { content: '⌄'; color: var(--muted); margin-left: auto; }
+    .comparison-lane:not([open]) .panel-desc { display: none; }
+    .comparison-summary { color: var(--muted); font-size: .78rem; margin-top: 8px; }
+    .history-header { gap: 14px; }
+    .nav-group { gap: 10px; }
+    .time-window-picker { display:flex; gap:6px; }
+    .lane-filter-group .lane-btn { flex: 0 1 auto; }
+    #console-stream { max-height: 260px; }
+    .simulation-settings { width: 100%; }
+    .simulation-settings > summary { cursor: pointer; padding: 8px 0; color: var(--muted); font-size: .78rem; }
+    @media(max-width:768px) {
+      .scenarios-grid-3col { grid-template-columns: minmax(0,1fr); }
+      .panel-lane5-full .stat-mini-grid, .stat-mini-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .panel-lane5-full > div[style*="grid-template-columns"] { grid-template-columns: minmax(0,1fr) !important; }
+      .nav-group { width: 100%; }
+      .time-window-picker { width:100%; }
+      .nav-group .nav-btn { flex: 1; min-width: 44px; text-align: center; }
+      .lane-filter-group .lane-btn { flex: 1 1 calc(50% - 8px); font-size: .72rem; }
+      .lane-filter-group > span { flex-basis: 100%; }
+      .history-header h2 { font-size: 1rem !important; }
+      .tag-pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+      .simple-config-row .cfg-group { border: 0 !important; padding-left: 0 !important; }
+      .comparison-lane .panel-title { font-size: .9rem; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
+    ${workspaceNav('x')}
     <!-- Header -->
     <header class="header">
       <div class="header-title">
-        <h1>⚡ FLASH SYNDICATE (Zero-Rug Scalper)</h1>
+        <span class="eyebrow">TRADING WORKSPACE / 01</span><h1>Flash Trade</h1>
         <div class="header-subtitle">
-          Sistem Otomatis Front-Run Sindikat Bundler & Komparasi 5 Lane Paralel Bersamaan (termasuk Lane 5 AI Adaptive)
+          Pantau hasil trading, bandingkan lima strategi, dan telusuri rules di setiap eksekusi. Semua waktu dalam WIB.
         </div>
       </div>
       <div class="nav-group">
         <span class="live-badge" id="sol-price-pill" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">⚡ SOL/USD: $--</span>
-        <span class="live-badge"><span class="live-dot"></span> 5 LANE AKTIF</span>
-        <button class="nav-btn active" onclick="setTimeWindow('all', this)">ALL</button>
+
+        <div class="time-window-picker" role="group" aria-label="Rentang waktu performa"><button class="nav-btn active" onclick="setTimeWindow('all', this)">Semua</button>
         <button class="nav-btn" onclick="setTimeWindow('24h', this)">24H</button>
         <button class="nav-btn" onclick="setTimeWindow('8h', this)">8H</button>
         <button class="nav-btn" onclick="setTimeWindow('4h', this)">4H</button>
-        <button class="nav-btn" onclick="setTimeWindow('1h', this)">1H</button>
-        <a href="https://cr.bbliong.io/s" target="_blank" class="nav-btn">🕸️ Radar (/s) ↗</a>
-        <a href="https://cr.bbliong.io/g" target="_blank" class="nav-btn">🏆 AP-GOLDEN (/g) ↗</a>
+        <button class="nav-btn" onclick="setTimeWindow('1h', this)">1H</button></div>
       </div>
     </header>
 
+    ${connectionStrip}
+    <section id="overview" aria-label="Ringkasan Adaptive">
+      <div class="section-heading"><h2>Adaptive, sekilas</h2><span class="quiet" id="overview-window">Seluruh riwayat · Lane 5</span></div>
+      <div class="overview-grid" id="flash-overview">
+        <div class="overview-card primary"><div class="overview-label">Memuat performa Adaptive</div><div class="overview-value">—</div><div class="overview-note">Mengambil riwayat trade…</div></div>
+      </div>
+      <div id="active-rules" class="rules-strip"><span class="quiet">Memuat rules aktif…</span></div>
+    </section>
+    <details class="fold-panel" id="execution-settings">
+      <summary>Pengaturan eksekusi & wallet <small>Mode, modal, dan batas real buy</small></summary>
     <!-- Autobuy Bar (Dibuat Sangat Simpel & Bersih: Hanya Memasukkan Modal $) -->
     <div class="autobuy-bar">
       <div class="autobuy-top">
         <div>
           <div class="autobuy-title">
-            <span>⚡ PENGATURAN AUTO-BUY ON-CHAIN (SIMPEL & ELEGAN)</span>
+            <span>Mode eksekusi & modal</span>
             <span id="ab-status-pill" class="status-pill status-dryrun">STATUS: DRY_RUN</span>
           </div>
           <div class="autobuy-sub">
@@ -718,8 +756,8 @@ function renderFullGoldenStyleDashboardHtml() {
         <div class="scenario-radio-card active" id="card-dryrun" onclick="setExecutionMode('DRY_RUN')">
           <div class="radio-circle"><div class="radio-circle-inner"></div></div>
           <div>
-            <div style="font-size: 0.84rem; font-weight: 700; color: #f8fafc;">🧪 DRY-RUN (Semua 3 Lane Paralel)</div>
-            <div style="font-size: 0.72rem; color: #94a3b8;">Simulasi rute AMM nyata modal $5.00, resiko $0</div>
+            <div style="font-size: 0.84rem; font-weight: 700; color: #f8fafc;">🧪 PAPER (5 lane paralel)</div>
+            <div style="font-size: 0.72rem; color: #94a3b8;">Simulasi berdasarkan quote AMM; modal mengikuti pengaturan</div>
           </div>
         </div>
 
@@ -727,7 +765,7 @@ function renderFullGoldenStyleDashboardHtml() {
           <div class="radio-circle"><div class="radio-circle-inner"></div></div>
           <div>
             <div style="font-size: 0.84rem; font-weight: 700; color: var(--emerald);">⚡ REAL AUTO-BUY (Lane 1 Scalper)</div>
-            <div style="font-size: 0.72rem; color: #94a3b8;">Beli nyata di Lane 1, Lane 2 & 3 tetap paralel dry-run</div>
+            <div style="font-size: 0.72rem; color: #94a3b8;">Lane 1 memakai wallet; lane lain tetap paper</div>
           </div>
         </div>
 
@@ -735,7 +773,7 @@ function renderFullGoldenStyleDashboardHtml() {
           <div class="radio-circle"><div class="radio-circle-inner"></div></div>
           <div>
             <div style="font-size: 0.84rem; font-weight: 700; color: #a855f7;">🚀 REAL AUTO-BUY (Lane 2 Moonbag)</div>
-            <div style="font-size: 0.72rem; color: #94a3b8;">Beli nyata di Lane 2 (60s hold/trail), Lane 1 & 3 dry-run</div>
+            <div style="font-size: 0.72rem; color: #94a3b8;">Lane 2 memakai wallet; lane lain tetap paper</div>
           </div>
         </div>
 
@@ -773,11 +811,13 @@ function renderFullGoldenStyleDashboardHtml() {
       </div>
     </div>
 
+    </details>
+    <div class="section-heading"><h2>Strategi & posisi berjalan</h2><span class="quiet">Adaptive di atas · buka lane lain untuk membandingkan</span></div>
     <!-- 🏆 3-COLUMNS SCENARIO CARDS GRID (Paralel Bersamaan Persis add-fol/golden) -->
     <div class="scenarios-grid-3col">
       <!-- Lane 1: Primary Flash Scalper -->
-      <div class="scenario-panel" id="panel-lane1">
-        <div class="panel-header">
+      <details class="scenario-panel comparison-lane" id="panel-lane1">
+        <summary class="panel-header">
           <div class="panel-title">
             <span>⚡ Lane 1: Flash Front-Run Scalper</span>
             <span class="status-pill status-real" id="l1-mode-pill">SCALPER +35%</span>
@@ -785,7 +825,8 @@ function renderFullGoldenStyleDashboardHtml() {
           <div class="panel-desc">
             Fast entry paralel + Two-Tier SL Mode B (Soft SL -15% + 6s Shakeout Watch, Hard SL -28%). Take Profit +35%, timeout 45s (Mode A) / 60s (Mode B).
           </div>
-        </div>
+          <div class="comparison-summary" id="l1-summary">Memuat hasil…</div>
+        </summary>
 
         <div class="stat-mini-grid">
           <div class="mini-stat">
@@ -830,11 +871,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="empty-hint">Menunggu peluncuran token dev...</div>
           </div>
         </div>
-      </div>
+      </details>
 
       <!-- Lane 2: Moonbag Trailing Runner -->
-      <div class="scenario-panel" id="panel-lane2">
-        <div class="panel-header">
+      <details class="scenario-panel comparison-lane" id="panel-lane2">
+        <summary class="panel-header">
           <div class="panel-title">
             <span>🚀 Lane 2: Moonbag Trailing Runner</span>
             <span class="status-pill status-dryrun" id="l2-mode-pill">TRAILING RUNNER</span>
@@ -842,7 +883,8 @@ function renderFullGoldenStyleDashboardHtml() {
           <div class="panel-desc">
             Berjalan paralel + Two-Tier SL Mode B (6s Shakeout Watch, Hard SL -28%). Trailing stop 8% post-25%, target +100%, timeout 60s (Mode A) / 90s (Mode B).
           </div>
-        </div>
+          <div class="comparison-summary" id="l2-summary">Memuat hasil…</div>
+        </summary>
 
         <div class="stat-mini-grid">
           <div class="mini-stat">
@@ -887,11 +929,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="empty-hint">Menunggu sinyal runner...</div>
           </div>
         </div>
-      </div>
+      </details>
 
       <!-- Lane 3: Anti-Rug Sentinel -->
-      <div class="scenario-panel" id="panel-lane3">
-        <div class="panel-header">
+      <details class="scenario-panel comparison-lane" id="panel-lane3">
+        <summary class="panel-header">
           <div class="panel-title">
             <span>🛡️ Lane 3: Anti-Rug Sentinel</span>
             <span class="status-pill status-off" id="l3-mode-pill" style="color: #10b981; border-color: rgba(16, 185, 129, 0.4);">ZERO-LAG GUARD</span>
@@ -899,7 +941,8 @@ function renderFullGoldenStyleDashboardHtml() {
           <div class="panel-desc">
             Berjalan paralel. Zero-Lag Dump Protector + Emergency LP Remove (<100ms). Target TP cepat +14% (0-rug harvester), SL -12%, timeout 18 detik.
           </div>
-        </div>
+          <div class="comparison-summary" id="l3-summary">Memuat hasil…</div>
+        </summary>
 
         <div class="stat-mini-grid">
           <div class="mini-stat">
@@ -944,11 +987,11 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="empty-hint">Pemindai berjalan normal.</div>
           </div>
         </div>
-      </div>
+      </details>
 
       <!-- Lane 4: Scalper No-Stale-Dev (A/B Test) -->
-      <div class="scenario-panel" id="panel-lane4">
-        <div class="panel-header">
+      <details class="scenario-panel comparison-lane" id="panel-lane4">
+        <summary class="panel-header">
           <div class="panel-title">
             <span>🧪 Lane 4: Scalper No-Stale-Dev</span>
             <span class="status-pill status-off" id="l4-mode-pill" style="color: #c084fc; border-color: rgba(168, 85, 247, 0.45);">A/B NO-DEV-STALE</span>
@@ -956,7 +999,8 @@ function renderFullGoldenStyleDashboardHtml() {
           <div class="panel-desc">
             A/B test langsung vs Lane 1 (TP +35%, SL -15%, Timeout 45s, Stall +4s). Mengabaikan false-reject DEV_HOLDING 100% jika LP on-chain >55%. Bisa dipilih untuk Real Auto-Buy.
           </div>
-        </div>
+          <div class="comparison-summary" id="l4-summary">Memuat hasil…</div>
+        </summary>
 
         <div class="stat-mini-grid">
           <div class="mini-stat">
@@ -1001,7 +1045,7 @@ function renderFullGoldenStyleDashboardHtml() {
             <div class="empty-hint">Menunggu sinyal A/B Lane 4...</div>
           </div>
         </div>
-      </div>
+      </details>
 
       <!-- Lane 5: AI Adaptive Regime (15-Minute Supervised) -->
       <div class="scenario-panel panel-lane5-full" id="panel-lane5">
@@ -1011,7 +1055,7 @@ function renderFullGoldenStyleDashboardHtml() {
             <span class="status-pill status-dryrun" id="l5-mode-pill" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.5);">🧠 ADAPTIVE</span>
           </div>
           <div class="panel-desc" id="l5-desc">
-            Parameter (TP, Trailing Stop, Timeout, PoolCap, Standby) disetel ulang otomatis setiap 15 menit oleh AI Supervisor sesuai rezim Dev/Lead terbaru.
+            Rules dievaluasi setiap 15 menit dan setelah trade/shadow selesai. Batas simbol pertama dan setelah rugpull tetap berlaku bersama TP, SL, dan trailing.
           </div>
         </div>
 
@@ -1064,17 +1108,18 @@ function renderFullGoldenStyleDashboardHtml() {
           </div>
 
           <div class="sub-section" style="margin-bottom:0;">
-            <h5>📜 Aktivitas & Riwayat Plan AI 15m</h5>
+            <details><summary style="cursor:pointer;color:var(--muted);font-size:.8rem;">Aktivitas & riwayat review Adaptive ↓</summary>
             <div id="l5-recent-logs" style="font-size: 0.74rem;">
               <div class="empty-hint">Menunggu sinyal Lane 5...</div>
             </div>
+            </details>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Riwayat Transaksi Selesai (Semua Lane Ditampilkan dengan Badge) -->
-    <div class="history-card">
+    <div class="history-card" id="trade-history">
       <div class="history-header" style="flex-direction: column; gap: 14px; align-items: stretch;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
           <div>
@@ -1082,7 +1127,7 @@ function renderFullGoldenStyleDashboardHtml() {
               ✅ Riwayat Lengkap Eksekusi Flash Trade (Komparasi Multi-Lane)
             </h2>
             <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 2px;">
-              Menampilkan data kuotasi swap AMM asli dalam Dollar ($ USD), durasi hold, dan alasan exit per skenario
+              Paper memakai quote AMM; label REAL menunjukkan eksekusi on-chain. Net dan compound merupakan estimasi dengan asumsi fee.
             </div>
           </div>
           <span class="tag-pill reason-tp" id="history-counter">0 trade</span>
@@ -1113,6 +1158,11 @@ function renderFullGoldenStyleDashboardHtml() {
           </button>
         </div>
 
+        <div class="filter-toolbar" style="width:100%;">
+          <label class="filter-field">Cari token atau mint<input id="history-search" type="search" placeholder="Nama, symbol, atau alamat token…" oninput="refreshHistoryFilters()"></label>
+          <label class="filter-field narrow">Hasil trade<select id="history-outcome" onchange="refreshHistoryFilters()"><option value="all">Semua hasil</option><option value="win">Menang</option><option value="loss">Rugi (termasuk rugpull)</option><option value="rug">Rugpull saja</option></select></label>
+        </div>
+        <details class="simulation-settings"><summary>Pengaturan simulasi compound & asumsi biaya</summary>
         <!-- Multiple Simulation Pricing Bar (Price 1 Actual vs Price 2 Compound Bankroll) -->
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; background:#0b1120; padding:10px 14px; border-radius:10px; border:1px solid rgba(56,189,248,0.28);">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1144,10 +1194,11 @@ function renderFullGoldenStyleDashboardHtml() {
             Replay kronologis + Gas asli (pri+tip+base) + 1%/2% Swap Fee — berhenti otomatis bila saldo &lt; Min Bet + Gas
           </div>
         </div>
+        </details>
       </div>
 
       <div class="table-scroll-touch">
-        <table class="pos-table" style="font-size: 0.82rem; min-width: 820px;">
+        <table class="pos-table responsive-cards trade-history" style="font-size: 0.82rem; min-width: 820px;">
           <thead>
             <tr>
               <th>Skenario Lane</th>
@@ -1173,6 +1224,7 @@ function renderFullGoldenStyleDashboardHtml() {
           </tbody>
         </table>
       </div>
+      <div class="history-footer"><span id="history-visible-count"></span><button type="button" class="nav-btn" id="history-more" onclick="showMoreHistory()">Muat 30 trade lagi ↓</button></div>
     </div>
 
     <!-- Live Console -->
@@ -1187,9 +1239,27 @@ function renderFullGoldenStyleDashboardHtml() {
         <div style="color: #64748b;">Menghubungkan ke worker stream...</div>
       </div>
     </div>
+    </details>
+    <p class="footer-note">Flash Trade · Hasil mengikuti rentang waktu di atas. Lima lane dapat memperdagangkan token yang sama; statistik ringkasan hanya Lane 5. <a href="/g" style="color:var(--primary)">Buka Golden ↗</a></p>
   </div>
 
+  <nav class="mobile-dock" aria-label="Navigasi cepat"><a href="#overview" aria-current="page">Ringkasan</a><a href="#trade-history">Riwayat</a><a href="#execution-settings" onclick="document.getElementById('execution-settings').open=true">Eksekusi</a><a href="/s">Radar ↗</a></nav>
   <script>
+    ${dashboardClient}
+    let historyLimit = 30;
+    function refreshHistoryFilters() {
+      historyLimit = 30;
+      if (window._lastData) renderDashboardData(window._lastData);
+    }
+    function showMoreHistory() {
+      historyLimit += 30;
+      if (window._lastData) renderDashboardData(window._lastData);
+    }
+    document.querySelectorAll('.comparison-lane').forEach(el => { el.open = window.matchMedia('(min-width:1100px)').matches; });
+    document.querySelectorAll('.scenario-radio-card').forEach(el => {
+      el.setAttribute('role', 'button'); el.tabIndex = 0;
+      el.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); el.click(); } };
+    });
     let activeTimeWindow = 'all';
     let activeLaneFilter = 'all';
     window._lastData = null;
@@ -1272,7 +1342,7 @@ function renderFullGoldenStyleDashboardHtml() {
         }
 
         const pnlPct = Number(t.pnlPercent || 0);
-        const isRug = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
+        const isRug = isDashboardRug(t);
         const txCnt = isRug ? 1 : 2;
         const gasUsd = txCnt * txFeePerTxUsd;
         const maxSafeBet = Math.max(simMinOrderUsd, (bal - txFeePerTxUsd - rentBufferUsd) / 1.01);
@@ -1334,6 +1404,7 @@ function renderFullGoldenStyleDashboardHtml() {
 
     function setTimeWindow(tw, btn) {
       activeTimeWindow = tw;
+      historyLimit = 30;
       document.querySelectorAll('.nav-group .nav-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       if (window._lastData) renderDashboardData(window._lastData);
@@ -1341,6 +1412,7 @@ function renderFullGoldenStyleDashboardHtml() {
 
     function setLaneFilter(lane, btn) {
       activeLaneFilter = lane;
+      historyLimit = 30;
       document.querySelectorAll('.lane-filter-group .lane-btn').forEach(b => {
         b.classList.remove('active', 'lane1', 'lane2', 'lane3', 'lane4', 'lane5');
       });
@@ -1460,10 +1532,12 @@ function renderFullGoldenStyleDashboardHtml() {
     async function updateDashboard() {
       try {
         const res = await fetch(getApiUrl('/api/state'));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         window._lastData = data;
         renderDashboardData(data);
       } catch (err) {
+        dashboardConnection('bad', 'Koneksi dashboard terputus. Angka terakhir tetap ditampilkan; mencoba kembali otomatis.');
         console.error('Update error:', err);
       }
     }
@@ -1578,9 +1652,11 @@ function renderFullGoldenStyleDashboardHtml() {
       };
       const cutoff = cutoffMap[activeTimeWindow] || Infinity;
       const now = Date.now();
-      const timeFilteredTrades = cutoff === Infinity 
-        ? allTrades 
+      const timeFilteredTrades = cutoff === Infinity
+        ? allTrades
         : allTrades.filter(t => (now - t.entryTime) <= cutoff);
+
+      renderFlashOverview(data, timeFilteredTrades);
 
       // 4. Hitung Simulasi Compound Bankroll ($20/lane) lalu Render Setiap Lane (Lane 1..5)
       const laneSimMap = {
@@ -1639,9 +1715,18 @@ function renderFullGoldenStyleDashboardHtml() {
       if (elCount5) elCount5.innerText = countL5;
 
       // Filter berdasarkan Lane yang dipilih
-      const filteredTrades = activeLaneFilter === 'all'
-        ? timeFilteredTrades
-        : timeFilteredTrades.filter(t => t.laneId === activeLaneFilter);
+      const query = document.getElementById('history-search').value.trim().toLowerCase();
+      const outcome = document.getElementById('history-outcome').value;
+      const filteredTrades = timeFilteredTrades.filter(t => {
+        if (activeLaneFilter !== 'all' && t.laneId !== activeLaneFilter) return false;
+        if (query && ![t.tokenName, t.name, t.symbol, t.mint].some(v => String(v || '').toLowerCase().includes(query))) return false;
+        const rug = isDashboardRug(t);
+        const pnl = Number(t.pnlPercent || 0);
+        return outcome === 'all' || (outcome === 'rug' && rug) || (outcome === 'win' && pnl > 0 && !rug) || (outcome === 'loss' && (pnl < 0 || rug));
+      });
+      const visibleTrades = filteredTrades.slice(0, historyLimit);
+      document.getElementById('history-visible-count').textContent = visibleTrades.length + ' dari ' + filteredTrades.length + ' trade sesuai filter';
+      document.getElementById('history-more').hidden = visibleTrades.length >= filteredTrades.length;
 
       document.getElementById('history-counter').innerText = filteredTrades.length + ' trade';
       const thSim = document.getElementById('th-sim-price2');
@@ -1658,7 +1743,7 @@ function renderFullGoldenStyleDashboardHtml() {
       const tbody = document.getElementById('history-tbody');
       const expandedPolicies = new Set(Array.from(tbody.querySelectorAll('details[data-policy-key][open]')).map(el => el.dataset.policyKey));
       if (filteredTrades.length > 0) {
-        tbody.innerHTML = filteredTrades.map(t => {
+        tbody.innerHTML = visibleTrades.map(t => {
           const pnlPct = Number(t.pnlPercent || 0);
           const sign = pnlPct > 0 ? '+' : '';
           const pColor = pnlPct > 0 ? '#10b981' : (pnlPct < 0 ? '#f43f5e' : '#94a3b8');
@@ -1666,7 +1751,7 @@ function renderFullGoldenStyleDashboardHtml() {
           const tWib = dObj.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit' }) + ' ' + dObj.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
           const tStakeUsd = Number(t.stakeUsd || 5.0);
           const tPnlUsdNum = Number(t.pnlUsd !== undefined ? t.pnlUsd : ((t.pnlSol || 0) * liveSolUsd));
-          const isRugTradeFee = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
+          const isRugTradeFee = isDashboardRug(t);
           const cfgPri = Number(s.priorityFeeSol ?? 0.0001);
           const cfgTip = Number(s.tipFeeSol ?? 0.0001);
           const txCount = isRugTradeFee ? 1 : 2;
@@ -1696,7 +1781,7 @@ function renderFullGoldenStyleDashboardHtml() {
 
           const tPnlUsd = tPnlUsdNum.toFixed(2);
           const realBadge = t.isRealTrade ? ' <span class="tag-pill" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981; font-size:9px; padding:1px 5px;">⚡ REAL</span>' : '';
-          
+
           let lTag = '<span class="tag-pill" style="background:#1e293b; color:#818cf8; border:1px solid #334155;">⚡ Lane 1</span>';
           if (t.laneId === 'lane2') {
             lTag = '<span class="tag-pill" style="background:#0f172a; color:#06b6d4; border:1px solid #0891b2;">🚀 Lane 2</span>';
@@ -1708,7 +1793,7 @@ function renderFullGoldenStyleDashboardHtml() {
             lTag = '<span class="tag-pill" style="background:#0c4a6e; color:#38bdf8; border:1px solid #0284c7;">🧠 Lane 5</span>';
           }
 
-          const isRugTrade = pnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && (t.exitReason.includes('RUG') || t.exitReason === 'DEV_EARLY_REMOVE'));
+          const isRugTrade = isDashboardRug(t);
           let rClass = 'tag-pill';
           if (isRugTrade || t.exitReason === 'ZERO_LAG_DEV_DUMP') rClass += ' reason-rug';
           else if (t.exitReason === 'TAKE_PROFIT') rClass += ' reason-tp';
@@ -1716,17 +1801,17 @@ function renderFullGoldenStyleDashboardHtml() {
           else if (t.exitReason === 'STOP_LOSS') rClass += ' reason-sl';
           const reasonLabel = isRugTrade ? ('🚨 RUGPULL (' + (t.exitReason || '-100%') + ')') : (t.exitReason || '-');
 
-          const entryBadge = t.entryClassification 
-            ? '<br><span style="font-size:9px; padding:1px 5px; border-radius:3px; font-weight:600; ' + 
-                (t.entryClassification.includes('INSTANT') 
-                  ? 'background:#064e3b; color:#34d399; border:1px solid #059669;' 
-                  : 'background:#3b0764; color:#c084fc; border:1px solid #7e22ce;') + 
-              '">' + t.entryClassification + '</span>' 
+          const entryBadge = t.entryClassification
+            ? '<br><span style="font-size:9px; padding:1px 5px; border-radius:3px; font-weight:600; ' +
+                (t.entryClassification.includes('INSTANT')
+                  ? 'background:#064e3b; color:#34d399; border:1px solid #059669;'
+                  : 'background:#3b0764; color:#c084fc; border:1px solid #7e22ce;') +
+              '">' + t.entryClassification + '</span>'
             : '';
 
           const tName = t.tokenName || t.name || '';
           const tSym = (t.symbol && t.symbol !== 'SYNDICATE') ? t.symbol : '';
-          
+
           let displayName = tSym || tName || 'Token';
           if (tName && tSym && tName.toUpperCase() !== tSym.toUpperCase()) {
             displayName = tName + ' (' + tSym + ')';
@@ -1735,7 +1820,7 @@ function renderFullGoldenStyleDashboardHtml() {
           }
 
           const gmgnTokenUrl = 'https://gmgn.ai/sol/token/' + t.mint;
-          const tokenDisplay = 
+          const tokenDisplay =
             '<div>' +
               '<a href="' + gmgnTokenUrl + '" target="_blank" rel="noopener" style="color: #38bdf8; text-decoration: none; font-weight: 700; font-size: 0.85rem;" title="Buka chart token di GMGN">' +
                 escapeHtml(displayName) + ' <span style="font-size:11px;">↗</span>' +
@@ -1747,7 +1832,7 @@ function renderFullGoldenStyleDashboardHtml() {
               entryBadge +
             '</div>';
 
-          return '<tr>' +
+          return '<tr data-trade-key="' + escapeHtml([t.laneId, t.mint, t.entryTime].join(':')) + '">' +
             '<td>' + lTag + realBadge + '</td>' +
             '<td>' + tokenDisplay + '</td>' +
             '<td class="mono" style="white-space:nowrap; font-size:11px;">Masuk: ' + tWib + '<br>Keluar: ' + formatTradeTime(t.exitTime) + '</td>' +
@@ -1767,6 +1852,8 @@ function renderFullGoldenStyleDashboardHtml() {
         tbody.innerHTML = '<tr><td colspan="12" style="text-align: center; color: #64748b; padding: 30px;">Tidak ada riwayat transaksi pada jendela waktu ini.</td></tr>';
       }
 
+      enhanceDashboardTables();
+
       // 5. Console Stream
       const cBox = document.getElementById('console-stream');
       const logs = data.recentLogs || [];
@@ -1774,6 +1861,43 @@ function renderFullGoldenStyleDashboardHtml() {
         cBox.innerHTML = logs.map(l => '<div class="log-line">' + escapeHtml(l) + '</div>').join('');
         cBox.scrollTop = cBox.scrollHeight;
       }
+    }
+
+    function renderFlashOverview(data, trades) {
+      const adaptive = trades.filter(t => t.laneId === 'lane5');
+      const wins = adaptive.filter(t => Number(t.pnlPercent) > 0 && !isDashboardRug(t)).length;
+      const rugs = adaptive.filter(isDashboardRug).length;
+      const losses = adaptive.filter(t => Number(t.pnlPercent) < 0 || isDashboardRug(t)).length;
+      const flat = adaptive.length - wins - losses;
+      const pnl = adaptive.reduce((sum, t) => sum + Number(t.pnlUsd ?? (Number(t.pnlPercent || 0) * Number(t.stakeUsd || 0) / 100)), 0);
+      const real = adaptive.filter(t => t.isRealTrade).length;
+      const multi = data.multiState || {};
+      const settings = data.settings || {};
+      const open = Object.values(multi.lanes || {}).filter(l => l.openPosition).length;
+      const active = !!data.service?.active;
+      const stateAt = Number(multi.updatedAt) || Date.parse(multi.updatedAt) || 0;
+      const age = stateAt ? Math.max(0, Math.floor((Date.now() - stateAt) / 1000)) : null;
+      const fresh = age !== null && age < 120;
+      const mode = settings.enabled === false ? 'Entry nonaktif' : settings.dryRun ? 'Mode paper' : 'Real · ' + (settings.activeRealLane || 'lane belum dipilih');
+      dashboardConnection(active && fresh ? 'good' : 'bad', (active ? 'Worker berjalan' : 'Worker berhenti') + ' · ' + mode + ' · ' + (age === null ? 'Waktu data worker belum tersedia' : 'Data worker ' + (age < 60 ? age + ' detik' : Math.floor(age / 60) + ' menit') + ' lalu') + (active && !fresh ? ' · Data perlu diperiksa' : ''));
+      document.getElementById('overview-window').textContent = (activeTimeWindow === 'all' ? 'Seluruh riwayat' : activeTimeWindow.replace('h', ' jam terakhir')) + ' · Lane 5';
+      const card = (label, value, note, cls) => '<div class="overview-card ' + (cls || '') + '"><div class="overview-label">' + label + '</div><div class="overview-value">' + value + '</div><div class="overview-note">' + note + '</div></div>';
+      document.getElementById('flash-overview').innerHTML =
+        card('PnL Adaptive · sebelum estimasi fee', '<span class="' + (pnl >= 0 ? 'positive' : 'negative') + '">' + (pnl >= 0 ? '+' : '−') + '$' + Math.abs(pnl).toFixed(2) + '</span>', adaptive.length + ' trade selesai · ' + (real ? real + ' real + ' + (adaptive.length - real) + ' paper' : 'Paper / simulasi'), 'primary') +
+        card('Win rate Adaptive', adaptive.length ? (wins / adaptive.length * 100).toFixed(1) + '%' : '—', wins + ' menang · ' + losses + ' rugi' + (flat ? ' · ' + flat + ' impas' : '')) +
+        card('Rugpull Adaptive', '<span class="' + (rugs ? 'negative' : '') + '">' + rugs + '</span>', (adaptive.length ? (rugs / adaptive.length * 100).toFixed(1) + '%' : '0%') + ' dari trade selesai · termasuk dalam rugi') +
+        card('Posisi terbuka · 5 lane', String(open), mode + ' · posisi saat ini, semua rentang');
+      const pol = data.adaptivePolicy || multi.adaptivePolicy;
+      const rules = document.getElementById('active-rules');
+      if (!pol) { rules.innerHTML = '<span class="quiet">Rules Adaptive belum tersedia.</span>'; return; }
+      const chip = (label, value, suffix, cls) => '<span class="rule-chip ' + (cls || '') + '">' + label + ' <strong>' + (value == null ? '—' : escapeHtml(String(value)) + suffix) + '</strong></span>';
+      const cfg = data.adaptiveGuards?.config || {};
+      rules.innerHTML = '<strong style="margin-right:8px;">Rules aktif</strong>' +
+        chip('TP', pol.tpPercent, '%') + chip('SL', pol.stopLossPercent == null ? null : '−' + Math.abs(pol.stopLossPercent), '%') +
+        chip('Trailing', pol.trailingTriggerPercent, '%') + chip('Jarak trail', pol.trailingDistancePercent, '%') +
+        chip('Max hold', pol.hardTimeoutSeconds, 's') + chip('Umur pool', pol.maxPoolAgeSeconds, 's') + chip('Gate', pol.wsGateMaxPoolAgeSeconds, 's') +
+        (cfg.enabled ? chip('Simbol pertama', cfg.firstSymbolSeconds, 's', 'guard') + chip('Setelah rugpull', cfg.postRugSeconds, 's', 'guard') : '<span class="rule-chip">Pengaman tambahan nonaktif</span>') +
+        '<span class="quiet">Review 15 menit + setelah trade/shadow · Update ' + escapeHtml(pol.updatedAtWib || 'belum tersedia') + (cfg.enabled ? ' · Batas hold memakai waktu terkecil; TP/SL/trailing bisa exit lebih awal.' : '') + (data.adaptiveGuards?.pending ? ' · Pengaman setelah rugpull menunggu entry berikutnya.' : '') + '</span>';
     }
 
     function formatTradeTime(time) {
@@ -1840,11 +1964,14 @@ function renderFullGoldenStyleDashboardHtml() {
       const stakeVal = Number(settings.stakeUsd) || 5.0;
       const tList = Array.isArray(laneTrades) ? laneTrades : [];
       const totalTrades = tList.length;
-      const wins = tList.filter(t => Number(t.pnlPercent || 0) > 0 && Number(t.exitPriceUsd || 0) > 0).length;
-      const rugs = tList.filter(t => Number(t.pnlPercent || 0) <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && t.exitReason.includes('RUG'))).length;
+      const wins = tList.filter(t => Number(t.pnlPercent || 0) > 0 && !isDashboardRug(t)).length;
+      const rugs = tList.filter(isDashboardRug).length;
       const losses = totalTrades - wins;
       const winRate = totalTrades > 0 ? Math.round((wins / totalTrades) * 100) : 0;
       const realizedPnl = tList.reduce((acc, t) => acc + (t.pnlUsd !== undefined ? Number(t.pnlUsd) : ((Number(t.pnlPercent || 0) / 100) * Number(t.stakeUsd || 1))), 0);
+
+      const summary = document.getElementById(prefix + '-summary');
+      if (summary) summary.textContent = totalTrades + ' trade · ' + winRate + '% menang · PnL ' + (realizedPnl >= 0 ? '+' : '') + '$' + realizedPnl.toFixed(2) + ' · ' + rugs + ' rugpull';
 
       // Status Pill
       const pill = document.getElementById(prefix + '-mode-pill');
@@ -1865,12 +1992,12 @@ function renderFullGoldenStyleDashboardHtml() {
       document.getElementById(prefix + '-stake').innerText = '$' + stakeVal.toFixed(2);
       document.getElementById(prefix + '-winrate').innerText = winRate + '%';
       document.getElementById(prefix + '-trades-count').innerText = totalTrades + ' Trade (' + wins + 'W/' + losses + 'L' + (rugs > 0 ? ' · ' + rugs + ' RUG' : '') + ')';
-      
+
       const pnlSign = realizedPnl >= 0 ? '+' : '';
       const pnlEl = document.getElementById(prefix + '-pnl');
       pnlEl.innerText = pnlSign + '$' + realizedPnl.toFixed(2);
       pnlEl.className = 'mini-val mono ' + (realizedPnl >= 0 ? 'val-emerald' : 'val-rose');
-      
+
       const pnlSolEst = (realizedPnl / liveSolUsd).toFixed(4);
       document.getElementById(prefix + '-pnl-sol').innerText = pnlSign + pnlSolEst + ' SOL';
 
@@ -1881,7 +2008,7 @@ function renderFullGoldenStyleDashboardHtml() {
       for (const t of tList) {
         const tStake = Number(t.stakeUsd || stakeVal);
         const tPnlPct = Number(t.pnlPercent || 0);
-        const isRug = tPnlPct <= -99 || Number(t.exitPriceUsd || 0) === 0 || (t.exitReason && t.exitReason.includes('RUG'));
+        const isRug = isDashboardRug(t);
         const txCnt = isRug ? 1 : 2;
         const gasUsd = txCnt * (cfgPri + cfgTip + 0.000025) * liveSolUsd;
         totalFeeUsd += gasUsd + tStake * (isRug ? 0.01 : 0.02);
@@ -1967,7 +2094,7 @@ function renderFullGoldenStyleDashboardHtml() {
     }
 
     function escapeHtml(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     setInterval(updateDashboard, 1500);
