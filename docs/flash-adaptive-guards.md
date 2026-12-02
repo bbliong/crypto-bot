@@ -40,3 +40,39 @@ Activation is paper mode. Configuration changes require a worker restart with no
 open positions; do not erase guard state on a policy reload. To roll back only
 the added guards, set `enabled` false and restart the worker when positions are
 closed. Preserve metadata/history and state for audit.
+
+## Post-exit shadow lifecycle (2 December 2026)
+
+After a priced paper Adaptive exit, start `POST_EXIT_SHADOW` immediately, including
+when another comparison lane still holds the mint or a large LP withdrawal caused
+the exit. Other lanes can start shadow once the last position closes. Actual
+terminal losses and shutdown exits do not start a new watch.
+
+Post-exit watches have no ten-minute timeout or rejected-token queue limit. They
+end after two no-liquidity router replies (`AMM_NO_ROUTE_2X`) or a fresh observed
+Dev/Lead entry into another mint (`DEV_NEW_TOKEN` / `LEAD_NEW_TOKEN`). A large LP
+removal by itself is recorded as `lpRemovalObserved`; it does not prove all routes
+are unavailable. Ordinary bundler activity, sells, stale messages and same-mint
+buys do not terminate a watch. RPC rotation evidence requires a signed pool
+creation or a buy/swap with positive owned token balance change; GMGN wallet and
+token activity also supply typed, timestamped entries. Rotation metadata is saved
+in `endContext`.
+
+The AMM shadow cadence is 10 seconds, with an initial probe and an in-flight guard.
+Live positions retain priority, so shadow quotes can be skipped while positions
+are active. WS observations continue during those gaps. Rejected-entry research
+keeps its existing ten-minute and queue limits, also using the 10-second cadence.
+
+`data/follower-flash/shadow-prices/<mint>-<start-ms>.jsonl` contains continuing WS
+price samples (minimum spacing two seconds) and AMM observations. The in-memory
+arrays keep recent samples only; finalization loads the complete stream into the
+existing `rejected-watches.jsonl` record. This is sampled price history, not a raw
+websocket frame archive. `shadow-active-state.json` checkpoints active watches and
+actor-entry context every ten seconds and at lifecycle transitions. Graceful
+shutdown suspends watches; restart restores them and primes known-wallet activity
+for rotations observed during downtime. Periodic tab reload resubscribes active
+post-exit watches rather than finalizing them.
+
+The multi-lane state exposes `shadowMonitoring` with the cadence, active mints,
+WS/AMM sample counts and LP-removal flags. This update changes monitoring only;
+entry/exit trading guardrails and the 90/60-second Adaptive guards still apply.

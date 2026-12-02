@@ -55,8 +55,13 @@ Setiap AI Agent (Hermes, Claude, Antigravity, dsb.) yang bekerja pada repositori
 - Konfigurasi pengaman terpisah di `adaptive-guard-config.json`; supervisor policy tidak boleh menonaktifkan atau mengubah pengaman ini tanpa instruksi user.
 - Evaluator harus menghitung terminal rugpull −100% dan menjalankan pengaman yang sama. Detail: `docs/flash-adaptive-guards.md`.
 
+### Pemantauan Setelah Paper Exit (Disetujui User 2 Desember 2026)
+- Websocket shadow pasca-exit berlanjut sampai pool tidak lagi mempunyai route (dua respons no-liquidity) atau ada entry Dev/Lead ke mint lain. Penarikan LP besar dengan quote masih tersedia tidak langsung menutup shadow.
+- Quote AMM shadow tiap 10 detik, dengan prioritas posisi aktif. Shadow pasca-exit tidak memakai timeout 10 menit atau batas antrean riset token ditolak.
+- Sampel harga berlanjut ke `shadow-prices/*.jsonl`; checkpoint `shadow-active-state.json` dipulihkan setelah restart. Snapshot WS tetap berselang minimal 2 detik, bukan arsip semua frame websocket mentah.
+
 ### 2. Aturan Pemilihan Dinamis (Top 5 Kandidat Backtest — Bebas dari Preset Kaku)
-Jalankan `node scripts/adaptive-lane-helper.mjs report`. Mesin backtest otomatis menggabungkan histori **in-trade + `POST_EXIT_SHADOW` (0s–600s)** pada 12 trade bersih terakhir dan melakukan *grid search* dinamis untuk menghasilkan **`rollingBacktest.top5Candidates`** (5 kombinasi parameter dengan keuntungan terbesar):
+Jalankan `node scripts/adaptive-lane-helper.mjs report`. Mesin backtest otomatis menggabungkan histori **in-trade + `POST_EXIT_SHADOW` (hingga pool mati atau Dev/Lead masuk mint lain; quote tiap 10s)** pada 12 trade bersih terakhir dan melakukan *grid search* dinamis untuk menghasilkan **`rollingBacktest.top5Candidates`** (5 kombinasi parameter dengan keuntungan terbesar):
 
 1. **Utama (Default):** Langsung gunakan **Kandidat #1 (`rollingBacktest.top5Candidates[0]` / `recommendedRegime` & `recommendedParams`)** — karena sudah merupakan kombinasi `TP`, `Trailing`, `Timeout`, `Cap`, dan `SL` dengan total profit tertinggi pada data live + shadow terbaru.
 2. **Safety Check Rugpull (`rugsUnder220s >= 2`):**

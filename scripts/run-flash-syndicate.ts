@@ -12,6 +12,7 @@ import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-audit.mjs';
 import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
 import { AdaptiveGuardStore, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
+import { SHADOW_AMM_POLL_MS, POST_EXIT_SHADOW, shouldStartPostExitShadow, shadowRotationMatches, shadowEntryFromTransaction, appendShadowPrice, shadowPriceHistory, saveShadowCheckpoint, loadShadowCheckpoint } from './flash-shadow-lifecycle.mjs';
 
 export interface FlashLaneDefinition {
   id: 'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5';
@@ -256,7 +257,13 @@ interface ShadowRejectedWatch {
   ammNoRouteCount: number;
   removed: boolean;
   removedAtSec: number | null;
-  timer: NodeJS.Timeout;
+  timer: NodeJS.Timeout | null;
+  originEntryAtMs?: number;
+  wsSampleCount: number;
+  ammSampleCount: number;
+  lastAmmAtMs: number | null;
+  lpRemovalObserved: boolean;
+  endContext?: any;
 }
 
 export interface FlashTradeRecord {
@@ -457,6 +464,7 @@ export interface FlashMultiLaneState {
   adaptivePolicy?: AdaptiveLanePolicy;
   adaptiveGuardConfig?: any;
   adaptiveGuardStatus?: any;
+  shadowMonitoring?: { routePollSeconds: number; postExitMaxSeconds: null; active: any[] };
   latestRaceWave?: {
     waveId: string;
     startTime: number;
@@ -528,6 +536,10 @@ export class FlashSyndicateRunner {
   private closingDetachedKeys = new Set<string>();
   private wsPoolTrackers = new Map<string, WsPoolTracker>();
   private shadowRejectedWatches = new Map<string, ShadowRejectedWatch>();
+  private shadowActorEntries = new Map<string, any>();
+  private lastShadowCheckpointAt = 0;
+  private shadowActorCache = new Map<string, MonitoredSyndicateWallet>();
+  private shadowActorCacheAt = 0;
   private positionMonitorTimer: NodeJS.Timeout | null = null;
   // Price Snapshot Poller per mint: setiap 2 detik, 1 kali AMM sell quote untuk harga real
   private priceSnapshotTimers = new Map<string, NodeJS.Timeout>();
@@ -690,6 +702,14 @@ export class FlashSyndicateRunner {
         adaptivePolicy: this.adaptivePolicy,
         adaptiveGuardConfig: this.guardStore?.config,
         adaptiveGuardStatus: this.guardStore?.state?.pendingPostRug,
+        shadowMonitoring: {
+          routePollSeconds: SHADOW_AMM_POLL_MS / 1000, postExitMaxSeconds: null,
+          active: [...this.shadowRejectedWatches.values()].map(w => ({
+            mint: w.mint, symbol: w.symbol, reason: w.rejectReason, startedAtMs: w.rejectedAtMs,
+            wsSamples: w.wsSampleCount, ammSamples: w.ammSampleCount, lastAmmAtMs: w.lastAmmAtMs,
+            lpRemovalObserved: w.lpRemovalObserved,
+          })),
+        },
         latestRaceWave: this.currentRaceWave ? {
           waveId: this.currentRaceWave.waveId,
           startTime: this.currentRaceWave.startTime,
@@ -733,6 +753,8 @@ export class FlashSyndicateRunner {
       this.logActivity(`🛡️ [ADAPTIVE GUARDS ACTIVE] Simbol pertama ${this.guardStore.config.firstSymbolSeconds}s · Setelah rugpull ${this.guardStore.config.postRugSeconds}s · ${Object.keys(this.guardStore.state.seenSymbols).length} simbol tersimpan · Pemicu tertunda: ${this.guardStore.state.pendingPostRug?.mint || 'tidak ada'}`, 'lane5');
     }
     await this.connectTab();
+    this.restoreShadowWatches();
+    this.logActivity(`👁️ [SHADOW CONFIG] POST_EXIT: WS sampai pool mati / Dev atau Lead masuk token lain · AMM tiap ${SHADOW_AMM_POLL_MS / 1000}s · tanpa timeout 10m · checkpoint aktif.`);
     this.startDetectionLoop();
     this.startWalletReadinessLoop();
     this.startSettingsWatcher();
@@ -891,6 +913,11 @@ export class FlashSyndicateRunner {
         if (isWalletChannel && Array.isArray(msg.data)) {
           for (const item of msg.data) {
             const maker = item.m || item.maker || item.wallet;
+            const entryAction = String(item.s || item.e || item.action || '').toUpperCase();
+            if (entryAction === 'BUY' || entryAction === 'ADD') this.observeShadowWalletEntry({
+              mint: item.token?.address || item.a, maker, action: entryAction,
+              timestamp: item.t || item.timestamp, signature: item.h || item.tx_hash, source: 'GMGN_WALLET_WS',
+            });
             if (maker === this.settings.targetDevWallet) {
               const action = String(item.s || item.e || item.action || '').toLowerCase();
               if (action === 'add' || action === 'buy') {
@@ -906,6 +933,10 @@ export class FlashSyndicateRunner {
           for (const act of msg.data) {
             const mint = act.a;
             const ev = String(act.e || '').toLowerCase();
+            if (ev === 'buy') this.observeShadowWalletEntry({
+              mint, maker: String(act.m || act.wa || act.ad || ''), action: 'BUY',
+              timestamp: act.t, signature: act.h || act.tx_hash, source: 'GMGN_TOKEN_WS',
+            });
 
             // 2a. Update pre-entry WebSocket tick-by-tick tracker (0ms API lag)
             const tracker = mint ? this.wsPoolTrackers.get(mint) : undefined;
@@ -1139,9 +1170,65 @@ export class FlashSyndicateRunner {
     this.persistMultiLaneState();
   }
 
+  private persistShadowState(force: boolean = false): void {
+    if (!force && Date.now() - this.lastShadowCheckpointAt < SHADOW_AMM_POLL_MS) return;
+    try {
+      saveShadowCheckpoint(this.dataDir, this.shadowRejectedWatches, this.shadowActorEntries);
+      this.lastShadowCheckpointAt = Date.now();
+    } catch (err: any) { this.logActivity(`⚠️ [SHADOW CHECKPOINT ERROR] ${err?.message}`); }
+  }
+
+  private restoreShadowWatches(): void {
+    const checkpoint = loadShadowCheckpoint(this.dataDir);
+    for (const event of checkpoint.actorEntries || []) {
+      if (event.wallet) this.shadowActorEntries.set(event.wallet, event);
+    }
+    for (const saved of checkpoint.watches || []) {
+      if (!saved.mint || saved.removed) continue;
+      this.startShadowRejectedWatch({ ...saved, restored: saved });
+    }
+    this.persistShadowState(true);
+    this.persistMultiLaneState();
+    this.logActivity(`👁️ [SHADOW RESTORED] ${this.shadowRejectedWatches.size} token dipulihkan dari checkpoint.`);
+  }
+
+  private observeShadowWalletEntry(input: { mint: string; maker: string; action: string; timestamp: any; signature?: string; source: string }): void {
+    if (typeof input.mint !== 'string' || typeof input.maker !== 'string' || !input.mint || !input.maker ||
+      !['BUY', 'ADD', 'CREATE'].includes(input.action) || !Number.isFinite(Number(input.timestamp)) || Number(input.timestamp) <= 0) return;
+    if (!this.shadowActorCache.size || Date.now() - this.shadowActorCacheAt > 30_000) {
+      this.shadowActorCache = new Map(getDynamicMonitoredWallets().map(w => [w.addr, w]));
+      this.shadowActorCacheAt = Date.now();
+    }
+    const actor = this.shadowActorCache.get(input.maker) ||
+      (input.maker === this.settings.targetDevWallet ? { addr: input.maker, role: 'DEV' } :
+        input.maker === this.settings.targetMmWallet ? { addr: input.maker, role: 'LEAD_MM' } : null);
+    if (!actor || !['DEV', 'LEAD_MM'].includes(actor.role)) return;
+    const eventAtMs = Number(input.timestamp) < 1e12 ? Number(input.timestamp) * 1000 : Number(input.timestamp);
+    const event = { mint: input.mint, wallet: input.maker, role: actor.role, action: input.action,
+      eventAtMs, observedAtMs: Date.now(), signature: input.signature, source: input.source };
+    const previous = this.shadowActorEntries.get(input.maker);
+    if (previous && previous.eventAtMs > eventAtMs) return;
+    if (eventAtMs > Date.now() + 30_000) return;
+    this.shadowActorEntries.set(input.maker, event);
+    for (const watch of [...this.shadowRejectedWatches.values()]) {
+      if (shadowRotationMatches(watch, event)) {
+        watch.endContext = event;
+        this.finalizeShadowRejectedWatch(watch.mint, actor.role === 'DEV' ? 'DEV_NEW_TOKEN' : 'LEAD_NEW_TOKEN');
+      }
+    }
+    this.persistShadowState();
+  }
+
+  private async observeOnchainShadowEntry(sig: string, actor: MonitoredSyndicateWallet): Promise<void> {
+    const info = await this.extractTxLaunchInfo(sig, actor);
+    if (info?.shadowEntry) this.observeShadowWalletEntry({ ...info.shadowEntry,
+      maker: actor.addr, timestamp: info.shadowEntry.eventAtMs, signature: sig, source: 'SOLANA_RPC' });
+  }
+
   private finalizeAllShadowWatchesOnNewToken(newMint: string): void {
-    // Pertahankan hingga 4 shadow watch paralel agar token yang baru selesai swap tetap terpantau WS hingga LP ditarik
-    const keys = [...this.shadowRejectedWatches.keys()].filter((k) => k !== newMint);
+    // The old queue cap remains only for rejected-entry research. Post-exit
+    // monitoring ends on a verified actor rotation or dead pool, never queue size.
+    const keys = [...this.shadowRejectedWatches.values()].filter(w => w.mint !== newMint && w.rejectReason !== POST_EXIT_SHADOW).map(w => w.mint);
     while (keys.length >= 4) {
       const oldest = keys.shift();
       if (oldest) this.finalizeShadowRejectedWatch(oldest, 'SHADOW_QUEUE_LIMIT');
@@ -1156,19 +1243,20 @@ export class FlashSyndicateRunner {
     initLpPct: number;
     tracker?: WsPoolTracker;
     firstPriceUsdRef?: number;
+    originEntryAtMs?: number;
+    restored?: any;
   }): void {
     const { mint, symbol, poolCreatedAtMs, rejectReason, initLpPct, tracker, firstPriceUsdRef } = params;
     if (this.shadowRejectedWatches.has(mint)) return;
     this.finalizeAllShadowWatchesOnNewToken(mint);
 
-    const rejectedAtMs = Date.now();
-    // Jika ditolak karena LP sudah ditarik sebelum entry, langsung simpan snapshot final
-    const alreadyRemoved = Boolean(tracker?.removed);
-    const maxWatchMs = 10 * 60 * 1000; // Safety cap 10 menit bila Lead berhenti/tidur
-
-    const timer = setTimeout(() => {
+    const rejectedAtMs = params.restored?.rejectedAtMs || Date.now();
+    const postExit = rejectReason === POST_EXIT_SHADOW;
+    const alreadyRemoved = !postExit && Boolean(tracker?.removed);
+    // Only rejected-entry watches retain the old ten-minute research limit.
+    const timer = postExit ? null : setTimeout(() => {
       this.finalizeShadowRejectedWatch(mint, 'MAX_WATCH_10M');
-    }, maxWatchMs);
+    }, Math.max(0, 10 * 60 * 1000 - (Date.now() - rejectedAtMs)));
 
     const watch: ShadowRejectedWatch = {
       mint,
@@ -1200,16 +1288,32 @@ export class FlashSyndicateRunner {
       removed: alreadyRemoved,
       removedAtSec: alreadyRemoved ? Math.max(0, Math.round((rejectedAtMs - poolCreatedAtMs) / 1000)) : null,
       timer,
+      originEntryAtMs: params.originEntryAtMs,
+      wsSampleCount: 0, ammSampleCount: 0, lastAmmAtMs: null,
+      lpRemovalObserved: Boolean(tracker?.removed),
     };
+    if (params.restored) {
+      Object.assign(watch, params.restored, { timer, ammPoller: null, ammInFlight: false,
+        uniqueBuyers: new Set<string>(params.restored.uniqueBuyers || []),
+        syndicateBundlers: new Set<string>(params.restored.syndicateBundlers || []),
+        seenHashes: new Set<string>(params.restored.seenHashes || []) });
+    }
 
     this.shadowRejectedWatches.set(mint, watch);
+    for (const event of this.shadowActorEntries.values()) {
+      if (shadowRotationMatches(watch, event)) {
+        watch.endContext = event;
+        this.finalizeShadowRejectedWatch(mint, event.role === 'DEV' ? 'DEV_NEW_TOKEN' : 'LEAD_NEW_TOKEN');
+        return;
+      }
+    }
     if (alreadyRemoved) {
       this.finalizeShadowRejectedWatch(mint, 'REMOVED_DURING_GATE');
       return;
     }
 
     const pollShadowAmm = async () => {
-      if (!this.shadowRejectedWatches.has(mint)) return;
+      if (this.shadowRejectedWatches.get(mint) !== watch) return;
       if (watch.ammInFlight || !this.page || this.page.isClosed()) return;
       // Prioritas penuh untuk posisi live: skip poll shadow saat ada lane aktif
       const hasActiveLive = Object.values(this.lanes).some((l) => Boolean(l.openPosition)) || this.detachedPositions.length > 0;
@@ -1229,7 +1333,8 @@ export class FlashSyndicateRunner {
           this.settings.buySlippagePercent,
           1
         );
-        if (!this.shadowRejectedWatches.has(mint)) return;
+        if (this.shadowRejectedWatches.get(mint) !== watch) return;
+        watch.lastAmmAtMs = Date.now();
         const sec = Math.max(0, Math.floor((Date.now() - watch.poolCreatedAtMs) / 1000));
 
         if (route.ok && route.impliedPriceUsd && route.impliedPriceUsd > 0) {
@@ -1238,9 +1343,11 @@ export class FlashSyndicateRunner {
           if (watch.firstAmmPriceUsd === null) watch.firstAmmPriceUsd = p;
           if (p > watch.peakAmmPriceUsd) watch.peakAmmPriceUsd = p;
           const pnlPct = watch.firstAmmPriceUsd > 0 ? Number((((p - watch.firstAmmPriceUsd) / watch.firstAmmPriceUsd) * 100).toFixed(2)) : 0;
-          if (watch.ammSnapshots.length < 150) {
-            watch.ammSnapshots.push({ sec, priceUsd: p, pnlPct });
-          }
+          const snapshot = { sec, priceUsd: p, pnlPct };
+          appendShadowPrice(this.dataDir, watch, 'AMM', snapshot);
+          watch.ammSampleCount++;
+          watch.ammSnapshots.push(snapshot);
+          if (watch.ammSnapshots.length > 150) watch.ammSnapshots.shift();
           if (watch.firstPriceUsd === null) this.recordShadowPriceTick(watch, p);
         } else {
           const errStr = (route.error || '').toLowerCase();
@@ -1253,9 +1360,11 @@ export class FlashSyndicateRunner {
             errStr.includes('empty');
           if (isNoLiq) {
             watch.ammNoRouteCount++;
-            if (watch.ammSnapshots.length < 150) {
-              watch.ammSnapshots.push({ sec, priceUsd: 0, pnlPct: -100, error: errStr.slice(0, 60) });
-            }
+            const snapshot = { sec, priceUsd: 0, pnlPct: -100, error: errStr.slice(0, 60) };
+            appendShadowPrice(this.dataDir, watch, 'AMM', snapshot);
+            watch.ammSampleCount++;
+            watch.ammSnapshots.push(snapshot);
+            if (watch.ammSnapshots.length > 150) watch.ammSnapshots.shift();
             if (watch.ammNoRouteCount >= 2) {
               watch.removed = true;
               watch.removedAtSec = sec;
@@ -1266,13 +1375,21 @@ export class FlashSyndicateRunner {
         }
       } catch {} finally {
         watch.ammInFlight = false;
+        this.persistShadowState();
+        this.persistMultiLaneState();
       }
     };
 
-    watch.ammPoller = setInterval(() => { void pollShadowAmm(); }, 5000);
+    watch.ammPoller = setInterval(() => {
+      void this.ensureTokenSubscribed(mint);
+      void pollShadowAmm();
+      this.persistShadowState();
+    }, SHADOW_AMM_POLL_MS);
     void pollShadowAmm();
 
-    this.logActivity(`👁️ [SHADOW WATCH] Tetap memantau data WS + kuotasi AMM (tiap 5s) token ditolak ${symbol} (${mint.slice(0, 8)}...) sampai Lead ganti token / LP ditarik.`);
+    this.persistShadowState(true);
+    this.persistMultiLaneState();
+    this.logActivity(`👁️ [SHADOW WATCH] ${symbol} (${mint.slice(0, 8)}...) | ${rejectReason} | WS berlanjut · AMM tiap ${SHADOW_AMM_POLL_MS / 1000}s | ${postExit ? 'sampai pool mati / Dev atau Lead masuk token lain' : 'riset penolakan maks 10m'}.`);
     void this.ensureTokenSubscribed(mint);
   }
 
@@ -1283,21 +1400,22 @@ export class FlashSyndicateRunner {
     watch.lastPriceUsd = priceUsd;
 
     const sec = Math.max(0, Math.floor((Date.now() - watch.poolCreatedAtMs) / 1000));
-    if (sec - watch.lastSnapSec >= 2 && watch.priceSnapshots.length < 300) {
+    if (sec - watch.lastSnapSec >= 2) {
       watch.lastSnapSec = sec;
       const pnlPct = watch.firstPriceUsd > 0 ? ((priceUsd - watch.firstPriceUsd) / watch.firstPriceUsd) * 100 : 0;
-      watch.priceSnapshots.push({
-        sec,
-        priceUsd,
-        pnlPct: Number(pnlPct.toFixed(2)),
-      });
+      const snapshot = { sec, priceUsd, pnlPct: Number(pnlPct.toFixed(2)) };
+      appendShadowPrice(this.dataDir, watch, 'WS', snapshot);
+      watch.wsSampleCount++;
+      watch.priceSnapshots.push(snapshot);
+      if (watch.priceSnapshots.length > 300) watch.priceSnapshots.shift();
+      this.persistShadowState();
     }
   }
 
   private finalizeShadowRejectedWatch(mint: string, endReason: string = 'LP_REMOVED'): void {
     const watch = this.shadowRejectedWatches.get(mint);
     if (!watch) return;
-    clearTimeout(watch.timer);
+    if (watch.timer) clearTimeout(watch.timer);
     if (watch.ammPoller) clearInterval(watch.ammPoller);
     this.shadowRejectedWatches.delete(mint);
 
@@ -1341,23 +1459,28 @@ export class FlashSyndicateRunner {
       peakAmmGainPct,
       removed: watch.removed,
       removedAtSec: watch.removedAtSec,
-      priceSnapshots: watch.priceSnapshots,
-      ammSnapshots: watch.ammSnapshots,
+      ...shadowPriceHistory(this.dataDir, watch),
+      originEntryAtMs: watch.originEntryAtMs,
+      routePollSeconds: SHADOW_AMM_POLL_MS / 1000,
+      lpRemovalObserved: watch.lpRemovalObserved,
+      endContext: watch.endContext,
     };
 
     try {
       appendFileSync(join(this.dataDir, 'rejected-watches.jsonl'), JSON.stringify(record) + '\n', 'utf8');
     } catch {}
 
+    this.persistShadowState(true);
+    this.persistMultiLaneState();
     this.logActivity(
-      `👁️ [SHADOW WATCH SAVED] ${watch.symbol} (${watch.mint.slice(0, 8)}...) | End: ${endReason} (${watchDurationSec}s) | uniqB=${watch.uniqueBuyers.size} | synBund=${watch.syndicateBundlers.size} | addBuy=${watch.addBuySol.toFixed(1)} SOL | PeakWS: ${peakGainPct >= 0 ? '+' : ''}${peakGainPct.toFixed(1)}% | PeakAMM: ${peakAmmGainPct >= 0 ? '+' : ''}${peakAmmGainPct.toFixed(1)}% (${watch.ammSnapshots.length}q) | removed=${watch.removed}`
+      `👁️ [SHADOW WATCH SAVED] ${watch.symbol} (${watch.mint.slice(0, 8)}...) | End: ${endReason} (${watchDurationSec}s) | uniqB=${watch.uniqueBuyers.size} | synBund=${watch.syndicateBundlers.size} | addBuy=${watch.addBuySol.toFixed(1)} SOL | PeakWS: ${peakGainPct >= 0 ? '+' : ''}${peakGainPct.toFixed(1)}% | PeakAMM: ${peakAmmGainPct >= 0 ? '+' : ''}${peakAmmGainPct.toFixed(1)}% (${watch.ammSampleCount}q) | removed=${watch.removed}`
     );
     if (watch.rejectReason === 'POST_EXIT_SHADOW') {
       this.triggerAutoPromoteAsync(`POST_SHADOW:${watch.symbol}`);
     }
   }
 
-  private async extractTxLaunchInfo(sig: string): Promise<{ mint: string; blockTimeMs: number; initLpPct: number; initPostLeadMm: boolean; isRemoveAll: boolean; solExtracted: number; isPumpSwap: boolean; pumpSwapPoolAddress?: string } | null> {
+  private async extractTxLaunchInfo(sig: string, entryWallet?: MonitoredSyndicateWallet): Promise<{ mint: string; blockTimeMs: number; initLpPct: number; initPostLeadMm: boolean; isRemoveAll: boolean; solExtracted: number; isPumpSwap: boolean; pumpSwapPoolAddress?: string; shadowEntry?: any } | null> {
     const rpcUrl = getSolanaRpcUrl();
     const POOL_AUTH = 'HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC';
     const PUMPSWAP_PROGRAM = 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA';
@@ -1446,7 +1569,8 @@ export class FlashSyndicateRunner {
             ? (Number(postBalancesSol[0]) - Number(preBalancesSol[0])) / 1e9
             : 0;
           const solExtracted = Math.max(0, Number(feePayerSolDelta.toFixed(4)));
-          return { mint, blockTimeMs, initLpPct, initPostLeadMm, isRemoveAll, solExtracted, isPumpSwap, pumpSwapPoolAddress };
+          return { mint, blockTimeMs, initLpPct, initPostLeadMm, isRemoveAll, solExtracted, isPumpSwap, pumpSwapPoolAddress,
+            shadowEntry: entryWallet ? shadowEntryFromTransaction(result, entryWallet, mint) : null };
         }
         if (attempt < 3) await new Promise((r) => setTimeout(r, 200));
       } catch {
@@ -1559,9 +1683,10 @@ export class FlashSyndicateRunner {
   private cancelShadowWatchWithoutSave(mint: string): void {
     const watch = this.shadowRejectedWatches.get(mint);
     if (!watch) return;
-    clearTimeout(watch.timer);
+    if (watch.timer) clearTimeout(watch.timer);
     if (watch.ammPoller) clearInterval(watch.ammPoller);
     this.shadowRejectedWatches.delete(mint);
+    this.persistShadowState(true);
   }
 
   private async fetchLivePumpSwapStats(mint: string): Promise<{
@@ -1600,13 +1725,16 @@ export class FlashSyndicateRunner {
   }
 
   private async handleOnchainSyndicateTrigger(sig: string, w: MonitoredSyndicateWallet): Promise<void> {
-    if (!this.settings.enabled) return;
+    if (!this.settings.enabled && this.shadowRejectedWatches.size === 0) return;
     if (this.processingSigs.has(sig)) return;
     this.processingSigs.add(sig);
 
     try {
       // 1. Ekstrak mint + blockTime + saldo awal LP Vault langsung dari tx on-chain
-      const txInfo = await this.extractTxLaunchInfo(sig);
+      const txInfo = await this.extractTxLaunchInfo(sig, w);
+      if (txInfo?.shadowEntry) this.observeShadowWalletEntry({ ...txInfo.shadowEntry,
+        maker: w.addr, timestamp: txInfo.shadowEntry.eventAtMs, signature: sig, source: 'SOLANA_RPC' });
+      if (!this.settings.enabled) return;
 
       // 2. Jika belum ter-parse dari tx, fallback ke GMGN wallet activities
       if (!txInfo) {
@@ -1775,9 +1903,14 @@ export class FlashSyndicateRunner {
 
     const shadow = this.shadowRejectedWatches.get(mint);
     if (shadow) {
-      shadow.removed = true;
-      shadow.removedAtSec = Math.max(0, Math.round((Date.now() - shadow.poolCreatedAtMs) / 1000));
-      this.finalizeShadowRejectedWatch(mint, 'LP_REMOVED');
+      shadow.lpRemovalObserved = true;
+      if (shadow.rejectReason !== POST_EXIT_SHADOW) {
+        shadow.removed = true;
+        shadow.removedAtSec = Math.max(0, Math.round((Date.now() - shadow.poolCreatedAtMs) / 1000));
+        this.finalizeShadowRejectedWatch(mint, 'LP_REMOVED');
+      } else {
+        this.persistShadowState(true);
+      }
     }
 
     for (const [laneId, lane] of Object.entries(this.lanes)) {
@@ -2009,6 +2142,8 @@ export class FlashSyndicateRunner {
               if (isDevGenesis || isLeadMmSnipe) {
                 this.logActivity(`⚡ [SOLANA RPC TRIGGER] Terdeteksi aksi ${w.label}! Sig: ${sig.slice(0, 16)}...`);
                 void this.handleOnchainSyndicateTrigger(sig, w);
+              } else if (w.role === 'DEV' && !isDevRemoveLiquidity && this.shadowRejectedWatches.size > 0 && /Initialize|CreatePool|AddLiquidity|Instruction: (?:Buy|Swap)/.test(logStr)) {
+                void this.observeOnchainShadowEntry(sig, w);
               }
             }
           }
@@ -2714,6 +2849,7 @@ export class FlashSyndicateRunner {
 
       // Buka dedicated GMGN WebSocket di page context segera agar siap sebelum trigger masuk
       await this.ensureFlashGmgnWs();
+      for (const mint of this.shadowRejectedWatches.keys()) await this.ensureTokenSubscribed(mint, true);
 
       // Trigger user_info fetch agar Bearer Token GMGN langsung tertangkap
       this.page.evaluate(() => {
@@ -2812,13 +2948,14 @@ export class FlashSyndicateRunner {
       this.tabReloadInFlight = true;
       try {
         for (const m of [...this.shadowRejectedWatches.keys()]) {
-          this.finalizeShadowRejectedWatch(m, 'TAB_RELOAD_GC');
+          if (this.shadowRejectedWatches.get(m)?.rejectReason !== POST_EXIT_SHADOW) this.finalizeShadowRejectedWatch(m, 'TAB_RELOAD_GC');
         }
         this.logActivity(`♻️ [AUTO-RELOAD TAB 2] Memulai reload berkala Tab 2 (90m, 0 posisi terbuka) untuk membebaskan memori Chrome...`);
         await this.page.reload({ waitUntil: 'domcontentloaded', timeout: 25000 });
         this.subscribedMints.clear();
         this.lastTabReloadAt = Date.now();
         await this.ensureFlashGmgnWs();
+        for (const mint of this.shadowRejectedWatches.keys()) await this.ensureTokenSubscribed(mint, true);
         this.logActivity(`✅ [AUTO-RELOAD TAB 2] Reload selesai & WebSocket GMGN tersambung kembali.`);
       } catch (err: any) {
         this.logActivity(`⚠️ [AUTO-RELOAD TAB 2] Gagal reload: ${err?.message || err}`);
@@ -2851,12 +2988,20 @@ export class FlashSyndicateRunner {
 
       for (const a of res?.devActs || []) {
         if (a.tx_hash) {
-          if (a.event_type === 'add') this.seenAddTxs.add(a.tx_hash);
+          if (a.event_type === 'add') {
+            this.seenAddTxs.add(a.tx_hash);
+            if (this.shadowRejectedWatches.size) this.observeShadowWalletEntry({ mint: a.token?.address, maker: dev,
+              action: 'ADD', timestamp: a.timestamp, signature: a.tx_hash, source: 'GMGN_DEV_RESUME' });
+          }
           if (a.event_type === 'remove') this.seenRemoveTxs.add(a.tx_hash);
         }
       }
       for (const a of res?.mmActs || []) {
-        if (a.tx_hash) this.seenAddTxs.add(a.tx_hash);
+        if (a.tx_hash) {
+          this.seenAddTxs.add(a.tx_hash);
+          if (this.shadowRejectedWatches.size) this.observeShadowWalletEntry({ mint: a.token?.address, maker: mm,
+            action: 'BUY', timestamp: a.timestamp, signature: a.tx_hash, source: 'GMGN_LEAD_RESUME' });
+        }
       }
       this.logActivity(`Primer: Mengabaikan ${this.seenAddTxs.size} tx Add & ${this.seenRemoveTxs.size} tx Remove masa lalu. Menunggu peluncuran token BARU...`);
     } catch {}
@@ -2900,6 +3045,8 @@ export class FlashSyndicateRunner {
             const first = this.seenAddTxs.values().next().value;
             if (first) this.seenAddTxs.delete(first);
           }
+          this.observeShadowWalletEntry({ mint: a.token?.address, maker: dev, action: 'ADD',
+            timestamp: a.timestamp, signature: a.tx_hash, source: 'GMGN_DEV_POLL' });
           void this.handleNewPoolDetected(a);
         } else if (a.event_type === 'remove' && !this.seenRemoveTxs.has(a.tx_hash)) {
           this.seenRemoveTxs.add(a.tx_hash);
@@ -2907,6 +3054,8 @@ export class FlashSyndicateRunner {
             const first = this.seenRemoveTxs.values().next().value;
             if (first) this.seenRemoveTxs.delete(first);
           }
+          const shadow = this.shadowRejectedWatches.get(a.token?.address);
+          if (shadow) { shadow.lpRemovalObserved = true; this.persistShadowState(true); }
           // Dev menarik likuiditas: Trigger emergency cut di semua lane (termasuk posisi background/detached) yang masih menahan koin ini!
           for (const [laneId, lane] of Object.entries(this.lanes)) {
             if (lane.openPosition && a.token?.address === lane.openPosition.mint) {
@@ -2929,6 +3078,8 @@ export class FlashSyndicateRunner {
         if (!this.seenAddTxs.has(a.tx_hash)) {
           this.seenAddTxs.add(a.tx_hash);
           const mint = a.token.address;
+          this.observeShadowWalletEntry({ mint, maker: mm, action: 'BUY',
+            timestamp: a.timestamp, signature: a.tx_hash, source: 'GMGN_LEAD_POLL' });
           if (!this.enteredMints.has(mint)) {
             const quoteSol = Number(a.quote_amount || 0);
             if (quoteSol >= 20) {
@@ -4055,24 +4206,19 @@ export class FlashSyndicateRunner {
     const stillOpenElsewhere =
       Object.values(this.lanes).some((l) => l.openPosition?.mint === pos.mint) ||
       this.detachedPositions.some((d) => d.mint === pos.mint);
-    const isAlreadyRug =
-      finalPnlPercent <= -99 ||
-      finalPriceUsd <= 0 ||
-      reason.includes('RUG') ||
-      reason === 'EMERGENCY_LP_REMOVE' ||
-      reason === 'LP_DEAD_NO_ROUTE' ||
-      reason === 'DEV_EARLY_REMOVE';
-    if (!stillOpenElsewhere && !isAlreadyRug && !this.shadowRejectedWatches.has(pos.mint)) {
+    if (shouldStartPostExitShadow({ reason, pnlPercent: finalPnlPercent, exitPriceUsd: finalPriceUsd,
+      isRealTrade: isRealLane, laneId, stillOpenElsewhere }) && !this.shadowRejectedWatches.has(pos.mint)) {
       this.startShadowRejectedWatch({
         mint: pos.mint,
         symbol: pos.symbol,
         poolCreatedAtMs: pos.poolCreatedAtMs || pos.entryTime,
-        rejectReason: 'POST_EXIT_SHADOW',
+        rejectReason: POST_EXIT_SHADOW,
+        originEntryAtMs: pos.entryTime,
         initLpPct: this.wsPoolTrackers.get(pos.mint)?.initLpPct || 0,
         tracker: this.wsPoolTrackers.get(pos.mint),
         firstPriceUsdRef: pos.entryPriceUsd,
       });
-      this.logActivity(`👁️ [POST-EXIT SHADOW] Semua lane selesai pada ${pos.symbol} (${pos.mint.slice(0, 8)}...) — lanjut pantau WS hingga LP ditarik (maks 10m).`);
+      this.logActivity(`👁️ [POST-EXIT SHADOW] Paper/exit ${pos.symbol} (${pos.mint.slice(0, 8)}...) — WS berlanjut sampai pool mati / Dev atau Lead masuk token lain; AMM tiap ${SHADOW_AMM_POLL_MS / 1000}s.`);
     }
 
     const sign = finalPnlPercent >= 0 ? '+' : '';
@@ -4200,6 +4346,12 @@ export class FlashSyndicateRunner {
     if (this.settingsWatcherTimer) clearInterval(this.settingsWatcherTimer);
     if (this.tabReloadTimer) clearInterval(this.tabReloadTimer);
     if (this.rpcWsPingTimer) clearInterval(this.rpcWsPingTimer);
+
+    this.persistShadowState(true);
+    for (const watch of this.shadowRejectedWatches.values()) {
+      if (watch.timer) clearTimeout(watch.timer);
+      if (watch.ammPoller) clearInterval(watch.ammPoller);
+    }
 
     if (this.rpcWs) {
       try { this.rpcWs.terminate(); } catch {}
