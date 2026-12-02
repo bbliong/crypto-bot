@@ -1,0 +1,7787 @@
+{
+  "checkedAtWib": "2026-12-02 08:51:01",
+  "allFlashStartWib": "2026-11-23 19:47:30",
+  "adaptiveStartWib": "2026-11-27 02:12:20",
+  "flashLaneExecutions": 2005,
+  "distinctTradedMints": 601,
+  "mintsWithAnyRecordedRug": 84,
+  "adaptiveTrades": 300,
+  "adaptiveRugs": 29,
+  "allUniqueMintEntryHours": [
+    {
+      "hourWib": 0,
+      "label": "00.00–00.59",
+      "total": 25,
+      "rugs": 2,
+      "ratePct": 8,
+      "observedDays": 5,
+      "rugDays": 2,
+      "wilson95Pct": [
+        2.2219933691091933,
+        24.966512122957816
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 10,
+          "rugs": 1
+        },
+        "2026-11-28": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 6,
+          "rugs": 1
+        },
+        "2026-12-02": {
+          "total": 4,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 1,
+      "label": "01.00–01.59",
+      "total": 32,
+      "rugs": 7,
+      "ratePct": 21.875,
+      "observedDays": 4,
+      "rugDays": 4,
+      "wilson95Pct": [
+        11.023696931531854,
+        38.755330790444845
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 13,
+          "rugs": 1
+        },
+        "2026-11-28": {
+          "total": 6,
+          "rugs": 2
+        },
+        "2026-12-01": {
+          "total": 6,
+          "rugs": 2
+        },
+        "2026-12-02": {
+          "total": 7,
+          "rugs": 2
+        }
+      }
+    },
+    {
+      "hourWib": 2,
+      "label": "02.00–02.59",
+      "total": 18,
+      "rugs": 2,
+      "ratePct": 11.1111,
+      "observedDays": 6,
+      "rugDays": 2,
+      "wilson95Pct": [
+        3.101886845358279,
+        32.80024486660421
+      ],
+      "byDate": {
+        "2026-11-25": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 9,
+          "rugs": 1
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 2,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 3,
+      "label": "03.00–03.59",
+      "total": 36,
+      "rugs": 3,
+      "ratePct": 8.3333,
+      "observedDays": 7,
+      "rugDays": 3,
+      "wilson95Pct": [
+        2.87480892712918,
+        21.82701027691885
+      ],
+      "byDate": {
+        "2026-11-25": {
+          "total": 5,
+          "rugs": 1
+        },
+        "2026-11-26": {
+          "total": 8,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 8,
+          "rugs": 1
+        },
+        "2026-11-28": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 7,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 4,
+      "label": "04.00–04.59",
+      "total": 25,
+      "rugs": 3,
+      "ratePct": 12,
+      "observedDays": 7,
+      "rugDays": 2,
+      "wilson95Pct": [
+        4.166741357068093,
+        29.956192183373492
+      ],
+      "byDate": {
+        "2026-11-26": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 3,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 5,
+          "rugs": 2
+        },
+        "2026-12-02": {
+          "total": 4,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 5,
+      "label": "05.00–05.59",
+      "total": 27,
+      "rugs": 2,
+      "ratePct": 7.4074,
+      "observedDays": 8,
+      "rugDays": 2,
+      "wilson95Pct": [
+        2.0554221697383523,
+        23.36997729073062
+      ],
+      "byDate": {
+        "2026-11-25": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-26": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 8,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 5,
+          "rugs": 1
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 5,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 6,
+      "label": "06.00–06.59",
+      "total": 30,
+      "rugs": 3,
+      "ratePct": 10,
+      "observedDays": 6,
+      "rugDays": 3,
+      "wilson95Pct": [
+        3.4599259959716147,
+        25.621441315266622
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 7,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 6,
+          "rugs": 1
+        },
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 10,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 7,
+      "label": "07.00–07.59",
+      "total": 18,
+      "rugs": 1,
+      "ratePct": 5.5556,
+      "observedDays": 5,
+      "rugDays": 1,
+      "wilson95Pct": [
+        0.9874935830924525,
+        25.75779980200754
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 10,
+          "rugs": 1
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 8,
+      "label": "08.00–08.59",
+      "total": 23,
+      "rugs": 1,
+      "ratePct": 4.3478,
+      "observedDays": 6,
+      "rugDays": 1,
+      "wilson95Pct": [
+        0.7716466962126745,
+        20.991586494059142
+      ],
+      "byDate": {
+        "2026-11-25": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-26": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 13,
+          "rugs": 1
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 9,
+      "label": "09.00–09.59",
+      "total": 19,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 6,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        16.818436536845052
+      ],
+      "byDate": {
+        "2026-11-25": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-26": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 7,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 10,
+      "label": "10.00–10.59",
+      "total": 24,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 5,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        13.798057582897535
+      ],
+      "byDate": {
+        "2026-11-25": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-26": {
+          "total": 7,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 11,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 11,
+      "label": "11.00–11.59",
+      "total": 14,
+      "rugs": 2,
+      "ratePct": 14.2857,
+      "observedDays": 5,
+      "rugDays": 2,
+      "wilson95Pct": [
+        4.009307373792118,
+        39.941907763863696
+      ],
+      "byDate": {
+        "2026-11-24": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-25": {
+          "total": 5,
+          "rugs": 1
+        },
+        "2026-11-27": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 4,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 12,
+      "label": "12.00–12.59",
+      "total": 19,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 7,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        16.818436536845052
+      ],
+      "byDate": {
+        "2026-11-24": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-11-25": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-26": {
+          "total": 5,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 4,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 13,
+      "label": "13.00–13.59",
+      "total": 9,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 3,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        29.91527535509594
+      ],
+      "byDate": {
+        "2026-11-26": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 4,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 14,
+      "label": "14.00–14.59",
+      "total": 6,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 4,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        39.03430336530645
+      ],
+      "byDate": {
+        "2026-11-24": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 15,
+      "label": "15.00–15.59",
+      "total": 13,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 5,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        22.810184305529166
+      ],
+      "byDate": {
+        "2026-11-25": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-26": {
+          "total": 9,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 16,
+      "label": "16.00–16.59",
+      "total": 31,
+      "rugs": 2,
+      "ratePct": 6.4516,
+      "observedDays": 5,
+      "rugDays": 1,
+      "wilson95Pct": [
+        1.7874407775063148,
+        20.718988318746433
+      ],
+      "byDate": {
+        "2026-11-24": {
+          "total": 8,
+          "rugs": 0
+        },
+        "2026-11-25": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-26": {
+          "total": 9,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 9,
+          "rugs": 2
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 17,
+      "label": "17.00–17.59",
+      "total": 22,
+      "rugs": 1,
+      "ratePct": 4.5455,
+      "observedDays": 5,
+      "rugDays": 1,
+      "wilson95Pct": [
+        0.8069219301147859,
+        21.798489499518052
+      ],
+      "byDate": {
+        "2026-11-24": {
+          "total": 11,
+          "rugs": 1
+        },
+        "2026-11-26": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 18,
+      "label": "18.00–18.59",
+      "total": 20,
+      "rugs": 2,
+      "ratePct": 10,
+      "observedDays": 5,
+      "rugDays": 2,
+      "wilson95Pct": [
+        2.7865893984153205,
+        30.103820641179336
+      ],
+      "byDate": {
+        "2026-11-24": {
+          "total": 8,
+          "rugs": 1
+        },
+        "2026-11-25": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-26": {
+          "total": 8,
+          "rugs": 1
+        },
+        "2026-11-27": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 19,
+      "label": "19.00–19.59",
+      "total": 48,
+      "rugs": 15,
+      "ratePct": 31.25,
+      "observedDays": 7,
+      "rugDays": 3,
+      "wilson95Pct": [
+        19.945512167731493,
+        45.33333725049633
+      ],
+      "byDate": {
+        "2026-11-23": {
+          "total": 8,
+          "rugs": 5
+        },
+        "2026-11-24": {
+          "total": 19,
+          "rugs": 9
+        },
+        "2026-11-26": {
+          "total": 10,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 5,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 20,
+      "label": "20.00–20.59",
+      "total": 48,
+      "rugs": 9,
+      "ratePct": 18.75,
+      "observedDays": 8,
+      "rugDays": 6,
+      "wilson95Pct": [
+        10.191276348200173,
+        31.940139348846213
+      ],
+      "byDate": {
+        "2026-11-23": {
+          "total": 10,
+          "rugs": 3
+        },
+        "2026-11-24": {
+          "total": 13,
+          "rugs": 1
+        },
+        "2026-11-25": {
+          "total": 4,
+          "rugs": 1
+        },
+        "2026-11-26": {
+          "total": 6,
+          "rugs": 1
+        },
+        "2026-11-27": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 5,
+          "rugs": 2
+        },
+        "2026-11-30": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 5,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 21,
+      "label": "21.00–21.59",
+      "total": 32,
+      "rugs": 9,
+      "ratePct": 28.125,
+      "observedDays": 7,
+      "rugDays": 3,
+      "wilson95Pct": [
+        15.564406845647866,
+        45.37483693811179
+      ],
+      "byDate": {
+        "2026-11-23": {
+          "total": 5,
+          "rugs": 5
+        },
+        "2026-11-24": {
+          "total": 11,
+          "rugs": 3
+        },
+        "2026-11-26": {
+          "total": 7,
+          "rugs": 0
+        },
+        "2026-11-27": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 22,
+      "label": "22.00–22.59",
+      "total": 43,
+      "rugs": 16,
+      "ratePct": 37.2093,
+      "observedDays": 6,
+      "rugDays": 4,
+      "wilson95Pct": [
+        24.37613889377433,
+        52.14046173472684
+      ],
+      "byDate": {
+        "2026-11-23": {
+          "total": 11,
+          "rugs": 11
+        },
+        "2026-11-24": {
+          "total": 13,
+          "rugs": 3
+        },
+        "2026-11-26": {
+          "total": 6,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 4,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 7,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 23,
+      "label": "23.00–23.59",
+      "total": 19,
+      "rugs": 4,
+      "ratePct": 21.0526,
+      "observedDays": 5,
+      "rugDays": 3,
+      "wilson95Pct": [
+        8.507538491591577,
+        43.33471424026609
+      ],
+      "byDate": {
+        "2026-11-23": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-26": {
+          "total": 8,
+          "rugs": 1
+        },
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 5,
+          "rugs": 2
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    }
+  ],
+  "adaptiveEntryHours": [
+    {
+      "hourWib": 0,
+      "label": "00.00–00.59",
+      "total": 13,
+      "rugs": 1,
+      "ratePct": 7.6923,
+      "observedDays": 3,
+      "rugDays": 1,
+      "wilson95Pct": [
+        1.3710066379696322,
+        33.31453392824736
+      ],
+      "byDate": {
+        "2026-11-30": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 6,
+          "rugs": 1
+        },
+        "2026-12-02": {
+          "total": 4,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 1,
+      "label": "01.00–01.59",
+      "total": 19,
+      "rugs": 5,
+      "ratePct": 26.3158,
+      "observedDays": 3,
+      "rugDays": 3,
+      "wilson95Pct": [
+        11.806238339540162,
+        48.791968441070644
+      ],
+      "byDate": {
+        "2026-11-28": {
+          "total": 6,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 6,
+          "rugs": 2
+        },
+        "2026-12-02": {
+          "total": 7,
+          "rugs": 2
+        }
+      }
+    },
+    {
+      "hourWib": 2,
+      "label": "02.00–02.59",
+      "total": 16,
+      "rugs": 2,
+      "ratePct": 12.5,
+      "observedDays": 5,
+      "rugDays": 2,
+      "wilson95Pct": [
+        3.4976749337057136,
+        36.02333143674828
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 9,
+          "rugs": 1
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 2,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 3,
+      "label": "03.00–03.59",
+      "total": 23,
+      "rugs": 2,
+      "ratePct": 8.6957,
+      "observedDays": 5,
+      "rugDays": 2,
+      "wilson95Pct": [
+        2.417949540723341,
+        26.796404298094018
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 8,
+          "rugs": 1
+        },
+        "2026-11-28": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 7,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 4,
+      "label": "04.00–04.59",
+      "total": 19,
+      "rugs": 3,
+      "ratePct": 15.7895,
+      "observedDays": 5,
+      "rugDays": 2,
+      "wilson95Pct": [
+        5.520371039927826,
+        37.56592764317668
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 3,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 5,
+          "rugs": 2
+        },
+        "2026-12-02": {
+          "total": 4,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 5,
+      "label": "05.00–05.59",
+      "total": 22,
+      "rugs": 2,
+      "ratePct": 9.0909,
+      "observedDays": 6,
+      "rugDays": 2,
+      "wilson95Pct": [
+        2.529489628283779,
+        27.81538065838578
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 7,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 4,
+          "rugs": 1
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 5,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 6,
+      "label": "06.00–06.59",
+      "total": 29,
+      "rugs": 3,
+      "ratePct": 10.3448,
+      "observedDays": 6,
+      "rugDays": 3,
+      "wilson95Pct": [
+        3.5814240381301046,
+        26.385447247069155
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 7,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 6,
+          "rugs": 1
+        },
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 10,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 7,
+      "label": "07.00–07.59",
+      "total": 16,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 5,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        19.361341827271993
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 9,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 8,
+      "label": "08.00–08.59",
+      "total": 18,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 4,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        17.58845505823749
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 13,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 9,
+      "label": "09.00–09.59",
+      "total": 14,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 4,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        21.531701192718142
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 7,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 10,
+      "label": "10.00–10.59",
+      "total": 15,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 3,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        20.388926630434785
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 11,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 11,
+      "label": "11.00–11.59",
+      "total": 8,
+      "rugs": 1,
+      "ratePct": 12.5,
+      "observedDays": 3,
+      "rugDays": 1,
+      "wilson95Pct": [
+        2.241690886329617,
+        47.08948057698615
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 4,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 12,
+      "label": "12.00–12.59",
+      "total": 5,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 2,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        43.4491494752081
+      ],
+      "byDate": {
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 4,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 13,
+      "label": "13.00–13.59",
+      "total": 3,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 2,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        56.15060804490177
+      ],
+      "byDate": {
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 14,
+      "label": "14.00–14.59",
+      "total": 3,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 2,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        56.15060804490177
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 15,
+      "label": "15.00–15.59",
+      "total": 2,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 2,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        65.76280471103807
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 16,
+      "label": "16.00–16.59",
+      "total": 11,
+      "rugs": 2,
+      "ratePct": 18.1818,
+      "observedDays": 2,
+      "rugDays": 1,
+      "wilson95Pct": [
+        5.136660067100063,
+        47.69861375782448
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 9,
+          "rugs": 2
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 17,
+      "label": "17.00–17.59",
+      "total": 7,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 3,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        35.433884297520656
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 18,
+      "label": "18.00–18.59",
+      "total": 3,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 2,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        56.15060804490177
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 19,
+      "label": "19.00–19.59",
+      "total": 9,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 4,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        29.91527535509594
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 5,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 20,
+      "label": "20.00–20.59",
+      "total": 14,
+      "rugs": 3,
+      "ratePct": 21.4286,
+      "observedDays": 3,
+      "rugDays": 2,
+      "wilson95Pct": [
+        7.571248336916369,
+        47.589723773208284
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 5,
+          "rugs": 2
+        },
+        "2026-11-30": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 5,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 21,
+      "label": "21.00–21.59",
+      "total": 8,
+      "rugs": 1,
+      "ratePct": 12.5,
+      "observedDays": 3,
+      "rugDays": 1,
+      "wilson95Pct": [
+        2.241690886329617,
+        47.08948057698615
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 22,
+      "label": "22.00–22.59",
+      "total": 13,
+      "rugs": 2,
+      "ratePct": 15.3846,
+      "observedDays": 3,
+      "rugDays": 2,
+      "wilson95Pct": [
+        4.325726318273798,
+        42.23517050863101
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 4,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 7,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 23,
+      "label": "23.00–23.59",
+      "total": 10,
+      "rugs": 2,
+      "ratePct": 20,
+      "observedDays": 3,
+      "rugDays": 1,
+      "wilson95Pct": [
+        5.6680947980693315,
+        50.98431532792765
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 5,
+          "rugs": 2
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    }
+  ],
+  "adaptiveExitHours": [
+    {
+      "hourWib": 0,
+      "label": "00.00–00.59",
+      "total": 12,
+      "rugs": 1,
+      "ratePct": 8.3333,
+      "observedDays": 3,
+      "rugDays": 1,
+      "wilson95Pct": [
+        1.4864709450773477,
+        35.38859217985952
+      ],
+      "byDate": {
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 6,
+          "rugs": 1
+        },
+        "2026-12-02": {
+          "total": 4,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 1,
+      "label": "01.00–01.59",
+      "total": 19,
+      "rugs": 5,
+      "ratePct": 26.3158,
+      "observedDays": 4,
+      "rugDays": 3,
+      "wilson95Pct": [
+        11.806238339540162,
+        48.791968441070644
+      ],
+      "byDate": {
+        "2026-11-28": {
+          "total": 5,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 6,
+          "rugs": 2
+        },
+        "2026-12-02": {
+          "total": 7,
+          "rugs": 2
+        }
+      }
+    },
+    {
+      "hourWib": 2,
+      "label": "02.00–02.59",
+      "total": 17,
+      "rugs": 2,
+      "ratePct": 11.7647,
+      "observedDays": 5,
+      "rugDays": 2,
+      "wilson95Pct": [
+        3.287908001292092,
+        34.33684249770991
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 9,
+          "rugs": 1
+        },
+        "2026-11-28": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 2,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 3,
+      "label": "03.00–03.59",
+      "total": 22,
+      "rugs": 2,
+      "ratePct": 9.0909,
+      "observedDays": 5,
+      "rugDays": 2,
+      "wilson95Pct": [
+        2.529489628283779,
+        27.81538065838578
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 8,
+          "rugs": 1
+        },
+        "2026-11-28": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 6,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 4,
+      "label": "04.00–04.59",
+      "total": 20,
+      "rugs": 3,
+      "ratePct": 15,
+      "observedDays": 5,
+      "rugDays": 2,
+      "wilson95Pct": [
+        5.236779195949584,
+        36.04232958869574
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 3,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 5,
+          "rugs": 2
+        },
+        "2026-12-02": {
+          "total": 5,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 5,
+      "label": "05.00–05.59",
+      "total": 22,
+      "rugs": 2,
+      "ratePct": 9.0909,
+      "observedDays": 6,
+      "rugDays": 2,
+      "wilson95Pct": [
+        2.529489628283779,
+        27.81538065838578
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 7,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 4,
+          "rugs": 1
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 5,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 6,
+      "label": "06.00–06.59",
+      "total": 29,
+      "rugs": 3,
+      "ratePct": 10.3448,
+      "observedDays": 6,
+      "rugDays": 3,
+      "wilson95Pct": [
+        3.5814240381301046,
+        26.385447247069155
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 7,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 6,
+          "rugs": 1
+        },
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 10,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 7,
+      "label": "07.00–07.59",
+      "total": 16,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 5,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        19.361341827271993
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 9,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 8,
+      "label": "08.00–08.59",
+      "total": 18,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 4,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        17.58845505823749
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 13,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-02": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 9,
+      "label": "09.00–09.59",
+      "total": 12,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 4,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        24.25007574992425
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 6,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 10,
+      "label": "10.00–10.59",
+      "total": 17,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 3,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        18.432366037156456
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 12,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 11,
+      "label": "11.00–11.59",
+      "total": 8,
+      "rugs": 1,
+      "ratePct": 12.5,
+      "observedDays": 3,
+      "rugDays": 1,
+      "wilson95Pct": [
+        2.241690886329617,
+        47.08948057698615
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 4,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 12,
+      "label": "12.00–12.59",
+      "total": 5,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 2,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        43.4491494752081
+      ],
+      "byDate": {
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 4,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 13,
+      "label": "13.00–13.59",
+      "total": 3,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 2,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        56.15060804490177
+      ],
+      "byDate": {
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 14,
+      "label": "14.00–14.59",
+      "total": 3,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 2,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        56.15060804490177
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 15,
+      "label": "15.00–15.59",
+      "total": 2,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 2,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        65.76280471103807
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 16,
+      "label": "16.00–16.59",
+      "total": 11,
+      "rugs": 2,
+      "ratePct": 18.1818,
+      "observedDays": 2,
+      "rugDays": 1,
+      "wilson95Pct": [
+        5.136660067100063,
+        47.69861375782448
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 9,
+          "rugs": 2
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 17,
+      "label": "17.00–17.59",
+      "total": 7,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 3,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        35.433884297520656
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 18,
+      "label": "18.00–18.59",
+      "total": 3,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 2,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        56.15060804490177
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 19,
+      "label": "19.00–19.59",
+      "total": 9,
+      "rugs": 0,
+      "ratePct": 0,
+      "observedDays": 4,
+      "rugDays": 0,
+      "wilson95Pct": [
+        0,
+        29.91527535509594
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 1,
+          "rugs": 0
+        },
+        "2026-11-29": {
+          "total": 5,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 1,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 20,
+      "label": "20.00–20.59",
+      "total": 14,
+      "rugs": 3,
+      "ratePct": 21.4286,
+      "observedDays": 3,
+      "rugDays": 2,
+      "wilson95Pct": [
+        7.571248336916369,
+        47.589723773208284
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 5,
+          "rugs": 2
+        },
+        "2026-11-30": {
+          "total": 4,
+          "rugs": 0
+        },
+        "2026-12-01": {
+          "total": 5,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 21,
+      "label": "21.00–21.59",
+      "total": 8,
+      "rugs": 1,
+      "ratePct": 12.5,
+      "observedDays": 3,
+      "rugDays": 1,
+      "wilson95Pct": [
+        2.241690886329617,
+        47.08948057698615
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 3,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 22,
+      "label": "22.00–22.59",
+      "total": 12,
+      "rugs": 2,
+      "ratePct": 16.6667,
+      "observedDays": 3,
+      "rugDays": 2,
+      "wilson95Pct": [
+        4.696414761482223,
+        44.80363573846727
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 3,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 7,
+          "rugs": 0
+        }
+      }
+    },
+    {
+      "hourWib": 23,
+      "label": "23.00–23.59",
+      "total": 11,
+      "rugs": 2,
+      "ratePct": 18.1818,
+      "observedDays": 3,
+      "rugDays": 1,
+      "wilson95Pct": [
+        5.136660067100063,
+        47.69861375782448
+      ],
+      "byDate": {
+        "2026-11-29": {
+          "total": 3,
+          "rugs": 0
+        },
+        "2026-11-30": {
+          "total": 6,
+          "rugs": 2
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 0
+        }
+      }
+    }
+  ],
+  "allUniqueMintRugExitHours": [
+    {
+      "hourWib": 0,
+      "label": "00.00–00.59",
+      "total": 2,
+      "rugs": 2,
+      "ratePct": 100,
+      "observedDays": 2,
+      "rugDays": 2,
+      "wilson95Pct": [
+        34.23719528896193,
+        100
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 1,
+      "label": "01.00–01.59",
+      "total": 7,
+      "rugs": 7,
+      "ratePct": 100,
+      "observedDays": 4,
+      "rugDays": 4,
+      "wilson95Pct": [
+        64.56611570247934,
+        100
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-28": {
+          "total": 2,
+          "rugs": 2
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 2
+        },
+        "2026-12-02": {
+          "total": 2,
+          "rugs": 2
+        }
+      }
+    },
+    {
+      "hourWib": 2,
+      "label": "02.00–02.59",
+      "total": 2,
+      "rugs": 2,
+      "ratePct": 100,
+      "observedDays": 2,
+      "rugDays": 2,
+      "wilson95Pct": [
+        34.23719528896193,
+        100
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-12-02": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 3,
+      "label": "03.00–03.59",
+      "total": 3,
+      "rugs": 3,
+      "ratePct": 100,
+      "observedDays": 3,
+      "rugDays": 3,
+      "wilson95Pct": [
+        43.84939195509823,
+        100
+      ],
+      "byDate": {
+        "2026-11-25": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-27": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-12-02": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 4,
+      "label": "04.00–04.59",
+      "total": 3,
+      "rugs": 3,
+      "ratePct": 100,
+      "observedDays": 2,
+      "rugDays": 2,
+      "wilson95Pct": [
+        43.84939195509823,
+        100
+      ],
+      "byDate": {
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 2,
+          "rugs": 2
+        }
+      }
+    },
+    {
+      "hourWib": 5,
+      "label": "05.00–05.59",
+      "total": 2,
+      "rugs": 2,
+      "ratePct": 100,
+      "observedDays": 2,
+      "rugDays": 2,
+      "wilson95Pct": [
+        34.23719528896193,
+        100
+      ],
+      "byDate": {
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 6,
+      "label": "06.00–06.59",
+      "total": 3,
+      "rugs": 3,
+      "ratePct": 100,
+      "observedDays": 3,
+      "rugDays": 3,
+      "wilson95Pct": [
+        43.84939195509823,
+        100
+      ],
+      "byDate": {
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-12-02": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 7,
+      "label": "07.00–07.59",
+      "total": 1,
+      "rugs": 1,
+      "ratePct": 100,
+      "observedDays": 1,
+      "rugDays": 1,
+      "wilson95Pct": [
+        20.654329147389294,
+        100
+      ],
+      "byDate": {
+        "2026-11-28": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 8,
+      "label": "08.00–08.59",
+      "total": 1,
+      "rugs": 1,
+      "ratePct": 100,
+      "observedDays": 1,
+      "rugDays": 1,
+      "wilson95Pct": [
+        20.654329147389294,
+        100
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 9,
+      "label": "09.00–09.59",
+      "total": 0,
+      "rugs": 0,
+      "ratePct": null,
+      "observedDays": 0,
+      "rugDays": 0,
+      "wilson95Pct": null,
+      "byDate": {}
+    },
+    {
+      "hourWib": 10,
+      "label": "10.00–10.59",
+      "total": 0,
+      "rugs": 0,
+      "ratePct": null,
+      "observedDays": 0,
+      "rugDays": 0,
+      "wilson95Pct": null,
+      "byDate": {}
+    },
+    {
+      "hourWib": 11,
+      "label": "11.00–11.59",
+      "total": 2,
+      "rugs": 2,
+      "ratePct": 100,
+      "observedDays": 2,
+      "rugDays": 2,
+      "wilson95Pct": [
+        34.23719528896193,
+        100
+      ],
+      "byDate": {
+        "2026-11-25": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-12-01": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 12,
+      "label": "12.00–12.59",
+      "total": 0,
+      "rugs": 0,
+      "ratePct": null,
+      "observedDays": 0,
+      "rugDays": 0,
+      "wilson95Pct": null,
+      "byDate": {}
+    },
+    {
+      "hourWib": 13,
+      "label": "13.00–13.59",
+      "total": 0,
+      "rugs": 0,
+      "ratePct": null,
+      "observedDays": 0,
+      "rugDays": 0,
+      "wilson95Pct": null,
+      "byDate": {}
+    },
+    {
+      "hourWib": 14,
+      "label": "14.00–14.59",
+      "total": 0,
+      "rugs": 0,
+      "ratePct": null,
+      "observedDays": 0,
+      "rugDays": 0,
+      "wilson95Pct": null,
+      "byDate": {}
+    },
+    {
+      "hourWib": 15,
+      "label": "15.00–15.59",
+      "total": 0,
+      "rugs": 0,
+      "ratePct": null,
+      "observedDays": 0,
+      "rugDays": 0,
+      "wilson95Pct": null,
+      "byDate": {}
+    },
+    {
+      "hourWib": 16,
+      "label": "16.00–16.59",
+      "total": 2,
+      "rugs": 2,
+      "ratePct": 100,
+      "observedDays": 1,
+      "rugDays": 1,
+      "wilson95Pct": [
+        34.23719528896193,
+        100
+      ],
+      "byDate": {
+        "2026-11-27": {
+          "total": 2,
+          "rugs": 2
+        }
+      }
+    },
+    {
+      "hourWib": 17,
+      "label": "17.00–17.59",
+      "total": 1,
+      "rugs": 1,
+      "ratePct": 100,
+      "observedDays": 1,
+      "rugDays": 1,
+      "wilson95Pct": [
+        20.654329147389294,
+        100
+      ],
+      "byDate": {
+        "2026-11-24": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 18,
+      "label": "18.00–18.59",
+      "total": 2,
+      "rugs": 2,
+      "ratePct": 100,
+      "observedDays": 2,
+      "rugDays": 2,
+      "wilson95Pct": [
+        34.23719528896193,
+        100
+      ],
+      "byDate": {
+        "2026-11-24": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-26": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 19,
+      "label": "19.00–19.59",
+      "total": 15,
+      "rugs": 15,
+      "ratePct": 100,
+      "observedDays": 3,
+      "rugDays": 3,
+      "wilson95Pct": [
+        79.6110733695652,
+        100
+      ],
+      "byDate": {
+        "2026-11-23": {
+          "total": 5,
+          "rugs": 5
+        },
+        "2026-11-24": {
+          "total": 9,
+          "rugs": 9
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 20,
+      "label": "20.00–20.59",
+      "total": 9,
+      "rugs": 9,
+      "ratePct": 100,
+      "observedDays": 6,
+      "rugDays": 6,
+      "wilson95Pct": [
+        70.08472464490407,
+        100
+      ],
+      "byDate": {
+        "2026-11-23": {
+          "total": 3,
+          "rugs": 3
+        },
+        "2026-11-24": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-25": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-26": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-29": {
+          "total": 2,
+          "rugs": 2
+        },
+        "2026-12-01": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 21,
+      "label": "21.00–21.59",
+      "total": 9,
+      "rugs": 9,
+      "ratePct": 100,
+      "observedDays": 3,
+      "rugDays": 3,
+      "wilson95Pct": [
+        70.08472464490407,
+        100
+      ],
+      "byDate": {
+        "2026-11-23": {
+          "total": 5,
+          "rugs": 5
+        },
+        "2026-11-24": {
+          "total": 3,
+          "rugs": 3
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 22,
+      "label": "22.00–22.59",
+      "total": 16,
+      "rugs": 16,
+      "ratePct": 100,
+      "observedDays": 4,
+      "rugDays": 4,
+      "wilson95Pct": [
+        80.63865817272801,
+        100
+      ],
+      "byDate": {
+        "2026-11-23": {
+          "total": 11,
+          "rugs": 11
+        },
+        "2026-11-24": {
+          "total": 3,
+          "rugs": 3
+        },
+        "2026-11-29": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 1,
+          "rugs": 1
+        }
+      }
+    },
+    {
+      "hourWib": 23,
+      "label": "23.00–23.59",
+      "total": 4,
+      "rugs": 4,
+      "ratePct": 100,
+      "observedDays": 3,
+      "rugDays": 3,
+      "wilson95Pct": [
+        51.009997959600085,
+        100
+      ],
+      "byDate": {
+        "2026-11-23": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-26": {
+          "total": 1,
+          "rugs": 1
+        },
+        "2026-11-30": {
+          "total": 2,
+          "rugs": 2
+        }
+      }
+    }
+  ],
+  "perLane": {
+    "lane1": [
+      {
+        "hourWib": 0,
+        "label": "00.00–00.59",
+        "total": 14,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          21.531701192718142
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 1,
+        "label": "01.00–01.59",
+        "total": 23,
+        "rugs": 3,
+        "ratePct": 13.0435,
+        "observedDays": 4,
+        "rugDays": 3,
+        "wilson95Pct": [
+          4.5375765143447016,
+          32.12789797301819
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 9,
+            "rugs": 1
+          },
+          "2026-11-28": {
+            "total": 6,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 1
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 2,
+        "label": "02.00–02.59",
+        "total": 13,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          22.810184305529166
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 3,
+        "label": "03.00–03.59",
+        "total": 31,
+        "rugs": 2,
+        "ratePct": 6.4516,
+        "observedDays": 6,
+        "rugDays": 2,
+        "wilson95Pct": [
+          1.7874407775063148,
+          20.718988318746433
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 5,
+            "rugs": 1
+          },
+          "2026-11-26": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 6,
+            "rugs": 1
+          }
+        }
+      },
+      {
+        "hourWib": 4,
+        "label": "04.00–04.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 6,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 5,
+        "label": "05.00–05.59",
+        "total": 22,
+        "rugs": 1,
+        "ratePct": 4.5455,
+        "observedDays": 7,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.8069219301147859,
+          21.798489499518052
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 3,
+            "rugs": 1
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 5,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 6,
+        "label": "06.00–06.59",
+        "total": 16,
+        "rugs": 1,
+        "ratePct": 6.25,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.1119057308331208,
+          28.32926836802987
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 3,
+            "rugs": 1
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 8,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 7,
+        "label": "07.00–07.59",
+        "total": 14,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          21.531701192718142
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 8,
+        "label": "08.00–08.59",
+        "total": 17,
+        "rugs": 1,
+        "ratePct": 5.8824,
+        "observedDays": 6,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.046013064516424,
+          26.9825452035628
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 8,
+            "rugs": 1
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 9,
+        "label": "09.00–09.59",
+        "total": 15,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          20.388926630434785
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 10,
+        "label": "10.00–10.59",
+        "total": 16,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          19.361341827271993
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 11,
+        "label": "11.00–11.59",
+        "total": 13,
+        "rugs": 1,
+        "ratePct": 7.6923,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.3710066379696322,
+          33.31453392824736
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-25": {
+            "total": 5,
+            "rugs": 1
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 12,
+        "label": "12.00–12.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 6,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-25": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 13,
+        "label": "13.00–13.59",
+        "total": 2,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          65.76280471103807
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 14,
+        "label": "14.00–14.59",
+        "total": 3,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          56.15060804490177
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 15,
+        "label": "15.00–15.59",
+        "total": 7,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          35.433884297520656
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 16,
+        "label": "16.00–16.59",
+        "total": 25,
+        "rugs": 1,
+        "ratePct": 4,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.7096050386699165,
+          19.544472405022525
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-11-25": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 5,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 17,
+        "label": "17.00–17.59",
+        "total": 15,
+        "rugs": 1,
+        "ratePct": 6.6667,
+        "observedDays": 3,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.1866588606194854,
+          29.81707755242399
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 11,
+            "rugs": 1
+          },
+          "2026-11-26": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 18,
+        "label": "18.00–18.59",
+        "total": 19,
+        "rugs": 2,
+        "ratePct": 10.5263,
+        "observedDays": 5,
+        "rugDays": 2,
+        "wilson95Pct": [
+          2.9357941395096594,
+          31.3945504948417
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 8,
+            "rugs": 1
+          },
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 1
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 19,
+        "label": "19.00–19.59",
+        "total": 39,
+        "rugs": 14,
+        "ratePct": 35.8974,
+        "observedDays": 5,
+        "rugDays": 3,
+        "wilson95Pct": [
+          22.741884696491105,
+          51.5821368153105
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 8,
+            "rugs": 4
+          },
+          "2026-11-24": {
+            "total": 19,
+            "rugs": 9
+          },
+          "2026-11-26": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 4,
+            "rugs": 1
+          }
+        }
+      },
+      {
+        "hourWib": 20,
+        "label": "20.00–20.59",
+        "total": 36,
+        "rugs": 5,
+        "ratePct": 13.8889,
+        "observedDays": 7,
+        "rugDays": 3,
+        "wilson95Pct": [
+          6.081725363115097,
+          28.65985128039319
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 10,
+            "rugs": 3
+          },
+          "2026-11-24": {
+            "total": 13,
+            "rugs": 1
+          },
+          "2026-11-25": {
+            "total": 4,
+            "rugs": 1
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 21,
+        "label": "21.00–21.59",
+        "total": 25,
+        "rugs": 7,
+        "ratePct": 28,
+        "observedDays": 5,
+        "rugDays": 2,
+        "wilson95Pct": [
+          14.283673837381569,
+          47.5769718965583
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 5,
+            "rugs": 5
+          },
+          "2026-11-24": {
+            "total": 11,
+            "rugs": 2
+          },
+          "2026-11-26": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 22,
+        "label": "22.00–22.59",
+        "total": 37,
+        "rugs": 14,
+        "ratePct": 37.8378,
+        "observedDays": 6,
+        "rugDays": 2,
+        "wilson95Pct": [
+          24.06378746389103,
+          53.89985744718005
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 11,
+            "rugs": 11
+          },
+          "2026-11-24": {
+            "total": 13,
+            "rugs": 3
+          },
+          "2026-11-26": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 5,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 23,
+        "label": "23.00–23.59",
+        "total": 16,
+        "rugs": 1,
+        "ratePct": 6.25,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.1119057308331208,
+          28.32926836802987
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 1,
+            "rugs": 1
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      }
+    ],
+    "lane2": [
+      {
+        "hourWib": 0,
+        "label": "00.00–00.59",
+        "total": 14,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          21.531701192718142
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 1,
+        "label": "01.00–01.59",
+        "total": 23,
+        "rugs": 4,
+        "ratePct": 17.3913,
+        "observedDays": 4,
+        "rugDays": 3,
+        "wilson95Pct": [
+          6.9785403506127714,
+          37.138054785295665
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 9,
+            "rugs": 1
+          },
+          "2026-11-28": {
+            "total": 6,
+            "rugs": 2
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 1
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 2,
+        "label": "02.00–02.59",
+        "total": 13,
+        "rugs": 1,
+        "ratePct": 7.6923,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.3710066379696322,
+          33.31453392824736
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 1
+          }
+        }
+      },
+      {
+        "hourWib": 3,
+        "label": "03.00–03.59",
+        "total": 31,
+        "rugs": 3,
+        "ratePct": 9.6774,
+        "observedDays": 6,
+        "rugDays": 3,
+        "wilson95Pct": [
+          3.346403609464399,
+          24.900289998177037
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 5,
+            "rugs": 1
+          },
+          "2026-11-26": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 6,
+            "rugs": 1
+          },
+          "2026-11-28": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 6,
+            "rugs": 1
+          }
+        }
+      },
+      {
+        "hourWib": 4,
+        "label": "04.00–04.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 6,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 5,
+        "label": "05.00–05.59",
+        "total": 22,
+        "rugs": 1,
+        "ratePct": 4.5455,
+        "observedDays": 7,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.8069219301147859,
+          21.798489499518052
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 3,
+            "rugs": 1
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 5,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 6,
+        "label": "06.00–06.59",
+        "total": 16,
+        "rugs": 1,
+        "ratePct": 6.25,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.1119057308331208,
+          28.32926836802987
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 3,
+            "rugs": 1
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 8,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 7,
+        "label": "07.00–07.59",
+        "total": 14,
+        "rugs": 1,
+        "ratePct": 7.1429,
+        "observedDays": 4,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.2721886112291636,
+          31.469269553957812
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 8,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 8,
+        "label": "08.00–08.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 6,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 9,
+        "label": "09.00–09.59",
+        "total": 15,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          20.388926630434785
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 10,
+        "label": "10.00–10.59",
+        "total": 16,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          19.361341827271993
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 11,
+        "label": "11.00–11.59",
+        "total": 13,
+        "rugs": 1,
+        "ratePct": 7.6923,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.3710066379696322,
+          33.31453392824736
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-25": {
+            "total": 5,
+            "rugs": 1
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 12,
+        "label": "12.00–12.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 6,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-25": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 13,
+        "label": "13.00–13.59",
+        "total": 2,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          65.76280471103807
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 14,
+        "label": "14.00–14.59",
+        "total": 3,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          56.15060804490177
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 15,
+        "label": "15.00–15.59",
+        "total": 7,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          35.433884297520656
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 16,
+        "label": "16.00–16.59",
+        "total": 25,
+        "rugs": 1,
+        "ratePct": 4,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.7096050386699165,
+          19.544472405022525
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-11-25": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 5,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 17,
+        "label": "17.00–17.59",
+        "total": 15,
+        "rugs": 1,
+        "ratePct": 6.6667,
+        "observedDays": 3,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.1866588606194854,
+          29.81707755242399
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 11,
+            "rugs": 1
+          },
+          "2026-11-26": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 18,
+        "label": "18.00–18.59",
+        "total": 19,
+        "rugs": 1,
+        "ratePct": 5.2632,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.9351752490529969,
+          24.63921533654521
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 8,
+            "rugs": 1
+          },
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 19,
+        "label": "19.00–19.59",
+        "total": 39,
+        "rugs": 14,
+        "ratePct": 35.8974,
+        "observedDays": 5,
+        "rugDays": 2,
+        "wilson95Pct": [
+          22.741884696491105,
+          51.5821368153105
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 8,
+            "rugs": 5
+          },
+          "2026-11-24": {
+            "total": 19,
+            "rugs": 9
+          },
+          "2026-11-26": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 20,
+        "label": "20.00–20.59",
+        "total": 36,
+        "rugs": 5,
+        "ratePct": 13.8889,
+        "observedDays": 7,
+        "rugDays": 3,
+        "wilson95Pct": [
+          6.081725363115097,
+          28.65985128039319
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 10,
+            "rugs": 3
+          },
+          "2026-11-24": {
+            "total": 13,
+            "rugs": 1
+          },
+          "2026-11-25": {
+            "total": 4,
+            "rugs": 1
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 21,
+        "label": "21.00–21.59",
+        "total": 25,
+        "rugs": 8,
+        "ratePct": 32,
+        "observedDays": 5,
+        "rugDays": 2,
+        "wilson95Pct": [
+          17.204987516891144,
+          51.59008626542329
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 5,
+            "rugs": 5
+          },
+          "2026-11-24": {
+            "total": 11,
+            "rugs": 3
+          },
+          "2026-11-26": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 22,
+        "label": "22.00–22.59",
+        "total": 37,
+        "rugs": 14,
+        "ratePct": 37.8378,
+        "observedDays": 6,
+        "rugDays": 2,
+        "wilson95Pct": [
+          24.06378746389103,
+          53.89985744718005
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 11,
+            "rugs": 11
+          },
+          "2026-11-24": {
+            "total": 13,
+            "rugs": 3
+          },
+          "2026-11-26": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 5,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 23,
+        "label": "23.00–23.59",
+        "total": 16,
+        "rugs": 2,
+        "ratePct": 12.5,
+        "observedDays": 5,
+        "rugDays": 2,
+        "wilson95Pct": [
+          3.4976749337057136,
+          36.02333143674828
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 1,
+            "rugs": 1
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 1
+          },
+          "2026-11-29": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      }
+    ],
+    "lane3": [
+      {
+        "hourWib": 0,
+        "label": "00.00–00.59",
+        "total": 14,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          21.531701192718142
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 1,
+        "label": "01.00–01.59",
+        "total": 23,
+        "rugs": 1,
+        "ratePct": 4.3478,
+        "observedDays": 4,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.7716466962126745,
+          20.991586494059142
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 9,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 6,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 2,
+        "label": "02.00–02.59",
+        "total": 13,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          22.810184305529166
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 3,
+        "label": "03.00–03.59",
+        "total": 31,
+        "rugs": 1,
+        "ratePct": 3.2258,
+        "observedDays": 6,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.571707408694444,
+          16.19445717616962
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 5,
+            "rugs": 1
+          },
+          "2026-11-26": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 6,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 4,
+        "label": "04.00–04.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 6,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 5,
+        "label": "05.00–05.59",
+        "total": 22,
+        "rugs": 1,
+        "ratePct": 4.5455,
+        "observedDays": 7,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.8069219301147859,
+          21.798489499518052
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 3,
+            "rugs": 1
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 5,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 6,
+        "label": "06.00–06.59",
+        "total": 16,
+        "rugs": 1,
+        "ratePct": 6.25,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.1119057308331208,
+          28.32926836802987
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 3,
+            "rugs": 1
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 8,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 7,
+        "label": "07.00–07.59",
+        "total": 14,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          21.531701192718142
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 8,
+        "label": "08.00–08.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 6,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 9,
+        "label": "09.00–09.59",
+        "total": 15,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          20.388926630434785
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 10,
+        "label": "10.00–10.59",
+        "total": 16,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          19.361341827271993
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 11,
+        "label": "11.00–11.59",
+        "total": 13,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          22.810184305529166
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-25": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 12,
+        "label": "12.00–12.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 6,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-25": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 13,
+        "label": "13.00–13.59",
+        "total": 2,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          65.76280471103807
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 14,
+        "label": "14.00–14.59",
+        "total": 3,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          56.15060804490177
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 15,
+        "label": "15.00–15.59",
+        "total": 7,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          35.433884297520656
+        ],
+        "byDate": {
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 16,
+        "label": "16.00–16.59",
+        "total": 25,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          13.319649395317873
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-11-25": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 17,
+        "label": "17.00–17.59",
+        "total": 15,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 3,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          20.388926630434785
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 11,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 18,
+        "label": "18.00–18.59",
+        "total": 19,
+        "rugs": 1,
+        "ratePct": 5.2632,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.9351752490529969,
+          24.63921533654521
+        ],
+        "byDate": {
+          "2026-11-24": {
+            "total": 8,
+            "rugs": 1
+          },
+          "2026-11-25": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 19,
+        "label": "19.00–19.59",
+        "total": 39,
+        "rugs": 6,
+        "ratePct": 15.3846,
+        "observedDays": 5,
+        "rugDays": 2,
+        "wilson95Pct": [
+          7.247373845051469,
+          29.729769865734312
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 8,
+            "rugs": 2
+          },
+          "2026-11-24": {
+            "total": 19,
+            "rugs": 4
+          },
+          "2026-11-26": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 20,
+        "label": "20.00–20.59",
+        "total": 36,
+        "rugs": 1,
+        "ratePct": 2.7778,
+        "observedDays": 7,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.4920280295569679,
+          14.170033735030799
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 10,
+            "rugs": 0
+          },
+          "2026-11-24": {
+            "total": 13,
+            "rugs": 0
+          },
+          "2026-11-25": {
+            "total": 4,
+            "rugs": 1
+          },
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 21,
+        "label": "21.00–21.59",
+        "total": 25,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          13.319649395317873
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-24": {
+            "total": 11,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 22,
+        "label": "22.00–22.59",
+        "total": 37,
+        "rugs": 3,
+        "ratePct": 8.1081,
+        "observedDays": 6,
+        "rugDays": 1,
+        "wilson95Pct": [
+          2.7960066396321386,
+          21.300992498501532
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 11,
+            "rugs": 0
+          },
+          "2026-11-24": {
+            "total": 13,
+            "rugs": 3
+          },
+          "2026-11-26": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 5,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 23,
+        "label": "23.00–23.59",
+        "total": 16,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          19.361341827271993
+        ],
+        "byDate": {
+          "2026-11-23": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      }
+    ],
+    "lane4": [
+      {
+        "hourWib": 0,
+        "label": "00.00–00.59",
+        "total": 19,
+        "rugs": 1,
+        "ratePct": 5.2632,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.9351752490529969,
+          24.63921533654521
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 10,
+            "rugs": 1
+          },
+          "2026-11-28": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 1,
+        "label": "01.00–01.59",
+        "total": 27,
+        "rugs": 4,
+        "ratePct": 14.8148,
+        "observedDays": 4,
+        "rugDays": 3,
+        "wilson95Pct": [
+          5.91583185964489,
+          32.479063346829484
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 13,
+            "rugs": 1
+          },
+          "2026-11-28": {
+            "total": 6,
+            "rugs": 2
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 1
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 2,
+        "label": "02.00–02.59",
+        "total": 14,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          21.531701192718142
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 9,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 3,
+        "label": "03.00–03.59",
+        "total": 20,
+        "rugs": 2,
+        "ratePct": 10,
+        "observedDays": 4,
+        "rugDays": 2,
+        "wilson95Pct": [
+          2.7865893984153205,
+          30.103820641179336
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 8,
+            "rugs": 1
+          },
+          "2026-11-28": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 6,
+            "rugs": 1
+          }
+        }
+      },
+      {
+        "hourWib": 4,
+        "label": "04.00–04.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 5,
+        "label": "05.00–05.59",
+        "total": 23,
+        "rugs": 1,
+        "ratePct": 4.3478,
+        "observedDays": 5,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.7716466962126745,
+          20.991586494059142
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 8,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 5,
+            "rugs": 1
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 5,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 6,
+        "label": "06.00–06.59",
+        "total": 24,
+        "rugs": 1,
+        "ratePct": 4.1667,
+        "observedDays": 6,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.7393265354805125,
+          20.242226248842233
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 6,
+            "rugs": 1
+          },
+          "2026-11-29": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 8,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 7,
+        "label": "07.00–07.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 10,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 8,
+        "label": "08.00–08.59",
+        "total": 17,
+        "rugs": 1,
+        "ratePct": 5.8824,
+        "observedDays": 4,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.046013064516424,
+          26.9825452035628
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 13,
+            "rugs": 1
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 9,
+        "label": "09.00–09.59",
+        "total": 12,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 3,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          24.25007574992425
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 10,
+        "label": "10.00–10.59",
+        "total": 15,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 3,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          20.388926630434785
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 11,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 11,
+        "label": "11.00–11.59",
+        "total": 8,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 3,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          32.441561951087685
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 12,
+        "label": "12.00–12.59",
+        "total": 9,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          29.91527535509594
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 13,
+        "label": "13.00–13.59",
+        "total": 7,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          35.433884297520656
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 14,
+        "label": "14.00–14.59",
+        "total": 2,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          65.76280471103807
+        ],
+        "byDate": {
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 15,
+        "label": "15.00–15.59",
+        "total": 11,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 3,
+        "rugDays": 0,
+        "wilson95Pct": [
+          2.7755575615628914e-15,
+          25.88400172488141
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 9,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 16,
+        "label": "16.00–16.59",
+        "total": 20,
+        "rugs": 1,
+        "ratePct": 5,
+        "observedDays": 3,
+        "rugDays": 1,
+        "wilson95Pct": [
+          0.8881219432873135,
+          23.613589351256675
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 9,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 9,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 17,
+        "label": "17.00–17.59",
+        "total": 8,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 3,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          32.441561951087685
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 18,
+        "label": "18.00–18.59",
+        "total": 11,
+        "rugs": 1,
+        "ratePct": 9.0909,
+        "observedDays": 3,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.6231752262825971,
+          37.73646254862038
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 8,
+            "rugs": 1
+          },
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 19,
+        "label": "19.00–19.59",
+        "total": 17,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 3,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          18.432366037156456
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 10,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 20,
+        "label": "20.00–20.59",
+        "total": 11,
+        "rugs": 1,
+        "ratePct": 9.0909,
+        "observedDays": 4,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.6231752262825971,
+          37.73646254862038
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 6,
+            "rugs": 1
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 21,
+        "label": "21.00–21.59",
+        "total": 10,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 3,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          27.75401687666166
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 22,
+        "label": "22.00–22.59",
+        "total": 14,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          21.531701192718142
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 6,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 5,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 23,
+        "label": "23.00–23.59",
+        "total": 16,
+        "rugs": 1,
+        "ratePct": 6.25,
+        "observedDays": 4,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.1119057308331208,
+          28.32926836802987
+        ],
+        "byDate": {
+          "2026-11-26": {
+            "total": 8,
+            "rugs": 1
+          },
+          "2026-11-29": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      }
+    ],
+    "lane5": [
+      {
+        "hourWib": 0,
+        "label": "00.00–00.59",
+        "total": 13,
+        "rugs": 1,
+        "ratePct": 7.6923,
+        "observedDays": 3,
+        "rugDays": 1,
+        "wilson95Pct": [
+          1.3710066379696322,
+          33.31453392824736
+        ],
+        "byDate": {
+          "2026-11-30": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 6,
+            "rugs": 1
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 1,
+        "label": "01.00–01.59",
+        "total": 19,
+        "rugs": 5,
+        "ratePct": 26.3158,
+        "observedDays": 3,
+        "rugDays": 3,
+        "wilson95Pct": [
+          11.806238339540162,
+          48.791968441070644
+        ],
+        "byDate": {
+          "2026-11-28": {
+            "total": 6,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 6,
+            "rugs": 2
+          },
+          "2026-12-02": {
+            "total": 7,
+            "rugs": 2
+          }
+        }
+      },
+      {
+        "hourWib": 2,
+        "label": "02.00–02.59",
+        "total": 16,
+        "rugs": 2,
+        "ratePct": 12.5,
+        "observedDays": 5,
+        "rugDays": 2,
+        "wilson95Pct": [
+          3.4976749337057136,
+          36.02333143674828
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 9,
+            "rugs": 1
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 1
+          }
+        }
+      },
+      {
+        "hourWib": 3,
+        "label": "03.00–03.59",
+        "total": 23,
+        "rugs": 2,
+        "ratePct": 8.6957,
+        "observedDays": 5,
+        "rugDays": 2,
+        "wilson95Pct": [
+          2.417949540723341,
+          26.796404298094018
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 8,
+            "rugs": 1
+          },
+          "2026-11-28": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 7,
+            "rugs": 1
+          }
+        }
+      },
+      {
+        "hourWib": 4,
+        "label": "04.00–04.59",
+        "total": 19,
+        "rugs": 3,
+        "ratePct": 15.7895,
+        "observedDays": 5,
+        "rugDays": 2,
+        "wilson95Pct": [
+          5.520371039927826,
+          37.56592764317668
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 3,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 5,
+            "rugs": 2
+          },
+          "2026-12-02": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 5,
+        "label": "05.00–05.59",
+        "total": 22,
+        "rugs": 2,
+        "ratePct": 9.0909,
+        "observedDays": 6,
+        "rugDays": 2,
+        "wilson95Pct": [
+          2.529489628283779,
+          27.81538065838578
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 4,
+            "rugs": 1
+          },
+          "2026-11-29": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 5,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 6,
+        "label": "06.00–06.59",
+        "total": 29,
+        "rugs": 3,
+        "ratePct": 10.3448,
+        "observedDays": 6,
+        "rugDays": 3,
+        "wilson95Pct": [
+          3.5814240381301046,
+          26.385447247069155
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 6,
+            "rugs": 1
+          },
+          "2026-11-29": {
+            "total": 2,
+            "rugs": 1
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 10,
+            "rugs": 1
+          }
+        }
+      },
+      {
+        "hourWib": 7,
+        "label": "07.00–07.59",
+        "total": 16,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 5,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          19.361341827271993
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 9,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 8,
+        "label": "08.00–08.59",
+        "total": 18,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          17.58845505823749
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 13,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-02": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 9,
+        "label": "09.00–09.59",
+        "total": 14,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          21.531701192718142
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 7,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 10,
+        "label": "10.00–10.59",
+        "total": 15,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 3,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          20.388926630434785
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 11,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 11,
+        "label": "11.00–11.59",
+        "total": 8,
+        "rugs": 1,
+        "ratePct": 12.5,
+        "observedDays": 3,
+        "rugDays": 1,
+        "wilson95Pct": [
+          2.241690886329617,
+          47.08948057698615
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-28": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 1
+          }
+        }
+      },
+      {
+        "hourWib": 12,
+        "label": "12.00–12.59",
+        "total": 5,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          43.4491494752081
+        ],
+        "byDate": {
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 4,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 13,
+        "label": "13.00–13.59",
+        "total": 3,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          56.15060804490177
+        ],
+        "byDate": {
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 14,
+        "label": "14.00–14.59",
+        "total": 3,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          56.15060804490177
+        ],
+        "byDate": {
+          "2026-11-29": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 15,
+        "label": "15.00–15.59",
+        "total": 2,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          65.76280471103807
+        ],
+        "byDate": {
+          "2026-11-29": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 16,
+        "label": "16.00–16.59",
+        "total": 11,
+        "rugs": 2,
+        "ratePct": 18.1818,
+        "observedDays": 2,
+        "rugDays": 1,
+        "wilson95Pct": [
+          5.136660067100063,
+          47.69861375782448
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 9,
+            "rugs": 2
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 17,
+        "label": "17.00–17.59",
+        "total": 7,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 3,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          35.433884297520656
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 18,
+        "label": "18.00–18.59",
+        "total": 3,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 2,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          56.15060804490177
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 19,
+        "label": "19.00–19.59",
+        "total": 9,
+        "rugs": 0,
+        "ratePct": 0,
+        "observedDays": 4,
+        "rugDays": 0,
+        "wilson95Pct": [
+          0,
+          29.91527535509594
+        ],
+        "byDate": {
+          "2026-11-27": {
+            "total": 1,
+            "rugs": 0
+          },
+          "2026-11-29": {
+            "total": 5,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 1,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 20,
+        "label": "20.00–20.59",
+        "total": 14,
+        "rugs": 3,
+        "ratePct": 21.4286,
+        "observedDays": 3,
+        "rugDays": 2,
+        "wilson95Pct": [
+          7.571248336916369,
+          47.589723773208284
+        ],
+        "byDate": {
+          "2026-11-29": {
+            "total": 5,
+            "rugs": 2
+          },
+          "2026-11-30": {
+            "total": 4,
+            "rugs": 0
+          },
+          "2026-12-01": {
+            "total": 5,
+            "rugs": 1
+          }
+        }
+      },
+      {
+        "hourWib": 21,
+        "label": "21.00–21.59",
+        "total": 8,
+        "rugs": 1,
+        "ratePct": 12.5,
+        "observedDays": 3,
+        "rugDays": 1,
+        "wilson95Pct": [
+          2.241690886329617,
+          47.08948057698615
+        ],
+        "byDate": {
+          "2026-11-29": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 2,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 3,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 22,
+        "label": "22.00–22.59",
+        "total": 13,
+        "rugs": 2,
+        "ratePct": 15.3846,
+        "observedDays": 3,
+        "rugDays": 2,
+        "wilson95Pct": [
+          4.325726318273798,
+          42.23517050863101
+        ],
+        "byDate": {
+          "2026-11-29": {
+            "total": 2,
+            "rugs": 1
+          },
+          "2026-11-30": {
+            "total": 4,
+            "rugs": 1
+          },
+          "2026-12-01": {
+            "total": 7,
+            "rugs": 0
+          }
+        }
+      },
+      {
+        "hourWib": 23,
+        "label": "23.00–23.59",
+        "total": 10,
+        "rugs": 2,
+        "ratePct": 20,
+        "observedDays": 3,
+        "rugDays": 1,
+        "wilson95Pct": [
+          5.6680947980693315,
+          50.98431532792765
+        ],
+        "byDate": {
+          "2026-11-29": {
+            "total": 3,
+            "rugs": 0
+          },
+          "2026-11-30": {
+            "total": 5,
+            "rugs": 2
+          },
+          "2026-12-01": {
+            "total": 2,
+            "rugs": 0
+          }
+        }
+      }
+    ]
+  },
+  "guardActivationMs": 1796131747788,
+  "guardSplit": [
+    {
+      "period": "before",
+      "trades": 242,
+      "rugs": 24,
+      "entryHours": [
+        {
+          "hourWib": 0,
+          "label": "00.00–00.59",
+          "total": 9,
+          "rugs": 1,
+          "ratePct": 11.1111,
+          "observedDays": 2,
+          "rugDays": 1,
+          "wilson95Pct": [
+            1.9890371327130536,
+            43.50062147680601
+          ],
+          "byDate": {
+            "2026-11-30": {
+              "total": 3,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 6,
+              "rugs": 1
+            }
+          }
+        },
+        {
+          "hourWib": 1,
+          "label": "01.00–01.59",
+          "total": 12,
+          "rugs": 3,
+          "ratePct": 25,
+          "observedDays": 2,
+          "rugDays": 2,
+          "wilson95Pct": [
+            8.894003962896138,
+            53.231033912065996
+          ],
+          "byDate": {
+            "2026-11-28": {
+              "total": 6,
+              "rugs": 1
+            },
+            "2026-12-01": {
+              "total": 6,
+              "rugs": 2
+            }
+          }
+        },
+        {
+          "hourWib": 2,
+          "label": "02.00–02.59",
+          "total": 14,
+          "rugs": 1,
+          "ratePct": 7.1429,
+          "observedDays": 4,
+          "rugDays": 1,
+          "wilson95Pct": [
+            1.2721886112291636,
+            31.469269553957812
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 9,
+              "rugs": 1
+            },
+            "2026-11-28": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-11-30": {
+              "total": 2,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 2,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 3,
+          "label": "03.00–03.59",
+          "total": 16,
+          "rugs": 1,
+          "ratePct": 6.25,
+          "observedDays": 4,
+          "rugDays": 1,
+          "wilson95Pct": [
+            1.1119057308331208,
+            28.32926836802987
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 8,
+              "rugs": 1
+            },
+            "2026-11-28": {
+              "total": 2,
+              "rugs": 0
+            },
+            "2026-11-29": {
+              "total": 2,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 4,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 4,
+          "label": "04.00–04.59",
+          "total": 15,
+          "rugs": 3,
+          "ratePct": 20,
+          "observedDays": 4,
+          "rugDays": 2,
+          "wilson95Pct": [
+            7.047420643610414,
+            45.18593533465045
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 4,
+              "rugs": 0
+            },
+            "2026-11-29": {
+              "total": 3,
+              "rugs": 0
+            },
+            "2026-11-30": {
+              "total": 3,
+              "rugs": 1
+            },
+            "2026-12-01": {
+              "total": 5,
+              "rugs": 2
+            }
+          }
+        },
+        {
+          "hourWib": 5,
+          "label": "05.00–05.59",
+          "total": 17,
+          "rugs": 2,
+          "ratePct": 11.7647,
+          "observedDays": 5,
+          "rugDays": 2,
+          "wilson95Pct": [
+            3.287908001292092,
+            34.33684249770991
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 7,
+              "rugs": 0
+            },
+            "2026-11-28": {
+              "total": 4,
+              "rugs": 1
+            },
+            "2026-11-29": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-11-30": {
+              "total": 2,
+              "rugs": 1
+            },
+            "2026-12-01": {
+              "total": 3,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 6,
+          "label": "06.00–06.59",
+          "total": 19,
+          "rugs": 2,
+          "ratePct": 10.5263,
+          "observedDays": 5,
+          "rugDays": 2,
+          "wilson95Pct": [
+            2.9357941395096594,
+            31.3945504948417
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 7,
+              "rugs": 0
+            },
+            "2026-11-28": {
+              "total": 6,
+              "rugs": 1
+            },
+            "2026-11-29": {
+              "total": 2,
+              "rugs": 1
+            },
+            "2026-11-30": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 3,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 7,
+          "label": "07.00–07.59",
+          "total": 14,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 4,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            21.531701192718142
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 2,
+              "rugs": 0
+            },
+            "2026-11-28": {
+              "total": 9,
+              "rugs": 0
+            },
+            "2026-11-29": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 2,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 8,
+          "label": "08.00–08.59",
+          "total": 16,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 3,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            19.361341827271993
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 13,
+              "rugs": 0
+            },
+            "2026-11-28": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 2,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 9,
+          "label": "09.00–09.59",
+          "total": 14,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 4,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            21.531701192718142
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 4,
+              "rugs": 0
+            },
+            "2026-11-28": {
+              "total": 7,
+              "rugs": 0
+            },
+            "2026-11-30": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 2,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 10,
+          "label": "10.00–10.59",
+          "total": 15,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 3,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            20.388926630434785
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 11,
+              "rugs": 0
+            },
+            "2026-11-28": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 3,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 11,
+          "label": "11.00–11.59",
+          "total": 8,
+          "rugs": 1,
+          "ratePct": 12.5,
+          "observedDays": 3,
+          "rugDays": 1,
+          "wilson95Pct": [
+            2.241690886329617,
+            47.08948057698615
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 3,
+              "rugs": 0
+            },
+            "2026-11-28": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 4,
+              "rugs": 1
+            }
+          }
+        },
+        {
+          "hourWib": 12,
+          "label": "12.00–12.59",
+          "total": 5,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 2,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            43.4491494752081
+          ],
+          "byDate": {
+            "2026-11-30": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 4,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 13,
+          "label": "13.00–13.59",
+          "total": 3,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 2,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            56.15060804490177
+          ],
+          "byDate": {
+            "2026-11-30": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 2,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 14,
+          "label": "14.00–14.59",
+          "total": 3,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 2,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            56.15060804490177
+          ],
+          "byDate": {
+            "2026-11-29": {
+              "total": 2,
+              "rugs": 0
+            },
+            "2026-11-30": {
+              "total": 1,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 15,
+          "label": "15.00–15.59",
+          "total": 2,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 2,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            65.76280471103807
+          ],
+          "byDate": {
+            "2026-11-29": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-11-30": {
+              "total": 1,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 16,
+          "label": "16.00–16.59",
+          "total": 11,
+          "rugs": 2,
+          "ratePct": 18.1818,
+          "observedDays": 2,
+          "rugDays": 1,
+          "wilson95Pct": [
+            5.136660067100063,
+            47.69861375782448
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 9,
+              "rugs": 2
+            },
+            "2026-12-01": {
+              "total": 2,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 17,
+          "label": "17.00–17.59",
+          "total": 7,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 3,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            35.433884297520656
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 2,
+              "rugs": 0
+            },
+            "2026-11-29": {
+              "total": 3,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 2,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 18,
+          "label": "18.00–18.59",
+          "total": 3,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 2,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            56.15060804490177
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 2,
+              "rugs": 0
+            },
+            "2026-11-30": {
+              "total": 1,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 19,
+          "label": "19.00–19.59",
+          "total": 9,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 4,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            29.91527535509594
+          ],
+          "byDate": {
+            "2026-11-27": {
+              "total": 1,
+              "rugs": 0
+            },
+            "2026-11-29": {
+              "total": 5,
+              "rugs": 0
+            },
+            "2026-11-30": {
+              "total": 2,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 1,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 20,
+          "label": "20.00–20.59",
+          "total": 11,
+          "rugs": 3,
+          "ratePct": 27.2727,
+          "observedDays": 3,
+          "rugDays": 2,
+          "wilson95Pct": [
+            9.745880573921466,
+            56.56502930102463
+          ],
+          "byDate": {
+            "2026-11-29": {
+              "total": 5,
+              "rugs": 2
+            },
+            "2026-11-30": {
+              "total": 4,
+              "rugs": 0
+            },
+            "2026-12-01": {
+              "total": 2,
+              "rugs": 1
+            }
+          }
+        },
+        {
+          "hourWib": 21,
+          "label": "21.00–21.59",
+          "total": 5,
+          "rugs": 1,
+          "ratePct": 20,
+          "observedDays": 2,
+          "rugDays": 1,
+          "wilson95Pct": [
+            3.6223160969787447,
+            62.44717358814613
+          ],
+          "byDate": {
+            "2026-11-29": {
+              "total": 3,
+              "rugs": 0
+            },
+            "2026-11-30": {
+              "total": 2,
+              "rugs": 1
+            }
+          }
+        },
+        {
+          "hourWib": 22,
+          "label": "22.00–22.59",
+          "total": 6,
+          "rugs": 2,
+          "ratePct": 33.3333,
+          "observedDays": 2,
+          "rugDays": 2,
+          "wilson95Pct": [
+            9.676933255921682,
+            70.00116786584712
+          ],
+          "byDate": {
+            "2026-11-29": {
+              "total": 2,
+              "rugs": 1
+            },
+            "2026-11-30": {
+              "total": 4,
+              "rugs": 1
+            }
+          }
+        },
+        {
+          "hourWib": 23,
+          "label": "23.00–23.59",
+          "total": 8,
+          "rugs": 2,
+          "ratePct": 25,
+          "observedDays": 2,
+          "rugDays": 1,
+          "wilson95Pct": [
+            7.147768885802764,
+            59.073012089741084
+          ],
+          "byDate": {
+            "2026-11-29": {
+              "total": 3,
+              "rugs": 0
+            },
+            "2026-11-30": {
+              "total": 5,
+              "rugs": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "period": "after",
+      "trades": 58,
+      "rugs": 5,
+      "entryHours": [
+        {
+          "hourWib": 0,
+          "label": "00.00–00.59",
+          "total": 4,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 1,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            48.990002040399915
+          ],
+          "byDate": {
+            "2026-12-02": {
+              "total": 4,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 1,
+          "label": "01.00–01.59",
+          "total": 7,
+          "rugs": 2,
+          "ratePct": 28.5714,
+          "observedDays": 1,
+          "rugDays": 1,
+          "wilson95Pct": [
+            8.221716570901549,
+            64.10709098517873
+          ],
+          "byDate": {
+            "2026-12-02": {
+              "total": 7,
+              "rugs": 2
+            }
+          }
+        },
+        {
+          "hourWib": 2,
+          "label": "02.00–02.59",
+          "total": 2,
+          "rugs": 1,
+          "ratePct": 50,
+          "observedDays": 1,
+          "rugDays": 1,
+          "wilson95Pct": [
+            9.452865480086615,
+            90.54713451991339
+          ],
+          "byDate": {
+            "2026-12-02": {
+              "total": 2,
+              "rugs": 1
+            }
+          }
+        },
+        {
+          "hourWib": 3,
+          "label": "03.00–03.59",
+          "total": 7,
+          "rugs": 1,
+          "ratePct": 14.2857,
+          "observedDays": 1,
+          "rugDays": 1,
+          "wilson95Pct": [
+            2.567895594897479,
+            51.313450331903
+          ],
+          "byDate": {
+            "2026-12-02": {
+              "total": 7,
+              "rugs": 1
+            }
+          }
+        },
+        {
+          "hourWib": 4,
+          "label": "04.00–04.59",
+          "total": 4,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 1,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            48.990002040399915
+          ],
+          "byDate": {
+            "2026-12-02": {
+              "total": 4,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 5,
+          "label": "05.00–05.59",
+          "total": 5,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 1,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            43.4491494752081
+          ],
+          "byDate": {
+            "2026-12-02": {
+              "total": 5,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 6,
+          "label": "06.00–06.59",
+          "total": 10,
+          "rugs": 1,
+          "ratePct": 10,
+          "observedDays": 1,
+          "rugDays": 1,
+          "wilson95Pct": [
+            1.7875749515721129,
+            40.41563854975721
+          ],
+          "byDate": {
+            "2026-12-02": {
+              "total": 10,
+              "rugs": 1
+            }
+          }
+        },
+        {
+          "hourWib": 7,
+          "label": "07.00–07.59",
+          "total": 2,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 1,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            65.76280471103807
+          ],
+          "byDate": {
+            "2026-12-02": {
+              "total": 2,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 8,
+          "label": "08.00–08.59",
+          "total": 2,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 1,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            65.76280471103807
+          ],
+          "byDate": {
+            "2026-12-02": {
+              "total": 2,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 9,
+          "label": "09.00–09.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 10,
+          "label": "10.00–10.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 11,
+          "label": "11.00–11.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 12,
+          "label": "12.00–12.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 13,
+          "label": "13.00–13.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 14,
+          "label": "14.00–14.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 15,
+          "label": "15.00–15.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 16,
+          "label": "16.00–16.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 17,
+          "label": "17.00–17.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 18,
+          "label": "18.00–18.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 19,
+          "label": "19.00–19.59",
+          "total": 0,
+          "rugs": 0,
+          "ratePct": null,
+          "observedDays": 0,
+          "rugDays": 0,
+          "wilson95Pct": null,
+          "byDate": {}
+        },
+        {
+          "hourWib": 20,
+          "label": "20.00–20.59",
+          "total": 3,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 1,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            56.15060804490177
+          ],
+          "byDate": {
+            "2026-12-01": {
+              "total": 3,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 21,
+          "label": "21.00–21.59",
+          "total": 3,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 1,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            56.15060804490177
+          ],
+          "byDate": {
+            "2026-12-01": {
+              "total": 3,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 22,
+          "label": "22.00–22.59",
+          "total": 7,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 1,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            35.433884297520656
+          ],
+          "byDate": {
+            "2026-12-01": {
+              "total": 7,
+              "rugs": 0
+            }
+          }
+        },
+        {
+          "hourWib": 23,
+          "label": "23.00–23.59",
+          "total": 2,
+          "rugs": 0,
+          "ratePct": 0,
+          "observedDays": 1,
+          "rugDays": 0,
+          "wilson95Pct": [
+            0,
+            65.76280471103807
+          ],
+          "byDate": {
+            "2026-12-01": {
+              "total": 2,
+              "rugs": 0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "A rug is an original recorded loss <=-99%; profitable exits before a later pool drain are not labeled rugs here.",
+    "All-lane mint statistics count each mint once. A mint is rug-labeled if at least one Flash lane recorded such a loss.",
+    "Entry-hour proportions describe observed traded cohorts, not future probabilities or all tokens launched in that hour.",
+    "Exit hours are bot record times, not separately verified on-chain LP-removal timestamps.",
+    "Historical policies, guard activation, market changes, selected entries and incomplete daily trading coverage confound time-of-day comparisons.",
+    "Dates with no recorded trades are not treated as zero-risk exposure. Multiple losses in one burst are not independent observations.",
+    "Canonical current/archive ledger priority and mint+lane+entryTime deduplication are inherited from storedFlashTrades; prior corrected records take priority over older backup variants.",
+    "No trading policy or time-of-day entry restriction was changed."
+  ],
+  "snapshotSha256": "fba964f07b9b49b11bf24355c08b8885511cce0ea345591324228bb583a27420",
+  "scriptSha256": "a7987339e27f8f90d1615042390621292bb66b2f79b30bcb6f3d3d8f24587c6a"
+}
