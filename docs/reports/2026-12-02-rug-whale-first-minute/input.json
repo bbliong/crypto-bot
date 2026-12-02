@@ -1,0 +1,559 @@
+{
+  "scope": "Eight previously verified paper -100% trades in overnight audit from 2026-11-30 22:00 WIB; this is not all tokens ever observed by the bot.",
+  "wallet": "3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34",
+  "cases": [
+    {
+      "mint": "ghYNG3Lh28jaua9Fr2E4ebhbAciJJmCpPsEUoJySy3z",
+      "symbol": "SLOP",
+      "pool": "6jvEM7gWHgcrWNRnRiJSdVTgz6uGmcbRPyFoVDqWATiK",
+      "creator": "eTsXQKqHmegNyr2wXusSA7AHprAbWYwoUknxJCWYVXg",
+      "genesisSignature": "V31iwvpiMgwsvedjpxvgUMqT64hgy22PUPc3fk47w9BHhoj48FPz5MqqnN2kxhUvPk5wwchfCFbE9P3PxR4Xp4T",
+      "drainSignature": "32ivhGseiqm4cXrSVma86izFa37MS96DHWsNW7hoQEvGDt1GbyzamgrYiY6SpkGkDwqtQAwgJAJoa4KchTWPN7uV",
+      "expectedStartMs": 1796054222000,
+      "expectedDrainMs": 1796054246000,
+      "paperOutcome": "BOT_RUG_100",
+      "paperEntryMs": 1796054236127,
+      "paperExitMs": 1796054246754,
+      "whaleSignatures": [
+        "2u6gBjNdqX1DaRv45jLGhGePYYX4TzLxswuaRvwsbh3gtADJDiri4qjkHykSejwQF5n3V3oRQ8GdeiYcXa5RUpE2",
+        "3XyCVsVUnvxrT2n1hukfsCgiCX3HtXu98YzexxwEpMCSnU8EpCa5vyLqudvx3eeay7BDNKAVebzKzzV7hqCKdyj5",
+        "4L663BbrUxKS1A598XBL3LqumiyEBfBq8ge79F2iHQXSSgFCh613Noa8MBE1DAtHcRhqedWuKH9zATyKpaFUQuXb",
+        "56Fy6epARPc4a8nENi2h8NHkC7AirzAAojxXdsWow6a5sqCFndWf1x4i8BMzUmeQ5UcNpAUULrxHw7DuKKZPPvB5",
+        "59ghQN54UBZmny2jiTPafpAigbbhQPRvgdMVrCimnvFUgZ1DmNXDxCHZWTMTN2o7xgsfPzCszTVYedYdzCkSyHZW",
+        "hqK9QPGBir5GFRcXXBU1EfwsEUhjjhkyHnPRcYe1yHBtWoo6RsQDg8reUGz6MzpeteVAmYVwT4NSQRZVtjxcuu3"
+      ]
+    },
+    {
+      "mint": "2qemG2iivT9H2pxQMhDuzF3fkYFJPdW2tRixmqTmpCJf",
+      "symbol": "NAT",
+      "pool": "H2593SyYmfJ1DC2wLzyYLChnXk1eLdMQwNjxxmZkyNmN",
+      "creator": "eTsXQKqHmegNyr2wXusSA7AHprAbWYwoUknxJCWYVXg",
+      "genesisSignature": "3CA6n9ZwNdDQDEZoyuGVKmLeJTNmK57GGkxa7miaJDn2DFzmVr6ZRhhRDm1iNVTHPju8DQBbPxrRkzZMWKNLxL31",
+      "drainSignature": "26WqP9v87Spgh4dQDgX3sfLL1CCPt7R6hHQPdWomoPUgp7HsepCLomh8ZUk61E4e8uHjWMyy8om3CCeWBRd9C4T4",
+      "expectedStartMs": 1796054763000,
+      "expectedDrainMs": 1796054848000,
+      "paperOutcome": "BOT_RUG_100",
+      "paperEntryMs": 1796054781914,
+      "paperExitMs": 1796054848879,
+      "whaleSignatures": [
+        "2cGaLDewQJ8gNCgfVXoWbZJh1TVDwx5rtrtb3nX4VAfPA7TmADhSEGKr82gpJvw4CHnRnmSqZJa8rAqGXJ4qukHb",
+        "2jNd4bbbVqsJYHvp2aGbBz737KZBuHrWfBfnjnoseUY9h8KkMQRh6BJdun8fiAKW4jeLPrHc1RZaVhyxaMRKurBg",
+        "2qPF8a9SKWJX4oK5jg4QZokJnpTqaaYA8xN64K6CAV9Xud5tRNidyh3hVMExzn6C4QzAK2s5iPf2U2bYfmepHpkU",
+        "2qqcYsTUqvpCwKa3TAMngFcc1SfV4nEJoCszoFtSwvpFBmuVper2XcQAkcYDixWKVc8qvScU28UjQjfgLcv2cQT3",
+        "37KmQmXPEkvRM4p39hagMRnJ1CJeuCVoKJc1L66uXc1fuwh2HuH5CpzyCAg2wQW4RKcAM7dzUe69et9Hx4jXUioz",
+        "3b3Urmwpn1Tw9jr58T3cMdmaMMbbt77yxsWDn2FcVXPVPdFRror3WbKyAXdv9qggp3w3o5zoMLfzrVo2hKbWr23y",
+        "4RwMyQaWbeLggfz5d8hEzAwtRqEQV1TEBkEiD6n8wMcBeuqqjkVrhwBEhihr1GwFFNwMjpyZYhf7wXqkkrQEea8V",
+        "4i5hAoRLmADTjpLQpjkEtkT6MWbS12JqBM22wEkAWPURYrKqwsdXkbE2j5UNsh4jibdy8pSeNi3HsaArprvNbKP1",
+        "4wCjCJAwZwEWNUPgzHPw9H3NErRNrG6Lj59aRzpJho1BuT5h1MkY8cpfbcEQEReWN5K1tz4wUvev5wBVxnw6gEFe",
+        "5xmi9hXEBuUbs3bVEfdsyJZ1cs66w1THETpeZTQrMVnhWHNQBQCdUR8kvQAuVm7WXw3x5sV42tLAYJB1BgFEmHjQ",
+        "5z91naPL7Ridwq4rrhAyn6nBwHyT7vpbEezHBguyd6PKiWNJfDW92DZ4Tj87DSojGzPoqxLnHr5tJYmHZgdoV5cF",
+        "678gqo92QuGDY4hfUMGcrayKzFZEosB2RePCb74dXAvGaktJNz6F3k3QURE9KqszkNaKeDUQB77Lce9FPgdzPK22",
+        "FUqWvULh9BUBPTJ4fJx9mfJ3n99adJ5YQLktZgbuUHins8f1B6jManHcFFvpYWwurYvzTiCgXBXMAjNk5FWbQiZ",
+        "SxZb5ULFfV52S4CzbQDguHM3WhTaF6pZiutvqbWojHGeYXtPbnNpsUbQXc4WkoUSw6aV2njFoqdohVLg17hZYuY",
+        "TzVNk2SPXnLqVqSA6wn7Nynzj7dXEaRJRqcf8Y2T274J1bcLC7qxCW4j5MDx4Ai1iiVyBMzoRyckg4sWpRhiBeH",
+        "hBMXDRStaesRWEjMHKdxLzHB6FAxifjLUdVum39tnqVK9hhTeGQXdpnaCQTTZspSEauAN9YXugnjWKw4bwD2EGg",
+        "p2cnwCtc8tZwvS97y4ZCs7poLocZ4Ehfv5iX2bN3RNFSaQsFQvdTigMMZXtFXS3v5U5nBEsHpS8q3QRtx1q7FNe",
+        "vkX3jQhEPnCdpfEJ9ZWRp6EeCZoLip6umcuHEerLQMKMVMFb9q6ymcHxj5T9HpRuem94PW4J1x8p8wTVtYHeUnV",
+        "wLM1A9DhPvxwQbx7sJVvqEi3HxRArS38Cw6sdZqU23Bj7grzJubDcjexkJishDwDagQMRBh6scXQsM9489M52pe"
+      ]
+    },
+    {
+      "mint": "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM",
+      "symbol": "NAT",
+      "pool": "DjKKskTZYLZwQKANKqWP4TaK515WprRsU7npLPk9UCq5",
+      "creator": "eTsXQKqHmegNyr2wXusSA7AHprAbWYwoUknxJCWYVXg",
+      "genesisSignature": "onTvL3aEz57jn5bdodzUZUomqvX7vD8dLmyPka29pxqCLk3m7askhhNCFhATzp7xmGcveL23VP6mEbdMKWUzT63",
+      "drainSignature": "3gL8YUcn8VAwhdaPKuS883daicAAahkzqqp6Ar4ojd6FHGQ2F3RwsNdNv5TVB4v1cyr6STQ2T1v6ZD3netnKgEf4",
+      "expectedStartMs": 1796054889000,
+      "expectedDrainMs": 1796055007000,
+      "paperOutcome": "BOT_RUG_100",
+      "paperEntryMs": 1796054907852,
+      "paperExitMs": 1796055007064,
+      "whaleSignatures": [
+        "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"
+      ]
+    },
+    {
+      "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+      "symbol": "Valueless",
+      "pool": "4sTo6MhidzWjNQ9gg4VYTh5ENaFd5cNGPHsn5PP492Cz",
+      "creator": "BoqttVXZ8miUBWqAozsbJ1RfFEXXVow6C9VkgNJotKqw",
+      "genesisSignature": "2Xt4D67jVNbtUa2oJJZQYxHgSWh5zEUmAbCRfqx9BqMfkS2CDCy6pXtcjbTUeQvbLz3A8QVmejjZbHyabdtZsZg3",
+      "drainSignature": "3jTEC11NJ6aoZR5i1ZHUascACQJ6GSADA7V8yXdRvaGnY63Hp7g3VqqpmsWPHW9i2CsZvduQwE3CY3UpvkWUPGZp",
+      "expectedStartMs": 1796058676000,
+      "expectedDrainMs": 1796058827000,
+      "paperOutcome": "BOT_RUG_100",
+      "paperEntryMs": 1796058693968,
+      "paperExitMs": 1796058827207,
+      "whaleSignatures": [
+        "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"
+      ]
+    },
+    {
+      "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+      "symbol": "GPU",
+      "pool": "8mYUFEAfwkxWwLscfuYwJDksCF2gqXM6FDyxdawcqH1p",
+      "creator": "BoqttVXZ8miUBWqAozsbJ1RfFEXXVow6C9VkgNJotKqw",
+      "genesisSignature": "4W1SGgQKUdwwp1TH68sYeD27Uv56Nkd1C3yoFcdEm5XDPTKmpnPp1mvHzZsjE4zHkcdHuF4umH8qYFdy1u2hPZEB",
+      "drainSignature": "2PdhiDFUXoiJrRh3FiD9cftABGwAB7RTqyhon1tykApPpmKGaNrCJv4GanYnXVUc87rJAAqLM9ZzcxVFjthatobS",
+      "expectedStartMs": 1796061974000,
+      "expectedDrainMs": 1796062045000,
+      "paperOutcome": "BOT_RUG_100",
+      "paperEntryMs": 1796061994849,
+      "paperExitMs": 1796062045447,
+      "whaleSignatures": [
+        "2CfCCB8ue8dXW2N7qe3kCxKeGGLQCvQK78YxMcAPRapYQaCk94PYPpfFDSZJnL2wM8FUR1ksLraE1n3xt1MUdJiB",
+        "2fESGGdejYMkAjbBoa5wDCMwJNnMXAQzYP9aQ1iymVJEts2WKcqoP9eb8b82BXj6z1DYruqw1gewr3kBZ5h5FWsx",
+        "2jboQk7aqdQW2dYjGqw7rEhe7yeqXfegbWop9k1mnRbW97uxoLp8dR2uogm3gmDUsm7RUSjnhCZPRY94BkBLJrZC",
+        "2kxMFk5YMAXDcaNU45FNnmcEDpEUGTVgNEEaFvHK3MG8oQqKQ79vUBjt22sEqqtv1FxE9Hvtdns88ULhZd63uaqg",
+        "2nTLnBXVq6JxDUZ2jgAeuj9Y9RiQEKFpp6bHnFagf9wN4wTNtByMZ7YRVqBAvJRcfyL8nK6uojrraknc2eebedvn",
+        "2vnC2BhmVCXNgJLCEuMe3SdXcBCZyBQDsnCYuigzirzgHWq6t8GCdroXFcZSN8FdT5vfvrfDe4AjQWUemxhcQWLP",
+        "378r9Fo6T74uq6xGYD1jtNYbgD3qptvKE26VGibY5N6n7Q9wF34mPL6yNNVK3dsZAvUrNYw5ZCTYD5Gv3gpd5iAu",
+        "3VSARqyibrt76Xwt4FE8KhTuDHj45bVHBmKqfnXoP8tsBv3jrPj6EA8sQTNaX334UBQKqch6gAmPLWLaPhNbCyrH",
+        "4B799zNwMrSU3v5H8u6TABTB5WwsEU7EsHSWoK3TLx15JNSPSvyDE4fcbz4P8ycjeMBKy6WVPdnZhPWdQ5LJJkJ9",
+        "5NKjHTj9dguJ6Ei4Q5j472PKJkmBkHvfFb1zdSavvAstraQYy7ZfnfV1CsuyEZsYyVitb4HVuw7ZwqQQE136KKoy",
+        "hYHrjaxqAEBW8EDB9c9vq9eGVn1WJcjozZbXceCSbwhxbswhAvU7tWcN6maCzhKQFsqGVpBvnFMSZscCTNmZaRR",
+        "z57GX2ocAtkrZ64crWStYyp78trq4ze7fedYi6sCFfi4GXN4ZvrvD38hAiDZKFfiTXbFHKK4uFPTyUGYngvDzpA"
+      ]
+    },
+    {
+      "mint": "46t3dB68YFQBRbUAZYvT85grEUHdXDnumjF4mpHYLWbC",
+      "symbol": "GPU",
+      "pool": "CDgeKkNcM4B3KBKjQdLWjv1FqfoybkL3r9oCSdSiEJH3",
+      "creator": "BoqttVXZ8miUBWqAozsbJ1RfFEXXVow6C9VkgNJotKqw",
+      "genesisSignature": "2NS4NsmgAcstowkgsXAQ7QWsTy4FmJ2r6GGprvZsjaWRS56D7B7DZUn36EaAXi5bVQHVx8jdM2MitFPfAFwegUEY",
+      "drainSignature": "2nytSpfZRb2B7LF2w6X7C7bGWk2QKoa3Zb615ho9STYG4VGRQ9mW6yir1bdgzjhuF7PeYTnXWU4bbTZ8csHzDNH4",
+      "expectedStartMs": 1796062074000,
+      "expectedDrainMs": 1796062111000,
+      "paperOutcome": "BOT_RUG_100",
+      "paperEntryMs": 1796062089174,
+      "paperExitMs": 1796062111486,
+      "whaleSignatures": [
+        "2jQG2i28YvoiAW3L2VituvStMoeyiZC2EdKTRC5cxzYdRnD6hMw2g4oYGp8FQv2g3nDE5PEpHc3EnZ2RuSL87unC",
+        "3E8R28LFou8rcfkrhwzSUznYxZbMjMaZw2wuaAc28jMgCBBcVRAuDyq1YupZCdzxCGaZsdbNs5m98pC9dzM2q5YX",
+        "3J1X9wjKpUx2AQruhojMPjekzujRVcmNFyhNh2M9UAPyWEjKJzodtLUXkfddctFVj1f24hCXQ8vW7XDjDMT9zj7S",
+        "3JDhHmKSLXjjvhEnJBpxJ7ymXF76nPkdw4zuxLa1FFUNyrif9xjY6Er4p4evsYEy2C2V78PYUXkPgkeRAntEBrmh",
+        "3aB5QLhGcVGY1ggTPmBtiZ1X6cfc6qnepk3CVVScncoSwGpjgYGQ3iyCZhES3hpxpSdrWFMVHWMLYEoEcBKp7R7m",
+        "42JBsc2GMxxSoXXncRG6LCRfqB5Kpkir9SsVhzMkpTpdUVt6XXBg2N7VXHpCQTMKmxD3vXpbG9oMaHZJSq33CRA9",
+        "KKgjxj76jxUwXzgLjJJXLSs1gNiAdXQESSDP47c5FwkiF6JLdCZSf3UuoRZQ6Pi47mq4kNU5fYKQYueMZATjPK9"
+      ]
+    },
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "symbol": "geeg",
+      "pool": "4kEr8Y2GbUcHupjwEy43tapesaN2A9HxkGePA7EAfJxM",
+      "creator": "BoqttVXZ8miUBWqAozsbJ1RfFEXXVow6C9VkgNJotKqw",
+      "genesisSignature": "4JLaRCNAQya2pkGcN3jT2cvBUhAV1i4jhrwumVY79uzUJMCRwmjHwBiJNSUcXW3111YRoF5e83z1g2MH2cQWW2qB",
+      "drainSignature": "4mz5fc6VBqo8KvzMQc2XErndR7ZHnd8MdNrRe6Gz4XLwU1zU7Kx99uFrnsTcvfongye7oRqJLjLV183szqtkMSFb",
+      "expectedStartMs": 1796073309000,
+      "expectedDrainMs": 1796073457000,
+      "paperOutcome": "BOT_RUG_100",
+      "paperEntryMs": 1796073328455,
+      "paperExitMs": 1796073457986,
+      "whaleSignatures": [
+        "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"
+      ]
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "symbol": "geeg",
+      "pool": "3q5RHLLwz7FXzYDXv83kE7wwdzTr6a9dpMftXX3PzkaL",
+      "creator": "3ANbPy4x1kBnC55HX8xviFzbW2vjLyhY226V578SguyG",
+      "genesisSignature": "4snVy4UrK1jYtmkVd5J7d19uE4yKq9oeebTJ7orVTXmZMRamgZcz4DfvAtz1W8JyMUJ9GMTPwxTQUqejvvRJ2ntt",
+      "drainSignature": "4Yk8Za7f8aNA7VuUDu9NCLaHm6DzVvpks9N2zJ9oTs45ix6vSJiLSRVzHdUT9RsTHiWNd8f6X23PpgMTzHhNNr5h",
+      "expectedStartMs": 1796074081000,
+      "expectedDrainMs": 1796074239000,
+      "paperOutcome": "BOT_RUG_100",
+      "paperEntryMs": 1796074100515,
+      "paperExitMs": 1796074239368,
+      "whaleSignatures": [
+        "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"
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "wallet": "F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk",
+      "paginationComplete": true,
+      "totalFetched": 1000,
+      "selected": 6,
+      "newest": 1796058345,
+      "oldest": 1796026490
+    },
+    {
+      "wallet": "3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34",
+      "paginationComplete": true,
+      "totalFetched": 4000,
+      "selected": 3792,
+      "newest": 1796090462,
+      "oldest": 1796049071
+    }
+  ],
+  "baselineComparison": [
+    {
+      "mint": "FF4GMo2bXu9i8JSwBB11ARG1Vb7QrRm7tfBbfkSAsJYs",
+      "symbol": "FTCG",
+      "outcome": "BOT_WIN",
+      "netReduction60": 28.141031341870505,
+      "drainAge": 1943.0
+    },
+    {
+      "mint": "8Cv9JxUm3iepGmvtqaDoTaz5MMDv6aYCiNE1cvYa1imk",
+      "symbol": "SYNDICATE",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 21.192021845013375,
+      "drainAge": 1233.0
+    },
+    {
+      "mint": "HKZWhmrpyKbekE27Pxg9kZXeNKv6rAZv6KvVUqGYfAPH",
+      "symbol": "SLOP",
+      "outcome": "BOT_WIN",
+      "netReduction60": 11.904678619022846,
+      "drainAge": 275.0
+    },
+    {
+      "mint": "5xZQMwEfEvYgMj5oqwK3vHx9xC3GfEzRtqwV3qBKGaiU",
+      "symbol": "DELIA",
+      "outcome": "BOT_WIN",
+      "netReduction60": 15.217316154157512,
+      "drainAge": 3183.0
+    },
+    {
+      "mint": "F4nSQV1MLvApivhwBmjoAbBegdZpRZf8pthkSo6XGXUV",
+      "symbol": "OHSHIT",
+      "outcome": "BOT_WIN",
+      "netReduction60": 19.1991241786987,
+      "drainAge": 331.0
+    },
+    {
+      "mint": "FYPqXdnNKYHcNWGvUSUfm2qCqr7FEzyskeFoUYRTJRSC",
+      "symbol": "OHSHIT",
+      "outcome": "BOT_WIN",
+      "netReduction60": 15.246241161123885,
+      "drainAge": 694.0
+    },
+    {
+      "mint": "52SsUY66FHU1V4auJaMQgpLShhjkigdBAMb6Qp3M38RX",
+      "symbol": "RAM",
+      "outcome": "BOT_WIN",
+      "netReduction60": 29.853206203608284,
+      "drainAge": 791.0
+    },
+    {
+      "mint": "GZxVhM9DVUMPhLh3d1Spc3E6aCiHDPCeQxuDdysj7z9Z",
+      "symbol": "BENI",
+      "outcome": "BOT_WIN",
+      "netReduction60": -0.8418872386285914,
+      "drainAge": 790.0
+    },
+    {
+      "mint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+      "symbol": "GPU",
+      "outcome": "BOT_WIN",
+      "netReduction60": 15.573422696743666,
+      "drainAge": 1872.0
+    },
+    {
+      "mint": "3FqtdDmAehR6YKbd8mQSxcwthhnGGdwuZwU13E4mYKzY",
+      "symbol": "BENI",
+      "outcome": "BOT_WIN",
+      "netReduction60": 12.093035791312634,
+      "drainAge": 435.0
+    },
+    {
+      "mint": "3qdkfoHSTpfsMeNSPX65FEr2zDGB5rgSVJLpk5JQbCQv",
+      "symbol": "BENI",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 21.75682602815485,
+      "drainAge": 389.0
+    },
+    {
+      "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+      "symbol": "BENI",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 35.62570856139582,
+      "drainAge": 226.0
+    },
+    {
+      "mint": "GLpEtb7wyoHyWFfFfCj8vEvv72KYYLvyeRE1vei6hjyw",
+      "symbol": "BENI",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 21.691142996276934,
+      "drainAge": 202.0
+    },
+    {
+      "mint": "5wav5WHxwtf47RDF5dtA7Diss1w7tDMKa1PZh8AX9MDs",
+      "symbol": "DOG",
+      "outcome": "BOT_WIN",
+      "netReduction60": 20.638309762311557,
+      "drainAge": 256.0
+    },
+    {
+      "mint": "H9qBnePYwsxNjcjuvyUXGEQ5URGmniyo2cFEbzwRj36q",
+      "symbol": "SYNDICATE",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 29.23638841415248,
+      "drainAge": 1981.0
+    },
+    {
+      "mint": "DFYro6Ux6MsqPUhTKYcFCkM6ks7ytB6JuEb59vkcbgQc",
+      "symbol": "Winston",
+      "outcome": "BOT_WIN",
+      "netReduction60": 14.87967466204313,
+      "drainAge": 308.0
+    },
+    {
+      "mint": "BDUNNqJitsrrnZ1Q2KLEaktknAdVuerQuy18deFzPRYr",
+      "symbol": "Winston",
+      "outcome": "BOT_WIN",
+      "netReduction60": 17.058989225273237,
+      "drainAge": 152.0
+    },
+    {
+      "mint": "AiDbex1gEqrsXdix8sBN2Bwja4EPpc79Gt2cGCek1j2G",
+      "symbol": "Call",
+      "outcome": "BOT_WIN",
+      "netReduction60": 7.334123788567304,
+      "drainAge": 1143.0
+    },
+    {
+      "mint": "EkKuAPtWeEaKFusxSmLhGGuGuPTGTt2Gt67BjbitDpES",
+      "symbol": "FUGGLER",
+      "outcome": "BOT_WIN",
+      "netReduction60": 10.963849517050594,
+      "drainAge": 180.0
+    },
+    {
+      "mint": "3tvhzrfSErFzkRe7qtFSXCFU9aUw37kQs3G9jN8EX1Zc",
+      "symbol": "geeg",
+      "outcome": "BOT_WIN",
+      "netReduction60": 40.174869859526666,
+      "drainAge": 659.0
+    },
+    {
+      "mint": "CfKyJJVTXRSyqUE9U8nTXLwzQTbLZoKbb6eRJXVEwtqA",
+      "symbol": "geeg",
+      "outcome": "BOT_WIN",
+      "netReduction60": 13.368669056645754,
+      "drainAge": 297.0
+    },
+    {
+      "mint": "5LbK6XNoneNifBDC1HZNJ3Fao6hM3s5GJ6M6CPEWjBAk",
+      "symbol": "ENERGY",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 16.691776447019635,
+      "drainAge": 754.0
+    },
+    {
+      "mint": "2cu9ZQWfdHedXec9ZkKeELym9SCmy6W6Voxy9ncgUK8g",
+      "symbol": "ISHI-GO",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 33.634265343064044,
+      "drainAge": 312.0
+    },
+    {
+      "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+      "symbol": "ISHI-GO",
+      "outcome": "BOT_WIN",
+      "netReduction60": 13.076751874069782,
+      "drainAge": 2968.0
+    },
+    {
+      "mint": "A9iEKzJUJYA8cFk6s9185BDtAwvLYt2QsfvNDr8ZTaiJ",
+      "symbol": "🟢",
+      "outcome": "BOT_WIN",
+      "netReduction60": 11.34147869197869,
+      "drainAge": 316.0
+    },
+    {
+      "mint": "3UWpbbC188EuH5jMes9JYBfkgUkMyC4rsV1mEbAvumvf",
+      "symbol": "RASMR",
+      "outcome": "BOT_LOSS",
+      "netReduction60": 52.12648981697486,
+      "drainAge": 90.0
+    },
+    {
+      "mint": "gPENdXBVMYNZB5riAgTpqRGTNtuzSkr1tHDNxudyK37",
+      "symbol": "RASMR",
+      "outcome": "BOT_WIN",
+      "netReduction60": 11.290416750945976,
+      "drainAge": 630.0
+    },
+    {
+      "mint": "4bV4P5Xr5T9AZt7aahoUdqujtaz61hMRGCN9VWTKmXq1",
+      "symbol": "pork",
+      "outcome": "BOT_WIN",
+      "netReduction60": 1.3802991189326708,
+      "drainAge": 785.0
+    },
+    {
+      "mint": "AzFpMc94d1SBQK5saRQ8z7iTwcHmyRxshEizKXmWQjeQ",
+      "symbol": "pork",
+      "outcome": "BOT_WIN",
+      "netReduction60": 1.0691034817666978,
+      "drainAge": 477.0
+    },
+    {
+      "mint": "HCdLMCNCuVWNJV5A8YRavTqeaP4Sp5FnBSctWNXDLkHH",
+      "symbol": "pork",
+      "outcome": "BOT_WIN",
+      "netReduction60": 12.028453963460395,
+      "drainAge": 853.0
+    },
+    {
+      "mint": "3UQk5BVKWPsKHDH8EvJviQtyzY7uNmckwhXKVkJtFMMz",
+      "symbol": "LMSM",
+      "outcome": "BOT_WIN",
+      "netReduction60": 13.641988783120096,
+      "drainAge": null
+    },
+    {
+      "mint": "2qemG2iivT9H2pxQMhDuzF3fkYFJPdW2tRixmqTmpCJf",
+      "symbol": "NAT",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 5.31657332148654,
+      "drainAge": 85.0
+    },
+    {
+      "mint": "9W8vGLqmiJiGKdrSp26BERUR5F29omYDVpwGzc4synVM",
+      "symbol": "NAT",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 5.186440926897262,
+      "drainAge": 118.0
+    },
+    {
+      "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+      "symbol": "Valueless",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 20.83748642296782,
+      "drainAge": 151.0
+    },
+    {
+      "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+      "symbol": "GPU",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 27.26000771736462,
+      "drainAge": 71.0
+    },
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "symbol": "geeg",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 20.504544058827523,
+      "drainAge": 148.0
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "symbol": "geeg",
+      "outcome": "BOT_RUG_100",
+      "netReduction60": 20.685606169553992,
+      "drainAge": 158.0
+    }
+  ],
+  "sourceSha256": {
+    "/home/bbliong/project/crypto-bot/docs/reports/2026-12-01-lead-whale-audit/lead-whale-audit.json": "4309b9b74dd7c2f280088fb3fc16141426fc6a50b839edca4c24c4615b8c5432",
+    "/tmp/crypto-landmark-audit-20261201/pool-outcomes.json": "b143b3af9891a3493270e6ee1f4771d810196c116345cf2508f1044cfddac929",
+    "/home/bbliong/project/crypto-bot/docs/reports/2026-12-02-three-rug-pools/input.json": "1ad3c69313374d4eecb02097368d43c6d2f798bf67e1f2a2b486f5459ad959c6"
+  }
+}
