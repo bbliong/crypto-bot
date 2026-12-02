@@ -8,11 +8,13 @@
  */
 
 import http from 'node:http';
+import { buildDevDiscovery } from './syndicate-dev-discovery.mjs';
 import { dashboardStyles, dashboardClient, workspaceNav, connectionStrip } from './dashboard-ui.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import {
   STATE_FILE,
   HISTORY_FILE,
+  KNOWN_CEX_WALLETS,
   runHierarchyScan,
   fmtWib,
 } from './syndicate-hierarchy-scanner.mjs';
@@ -117,6 +119,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/state' || url.pathname.endsWith('/api/state')) {
     const state = safeReadState();
     const history = safeReadHistory(48);
+    const devDiscovery = buildDevDiscovery(state, safeReadHistory(Number.MAX_SAFE_INTEGER), KNOWN_CEX_WALLETS);
     res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
     res.end(
       JSON.stringify({
@@ -128,6 +131,7 @@ const server = http.createServer(async (req, res) => {
         nextScheduledScanWib: fmtWib(nextScheduledScanAt),
         state,
         history,
+        devDiscovery,
       })
     );
     return;
@@ -421,6 +425,20 @@ function renderHtml() {
     .node-note { font-size:.75rem; line-height:1.7; }
     .node-title { font-size:.86rem; }
     .wallet-history { margin-top:14px; }
+    .discovery-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:16px 0; }
+    .discovery-stat { background:#152936; border:1px solid #2b4653; border-radius:10px; padding:14px; }
+    .discovery-stat strong { display:block; font-size:1.45rem; color:#b3e8db; }
+    .discovery-stat span { font-size:.73rem; color:var(--muted); }
+    .discovery-note { border-left:3px solid #d5ae6c; padding:10px 14px; background:#302c202e; color:#d8c8a7; font-size:.78rem; line-height:1.7; margin-bottom:12px; }
+    .registry-address { overflow-wrap:anywhere; font-size:.72rem; color:var(--muted); }
+    .registry-address summary { cursor:pointer; }
+    .registry-note { color:var(--muted); font-size:.73rem; margin-top:5px; line-height:1.65; }
+    #dev-discovery-table td { vertical-align:top; }
+    .node-card.archived-dev { border-color:#6c593c; }
+    @media(max-width:768px) {
+      .discovery-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #tbody-dev-discovery > tr > td:first-child, #tbody-dev-discovery > tr > td:nth-child(2), #tbody-dev-discovery > tr > td:nth-child(4) { grid-column:1/-1; }
+    }
     .wallet-history > summary { cursor:pointer; color:var(--muted); font-size:.78rem; padding:8px 0; }
     .wallet-history .node-row { margin-top:12px; }
     .alerts-wrap details > summary { cursor:pointer; color:var(--muted); padding:12px; font-size:.8rem; }
@@ -473,12 +491,25 @@ function renderHtml() {
       <div><span class="eyebrow">PENGAMATAN TERAKHIR</span><h2 id="radar-headline">Memuat aktivitas sindikat…</h2><p id="radar-narrative">Mengambil snapshot wallet dan aktivitas 30 menit terakhir.</p></div>
       <div class="scan-caption"><span class="quiet">Snapshot terakhir · WIB</span><strong id="scan-time">—</strong><span class="quiet" id="scan-cadence">Scan otomatis setiap 30 menit</span><span class="quiet">Angka aktivitas mengacu pada waktu snapshot.</span></div>
     </section>
-    <div class="radar-mini-nav"><a href="#hierarchy-map">Peta wallet ↓</a><a href="#bundler-section">Bundler ↓</a><a href="#funding-history">Aliran dana ↓</a><a href="#token-investigation">Telusuri token ↓</a></div>
+    <div class="radar-mini-nav"><a href="#dev-discovery-section">Auto-deteksi dev ↓</a><a href="#hierarchy-map">Peta wallet ↓</a><a href="#bundler-section">Bundler ↓</a><a href="#funding-history">Aliran dana ↓</a><a href="#token-investigation">Telusuri token ↓</a></div>
     <div id="alerts-wrap" class="alerts-wrap"></div>
 
     <div class="kpi-grid" id="kpi-grid">
       <div class="kpi"><div class="kpi-label">Memuat data on-chain...</div><div class="kpi-val">--</div></div>
     </div>
+
+    <section class="section" id="dev-discovery-section" aria-labelledby="dev-discovery-title">
+      <div class="section-head"><div><h2 class="section-title" id="dev-discovery-title">Auto-deteksi & rotasi dev</h2><div class="section-hint">Dev yang pernah terdeteksi tetap terlihat bersama status pemantauan dan catatan sumber dananya.</div></div><span class="pill" id="dev-discovery-total">Memuat riwayat…</span></div>
+      <div class="discovery-note" id="dev-discovery-summary">Memuat dev aktif dan kandidat terakhir…</div>
+      <div class="discovery-stats" id="dev-discovery-counts"></div>
+      <div class="filter-toolbar">
+        <label class="filter-field">Cari dev atau wallet<input type="search" id="dev-discovery-search" placeholder="Dev 23, Dev 24, atau alamat wallet…" oninput="filterDevDiscovery()"></label>
+        <label class="filter-field narrow">Status pemantauan<select id="dev-discovery-filter" onchange="filterDevDiscovery()"><option value="all">Semua yang tercatat</option><option value="current">Masuk daftar scan</option><option value="history">Hanya di arsip</option><option value="excluded">Tersaring / perlu verifikasi</option></select></label>
+      </div>
+      <div class="table-wrap"><table class="responsive-cards" id="dev-discovery-table"><thead><tr><th>Dev & wallet</th><th>Pemantauan</th><th>Aktivitas terakhir</th><th>Catatan handoff</th><th>Pertama tercatat · WIB</th><th>Telusuri</th></tr></thead><tbody id="tbody-dev-discovery"><tr><td colspan="6">Memuat riwayat dev…</td></tr></tbody></table></div>
+      <div class="history-footer"><span id="dev-discovery-visible"></span><button class="btn secondary" id="dev-discovery-more" onclick="showMoreDevDiscovery()" hidden>Tampilkan 10 wallet lagi ↓</button></div>
+      <p class="quiet">Auto-Detected menandai riwayat penemuan kandidat. Status aktivitas mengacu pada snapshot terakhir; kandidat arsip belum otomatis masuk daftar worker trading. Alamat wallet menjadi identitas utama karena nomor Dev pada arsip lama bisa berulang.</p>
+    </section>
 
     <!-- HIERARCHY TREE -->
     <div class="section" id="hierarchy-map">
@@ -655,12 +686,15 @@ function renderHtml() {
     <p class="footer-note">Radar Sindikat · Saldo ≥0.3 SOL menunjukkan kapasitas wallet pada snapshot; label ini tidak menjamin wallet akan membeli. Penarikan LP perlu diperiksa per token.</p>
   </div>
 
-  <nav class="mobile-dock" aria-label="Navigasi cepat"><a href="#radar-overview" aria-current="page">Ringkasan</a><a href="#bundler-section">Wallet</a><a href="#token-investigation">Token</a><a href="/x">Trading ↗</a></nav>
+  <nav class="mobile-dock" aria-label="Navigasi cepat"><a href="#radar-overview" aria-current="page">Ringkasan</a><a href="#dev-discovery-section">Dev</a><a href="#token-investigation">Token</a><a href="/x">Trading ↗</a></nav>
   <script>
     ${dashboardClient}
     function escapeHtml(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     let bundlerLimit = 20;
     let snapshotLimit = 8;
+    let devDiscoveryLimit = 10;
+    function filterDevDiscovery() { devDiscoveryLimit = 10; if (latestData) renderDevDiscovery(latestData); }
+    function showMoreDevDiscovery() { devDiscoveryLimit += 10; if (latestData) renderDevDiscovery(latestData); }
     let radarConnected = false;
     function showMoreSnapshots() { snapshotLimit += 8; if (latestData) renderAll(latestData); }
     function filterBundlerSearch() { bundlerLimit = 20; if (latestData?.state) renderBundlers(latestData.state.bundlers || []); }
@@ -687,7 +721,9 @@ function renderHtml() {
         ACTIVE_NOW: ['b-green', 'ACTIVE NOW'],
         ACTIVE_RECENT: ['b-cyan', 'RECENT'],
         IDLE: ['b-amber', 'IDLE'],
-        DORMANT: ['b-slate', 'DORMANT'],
+        DORMANT: ['b-slate', 'Tidak aktif'],
+        NO_DATA: ['b-amber', 'Data transaksi belum tersedia'],
+        HISTORICAL_ONLY: ['b-amber', 'Di arsip'],
         LOADED_2SOL: ['b-green', 'LOADED ≥1.5 SOL'],
         ACTIVE_READY: ['b-cyan', 'READY ≥0.3 SOL'],
         LOW_SOL: ['b-amber', 'LOW SOL'],
@@ -755,6 +791,52 @@ function renderHtml() {
         ' · Interval scan ' + (data.scanIntervalMinutes || 30) + ' menit' + (stale ? ' · Data terlambat, perlu diperiksa' : ''));
     }
 
+    function devTime(ms) {
+      return ms ? new Date(ms).toLocaleString('id-ID', { timeZone:'Asia/Jakarta', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false }) + ' WIB' : 'Belum tercatat';
+    }
+    function devMonitoring(row) {
+      const labels = { IN_CURRENT_SCAN:'Masuk daftar scan', HISTORICAL_ONLY:'Di arsip · belum masuk scan', EXCLUDED_CEX:'Tersaring · alamat CEX', EXCLUDED_CEX_SOURCE:'Sumber CEX · perlu verifikasi', EXCLUDED_HIGH_BALANCE:'Saldo besar · perlu verifikasi' };
+      const cls = row.monitoring === 'IN_CURRENT_SCAN' ? 'b-cyan' : 'b-amber';
+      return '<span class="badge ' + cls + '">' + escapeHtml(labels[row.monitoring] || 'Belum diverifikasi') + '</span>';
+    }
+    function renderDevDiscovery(data) {
+      const discovery = data.devDiscovery || { rows:[], counts:{} };
+      const counts = discovery.counts;
+      const rows = discovery.rows;
+      const active = discovery.activeDev;
+      const last = discovery.latestKnownDev;
+      document.getElementById('dev-discovery-total').textContent = rows.length + ' wallet tercatat';
+      document.getElementById('dev-discovery-summary').textContent =
+        (active ? 'Aktivitas dev terkonfirmasi pada ' + active.label + ' (' + devTime(active.lastTxMs) + '). ' : 'Belum ada aktivitas dev yang terkonfirmasi dalam 30 menit terakhir pada data scan. ') +
+        (last ? 'Kandidat terakhir yang diketahui: ' + last.label + ' · ' + devTime(last.discoveryAtMs) + '.' : 'Belum ada kandidat historis yang tercatat.');
+      const stat = (value, label) => '<div class="discovery-stat"><strong>' + value + '</strong><span>' + label + '</span></div>';
+      document.getElementById('dev-discovery-counts').innerHTML = stat(counts.active || 0,'Dev dengan aktivitas ≤30m') + stat(counts.inCurrentScan || 0,'Masuk daftar scan') + stat(counts.historicalOnly || 0,'Hanya di arsip') + stat(counts.excluded || 0,'Tersaring / perlu verifikasi');
+      const query = document.getElementById('dev-discovery-search').value.trim().toLowerCase();
+      const filter = document.getElementById('dev-discovery-filter').value;
+      const filtered = rows.filter(row => {
+        if (filter === 'current' && row.monitoring !== 'IN_CURRENT_SCAN') return false;
+        if (filter === 'history' && row.monitoring !== 'HISTORICAL_ONLY') return false;
+        if (filter === 'excluded' && !row.monitoring.startsWith('EXCLUDED_')) return false;
+        return !query || [row.addr,row.label,row.explanation,...row.funding.map(f=>f.fromDev)].some(v=>String(v || '').toLowerCase().includes(query));
+      });
+      const visible = filtered.slice(0,devDiscoveryLimit);
+      document.getElementById('dev-discovery-visible').textContent = visible.length + ' dari ' + filtered.length + ' wallet sesuai filter';
+      document.getElementById('dev-discovery-more').hidden = visible.length >= filtered.length;
+      document.getElementById('tbody-dev-discovery').innerHTML = visible.length ? visible.map(row => {
+        const funding = row.funding.map(f => {
+          const from = rows.find(d=>d.addr===f.fromDev);
+          return '<div><strong>' + Number(f.sol).toFixed(2) + ' SOL</strong> dari ' + escapeHtml(from?.displayLabel || from?.label || shortAddr(f.fromDev)) + '<span class="registry-note mono"> (' + escapeHtml(shortAddr(f.fromDev)) + ')</span>' +
+            '<div class="registry-note">' + escapeHtml(f.timeWib || 'Waktu belum tercatat') + ' WIB' + (f.relayer && f.relayer !== 'direct' ? ' · via ' + escapeHtml(shortAddr(f.relayer)) : ' · langsung') + '</div></div>';
+        }).join('<hr style="border:0;border-top:1px solid var(--border);margin:8px 0;">') || '<span class="quiet">Belum ada catatan handoff.</span>';
+        const activity = row.activityConfirmed ? '<span class="badge b-green">Aktivitas ≤30m</span>' : statusBadge(row.status);
+        return '<tr data-dev-address="' + escapeHtml(row.addr) + '"><td><strong>' + escapeHtml(row.displayLabel || row.label) + '</strong><details class="registry-address"><summary>' + escapeHtml(shortAddr(row.addr)) + '</summary>' + escapeHtml(row.addr) + '</details></td>' +
+          '<td>' + devMonitoring(row) + '<div class="registry-note">' + escapeHtml(row.explanation) + '</div></td>' +
+          '<td>' + activity + '<div class="registry-note">' + (row.lastTxMs ? devTime(row.lastTxMs) : 'Jam transaksi belum tersedia') + '</div></td>' +
+          '<td>' + funding + '</td><td class="mono">' + devTime(row.discoveryAtMs) + '</td><td>' + gmgnLink(row.addr) + ' · ' + solscanLink(row.addr) + '</td></tr>';
+      }).join('') : '<tr><td colspan="6" class="empty-state">Tidak ada wallet pada pencarian atau status ini.</td></tr>';
+      enhanceDashboardTables();
+    }
+
     function renderRadarBrief(data) {
       const state = data.state;
       renderRadarConnection(data);
@@ -763,11 +845,12 @@ function renderHtml() {
         document.getElementById('radar-narrative').textContent = 'Scan pertama perlu selesai sebelum aktivitas wallet dapat ditampilkan.';
         return;
       }
-      const dev = state.summary?.activeDev || {};
+      const dev = data.devDiscovery?.activeDev?.current || null;
+      const lastDev = data.devDiscovery?.latestKnownDev;
       const lead = state.summary?.activeLead || {};
       document.getElementById('radar-headline').textContent = state.shiftStatus === 'ON_SHIFT_LIVE' ? 'Aktivitas sindikat terpantau' : state.shiftStatus === 'RECENTLY_ACTIVE' ? 'Aktif dalam 45 menit terakhir' : 'Aktivitas sedang sepi';
       document.getElementById('radar-narrative').textContent =
-        (dev.label || 'Creator belum diketahui') + ': ' + (dev.launches30m ?? 0) + ' peluncuran dan ' + (dev.lpRemoves30m ?? 0) + ' penarikan LP dalam 30 menit. Lead mencatat ' + (lead.txs30m ?? 0) + ' transaksi dalam periode yang sama.';
+        (dev ? dev.label + ': ' + (dev.launches30m ?? 0) + ' peluncuran dan ' + (dev.lpRemoves30m ?? 0) + ' penarikan LP dalam 30 menit. ' : 'Aktivitas dev belum terkonfirmasi pada data scan. ' + (lastDev ? 'Kandidat terakhir dalam riwayat: ' + lastDev.label + '. ' : '')) + 'Lead mencatat ' + (lead.txs30m ?? 0) + ' transaksi dalam periode yang sama.';
       document.getElementById('scan-time').textContent = state.updatedAtWib || 'Belum diketahui';
       document.getElementById('scan-cadence').textContent = 'Scan otomatis setiap ' + (data.scanIntervalMinutes || 30) + ' menit · ' + (data.isScanning ? 'Memperbarui snapshot…' : 'Durasi scan terakhir ' + (Number(state.scanDurationMs || 0) / 1000).toFixed(1) + ' detik');
     }
@@ -786,6 +869,8 @@ function renderHtml() {
           '<div class="alert-box WARNING">⏳ Scan awal sedang berjalan di background, data akan muncul otomatis dalam beberapa detik...</div>';
         return;
       }
+
+      renderDevDiscovery(data);
 
       // Shift Pill
       const sp = document.getElementById('shift-pill');
@@ -815,14 +900,14 @@ function renderHtml() {
       }
 
       // KPIs
-      const ad = s.summary.activeDev || {};
+      const ad = data.devDiscovery?.activeDev?.current || {};
       const al = s.summary.activeLead || {};
       const pr = s.summary.primaryRelayer || {};
       const bd = s.summary.bundlers || {};
       document.getElementById('kpi-grid').innerHTML =
-        '<div class="kpi"><div class="kpi-label">Creator aktif (' + (ad.label || '-') + ')</div>' +
-          '<div class="kpi-val mono">' + (ad.balanceSol ?? 0).toFixed(2) + ' SOL ' + fmtDelta(ad.deltaSol) + '</div>' +
-          '<div class="kpi-sub">Launch 30m: <strong>' + (ad.launches30m ?? 0) + '</strong> (2h: ' + (ad.launches2h ?? 0) + ') · LP Pull 30m: ' + (ad.lpRemoves30m ?? 0) + '</div></div>' +
+        '<div class="kpi"><div class="kpi-label">Aktivitas dev terkonfirmasi</div>' +
+          '<div class="kpi-val mono">' + (ad.addr ? Number(ad.balanceSol ?? 0).toFixed(2) + ' SOL' : 'Belum ada') + '</div>' +
+          '<div class="kpi-sub">' + (ad.addr ? escapeHtml(ad.label) + ' · Launch 30m: ' + (ad.launches30m ?? 0) : 'Data scan belum mengonfirmasi aktivitas dev dalam 30 menit terakhir.') + '</div></div>' +
         '<div class="kpi"><div class="kpi-label">Lead aktif (' + escapeHtml(shortAddr(al.addr)) + ')</div>' +
           '<div class="kpi-val mono">' + (al.balanceSol ?? 0).toFixed(2) + ' SOL ' + fmtDelta(al.deltaSol) + '</div>' +
           '<div class="kpi-sub">Aktivitas 30m: <strong>' + (al.txs30m ?? 0) + ' tx</strong> · Idle: ' + (al.idleMinutes ?? '-') + ' menit</div></div>' +
@@ -833,23 +918,25 @@ function renderHtml() {
           '<div class="kpi-val mono">' + (bd.activeReadyCount ?? 0) + ' / ' + (bd.totalTracked ?? 0) + ' <span style="font-size:0.8rem; color:var(--muted);">wallet</span></div>' +
           '<div class="kpi-sub">Loaded ≥1.5 SOL: <strong>' + (bd.loaded2SolCount ?? 0) + '</strong> · Total saldo: ' + (bd.totalSol ?? 0) + ' SOL</div></div>';
 
-      // Tier 1: Devs (show recent gens 4..N prominently, collapse 1-3 cleanly)
-      const devs = (s.devs || []).slice().reverse();
+      // Show the latest known candidates explicitly, including wallets dropped
+      // from the live scan; historical balances are never presented as live cash.
+      const devs = data.devDiscovery?.rows || [];
       const renderDev = d => {
-        const isActive = d.addr === ad.addr;
-        const cls = isActive ? 'active-dev' : (d.status === 'DORMANT' ? 'dormant' : '');
+        const cls = d.activityConfirmed ? 'active-dev' : d.inCurrentScan ? '' : 'archived-dev';
+        const balance = d.balanceSol == null ? 'Saldo terkini belum tersedia' : Number(d.balanceSol).toFixed(4) + ' SOL · snapshot';
+        const funding = d.funding[0];
         return '<div class="node-card ' + cls + '">' +
-          '<div class="node-top"><span class="node-title">🛠️ ' + d.label + '</span>' + statusBadge(d.status) + '</div>' +
-          '<div class="node-addr mono">' + shortAddr(d.addr) + ' · ' + gmgnLink(d.addr) + '</div>' +
-          '<div class="node-metrics mono"><span>💰 <strong>' + d.balanceSol.toFixed(2) + ' SOL</strong></span>' +
-            '<span>🚀 30m: ' + d.launches30m + '</span><span>⏱️ ' + (d.idleMinutes ?? '-') + 'm lalu</span></div>' +
-          '<div class="node-note">' + (d.note || '') + '</div>' +
-        '</div>';
+          '<div class="node-top"><span class="node-title">' + escapeHtml(d.displayLabel || d.label) + '</span>' + (d.activityConfirmed ? '<span class="badge b-green">Aktivitas ≤30m</span>' : statusBadge(d.status)) + '</div>' +
+          '<div class="node-addr mono">' + escapeHtml(shortAddr(d.addr)) + ' · ' + gmgnLink(d.addr) + '</div>' +
+          '<div>' + devMonitoring(d) + '</div><div class="node-metrics"><strong>' + balance + '</strong></div>' +
+          '<div class="node-note">' + (funding ? 'Handoff ' + Number(funding.sol).toFixed(2) + ' SOL · ' + escapeHtml(funding.timeWib || '-') + ' WIB' : escapeHtml(d.explanation)) + '</div></div>';
       };
-      document.getElementById('tier-devs').innerHTML = devs.filter(d => d.addr === ad.addr).map(renderDev).join('') || '<div class="quiet">Creator aktif belum teridentifikasi.</div>';
-      const otherDevs = devs.filter(d => d.addr !== ad.addr);
+      const primary = devs.filter(d => !d.monitoring.startsWith('EXCLUDED_')).slice(0,3);
+      document.getElementById('tier-devs').innerHTML = primary.map(renderDev).join('') || '<div class="quiet">Belum ada riwayat kandidat dev.</div>';
+      const primaryKeys = new Set(primary.map(d=>d.addr));
+      const otherDevs = devs.filter(d=>!primaryKeys.has(d.addr));
       document.getElementById('tier-dev-history').innerHTML = otherDevs.map(renderDev).join('');
-      document.getElementById('dev-history-summary').textContent = 'Lihat ' + otherDevs.length + ' creator lainnya';
+      document.getElementById('dev-history-summary').textContent = 'Lihat ' + otherDevs.length + ' wallet dev / kandidat lainnya';
 
       document.getElementById('handoff-strip').innerHTML =
         '<strong style="color:#94a3b8;">Rantai Estafet Dev:</strong> ' +

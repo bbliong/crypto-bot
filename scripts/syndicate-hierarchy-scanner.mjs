@@ -123,7 +123,7 @@ const SEED_CORE_BUNDLERS = [
 ];
 
 // Wallet CEX Deposit / Hot Wallet / Cold Wallet (JANGAN pernah dianggap Dev sindikat!)
-const KNOWN_CEX_WALLETS = new Set([
+export const KNOWN_CEX_WALLETS = new Set([
   'A77HErqtfN1hLLpvZ9pCtu66FEtM8BveoaKbbMoZ4RiR', // CEX Hot Wallet (~5,962 SOL)
   '8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU', // CEX Cold/Hot Wallet (~440k SOL)
   '5WwzkPmveL9NRMQr2F4PzacuSsvWgFyvd5XHKwV5otr9', // CEX Deposit/Sweep (~1,021 SOL)
