@@ -1,0 +1,1073 @@
+{
+  "asOfWib": "2026-12-02T09:24:25.169000+07:00",
+  "clock": "Recorded bot exit time in Asia/Jakarta, not historical entry time or separately verified on-chain LP withdrawal time.",
+  "uniqueTradedMints": 604,
+  "flashLaneExecutions": 2020,
+  "adaptiveTrades": 303,
+  "scopes": {
+    "ALL_FLASH_UNIQUE_MINT": {
+      "totalRugs": 84,
+      "days": [
+        {
+          "dateWib": "2026-11-23",
+          "totalRugs": 25,
+          "rugTimesWib": [
+            "19:48:31",
+            "19:49:18",
+            "19:50:02",
+            "19:52:31",
+            "19:52:58",
+            "20:40:13",
+            "20:47:17",
+            "20:54:28",
+            "21:03:55",
+            "21:11:04",
+            "21:17:34",
+            "21:27:14",
+            "21:34:10",
+            "22:09:32",
+            "22:11:39",
+            "22:18:30",
+            "22:23:31",
+            "22:30:28",
+            "22:32:03",
+            "22:38:21",
+            "22:45:14",
+            "22:46:02",
+            "22:46:39",
+            "22:54:16",
+            "23:00:43"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 8,
+              "observedLaneExits": 54,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 17,
+              "observedLaneExits": 51,
+              "hasRecordedExposure": true
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-11-24",
+          "totalRugs": 18,
+          "rugTimesWib": [
+            "17:58:05",
+            "18:05:40",
+            "19:05:08",
+            "19:05:40",
+            "19:12:38",
+            "19:13:07",
+            "19:13:25",
+            "19:14:17",
+            "19:44:37",
+            "19:47:56",
+            "19:48:16",
+            "20:34:54",
+            "21:32:30",
+            "21:55:33",
+            "21:57:17",
+            "22:43:32",
+            "22:44:01",
+            "22:44:17"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 3,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 18,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 1,
+              "observedLaneExits": 57,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 11,
+              "observedLaneExits": 117,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 6,
+              "observedLaneExits": 75,
+              "hasRecordedExposure": true
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-11-25",
+          "totalRugs": 3,
+          "rugTimesWib": [
+            "03:57:28",
+            "11:04:29",
+            "20:18:58"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 0,
+              "observedLaneExits": 6,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 1,
+              "observedLaneExits": 21,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 0,
+              "observedLaneExits": 6,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 1,
+              "observedLaneExits": 21,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 9,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 12,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 1,
+              "observedLaneExits": 15,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-11-26",
+          "totalRugs": 3,
+          "rugTimesWib": [
+            "18:39:46",
+            "20:17:56",
+            "23:45:03"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 0,
+              "observedLaneExits": 36,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 0,
+              "observedLaneExits": 9,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 33,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 21,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 61,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 2,
+              "observedLaneExits": 75,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 1,
+              "observedLaneExits": 75,
+              "hasRecordedExposure": true
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-11-27",
+          "totalRugs": 7,
+          "rugTimesWib": [
+            "00:19:12",
+            "01:26:47",
+            "02:49:42",
+            "03:47:22",
+            "08:24:41",
+            "16:22:45",
+            "16:31:09"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 3,
+              "observedLaneExits": 101,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 1,
+              "observedLaneExits": 78,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 1,
+              "observedLaneExits": 84,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 66,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 4,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 2,
+              "observedLaneExits": 37,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 0,
+              "observedLaneExits": 24,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 0,
+              "observedLaneExits": 4,
+              "hasRecordedExposure": true
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-11-28",
+          "totalRugs": 5,
+          "rugTimesWib": [
+            "01:58:40",
+            "01:59:33",
+            "05:57:38",
+            "06:10:33",
+            "07:24:24"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 2,
+              "observedLaneExits": 43,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 1,
+              "observedLaneExits": 40,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 2,
+              "observedLaneExits": 69,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 43,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 1,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 4,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-11-29",
+          "totalRugs": 5,
+          "rugTimesWib": [
+            "06:58:18",
+            "19:47:45",
+            "20:34:20",
+            "20:58:04",
+            "22:56:25"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 0,
+              "observedLaneExits": 6,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 1,
+              "observedLaneExits": 4,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 3,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 4,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 3,
+              "observedLaneExits": 26,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 1,
+              "observedLaneExits": 32,
+              "hasRecordedExposure": true
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-11-30",
+          "totalRugs": 6,
+          "rugTimesWib": [
+            "04:03:09",
+            "05:52:24",
+            "21:59:48",
+            "22:57:26",
+            "23:07:28",
+            "23:10:07"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 0,
+              "observedLaneExits": 21,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 2,
+              "observedLaneExits": 21,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 0,
+              "observedLaneExits": 5,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 5,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 11,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 5,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 0,
+              "observedLaneExits": 15,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 4,
+              "observedLaneExits": 31,
+              "hasRecordedExposure": true
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-12-01",
+          "totalRugs": 7,
+          "rugTimesWib": [
+            "00:13:47",
+            "01:07:25",
+            "01:08:31",
+            "04:17:37",
+            "04:30:39",
+            "11:29:55",
+            "20:16:36"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 3,
+              "observedLaneExits": 34,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 2,
+              "observedLaneExits": 56,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 0,
+              "observedLaneExits": 27,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 1,
+              "observedLaneExits": 33,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 28,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 20,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 1,
+              "observedLaneExits": 18,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 0,
+              "observedLaneExits": 40,
+              "hasRecordedExposure": true
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-12-02",
+          "totalRugs": 5,
+          "rugTimesWib": [
+            "01:54:58",
+            "01:56:39",
+            "02:58:10",
+            "03:58:32",
+            "06:53:15"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 3,
+              "observedLaneExits": 53,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 1,
+              "observedLaneExits": 76,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 1,
+              "observedLaneExits": 63,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 10,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            }
+          ],
+          "partialCalendarDay": true
+        }
+      ],
+      "bucketTotals": [
+        11,
+        8,
+        5,
+        2,
+        0,
+        3,
+        26,
+        29
+      ]
+    },
+    "ADAPTIVE": {
+      "totalRugs": 29,
+      "days": [
+        {
+          "dateWib": "2026-11-27",
+          "totalRugs": 4,
+          "rugTimesWib": [
+            "02:49:42",
+            "03:47:22",
+            "16:22:45",
+            "16:31:09"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 1,
+              "observedLaneExits": 9,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 1,
+              "observedLaneExits": 19,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 0,
+              "observedLaneExits": 22,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 18,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 2,
+              "observedLaneExits": 11,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 0,
+              "observedLaneExits": 3,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-11-28",
+          "totalRugs": 3,
+          "rugTimesWib": [
+            "01:59:33",
+            "05:57:38",
+            "06:10:33"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 1,
+              "observedLaneExits": 7,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 1,
+              "observedLaneExits": 6,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 1,
+              "observedLaneExits": 16,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 9,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-11-29",
+          "totalRugs": 4,
+          "rugTimesWib": [
+            "06:58:18",
+            "20:34:20",
+            "20:58:04",
+            "22:56:25"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 0,
+              "observedLaneExits": 6,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 1,
+              "observedLaneExits": 3,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 2,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 4,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 2,
+              "observedLaneExits": 10,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 1,
+              "observedLaneExits": 8,
+              "hasRecordedExposure": true
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-11-30",
+          "totalRugs": 6,
+          "rugTimesWib": [
+            "04:03:09",
+            "05:52:24",
+            "21:59:48",
+            "22:57:26",
+            "23:07:28",
+            "23:10:07"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 0,
+              "observedLaneExits": 5,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 2,
+              "observedLaneExits": 5,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 0,
+              "observedLaneExits": 1,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 1,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 3,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 1,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 0,
+              "observedLaneExits": 7,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 4,
+              "observedLaneExits": 11,
+              "hasRecordedExposure": true
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-12-01",
+          "totalRugs": 7,
+          "rugTimesWib": [
+            "00:13:47",
+            "01:07:25",
+            "01:08:31",
+            "04:17:37",
+            "04:30:39",
+            "11:29:55",
+            "20:16:36"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 3,
+              "observedLaneExits": 14,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 2,
+              "observedLaneExits": 12,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 0,
+              "observedLaneExits": 7,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 1,
+              "observedLaneExits": 9,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 6,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 4,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 1,
+              "observedLaneExits": 6,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 0,
+              "observedLaneExits": 12,
+              "hasRecordedExposure": true
+            }
+          ],
+          "partialCalendarDay": false
+        },
+        {
+          "dateWib": "2026-12-02",
+          "totalRugs": 5,
+          "rugTimesWib": [
+            "01:54:58",
+            "01:56:39",
+            "02:58:10",
+            "03:58:33",
+            "06:53:15"
+          ],
+          "buckets": [
+            {
+              "label": "00:00\u201302:59",
+              "rugs": 3,
+              "observedLaneExits": 13,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "03:00\u201305:59",
+              "rugs": 1,
+              "observedLaneExits": 16,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "06:00\u201308:59",
+              "rugs": 1,
+              "observedLaneExits": 15,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "09:00\u201311:59",
+              "rugs": 0,
+              "observedLaneExits": 2,
+              "hasRecordedExposure": true
+            },
+            {
+              "label": "12:00\u201314:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "15:00\u201317:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "18:00\u201320:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            },
+            {
+              "label": "21:00\u201323:59",
+              "rugs": 0,
+              "observedLaneExits": 0,
+              "hasRecordedExposure": false
+            }
+          ],
+          "partialCalendarDay": true
+        }
+      ],
+      "bucketTotals": [
+        8,
+        7,
+        3,
+        1,
+        0,
+        2,
+        3,
+        5
+      ]
+    }
+  },
+  "limitations": [
+    "All-Flash table counts each rug-labeled mint once, at its earliest recorded rug exit across lanes; not every lane loss is an independent token.",
+    "Rug means recorded PnL <=-99%; a later pool drain after profitable bot exit is not included.",
+    "A zero counts no recorded rug; it is not evidence of continuous coverage or a safe trading period. Dash rendering indicates no recorded closed-trade exposure.",
+    "Current date is partial. Future hours and periods with no closed trades are not treated as proven zero-risk periods.",
+    "Historical rule changes and old concentrated bursts affect comparisons; no time-of-day trading rule was changed."
+  ],
+  "snapshotSha256": "7a75b306efb7e6d4e1078c467c50486f5c9f325a14d98a3e23ead9161b57699f",
+  "scriptSha256": "85c96380e33dc3606da10e7fe5d95ce0e882c291eecf1aa1222cd721b9149db1"
+}
