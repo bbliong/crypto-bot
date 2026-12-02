@@ -8,6 +8,7 @@
  */
 
 import http from 'node:http';
+import { dashboardStyles, dashboardClient, workspaceNav, connectionStrip } from './dashboard-ui.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import {
   STATE_FILE,
@@ -204,7 +205,7 @@ function renderHtml() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🕸️ SYNDICATE HIERARCHY & ROTATION RADAR | cr.bbliong.io/s</title>
+  <title>Radar Sindikat · Trading Workspace</title>
   <style>
     :root {
       --bg: #090d16;
@@ -395,23 +396,84 @@ function renderHtml() {
     @media (max-width: 420px) {
       .kpi-grid { grid-template-columns: 1fr; }
     }
+    ${dashboardStyles}
+    .radar-brief { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(220px,1fr); gap:24px; padding:24px; background:linear-gradient(120deg,#18383b,#13212e); border:1px solid #355756; border-radius:16px; margin-bottom:20px; }
+    .radar-brief h2 { font-size:1.35rem; letter-spacing:-.02em; margin-bottom:8px; }
+    .radar-brief p { color:#b3c9d2; font-size:.85rem; line-height:1.8; }
+    .scan-caption { border-left:1px solid #355756; padding-left:24px; display:flex; flex-direction:column; justify-content:center; gap:6px; }
+    .scan-caption strong { font-size:1rem; color:#dcebf0; }
+    .radar-mini-nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+    .radar-mini-nav a { color:#b5d8de; border:1px solid #314b59; border-radius:8px; padding:8px 12px; font-size:.78rem; text-decoration:none; }
+    .kpi-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+    .kpi, .kpi-card { background:#13222f; border-radius:14px; padding:18px; }
+    .kpi-label { color:var(--muted); text-transform:none; letter-spacing:0; font-size:.77rem; }
+    .kpi-val { font-size:1.5rem; margin:8px 0; }
+    .kpi-val .pos, .kpi-val .neg { display:inline-block; font-size:.8rem; }
+    .kpi-sub { font-size:.75rem; line-height:1.7; }
+    .tier-block { padding:18px; background:#111f2b; }
+    .tier-header { font-size:.77rem; letter-spacing:0; text-transform:none; gap:12px; }
+    .tier-header > .mono { font-family:inherit; font-size:.74rem; }
+    .tier-arrow { color:#8aa8b8; padding:12px; font-size:.75rem; font-weight:500; letter-spacing:0; }
+    .node-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); }
+    .node-card { max-width:none; background:#142632; padding:16px; border-radius:12px; gap:8px; }
+    .node-card.dormant { opacity:.8; }
+    .node-addr { overflow-wrap:anywhere; }
+    .node-note { font-size:.75rem; line-height:1.7; }
+    .node-title { font-size:.86rem; }
+    .wallet-history { margin-top:14px; }
+    .wallet-history > summary { cursor:pointer; color:var(--muted); font-size:.78rem; padding:8px 0; }
+    .wallet-history .node-row { margin-top:12px; }
+    .alerts-wrap details > summary { cursor:pointer; color:var(--muted); padding:12px; font-size:.8rem; }
+    .alerts-wrap details .alert-box { margin-top:8px; }
+    .badge { white-space:normal; }
+    @media(max-width:1100px) { .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:768px) {
+      .radar-brief { grid-template-columns:minmax(0,1fr); padding:18px; gap:16px; }
+      .scan-caption { border-left:0; border-top:1px solid #355756; padding:14px 0 0; }
+      .header-actions { gap:8px; width:100%; }
+      .header-actions .btn { flex:1; justify-content:center; }
+      .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .kpi { padding:14px; }
+      .kpi-val { font-size:1.25rem; }
+      .kpi-sub { font-size:.72rem; }
+      .tier-block { padding:12px; }
+      .tier-header { gap:8px; }
+      .tier-header .filter-tabs { width:100%; }
+      .node-row { grid-template-columns:minmax(0,1fr); }
+      .node-card { width:100%; }
+      .node-metrics { gap:8px; font-size:.76rem; }
+      .table-wrap { max-height:none !important; overflow-y:visible !important; }
+      .table-wrap .responsive-cards > tbody { padding:0; }
+      .tier-header .ftab { font-size:.72rem; padding:8px; }
+      #tbody-bundlers > tr > td:first-child, #tbody-token-timeline > tr > td:nth-child(4) { grid-column:1/-1; }
+      #token-investigation .section-head > div:last-child { width:100%; }
+      #token-select, #token-mint-input { width:100% !important; max-width:100% !important; }
+      #btn-analyze-token { flex:1; justify-content:center; }
+      .section-title { display:block; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
+    ${workspaceNav('s')}
     <div class="header">
       <div>
-        <h1>🕸️ SYNDICATE HIERARCHY & ROTATION RADAR</h1>
-        <div class="subtitle">Dashboard Analisa Mandiri (Terpisah dari Worker Trading) · Auto-Scan On-Chain Tiap 30 Menit · Dev → Relayer → Lead MM → Bundler Army</div>
+        <span class="eyebrow">TRADING WORKSPACE / 02</span><h1>Radar Sindikat</h1>
+        <div class="subtitle">Ikuti aliran dana, pergantian creator, dan aktivitas wallet. Data berupa snapshot scan on-chain, terpisah dari worker trading.</div>
       </div>
       <div class="header-actions">
         <span id="shift-pill" class="pill off"><span class="dot"></span> Loading...</span>
         <span id="countdown-pill" class="pill mono">Next 30m scan: --:--</span>
-        <a href="https://cr.bbliong.io/x" target="_blank" class="btn secondary">⚡ Flash Bot (/x) ↗</a>
         <button id="btn-scan" class="btn" onclick="triggerManualScan()">🔄 Scan Sekarang</button>
       </div>
     </div>
 
+    ${connectionStrip}
+    <section class="radar-brief" id="radar-overview" aria-label="Ringkasan pengamatan">
+      <div><span class="eyebrow">PENGAMATAN TERAKHIR</span><h2 id="radar-headline">Memuat aktivitas sindikat…</h2><p id="radar-narrative">Mengambil snapshot wallet dan aktivitas 30 menit terakhir.</p></div>
+      <div class="scan-caption"><span class="quiet">Snapshot terakhir · WIB</span><strong id="scan-time">—</strong><span class="quiet" id="scan-cadence">Scan otomatis setiap 30 menit</span><span class="quiet">Angka aktivitas mengacu pada waktu snapshot.</span></div>
+    </section>
+    <div class="radar-mini-nav"><a href="#hierarchy-map">Peta wallet ↓</a><a href="#bundler-section">Bundler ↓</a><a href="#funding-history">Aliran dana ↓</a><a href="#token-investigation">Telusuri token ↓</a></div>
     <div id="alerts-wrap" class="alerts-wrap"></div>
 
     <div class="kpi-grid" id="kpi-grid">
@@ -419,20 +481,21 @@ function renderHtml() {
     </div>
 
     <!-- HIERARCHY TREE -->
-    <div class="section">
+    <div class="section" id="hierarchy-map">
       <div class="section-head">
-        <div class="section-title">🏛️ Peta Hirarki Sindikat (Real-Time On-Chain)</div>
+        <div class="section-title">Peta wallet & aliran modal</div>
         <div class="section-hint" id="last-scan-meta">Last scan: -</div>
       </div>
 
       <!-- TIER 1: DEVS -->
       <div class="tier-block">
         <div class="tier-header" style="color:#34d399;">
-          <span>TIER 1 · DEV CREATORS & ESTAFET MODAL (DAMM v2)</span>
+          <span>01 / Creator · sumber modal</span>
           <span class="mono" style="color:var(--muted); font-weight:600;">Pantau transfer ≥100 SOL keluar untuk deteksi Dev 9+</span>
         </div>
         <div class="node-row" id="tier-devs"></div>
-        <div class="handoff-strip" id="handoff-strip"></div>
+        <details class="wallet-history"><summary id="dev-history-summary">Lihat creator lainnya</summary><div class="node-row" id="tier-dev-history"></div></details>
+        <details class="wallet-history"><summary>Riwayat perpindahan modal creator</summary><div class="handoff-strip" id="handoff-strip"></div></details>
       </div>
 
       <div class="tier-arrow">⬇ Suntikan Modal 26–50 SOL per Launch melewati Chokepoint Relayer ⬇</div>
@@ -440,7 +503,7 @@ function renderHtml() {
       <!-- TIER 2: RELAYERS -->
       <div class="tier-block">
         <div class="tier-header" style="color:#22d3ee;">
-          <span>TIER 2 · CHOKEPOINT RELAYERS (RADAR PREDIKSI LEAD BARU)</span>
+          <span>02 / Relayer · penghubung dana</span>
           <span class="mono" style="color:var(--muted); font-weight:600;">Jika GWMHifiB kirim ≥15 SOL ke alamat baru → ALERT CRITICAL</span>
         </div>
         <div class="node-row" id="tier-relayers"></div>
@@ -451,7 +514,7 @@ function renderHtml() {
       <!-- TIER 3: LEADS -->
       <div class="tier-block">
         <div class="tier-header" style="color:#d8b4fe;">
-          <span>TIER 3 · LEAD MM & EX-WHALE STATUS</span>
+          <span>03 / Lead & whale · aktivitas perdagangan</span>
           <span class="mono" style="color:var(--muted); font-weight:600;">Pergerakan 30m terakhir & token terbaru yang disentuh</span>
         </div>
         <div class="node-row" id="tier-leads"></div>
@@ -460,18 +523,19 @@ function renderHtml() {
       <div class="tier-arrow">⬇ Pasukan Pendamping Volume (Distribusi Batch 2.00 SOL langsung dari Dev Aktif) ⬇</div>
 
       <!-- TIER 4: BUNDLER ARMY -->
-      <div class="tier-block">
+      <div class="tier-block" id="bundler-section">
         <div class="tier-header" style="color:#fbbf24;">
           <span id="bundler-tier-title">TIER 4 · BUNDLER VOLUME ARMY (POLA 2.00 SOL)</span>
           <div class="filter-tabs">
-            <button class="ftab active" onclick="setBundlerFilter('READY', this)">Siap Tempur (≥0.3 SOL)</button>
-            <button class="ftab" onclick="setBundlerFilter('CORE', this)">Core 23</button>
+            <button class="ftab active" onclick="setBundlerFilter('READY', this)">Saldo ≥0.3 SOL</button>
+            <button class="ftab" onclick="setBundlerFilter('CORE', this)">Core</button>
             <button class="ftab" onclick="setBundlerFilter('BATCH_2SOL', this)">Batch 2-SOL Baru</button>
             <button class="ftab" onclick="setBundlerFilter('ALL', this)">Semua</button>
           </div>
         </div>
+        <div class="filter-toolbar"><label class="filter-field">Cari wallet bundler<input id="bundler-search" type="search" placeholder="Alamat wallet, label, atau sumber dana…" oninput="filterBundlerSearch()"></label><span class="quiet" id="bundler-count"></span></div>
         <div class="table-wrap" style="max-height: 330px; overflow-y: auto;">
-          <table>
+          <table class="responsive-cards">
             <thead>
               <tr>
                 <th>Wallet</th>
@@ -485,18 +549,19 @@ function renderHtml() {
             <tbody id="tbody-bundlers"></tbody>
           </table>
         </div>
+        <div class="history-footer"><button type="button" class="btn secondary" id="bundler-more" onclick="showMoreBundlers()" hidden>Tampilkan 20 wallet lagi ↓</button></div>
       </div>
     </div>
 
     <!-- TWO COLUMNS: RELAYER FLOWS & 30-MIN TIMELINE -->
-    <div class="grid-2">
+    <div class="grid-2" id="funding-history">
       <div class="section">
         <div class="section-head">
-          <div class="section-title">💸 Arus Dana Chokepoint Relayer Terbaru</div>
+          <div class="section-title">Aliran dana terbaru</div>
           <div class="section-hint">Dev → Relayer → Lead MM</div>
         </div>
         <div class="table-wrap" style="max-height: 380px; overflow-y: auto;">
-          <table>
+          <table class="responsive-cards">
             <thead>
               <tr>
                 <th>Waktu (WIB)</th>
@@ -513,11 +578,11 @@ function renderHtml() {
 
       <div class="section">
         <div class="section-head">
-          <div class="section-title">🕒 Riwayat Pergerakan Per 30 Menit</div>
-          <div class="section-hint">Log historis otomatis (history.jsonl)</div>
+          <div class="section-title">Riwayat snapshot</div>
+          <div class="section-hint">Perubahan antar-scan · WIB</div>
         </div>
         <div class="table-wrap" style="max-height: 380px; overflow-y: auto;">
-          <table>
+          <table class="responsive-cards">
             <thead>
               <tr>
                 <th>Scan (WIB)</th>
@@ -526,28 +591,29 @@ function renderHtml() {
                 <th>Lead (SOL / 30m Tx)</th>
                 <th>Flow 30m</th>
                 <th>Launch / Pull</th>
-                <th>Army Siap</th>
+                <th>Bundler ≥0.3 SOL</th>
               </tr>
             </thead>
             <tbody id="tbody-history"></tbody>
           </table>
         </div>
+        <div class="history-footer"><span id="snapshot-count"></span><button type="button" class="btn secondary" id="snapshot-more" onclick="showMoreSnapshots()" hidden>Muat 8 snapshot lagi ↓</button></div>
       </div>
     </div>
     <!-- PER-TOKEN SYNDICATE HIERARCHY & TIMELINE -->
-    <div class="section" style="margin-top: 20px;">
+    <div class="section" id="token-investigation" style="margin-top: 20px;">
       <div class="section-head" style="flex-wrap: wrap; gap: 10px;">
         <div>
-          <div class="section-title">🔎 Per-Token Syndicate Hierarchy & Timeline</div>
+          <div class="section-title">Telusuri aktivitas token</div>
           <div class="section-hint">Lacak jam masuk Dev, Lead MM &amp; Bundler beserta jumlah SOL on-chain per 1 token</div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <select id="token-select" onchange="onSelectRecentToken()" style="background:#0f172a; color:#f1f5f9; border:1px solid #334155; border-radius:8px; padding:7px 10px; font-size:0.8rem; max-width:260px;">
+          <select id="token-select" aria-label="Pilih token terbaru" onchange="onSelectRecentToken()" style="background:#0f172a; color:#f1f5f9; border:1px solid #334155; border-radius:8px; padding:7px 10px; font-size:0.8rem; max-width:260px;">
             <option value="">-- Pilih Token Terbaru --</option>
           </select>
-          <input id="token-mint-input" type="text" placeholder="Atau paste Mint Address..." class="mono" style="background:#0f172a; color:#f1f5f9; border:1px solid #334155; border-radius:8px; padding:7px 10px; font-size:0.8rem; width:240px;" />
+          <input id="token-mint-input" aria-label="Alamat mint token" type="text" placeholder="Atau paste Mint Address..." class="mono" style="background:#0f172a; color:#f1f5f9; border:1px solid #334155; border-radius:8px; padding:7px 10px; font-size:0.8rem; width:240px;" />
           <button class="btn" id="btn-analyze-token" onclick="analyzeSelectedToken(false)">🔍 Analisa Token</button>
-          <button class="btn secondary" id="btn-refresh-token" onclick="analyzeSelectedToken(true)" title="Scan ulang RPC tanpa cache">🔄</button>
+          <button class="btn secondary" id="btn-refresh-token" onclick="analyzeSelectedToken(true)" title="Scan ulang RPC tanpa cache" aria-label="Muat ulang analisis token">🔄</button>
         </div>
       </div>
 
@@ -569,7 +635,7 @@ function renderHtml() {
       </div>
 
       <div id="token-timeline-wrap" class="table-wrap" style="display:none; max-height: 440px; overflow-y: auto;">
-        <table>
+        <table class="responsive-cards">
           <thead>
             <tr>
               <th>Waktu (WIB)</th>
@@ -586,9 +652,19 @@ function renderHtml() {
         </table>
       </div>
     </div>
+    <p class="footer-note">Radar Sindikat · Saldo ≥0.3 SOL menunjukkan kapasitas wallet pada snapshot; label ini tidak menjamin wallet akan membeli. Penarikan LP perlu diperiksa per token.</p>
   </div>
 
+  <nav class="mobile-dock" aria-label="Navigasi cepat"><a href="#radar-overview" aria-current="page">Ringkasan</a><a href="#bundler-section">Wallet</a><a href="#token-investigation">Token</a><a href="/x">Trading ↗</a></nav>
   <script>
+    ${dashboardClient}
+    function escapeHtml(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    let bundlerLimit = 20;
+    let snapshotLimit = 8;
+    let radarConnected = false;
+    function showMoreSnapshots() { snapshotLimit += 8; if (latestData) renderAll(latestData); }
+    function filterBundlerSearch() { bundlerLimit = 20; if (latestData?.state) renderBundlers(latestData.state.bundlers || []); }
+    function showMoreBundlers() { bundlerLimit += 20; if (latestData?.state) renderBundlers(latestData.state.bundlers || []); }
     let latestData = null;
     let bundlerFilter = 'READY';
 
@@ -631,7 +707,8 @@ function renderHtml() {
 
     function setBundlerFilter(f, btn) {
       bundlerFilter = f;
-      document.querySelectorAll('.ftab').forEach(b => b.classList.remove('active'));
+      bundlerLimit = 20;
+      document.querySelectorAll('#bundler-section .ftab').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       if (latestData?.state) renderBundlers(latestData.state.bundlers || []);
     }
@@ -642,6 +719,11 @@ function renderHtml() {
       else if (bundlerFilter === 'CORE') list = bundlers.filter(b => b.tier === 'CORE');
       else if (bundlerFilter === 'BATCH_2SOL') list = bundlers.filter(b => b.tier === 'BATCH_2SOL');
 
+      const query = document.getElementById('bundler-search').value.trim().toLowerCase();
+      if (query) list = list.filter(b => [b.addr, b.label, b.fundedByDev].some(v => String(v || '').toLowerCase().includes(query)));
+      document.getElementById('bundler-count').textContent = Math.min(bundlerLimit, list.length) + ' dari ' + list.length + ' wallet sesuai filter';
+      document.getElementById('bundler-more').hidden = list.length <= bundlerLimit;
+      list = list.slice(0, bundlerLimit);
       const tbody = document.getElementById('tbody-bundlers');
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted); text-align:center;">Tidak ada bundler pada filter ini.</td></tr>';
@@ -649,7 +731,7 @@ function renderHtml() {
       }
       tbody.innerHTML = list.map(b =>
         '<tr>' +
-          '<td class="mono"><strong>' + shortAddr(b.addr) + '</strong> <span style="color:var(--muted); font-size:0.72rem;">' + (b.label || '') + '</span></td>' +
+          '<td class="mono"><strong>' + shortAddr(b.addr) + '</strong> <span style="color:var(--muted); font-size:0.72rem;">' + escapeHtml(b.label || '') + '</span></td>' +
           '<td><span class="badge ' + (b.tier === 'CORE' ? 'b-purple' : 'b-amber') + '">' + b.tier + '</span></td>' +
           '<td class="mono" style="font-weight:700;">' + b.balanceSol.toFixed(3) + ' SOL</td>' +
           '<td>' + statusBadge(b.status) + '</td>' +
@@ -657,11 +739,43 @@ function renderHtml() {
           '<td>' + gmgnLink(b.addr) + ' · ' + solscanLink(b.addr) + '</td>' +
         '</tr>'
       ).join('');
+      enhanceDashboardTables();
+    }
+
+    function renderRadarConnection(data) {
+      if (!data.state) {
+        dashboardConnection(data.lastScanError ? 'bad' : 'waiting', data.lastScanError ? 'Scan gagal; belum ada snapshot yang dapat ditampilkan. Coba scan kembali.' : 'Menunggu snapshot pertama. Data akan muncul setelah scan selesai.');
+        return;
+      }
+      const age = Math.max(0, Math.floor((Date.now() - Number(data.state.updatedAtMs || 0)) / 60000));
+      const stale = !data.state.updatedAtMs || age > (data.scanIntervalMinutes || 30) + 5;
+      dashboardConnection(data.lastScanError || stale ? 'bad' : 'good',
+        (data.isScanning ? 'Scan sedang berjalan · ' : '') + (data.lastScanError ? 'Scan terakhir gagal · ' : '') +
+        'Snapshot ' + (data.state.updatedAtMs ? age + ' menit lalu' : 'tanpa waktu pencatatan') +
+        ' · Interval scan ' + (data.scanIntervalMinutes || 30) + ' menit' + (stale ? ' · Data terlambat, perlu diperiksa' : ''));
+    }
+
+    function renderRadarBrief(data) {
+      const state = data.state;
+      renderRadarConnection(data);
+      if (!state) {
+        document.getElementById('radar-headline').textContent = 'Belum ada snapshot';
+        document.getElementById('radar-narrative').textContent = 'Scan pertama perlu selesai sebelum aktivitas wallet dapat ditampilkan.';
+        return;
+      }
+      const dev = state.summary?.activeDev || {};
+      const lead = state.summary?.activeLead || {};
+      document.getElementById('radar-headline').textContent = state.shiftStatus === 'ON_SHIFT_LIVE' ? 'Aktivitas sindikat terpantau' : state.shiftStatus === 'RECENTLY_ACTIVE' ? 'Aktif dalam 45 menit terakhir' : 'Aktivitas sedang sepi';
+      document.getElementById('radar-narrative').textContent =
+        (dev.label || 'Creator belum diketahui') + ': ' + (dev.launches30m ?? 0) + ' peluncuran dan ' + (dev.lpRemoves30m ?? 0) + ' penarikan LP dalam 30 menit. Lead mencatat ' + (lead.txs30m ?? 0) + ' transaksi dalam periode yang sama.';
+      document.getElementById('scan-time').textContent = state.updatedAtWib || 'Belum diketahui';
+      document.getElementById('scan-cadence').textContent = 'Scan otomatis setiap ' + (data.scanIntervalMinutes || 30) + ' menit · ' + (data.isScanning ? 'Memperbarui snapshot…' : 'Durasi scan terakhir ' + (Number(state.scanDurationMs || 0) / 1000).toFixed(1) + ' detik');
     }
 
     function renderAll(data) {
       latestData = data;
       const s = data.state;
+      renderRadarBrief(data);
 
       const btn = document.getElementById('btn-scan');
       btn.disabled = !!data.isScanning;
@@ -692,13 +806,12 @@ function renderHtml() {
       // Alerts
       const aw = document.getElementById('alerts-wrap');
       if (s.alerts && s.alerts.length > 0) {
-        aw.innerHTML = s.alerts.map(a =>
-          '<div class="alert-box ' + a.severity + '"><span>🚨 [' + a.code + '] ' + a.message + '</span>' +
-          (a.wallet ? gmgnLink(a.wallet) : '') + '</div>'
-        ).join('');
+        const rank = { CRITICAL: 0, WARNING: 1, INFO: 2 };
+        const alerts = s.alerts.slice().sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3));
+        const banner = a => '<div class="alert-box ' + (a.severity === 'CRITICAL' ? 'CRITICAL' : 'WARNING') + '"><span>' + escapeHtml(a.message || a.code || 'Perubahan aktivitas terdeteksi') + '</span>' + (a.wallet ? gmgnLink(a.wallet) : '') + '</div>';
+        aw.innerHTML = alerts.slice(0, 3).map(banner).join('') + (alerts.length > 3 ? '<details><summary>' + (alerts.length - 3) + ' pemberitahuan lainnya</summary>' + alerts.slice(3).map(banner).join('') + '</details>' : '');
       } else {
-        aw.innerHTML = '<div class="alert-box OK">✅ Tidak ada anomali rotasi baru — Struktur aktif stabil: ' +
-          (s.summary.activeDev?.label || '-') + ' → GWMHifiB → ' + (s.summary.activeLead?.label || '-') + '</div>';
+        aw.innerHTML = '<div class="alert-box OK">Tidak ada alert rotasi baru pada snapshot terakhir.</div>';
       }
 
       // KPIs
@@ -707,22 +820,22 @@ function renderHtml() {
       const pr = s.summary.primaryRelayer || {};
       const bd = s.summary.bundlers || {};
       document.getElementById('kpi-grid').innerHTML =
-        '<div class="kpi"><div class="kpi-label">Active Dev (' + (ad.label || '-') + ')</div>' +
+        '<div class="kpi"><div class="kpi-label">Creator aktif (' + (ad.label || '-') + ')</div>' +
           '<div class="kpi-val mono">' + (ad.balanceSol ?? 0).toFixed(2) + ' SOL ' + fmtDelta(ad.deltaSol) + '</div>' +
           '<div class="kpi-sub">Launch 30m: <strong>' + (ad.launches30m ?? 0) + '</strong> (2h: ' + (ad.launches2h ?? 0) + ') · LP Pull 30m: ' + (ad.lpRemoves30m ?? 0) + '</div></div>' +
-        '<div class="kpi"><div class="kpi-label">Active Lead MM (F393sG5z)</div>' +
+        '<div class="kpi"><div class="kpi-label">Lead aktif (' + escapeHtml(shortAddr(al.addr)) + ')</div>' +
           '<div class="kpi-val mono">' + (al.balanceSol ?? 0).toFixed(2) + ' SOL ' + fmtDelta(al.deltaSol) + '</div>' +
           '<div class="kpi-sub">Aktivitas 30m: <strong>' + (al.txs30m ?? 0) + ' tx</strong> · Idle: ' + (al.idleMinutes ?? '-') + ' menit</div></div>' +
-        '<div class="kpi"><div class="kpi-label">Chokepoint Relayer (GWMHifiB)</div>' +
+        '<div class="kpi"><div class="kpi-label">Aliran relayer</div>' +
           '<div class="kpi-val mono">' + (pr.solFlow30m ?? 0).toFixed(1) + ' SOL <span style="font-size:0.8rem; color:var(--muted);">/ 30m</span></div>' +
           '<div class="kpi-sub">2h Flow: <strong>' + (pr.solFlow2h ?? 0).toFixed(1) + ' SOL</strong> · Tx 30m: ' + (pr.txs30m ?? 0) + '</div></div>' +
-        '<div class="kpi"><div class="kpi-label">Bundler Volume Army (2-SOL)</div>' +
-          '<div class="kpi-val mono">' + (bd.activeReadyCount ?? 0) + ' / ' + (bd.totalTracked ?? 0) + ' <span style="font-size:0.8rem; color:var(--muted);">siap</span></div>' +
-          '<div class="kpi-sub">Loaded ≥1.5 SOL: <strong>' + (bd.loaded2SolCount ?? 0) + '</strong> · Total Kas Army: ' + (bd.totalSol ?? 0) + ' SOL</div></div>';
+        '<div class="kpi"><div class="kpi-label">Bundler bersaldo ≥0.3 SOL</div>' +
+          '<div class="kpi-val mono">' + (bd.activeReadyCount ?? 0) + ' / ' + (bd.totalTracked ?? 0) + ' <span style="font-size:0.8rem; color:var(--muted);">wallet</span></div>' +
+          '<div class="kpi-sub">Loaded ≥1.5 SOL: <strong>' + (bd.loaded2SolCount ?? 0) + '</strong> · Total saldo: ' + (bd.totalSol ?? 0) + ' SOL</div></div>';
 
       // Tier 1: Devs (show recent gens 4..N prominently, collapse 1-3 cleanly)
       const devs = (s.devs || []).slice().reverse();
-      document.getElementById('tier-devs').innerHTML = devs.map(d => {
+      const renderDev = d => {
         const isActive = d.addr === ad.addr;
         const cls = isActive ? 'active-dev' : (d.status === 'DORMANT' ? 'dormant' : '');
         return '<div class="node-card ' + cls + '">' +
@@ -732,7 +845,11 @@ function renderHtml() {
             '<span>🚀 30m: ' + d.launches30m + '</span><span>⏱️ ' + (d.idleMinutes ?? '-') + 'm lalu</span></div>' +
           '<div class="node-note">' + (d.note || '') + '</div>' +
         '</div>';
-      }).join('');
+      };
+      document.getElementById('tier-devs').innerHTML = devs.filter(d => d.addr === ad.addr).map(renderDev).join('') || '<div class="quiet">Creator aktif belum teridentifikasi.</div>';
+      const otherDevs = devs.filter(d => d.addr !== ad.addr);
+      document.getElementById('tier-dev-history').innerHTML = otherDevs.map(renderDev).join('');
+      document.getElementById('dev-history-summary').textContent = 'Lihat ' + otherDevs.length + ' creator lainnya';
 
       document.getElementById('handoff-strip').innerHTML =
         '<strong style="color:#94a3b8;">Rantai Estafet Dev:</strong> ' +
@@ -772,7 +889,7 @@ function renderHtml() {
 
       // Tier 4: Bundlers
       document.getElementById('bundler-tier-title').textContent =
-        'TIER 4 · BUNDLER VOLUME ARMY (' + (bd.activeReadyCount ?? 0) + ' Siap / ' + (bd.totalTracked ?? 0) + ' Terlacak · Total ' + (bd.totalSol ?? 0) + ' SOL)';
+        '04 / Bundler · ' + (bd.activeReadyCount ?? 0) + ' bersaldo ≥0.3 SOL / ' + (bd.totalTracked ?? 0) + ' terlacak';
       renderBundlers(s.bundlers || []);
 
       // Recent Relayer Flows
@@ -790,7 +907,10 @@ function renderHtml() {
         : '<tr><td colspan="5" style="color:var(--muted); text-align:center;">Belum ada arus dana relayer.</td></tr>';
 
       // 30-Minute History Table
-      const hist = data.history || [];
+      const history = data.history || [];
+      const hist = history.slice(0, snapshotLimit);
+      document.getElementById('snapshot-count').textContent = hist.length + ' dari ' + history.length + ' snapshot';
+      document.getElementById('snapshot-more').hidden = hist.length >= history.length;
       document.getElementById('tbody-history').innerHTML = hist.length
         ? hist.map(h =>
             '<tr>' +
@@ -804,6 +924,8 @@ function renderHtml() {
             '</tr>'
           ).join('')
         : '<tr><td colspan="7" style="color:var(--muted); text-align:center;">Belum ada snapshot 30 menit.</td></tr>';
+      enhanceDashboardTables();
+      updateCountdown();
     }
 
     function getApiUrl(endpoint) {
@@ -815,9 +937,14 @@ function renderHtml() {
     async function fetchState() {
       try {
         const res = await fetch(getApiUrl('/api/state'));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        if (data.ok) renderAll(data);
+        if (!data.ok) throw new Error('Snapshot gagal dimuat');
+        radarConnected = true;
+        renderAll(data);
       } catch (e) {
+        radarConnected = false;
+        dashboardConnection('bad', 'Koneksi dashboard terputus. Snapshot terakhir tetap ditampilkan; mencoba kembali otomatis.');
         console.error('Fetch state failed:', e);
       }
     }
@@ -827,12 +954,16 @@ function renderHtml() {
       btn.disabled = true;
       btn.textContent = '⏳ Memulai Scan...';
       try {
-        await fetch(getApiUrl('/api/scan'), { method: 'POST' });
+        const response = await fetch(getApiUrl('/api/scan'), { method: 'POST' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
         setTimeout(fetchState, 2000);
         setTimeout(fetchState, 6000);
         setTimeout(fetchState, 11000);
       } catch (e) {
         btn.disabled = false;
+        btn.textContent = '🔄 Scan Sekarang';
+        radarConnected = false;
+        dashboardConnection('bad', 'Gagal memulai scan. Snapshot terakhir tetap ditampilkan; silakan coba kembali.');
       }
     }
 
@@ -841,7 +972,8 @@ function renderHtml() {
       const diff = Math.max(0, Math.floor((latestData.nextScheduledScanAt - Date.now()) / 1000));
       const m = String(Math.floor(diff / 60)).padStart(2, '0');
       const s = String(diff % 60).padStart(2, '0');
-      document.getElementById('countdown-pill').textContent = 'Next 30m scan: ' + m + ':' + s;
+      document.getElementById('countdown-pill').textContent = latestData.isScanning ? 'Scan sedang berjalan' : 'Scan berikutnya ' + m + ':' + s;
+      if (radarConnected && latestData.state) renderRadarConnection(latestData);
     }
 
     let latestTokenTimeline = null;
@@ -874,7 +1006,7 @@ function renderHtml() {
             const tag = t.source === 'REAL_TRADE' ? '⚡REAL ' + (t.pnlPercent >= 0 ? '+' : '') + t.pnlPercent + '%'
               : t.source === 'TRADE' ? (t.pnlPercent >= 0 ? '+' : '') + t.pnlPercent + '%'
               : '⛔' + (t.exitReason || 'REJ');
-            return '<option value="' + t.mint + '">' + t.symbol + ' (' + (t.timeWib || '').slice(11, 19) + ' · ' + tag + ')</option>';
+            return '<option value="' + t.mint + '">' + escapeHtml(t.symbol) + ' (' + (t.timeWib || '').slice(11, 19) + ' · ' + escapeHtml(tag) + ')</option>';
           }).join('');
         if (cur) sel.value = cur;
         if (!document.getElementById('token-mint-input').value && data.tokens.length > 0) {
@@ -895,7 +1027,7 @@ function renderHtml() {
       const statusEl = document.getElementById('token-timeline-status');
       btn.disabled = true;
       btn.textContent = '⏳ Scanning RPC...';
-      statusEl.innerHTML = '⏳ Mengambil histori on-chain Dev, Lead MM &amp; Bundlers untuk <span class="mono">' + shortAddr(mint) + '</span>...';
+      statusEl.innerHTML = '⏳ Mengambil histori on-chain Dev, Lead MM &amp; Bundlers untuk <span class="mono">' + escapeHtml(shortAddr(mint)) + '</span>...';
       try {
         const url = getApiUrl('/api/token-timeline?mint=' + encodeURIComponent(mint) + (forceRefresh ? '&refresh=1' : ''));
         const res = await fetch(url);
@@ -904,7 +1036,7 @@ function renderHtml() {
         latestTokenTimeline = data.timeline;
         renderTokenTimeline();
       } catch (e) {
-        statusEl.innerHTML = '<span style="color:var(--rose);">❌ Gagal analisa token: ' + (e.message || e) + '</span>';
+        statusEl.innerHTML = '<span style="color:var(--rose);">❌ Gagal analisa token: ' + escapeHtml(e.message || e) + '</span>';
       } finally {
         btn.disabled = false;
         btn.textContent = '🔍 Analisa Token';
@@ -934,7 +1066,7 @@ function renderHtml() {
       if (!t) return;
       const s = t.summary || {};
       const statusEl = document.getElementById('token-timeline-status');
-      statusEl.innerHTML = '✅ <strong>' + t.symbol + '</strong> (<span class="mono">' + shortAddr(t.mint) + '</span>) · Genesis: <span class="mono">' + t.t0Wib + '</span> · Durasi: <strong>' + t.durationSec + 's</strong> · Scan: ' + t.scanDurationMs + 'ms ' + (t.fromCache ? '(cache)' : '(live RPC)');
+      statusEl.innerHTML = '✅ <strong>' + escapeHtml(t.symbol) + '</strong> (<span class="mono">' + shortAddr(t.mint) + '</span>) · Genesis: <span class="mono">' + t.t0Wib + '</span> · Durasi: <strong>' + t.durationSec + 's</strong> · Scan: ' + t.scanDurationMs + 'ms ' + (t.fromCache ? '(cache)' : '(live RPC)');
 
       const kpiEl = document.getElementById('token-kpi-strip');
       kpiEl.style.display = 'grid';
@@ -988,7 +1120,7 @@ function renderHtml() {
               '<td class="mono">' + e.timeOnlyWib + '</td>' +
               '<td class="mono" style="color:var(--cyan);">+' + e.offsetSec + 's</td>' +
               '<td>' + roleBadge(e.role) + '</td>' +
-              '<td><span style="font-weight:600;">' + e.label + '</span> <span class="mono" style="color:var(--muted); font-size:0.75rem;">(' + shortAddr(e.wallet) + (isBot ? '' : ' · ' + e.walletTxCount + 'tx') + ')</span></td>' +
+              '<td><span style="font-weight:600;">' + escapeHtml(e.label) + '</span> <span class="mono" style="color:var(--muted); font-size:0.75rem;">(' + shortAddr(e.wallet) + (isBot ? '' : ' · ' + e.walletTxCount + 'tx') + ')</span></td>' +
               '<td>' + actionBadge(e.action) + '</td>' +
               '<td class="mono" style="color:' + solColor + '; font-weight:700;">' + solSign + e.solDelta.toFixed(solDecimals) + ' SOL</td>' +
               '<td class="mono" style="font-size:0.78rem;">' + tokStr + '</td>' +
@@ -996,6 +1128,7 @@ function renderHtml() {
             '</tr>';
           }).join('')
         : '<tr><td colspan="8" style="color:var(--muted); text-align:center;">Tidak ada event pada filter ini.</td></tr>';
+      enhanceDashboardTables();
     }
 
     fetchState();

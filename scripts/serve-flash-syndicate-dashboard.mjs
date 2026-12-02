@@ -1228,6 +1228,7 @@ function renderFullGoldenStyleDashboardHtml() {
     </div>
 
     <!-- Live Console -->
+    <details class="fold-panel" id="worker-console"><summary>Log aktivitas worker <small>Pesan terbaru dari proses trading</small></summary>
     <div class="history-card">
       <div class="history-header">
         <h2 style="font-size: 1.1rem; font-weight: 700; color: #f8fafc;">
