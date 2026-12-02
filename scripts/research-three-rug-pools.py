@@ -194,7 +194,7 @@ with (a.output/'comparison.csv').open('w',newline='')as f:
     columns=['symbol','mint','suppliedPool','mainPool','initialCreationWib','lifeFromInitialSec','lifeFromMainSec',
              'drainWib','withdrawnSol','earlyPartialCount','whaleInitialBuySolApprox','whaleTotalSellSolApprox',
              'whaleNetReductionPct','firstLargeSaleWib','firstLargeSaleSecondsBeforeDrain','paperPnlPercent']
-    w=csv.DictWriter(f,fieldnames=columns);w.writeheader()
+    w=csv.DictWriter(f,fieldnames=columns,lineterminator='\n');w.writeheader()
     for r in results:
         whale=r['whale'];large=whale['firstSaleGe10Sol']or{}
         w.writerow({k:r.get(k)for k in columns}|{'drainWib':r['drain']['timeWib'],'withdrawnSol':r['drain']['withdrawnSol'],

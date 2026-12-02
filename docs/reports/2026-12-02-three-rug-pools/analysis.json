@@ -5985,7 +5985,7 @@
   "provenance": {
     "input": "docs/reports/2026-12-02-three-rug-pools/input.json",
     "inputSha256": "1ad3c69313374d4eecb02097368d43c6d2f798bf67e1f2a2b486f5459ad959c6",
-    "scriptSha256": "2558642fa08c43992636311322bc04017fce167a9e394b2ae703adb08eec3079",
+    "scriptSha256": "b6e8583b34a1b0415de1d9d3ae23d5cb1e4c1e14ef1474e85d9097e4fd25159c",
     "sourceHashes": {
       "docs/reports/2026-12-01-lead-whale-audit/lead-whale-audit.json": "4309b9b74dd7c2f280088fb3fc16141426fc6a50b839edca4c24c4615b8c5432",
       "docs/reports/2026-12-01-lead-whale-audit/paper-price-snapshot.json": "53484e3636693e7bfbe1f0fbe787e4bc89124ffe507da751c77a66368c3b81ad",
