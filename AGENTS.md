@@ -41,7 +41,14 @@ Setiap AI Agent (Hermes, Claude, Antigravity, dsb.) yang bekerja pada repositori
 
 ## 🧠 Standing Adaptive Supervisor Rules (Lane 5 — `/x`)
 
-**Prinsip Utama:** Tidak ada parameter permanen yang kaku. Seluruh aturan keluar (`tpPercent`, `trailingTriggerPercent`, `trailingDistancePercent`, `hardTimeoutSeconds`, `maxPoolAgeSeconds`, `stopLossPercent`, `wsGateMaxPoolAgeSeconds`) **WAJIB menyesuaikan kondisi live** tiap 15 menit (serta otomatis pasca-trade/pasca-shadow via `auto-promote`) berdasarkan `rollingBacktest` (Equal-Weight 12 Trade + `POST_EXIT_SHADOW`).
+**Prinsip Utama:** Tidak ada parameter permanen yang kaku. Seluruh aturan keluar (`tpPercent`, `trailingTriggerPercent`, `trailingDistancePercent`, `hardTimeoutSeconds`, `maxPoolAgeSeconds`, `stopLossPercent`, `wsGateMaxPoolAgeSeconds`) **WAJIB menyesuaikan kondisi live** tiap 15 menit (serta otomatis pasca-trade/pasca-shadow via `auto-promote`) berdasarkan `rollingBacktest` (Equal-Weight maksimal 6 token + `POST_EXIT_SHADOW`).
+
+### Sampel Evaluasi (Disetujui User 3 Desember 2026)
+- Evaluasi tetap tiap 15 menit dan auto-promote pasca-event.
+- Gunakan maksimal 6 token Adaptive unik terbaru yang entry dalam 2 jam terakhir (waktu review sebagai acuan).
+- Jika hanya ada 1–5 histori valid dalam 2 jam, gunakan yang tersedia; jangan tambah histori lama.
+- Hanya jika rentang 2 jam kosong, gunakan maksimal 6 histori valid terakhir lintas waktu agar bot bisa mengevaluasi setelah lama tidak aktif.
+- Seluruh arsip dan shadow tetap disimpan. Batas ini hanya untuk sampel optimasi; bootstrap state simbol/pasca-rug tetap membaca histori lengkap.
 
 ### 1. Hard Guardrails (NEVER BREAK)
 - **ALWAYS:** `pauseEntries: false`, `allowNoDevStale: false`, `allowModeA: true`, `allowModeB: false`, `enableStall4sGuard: false`, `ignorePartialRemoveMinSol: 15`, `zeroLagMinBundlerDumpUsd: 1000`.
@@ -61,11 +68,11 @@ Setiap AI Agent (Hermes, Claude, Antigravity, dsb.) yang bekerja pada repositori
 - Sampel harga berlanjut ke `shadow-prices/*.jsonl`; checkpoint `shadow-active-state.json` dipulihkan setelah restart. Snapshot WS tetap berselang minimal 2 detik, bukan arsip semua frame websocket mentah.
 
 ### 2. Aturan Pemilihan Dinamis (Top 5 Kandidat Backtest — Bebas dari Preset Kaku)
-Jalankan `node scripts/adaptive-lane-helper.mjs report`. Mesin backtest otomatis menggabungkan histori **in-trade + `POST_EXIT_SHADOW` (hingga pool mati atau Dev/Lead masuk mint lain; quote tiap 10s)** pada 12 trade bersih terakhir dan melakukan *grid search* dinamis untuk menghasilkan **`rollingBacktest.top5Candidates`** (5 kombinasi parameter dengan keuntungan terbesar):
+Jalankan `node scripts/adaptive-lane-helper.mjs report`. Mesin backtest otomatis menggabungkan histori **in-trade + `POST_EXIT_SHADOW` (hingga pool mati atau Dev/Lead masuk mint lain; quote tiap 10s)** pada maksimal 6 token bersih terbaru dalam 2 jam dan melakukan *grid search* dinamis untuk menghasilkan **`rollingBacktest.top5Candidates`** (5 kombinasi parameter dengan keuntungan terbesar):
 
 1. **Utama (Default):** Langsung gunakan **Kandidat #1 (`rollingBacktest.top5Candidates[0]` / `recommendedRegime` & `recommendedParams`)** — karena sudah merupakan kombinasi `TP`, `Trailing`, `Timeout`, `Cap`, dan `SL` dengan total profit tertinggi pada data live + shadow terbaru.
 2. **Safety Check Rugpull (`rugsUnder220s >= 2`):**
-   - Jika Kandidat #1 menghasilkan `rugs === 0` pada simulasi 12-trade tersebut $\rightarrow$ **tetap pakai Kandidat #1**.
+   - Jika Kandidat #1 menghasilkan `rugs === 0` pada simulasi sampel tersebut $\rightarrow$ **tetap pakai Kandidat #1**.
    - Jika Kandidat #1 menelan `rugs > 0` atau menahan terlalu lama (`hardTimeoutSeconds > 240`) saat live baru saja terkena rug `< 220s` $\rightarrow$ pilih kandidat tertinggi di `top5Candidates` (#2..#5) yang `rugs === 0` atau paling aman.
 3. **Auto-Promote Pasca-Trade:** `run-flash-syndicate.ts` otomatis memanggil `node scripts/adaptive-lane-helper.mjs auto-promote` setiap kali trade Lane 5 selesai atau `POST_EXIT_SHADOW` selesai, sehingga *next trade* langsung memakai pemenang terbaru tanpa harus menunggu menit ke-15.
 4. **Penyesuaian Forensik Live:** Jangan terpaku pada nama preset lama (`SHORT_CYCLE`, `DEFENSIVE`, `SCALP`, `EXTENDED`); selalu terapkan angka persis dari pemenang `top5Candidates` yang paling sesuai kondisi *on-chain* saat ini.
@@ -78,7 +85,7 @@ Jalankan `node scripts/adaptive-lane-helper.mjs report`. Mesin backtest otomatis
 1. **Crawl:** Jalankan `node scripts/syndicate-hierarchy-scanner.mjs --once`
 2. **Collect & Dynamic Grid Backtest:** Jalankan `node scripts/adaptive-lane-helper.mjs report`
 3. **Analyze:** Cek:
-   - `rollingBacktest.top5Candidates` (Top 5 kandidat profit tertinggi + `recommendedRegime`, `recommendedParams`, `rugsUnder220s`, `decoyMismatchLast12`)
+   - `rollingBacktest.top5Candidates` (Top 5 kandidat profit tertinggi + `recommendedRegime`, `recommendedParams`, `rugsUnder220s`, `decoyMismatchSample`)
    - `deepPatternForensics` (`shiftFlags`, `activeDexes`, `activeTokensLiveDex`, `activityLogSignals.poolTooOld`, `exWhaleRecentInjectionsWib`)
    - `postExitShadowSummary` & `rejectedLast60m`
 4. **Apply Policy (Tanpa Konfirmasi User — KHUSUS Parameter Policy):**
@@ -87,10 +94,10 @@ Jalankan `node scripts/adaptive-lane-helper.mjs report`. Mesin backtest otomatis
    node scripts/adaptive-lane-helper.mjs apply '{"regime":"<LABEL_KANDIDAT>","tpPercent":<TP>,"trailingTriggerPercent":<TRIG>,"trailingDistancePercent":<DIST>,"hardTimeoutSeconds":<TO>,"maxPoolAgeSeconds":<CAP>,"stopLossPercent":<SL>,"wsGateMaxPoolAgeSeconds":<GATE>,"allowNoDevStale":false,"allowModeA":true,"allowModeB":false,"enableStall4sGuard":false,"pauseEntries":false,"zeroLagMinBundlerDumpUsd":1000,"ignorePartialRemoveMinSol":15,"reason":"...","planSummary":"..."}'
    ```
    - **🚫 DILARANG AUTO-PATCH KODE DI SIKLUS 15 MENIT:** AI Supervisor rutin tiap 15 menit **hanya boleh** memperbarui parameter policy (`flash-adaptive-policy.json` via `apply`), **DILARANG mengedit file kode produksi (`.ts`/`.mjs`) atau me-restart service secara otonom**.
-   - Jika `deepPatternForensics`, log error, atau `decoyMismatchLast12` menunjukkan dugaan bug / DEX baru / anomali wallet, **cukup catat dan laporkan jelas ke user** (beserta bukti log singkatnya) agar user dapat meninjau atau meminta perbaikan secara terpisah.
+   - Jika `deepPatternForensics`, log error, atau `decoyMismatchSample` menunjukkan dugaan bug / DEX baru / anomali wallet, **cukup catat dan laporkan jelas ke user** (beserta bukti log singkatnya) agar user dapat meninjau atau meminta perbaikan secara terpisah.
 5. **Report ke User (Bahasa Indonesia Sederhana & Mudah Dibaca):**
    Gunakan bahasa sehari-hari yang ringkas dan **hindari istilah/kode teknis mentah** (seperti nama flag JSON, `DYN_TOP1_...`, `zeroLagMin...`, dsb.) kecuali ada masalah. Wajib ikuti struktur rapi 4 bagian ini:
    - **(1) Kondisi Lapangan & Aktivitas 15m:** Status shift, saldo Dev aktif, jumlah & total SOL bundler siap, ringkasan singkat trade/jebakan 15m terakhir, serta ringkasan shadow.
-   - **(2) Top 5 Kandidat Rumus (12 Trade Terakhir):** Tabel 5 baris rapi dengan kolom `Rank | Take Profit | Trailing | Timeout | Stop Loss | Profit 12T | Menang / Rug | Status (⭐ DIPAKAI)`.
+   - **(2) Top 5 Kandidat Rumus (Maksimal 6 Token):** Tabel 5 baris rapi dengan kolom `Rank | Take Profit | Trailing | Timeout | Stop Loss | Profit sampel | Menang / Rug | Status (⭐ DIPAKAI)`.
    - **(3) Perbandingan Performa Lane:** Tabel kecil membandingkan `Lane 1`, `Lane 4`, dan `Lane 5` (`15m Terakhir`, `Total Profit`, `Menang / Rug`).
    - **(4) Rumus Aktif Untuk Next Trade & Alasan:** Tampilkan aturan angka mudah dibaca (`TP`, `Trailing`, `Timeout`, `Stop Loss`, `Gate`), alasan singkat 1–2 kalimat, dan cukup tulis `Guardrails aman ✓` (tanpa mengulang daftar flag tiap iterasi).

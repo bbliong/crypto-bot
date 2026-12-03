@@ -76,3 +76,7 @@ post-exit watches rather than finalizing them.
 The multi-lane state exposes `shadowMonitoring` with the cadence, active mints,
 WS/AMM sample counts and LP-removal flags. This update changes monitoring only;
 entry/exit trading guardrails and the 90/60-second Adaptive guards still apply.
+
+## Sampel evaluasi: maksimal 6 token / 2 jam
+
+Disetujui user 3 Desember 2026. Evaluasi 15 menit dan auto-promote menggunakan maksimal 6 token Adaptive unik terbaru berdasarkan waktu entry dalam 2 jam terakhir. Jika hanya ada 3 histori valid, pakai 3; tidak diisi dengan histori lama. Jika rentang 2 jam kosong, fallback ke maksimal 6 histori valid terakhir lintas waktu. Semua data tetap disimpan, dan bootstrap state pengaman tetap memakai histori lengkap. Metadata sampel tercatat pada `rollingBacktest.historySelection` serta `evaluationHistory` pada policy/history hasil auto-promote.

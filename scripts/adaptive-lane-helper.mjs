@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { getSolanaRpcUrl } from './solana-rpc-config.mjs';
 import { buildFullTradeTimeline, simulatePolicyOnTrades } from './flash-adaptive-simulation.mjs';
 import { storedFlashTrades, guardConfig, bootstrapGuardState } from './flash-adaptive-guards.mjs';
+import { selectAdaptiveHistory } from './flash-adaptive-history.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const FLASH_DIR = join(ROOT, 'data', 'follower-flash');
@@ -240,14 +241,14 @@ function isDecoyMismatchTrade(t) {
 }
 
 function computeRollingBacktest(trades, allShadows, postShadowsLast10) {
-  const l5All = trades.filter((t) => t.laneId === 'lane5');
-  const last12Raw = l5All.slice(-12);
-  const decoyMismatchLast12 = last12Raw.filter(isDecoyMismatchTrade).length;
-  const cleanRecent = l5All.filter((t) => !isDecoyMismatchTrade(t)).slice(-12);
-
-  if (!cleanRecent.length) return { count: 0 };
-
   const history = storedFlashTrades(FLASH_DIR).filter(t => t.laneId === 'lane5');
+  const nowMs = Date.now();
+  const rawSample = selectAdaptiveHistory(history, { nowMs }).selected;
+  const decoyMismatchSample = rawSample.filter(isDecoyMismatchTrade).length;
+  const { selected: cleanRecent, historySelection } = selectAdaptiveHistory(history, {
+    nowMs, eligible: t => !isDecoyMismatchTrade(t),
+  });
+  if (!cleanRecent.length) return { count: 0, sampleSizeClean: 0, historySelection };
   const firstEntry = cleanRecent[0].entryTime;
   const lastEntry = cleanRecent.at(-1).entryTime;
   const prefix = history.filter(t => t.entryTime < firstEntry);
@@ -341,22 +342,25 @@ function computeRollingBacktest(trades, allShadows, postShadowsLast10) {
     EXTENDED_RUNNER: simulate({ tp: 150, trailTrig: 0, trailDist: 0, maxHold: 295, maxPoolAge: 315, sl: -25 }),
   };
 
-  const shadowOver120 = postShadowsLast10.filter((r) => Number(r.peakGainPct || 0) >= 120 && (r.removedAtSec == null || r.removedAtSec >= 300)).length;
+  const sampleMints = new Set(cleanRecent.map(t => t.mint));
+  const shadowOver120 = allShadows.filter((r) => sampleMints.has(r.mint) && Number(r.peakGainPct || 0) >= 120 && (r.removedAtSec == null || r.removedAtSec >= 300)).length;
   const { selected: promoted, reason: promotedReason } = selectPromotedCandidate(top5Candidates, rugsUnder220s);
 
   return {
     timelineMode: 'IN_TRADE_PLUS_POST_EXIT_SHADOW_GUARDED',
     guardConfig: simulationContext.guardConfig,
-    evaluatorVersion: 2,
+    evaluatorVersion: 3,
+    historySelection,
     sampleSizeClean: cleanRecent.length,
     matchedShadowCount,
-    decoyMismatchLast12,
+    decoyMismatchSample,
+    decoyMismatchLast12: decoyMismatchSample, // Compatibility alias; sample is now <=6 tokens.
     rugsUnder220s,
     reached100Pct,
     medianPeakPct,
     shadowSurvivedOver120Count: shadowOver120,
-    recommendedRegime: promoted.label,
-    recommendedParams: promoted.params,
+    recommendedRegime: promoted?.label ?? null,
+    recommendedParams: promoted?.params ?? null,
     promotedSelectionReason: promotedReason,
     top5Candidates,
     legacyPresets,
@@ -365,7 +369,7 @@ function computeRollingBacktest(trades, allShadows, postShadowsLast10) {
 
 /**
  * Pilih kandidat ter-promote dari Top-5 berdasarkan rule AGENTS.md:
- * default #1 (profit 12-trade terbesar), dengan safety check jika baru terjadi >=2 rug <220s.
+ * default #1 (profit sampel <=6 token terbesar), dengan safety check >=2 rug <220s.
  */
 function selectPromotedCandidate(top5Candidates, rugsUnder220s) {
   const best = top5Candidates[0];
@@ -415,6 +419,7 @@ function applyPolicyUpdate(payload) {
     hardTimeoutSeconds: next.hardTimeoutSeconds,
     maxPoolAgeSeconds: next.maxPoolAgeSeconds,
     stopLossPercent: next.stopLossPercent,
+    evaluationHistory: next.evaluationHistory,
     reason: next.reason,
     planSummary: next.planSummary,
   }) + '\n', 'utf8');
@@ -584,12 +589,13 @@ if (cmd === 'report') {
     pauseEntries: false,
     zeroLagMinBundlerDumpUsd: 1000,
     ignorePartialRemoveMinSol: 15,
+    evaluationHistory: rb.historySelection,
     updatedBy: `Auto-Promote (${triggerLabel})`,
-    reason: `Auto-Promote pasca-event [${triggerLabel}]: ${winner.label} (${winner.sumPct >= 0 ? '+' : ''}${winner.sumPct}%, ${winner.wins}W/${winner.rugs}R, ${rb.promotedSelectionReason}).`,
-    planSummary: `⚡ Auto-Promote [${triggerLabel}]: TP +${p.tpPercent}% · ${trailTxt} · TO ${p.hardTimeoutSeconds}s · SL ${p.stopLossPercent}% (${winner.sumPct >= 0 ? '+' : ''}${winner.sumPct}%, ${winner.wins}W/${winner.rugs}R).`,
+    reason: `Auto-Promote [${triggerLabel}] ${rb.sampleSizeClean}/6 token; ${rb.historySelection.fallbackUsed ? 'fallback histori terakhir karena 2 jam kosong' : 'rentang 2 jam'}: ${winner.label} (${winner.sumPct >= 0 ? '+' : ''}${winner.sumPct}%, ${winner.wins}W/${winner.rugs}R, ${rb.promotedSelectionReason}).`,
+    planSummary: `⚡ Auto-Promote [${triggerLabel}] · ${rb.sampleSizeClean}/6 token (${rb.historySelection.fallbackUsed ? 'fallback lama' : '2 jam'}): TP +${p.tpPercent}% · ${trailTxt} · TO ${p.hardTimeoutSeconds}s · SL ${p.stopLossPercent}% (${winner.sumPct >= 0 ? '+' : ''}${winner.sumPct}%, ${winner.wins}W/${winner.rugs}R).`,
   };
   if (dryRun) {
-    console.log(JSON.stringify({ dryRun: true, selected: winner, promotionReason: rb.promotedSelectionReason, payload }, null, 2));
+    console.log(JSON.stringify({ dryRun: true, historySelection: rb.historySelection, selected: winner, promotionReason: rb.promotedSelectionReason, payload }, null, 2));
   } else {
     const next = applyPolicyUpdate(payload);
     console.log(`✅ Auto-Promoted [${triggerLabel}]: ${next.regime} (${winner.sumPct >= 0 ? '+' : ''}${winner.sumPct}%, ${winner.wins}W/${winner.rugs}R) | ${next.updatedAtWib}`);
