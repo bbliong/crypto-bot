@@ -1,12 +1,41 @@
+import { createHash } from 'node:crypto';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { getMint, getTransferFeeConfig, NATIVE_MINT } from '@solana/spl-token';
 import { OnlinePumpAmmSdk, PUMP_AMM_PROGRAM_ID, buyQuoteInput, sellBaseInput } from '@pump-fun/pump-swap-sdk';
 import BN from 'bn.js';
+import bs58 from 'bs58';
 import { effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
 
 // Paper sensitivity only. Keep pricing from the SDK and account for a 1% worse
 // token fill and a 1% worse SOL fill as an approximate two-leg haircut.
 export const PAPER_STRESS_PROCEEDS_MULTIPLIER = .99 ** 2;
+const CREATE_POOL_DISCRIMINATOR = createHash('sha256').update('global:create_pool').digest().subarray(0, 8);
+
+export async function readPumpSwapPoolBirth(rpcUrl, poolAddress) {
+  const pool = new PublicKey(poolAddress);
+  const connection = new Connection(rpcUrl, {
+    commitment: 'confirmed',
+    disableRetryOnRateLimit: true,
+    fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(2000) }),
+  });
+  const recent = await connection.getSignaturesForAddress(pool, { limit: 500 });
+  const earlier = recent.length === 500
+    ? await connection.getSignaturesForAddress(pool, { limit: 500, before: recent.at(-1).signature })
+    : [];
+  if (earlier.length === 500) return null;
+  const first = (earlier.length ? earlier : recent).filter(row => !row.err).at(-1);
+  if (!first?.blockTime) return null;
+
+  const tx = await connection.getParsedTransaction(first.signature, { maxSupportedTransactionVersion: 0 });
+  const instructions = [
+    ...(tx?.transaction.message.instructions ?? []),
+    ...(tx?.meta?.innerInstructions ?? []).flatMap(group => group.instructions),
+  ];
+  const createsExactPool = instructions.some(ix => !('parsed' in ix) &&
+    ix.programId.equals(PUMP_AMM_PROGRAM_ID) && ix.accounts[0]?.equals(pool) &&
+    Buffer.from(bs58.decode(ix.data)).subarray(0, 8).equals(CREATE_POOL_DISCRIMINATOR));
+  return createsExactPool ? { createdAtMs: first.blockTime * 1000, signature: first.signature } : null;
+}
 
 export function preEntryDump(samples, pool, entryAtMs) {
   let peak;
@@ -143,7 +172,10 @@ export class FlashPumpSwapPaper {
     const requestedAtMs = Date.now();
     const { mint, id, symbol } = audit;
     const pool = tracker?.pumpSwapPoolAddress;
-    const mark = (phase, fields = {}) => this.record({ id, mint, symbol, pool, phase, atMs: Date.now(), ...fields });
+    const mark = (phase, fields = {}) => {
+      this.record({ id, mint, symbol, pool, phase, atMs: Date.now(),
+        ...(audit.scenario ? { scenario: audit.scenario } : {}), ...fields });
+    };
     if (!pool) return mark('DIRECT_BUY_UNAVAILABLE', { reason: 'NO_KNOWN_PUMPSWAP_POOL' });
     if (this.positions.size >= 4) return mark('DIRECT_BUY_UNAVAILABLE', { reason: 'PAPER_MONITOR_LIMIT' });
     mark('DIRECT_BUY_REQUESTED', { requestedAtMs });
@@ -165,7 +197,7 @@ export class FlashPumpSwapPaper {
       const entryPriceSol = (inLamports / 1e9) / (Number(amount) / 10 ** state.decimals);
       const samples = [...(this.pre.get(mint)?.samples || []), state].sort((a, b) => a.atMs - b.atMs);
       const dump = preEntryDump(samples, pool, entryAtMs);
-      const recovery = dump && dump.targetSol > entryPriceSol ? dump : null;
+      const recovery = !audit.scenario && dump && dump.targetSol > entryPriceSol ? dump : null;
       const modeledFeeSol = .000005 + Math.max(0, Number(priorityFeeSol) || 0);
       const position = {
         id, mint, pool, amount, entryAtMs, entryPriceSol, solUsd, inLamports, stakeUsd, guard,
@@ -182,6 +214,7 @@ export class FlashPumpSwapPaper {
       position.timer = setInterval(() => void this.tick(position), 2000);
       position.timer.unref();
       this.positions.set(id, position);
+      return entryAtMs;
     } catch (error) {
       mark('DIRECT_BUY_UNAVAILABLE', { reason: error?.message || String(error) });
     }

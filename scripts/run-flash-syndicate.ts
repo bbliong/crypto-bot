@@ -15,7 +15,7 @@ import { AdaptiveGuardStore, assignEntryGuard, effectiveHoldSeconds, holdExitRea
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason, poolEntryAgeBlockReason } from './flash-adaptive-entry-wait.mjs';
 import { DUMP_RECOVERY_EXIT, dumpRecoveryForEntry } from './flash-dump-recovery.mjs';
 import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
-import { createPumpSwapReader, FlashPumpSwapPaper, PAPER_STRESS_PROCEEDS_MULTIPLIER } from './flash-pumpswap-paper.mjs';
+import { createPumpSwapReader, FlashPumpSwapPaper, PAPER_STRESS_PROCEEDS_MULTIPLIER, readPumpSwapPoolBirth } from './flash-pumpswap-paper.mjs';
 import { SHADOW_AMM_POLL_MS, POST_EXIT_SHADOW, shouldStartPostExitShadow, shadowRotationMatches, shadowEntryFromTransaction, appendShadowPrice, shadowPriceHistory, saveShadowCheckpoint, loadShadowCheckpoint } from './flash-shadow-lifecycle.mjs';
 
 export interface FlashLaneDefinition {
@@ -68,6 +68,7 @@ interface AdaptiveEntryWaitAudit {
   phase?: string;
   cancelledFromPhase?: string;
   reason?: string;
+  scenario?: 'PUMPSWAP_POOL_AGE';
   ageAtRejection?: { originAtMs?: number; observedAgeSeconds: number | null; gateSeconds: number; maxPoolAgeSeconds: number };
   waitStartedAtMs?: number;
   waitCompletedAtMs?: number;
@@ -797,6 +798,7 @@ export class FlashSyndicateRunner {
     if (this.settings.dryRun) {
       this.logActivity('📊 [ADAPTIVE PAPER COMPARISON ACTIVE] GMGN vs quote PumpSwap via RPC. Audit: adaptive-paper-comparison.jsonl', 'lane5');
       this.logActivity(`🛡️ [${DUMP_RECOVERY_EXIT} ACTIVE] Lane 5 paper · drop >20% dalam 60s sebelum entry · exit saat quote SELL mencapai target`, 'lane5');
+      this.logActivity('📊 [PUMPSWAP POOL AGE PAPER ACTIVE] Pembanding untuk entry yang batal karena umur. Audit: adaptive-pool-age-paper.jsonl', 'lane5');
     }
 
     if (this.guardStore.config.enabled) {
@@ -3263,10 +3265,11 @@ export class FlashSyndicateRunner {
     }
   }
 
-  private adaptiveWaitBlockReason(audit: AdaptiveEntryWaitAudit, poolMode: 'MODE_A' | 'MODE_B', classification: string): string | undefined {
+  private adaptiveWaitBlockReason(audit: AdaptiveEntryWaitAudit, poolMode: 'MODE_A' | 'MODE_B',
+    classification: string, comparisonOriginAtMs?: number): string | undefined {
     if (audit.phase === 'CANCELLED') return audit.reason || 'CANCELLED';
     const tracker = this.wsPoolTrackers.get(audit.mint);
-    const originAtMs = tracker?.poolCreatedAtMs;
+    const originAtMs = comparisonOriginAtMs ?? tracker?.poolCreatedAtMs;
     const poolAgeSeconds = originAtMs ? (Date.now() - originAtMs) / 1000 : NaN;
     const gateSeconds = Math.max(35, Math.min(180, Number(this.adaptivePolicy.wsGateMaxPoolAgeSeconds) || 35));
     const maxPoolAgeSeconds = this.adaptivePolicy.maxPoolAgeSeconds;
@@ -3306,8 +3309,80 @@ export class FlashSyndicateRunner {
 
   private recordAdaptivePaper(event: object): void {
     try {
-      appendFileSync(join(this.dataDir, 'adaptive-paper-comparison.jsonl'), JSON.stringify(event) + '\n', 'utf8');
+      const file = 'scenario' in event && event.scenario === 'PUMPSWAP_POOL_AGE'
+        ? 'adaptive-pool-age-paper.jsonl' : 'adaptive-paper-comparison.jsonl';
+      appendFileSync(join(this.dataDir, file), JSON.stringify(event) + '\n', 'utf8');
     } catch {}
+  }
+
+  private async revalidateAdaptiveEntry(mint: string, classification: string): Promise<string | undefined> {
+    const tracker = this.wsPoolTrackers.get(mint);
+    if (!tracker) return 'WS_TRACKER_UNAVAILABLE';
+    const security = await this.checkTokenSecurityOnce(mint, tracker);
+    if (!security.safe) return security.reason || 'SECURITY_RECHECK_FAILED';
+    if (tracker.addBuySol >= 8 && tracker.uniqueBuyers.size >= 18 && tracker.addBuySol - tracker.addSellSol >= 3) return;
+    // GMGN can lag on migrations even after the original graduation gate passed.
+    if (classification.includes('PUMPSWAP MIGRATED') && (await this.fetchLivePumpSwapStats(mint))?.live) return;
+    return 'BUNDLER_WAVE_NO_LONGER_CONFIRMED';
+  }
+
+  private loadPumpSwapPoolBirth(pool: string) {
+    return readPumpSwapPoolBirth(getSolanaRpcUrl(), pool);
+  }
+
+  private async comparePumpSwapPoolAge(control: AdaptiveEntryWaitAudit, poolMode: 'MODE_A' | 'MODE_B',
+    classification: string): Promise<void> {
+    const paper = this.pumpSwapPaper;
+    const oldAge = control.ageAtRejection;
+    if (!this.isRunning || !this.settings.dryRun || !paper || !oldAge ||
+        !['ADAPTIVE_POOL_AGE_CAP', 'WS_GATE_AGE_LIMIT'].includes(control.reason || '')) return;
+
+    const { mint, symbol, rulesPassedAtMs, delayMs } = control;
+    const tracker = this.wsPoolTrackers.get(mint);
+    const pool = tracker?.pumpSwapPoolAddress;
+    const audit: AdaptiveEntryWaitAudit = {
+      id: `${control.id}:pool-age`, mint, symbol, rulesPassedAtMs, delayMs, scenario: 'PUMPSWAP_POOL_AGE',
+    };
+    const context = { controlId: control.id, controlReason: control.reason,
+      controlAgeAtRejection: oldAge, controlRecordedAtMs: control.recordedAtMs, pool };
+    const unavailable = (reason: string) => this.recordAdaptivePaper({
+      ...audit, ...context, phase: 'POOL_CLOCK_UNAVAILABLE', reason, recordedAtMs: Date.now(),
+    });
+    if (!tracker || !pool) return unavailable('NO_KNOWN_PUMPSWAP_POOL');
+
+    let birth;
+    try {
+      birth = await this.loadPumpSwapPoolBirth(pool);
+    } catch {
+      return unavailable('POOL_BIRTH_RPC_ERROR');
+    }
+    if (!birth || birth.createdAtMs > rulesPassedAtMs) return unavailable('POOL_CREATE_NOT_VERIFIED');
+    if (birth.createdAtMs <= (oldAge.originAtMs ?? tracker.poolCreatedAtMs)) return unavailable('SAME_OR_OLDER_POOL_CLOCK');
+
+    const check = () => {
+      if (!this.settings.dryRun) return 'PAPER_MODE_DISABLED';
+      if (this.wsPoolTrackers.get(mint)?.pumpSwapPoolAddress !== pool) return 'POOL_CHANGED';
+      return this.adaptiveWaitBlockReason(audit, poolMode, classification, birth.createdAtMs);
+    };
+    await runAdaptiveEntryWait({
+      audit, check,
+      record: (event: AdaptiveEntryWaitAudit) => this.recordAdaptivePaper({ ...event, ...context,
+        actualPoolCreatedAtMs: birth.createdAtMs, createPoolSignature: birth.signature }),
+      revalidate: () => this.revalidateAdaptiveEntry(mint, classification),
+      enter: async () => {
+        const entryAtMs = await paper.enter({
+          audit, check, tracker: { ...tracker, poolCreatedAtMs: birth.createdAtMs },
+          stakeUsd: this.settings.stakeUsd || 5,
+          guard: assignEntryGuard(structuredClone(this.guardStore.state),
+            { mint, symbol, entryTime: Date.now() }, this.guardStore.config),
+          priorityFeeSol: this.settings.priorityFeeSol,
+        });
+        if (!entryAtMs) return false;
+        audit.enteredAtMs = entryAtMs;
+        audit.signalToEntryMs = entryAtMs - rulesPassedAtMs;
+        return true;
+      },
+    });
   }
 
   private async armDumpRecovery(pos: FlashPosition, quoteAtMs: number): Promise<void> {
@@ -3359,19 +3434,7 @@ export class FlashSyndicateRunner {
       tasks.push(runAdaptiveEntryWait({
         audit, check,
         record: (event: AdaptiveEntryWaitAudit) => this.recordAdaptiveEntryWait(event),
-        revalidate: async () => {
-          const tracker = this.wsPoolTrackers.get(mint)!;
-          const security = await this.checkTokenSecurityOnce(mint, tracker);
-          if (!security.safe) return security.reason || 'SECURITY_RECHECK_FAILED';
-          if (tracker.addBuySol >= 8 && tracker.uniqueBuyers.size >= 18 && tracker.addBuySol - tracker.addSellSol >= 3) return undefined;
-          // Preserve the original graduation path for multi-pool tokens whose
-          // GMGN WS feed lags behind PumpSwap; recheck that path with fresh data.
-          if (classification.includes('PUMPSWAP MIGRATED')) {
-            const stats = await this.fetchLivePumpSwapStats(mint);
-            if (stats?.live) return undefined;
-          }
-          return 'BUNDLER_WAVE_NO_LONGER_CONFIRMED';
-        },
+        revalidate: () => this.revalidateAdaptiveEntry(mint, classification),
         enter: async (_wait: AdaptiveEntryWaitAudit, emit: (phase: string, reason?: string) => void) => {
           const directTracker = this.wsPoolTrackers.get(mint);
           const comparison = this.settings.dryRun && this.pumpSwapPaper
@@ -3393,10 +3456,11 @@ export class FlashSyndicateRunner {
           if (gmgnResult.status === 'rejected') throw gmgnResult.reason;
           return audit.enteredAtMs !== undefined;
         },
-      }).finally(() => {
-        this.pendingAdaptiveEntries.delete(mint);
-        this.persistMultiLaneState();
-      }));
+      }).then(() => this.comparePumpSwapPoolAge(audit, poolMode, classification))
+        .finally(() => {
+          this.pendingAdaptiveEntries.delete(mint);
+          this.persistMultiLaneState();
+        }));
     }
     if (fixed.length) tasks.push(this.executeQuotedEntry(mint, symbol, delaySec, waitedSeconds,
       classification, tokenName, poolCreatedAtMs, poolMode, fixed));

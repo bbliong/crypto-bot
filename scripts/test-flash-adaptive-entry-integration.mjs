@@ -42,7 +42,8 @@ function fixture(t, quoteHook) {
   const enter = (targets = ['lane1', 'lane2', 'lane3', 'lane4', 'lane5']) =>
     runner.executeParallelEntry('TEST_MINT', 'TEST', 8, 8, '⚡ WS CONFIRMED (+8s)', 'Test token', tracker.poolCreatedAtMs, 'MODE_A', targets);
   const audit = () => readFileSync(join(dataDir, 'adaptive-entry-waits.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
-  return { runner, tracker, quotes, enter, audit };
+  const agePaper = () => readFileSync(join(dataDir, 'adaptive-pool-age-paper.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  return { runner, tracker, quotes, enter, audit, agePaper };
 }
 
 test('fixed lanes buy immediately; Adaptive buys at least 10 seconds later using a fresh route', async t => {
@@ -172,6 +173,46 @@ test('a real order selected on Lane 5 is submitted only after the wait and fresh
   t.mock.timers.tick(10_000); await flush(); await task;
   assert.equal(orders, 1);
   assert.equal(f.runner.lanes.lane5.openPosition.entryPriceUsd, 0.2);
+});
+
+test('a younger verified PumpSwap pool gets a paper quote without opening the main lane', async t => {
+  const f = fixture(t);
+  f.tracker.poolCreatedAtMs = START - 90_000;
+  f.runner.adaptivePolicy.maxPoolAgeSeconds = 100;
+  const exactPoolCreatedAtMs = START - 75_000;
+  f.runner.loadPumpSwapPoolBirth = async () => ({ createdAtMs: exactPoolCreatedAtMs, signature: 'CREATE_POOL_SIGNATURE' });
+  f.runner.pumpSwapPaper = { enter: async ({ audit, tracker, check }) => {
+    assert.equal(audit.scenario, 'PUMPSWAP_POOL_AGE');
+    assert.equal(tracker.poolCreatedAtMs, exactPoolCreatedAtMs);
+    assert.equal(check(), undefined);
+    return Date.now();
+  } };
+  const guardBefore = JSON.stringify(f.runner.guardStore.state);
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+
+  assert.equal(f.audit().at(-1).reason, 'ADAPTIVE_POOL_AGE_CAP');
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.quotes.length, 0);
+  assert.equal(JSON.stringify(f.runner.guardStore.state), guardBefore);
+  const paper = f.agePaper().at(-1);
+  assert.equal(paper.phase, 'ENTERED');
+  assert.equal(paper.enteredAtMs, START + 10_000);
+  assert.equal(paper.actualPoolCreatedAtMs, exactPoolCreatedAtMs);
+});
+
+test('a PumpSwap pool already above the Adaptive cap stays blocked in the comparison', async t => {
+  const f = fixture(t);
+  f.tracker.poolCreatedAtMs = START - 119_000;
+  f.runner.adaptivePolicy.maxPoolAgeSeconds = 100;
+  f.runner.loadPumpSwapPoolBirth = async () => ({ createdAtMs: START - 114_000, signature: 'CREATE_POOL_SIGNATURE' });
+  f.runner.pumpSwapPaper = { enter: async () => assert.fail('Pool is too old to quote') };
+  await f.enter(['lane5']);
+
+  assert.equal(f.audit().at(-1).reason, 'ADAPTIVE_POOL_AGE_CAP');
+  assert.equal(f.agePaper().at(-1).reason, 'ADAPTIVE_POOL_AGE_CAP');
+  assert.equal(f.agePaper().at(-1).ageAtRejection.observedAgeSeconds, 114);
+  assert.equal(f.quotes.length, 0);
 });
 
 test('shutdown persists a cancellation and pending Adaptive never requests a quote', async t => {
