@@ -24,6 +24,108 @@
       "uniqueStopLossMints": 10
     }
   ],
+  "allLaneStopLossLast6h": [
+    {
+      "mint": "ENDZYff7XkR8CZ33FwR5cox4yFdn4QscdFYNzVdPXhmQ",
+      "symbol": "wINU",
+      "entryWib": "2026-12-03 04:27:34",
+      "stops": [
+        {
+          "lane": "lane1",
+          "pnlPct": -15.74,
+          "holdSec": 13
+        },
+        {
+          "lane": "lane2",
+          "pnlPct": -15.17,
+          "holdSec": 13
+        },
+        {
+          "lane": "lane4",
+          "pnlPct": -13.74,
+          "holdSec": 13
+        }
+      ],
+      "peakAmmAfterFirstSlPct": 573.4870061680115,
+      "peakWib": "2026-12-03 04:45:35",
+      "peakHoldSec": 1080.026,
+      "adaptiveOutcome": {
+        "pnlPct": 8.84,
+        "exitReason": "TIMEOUT_60S",
+        "holdSec": 60
+      }
+    },
+    {
+      "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+      "symbol": "AGI",
+      "entryWib": "2026-12-03 05:34:42",
+      "stops": [
+        {
+          "lane": "lane5",
+          "pnlPct": -23.08,
+          "holdSec": 12
+        }
+      ],
+      "peakAmmAfterFirstSlPct": 708.1728170029711,
+      "peakWib": "2026-12-03 05:57:15",
+      "peakHoldSec": 1352.046,
+      "adaptiveOutcome": {
+        "pnlPct": -23.08,
+        "exitReason": "STOP_LOSS",
+        "holdSec": 12
+      }
+    },
+    {
+      "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+      "symbol": "MoonMan",
+      "entryWib": "2026-12-03 06:15:46",
+      "stops": [
+        {
+          "lane": "lane1",
+          "pnlPct": -13.59,
+          "holdSec": 6
+        },
+        {
+          "lane": "lane2",
+          "pnlPct": -11.9,
+          "holdSec": 6
+        },
+        {
+          "lane": "lane4",
+          "pnlPct": -11.9,
+          "holdSec": 6
+        }
+      ],
+      "peakAmmAfterFirstSlPct": 640.9411498281182,
+      "peakWib": "2026-12-03 06:34:17",
+      "peakHoldSec": 1110.237,
+      "adaptiveOutcome": {
+        "pnlPct": 23.01,
+        "exitReason": "TIMEOUT_60S",
+        "holdSec": 60
+      }
+    },
+    {
+      "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+      "symbol": "Omni",
+      "entryWib": "2026-12-03 07:51:12",
+      "stops": [
+        {
+          "lane": "lane5",
+          "pnlPct": -15.29,
+          "holdSec": 11
+        }
+      ],
+      "peakAmmAfterFirstSlPct": 135.5385371202014,
+      "peakWib": "2026-12-03 07:57:04",
+      "peakHoldSec": 351.275,
+      "adaptiveOutcome": {
+        "pnlPct": -15.29,
+        "exitReason": "STOP_LOSS",
+        "holdSec": 11
+      }
+    }
+  ],
   "cases": [
     {
       "mint": "CpmCRsiz4g5hRKnKmSv32SLriaLrN8z9t3EG5TZ47YQp",
@@ -904,6 +1006,6 @@
   "provenance": {
     "snapshotSha256": "497e0ae2ff0d6446417d4c48e772210b7f57674e1f5b32821d67321b18adeca6",
     "datasetSha256": "8e6fac6aaf5c8606a7a71b6ec6cd45398b24ab0c63fe40c1c1bfdc8526d5db8d",
-    "scriptSha256": "725c0363826fcde79630cc31af3df3372d30b55f33dc02d3ea1ce9ad66463446"
+    "scriptSha256": "bf4b5644e60f10d091a301eee9125e83b3eac4df46357e33448704824ca07a3b"
   }
 }

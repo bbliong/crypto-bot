@@ -4,7 +4,7 @@ Snapshot: **2026-12-03 09:10:26 WIB**. Analisis read-only pada harga yang tersim
 
 ## Temuan utama
 
-Dalam 6 jam terakhir terdapat **11 trade Adaptive, 2 STOP LOSS pada 2 token unik**. Jika Lane 1/2/4/5 dijumlahkan terdapat 8 eksekusi STOP LOSS, tetapi masih 2 token yang sama. Dalam 12 jam terdapat 29 trade Adaptive dan 7 STOP LOSS; 6 sempat kembali ke harga entry, dan 5 sempat mencapai +60%.
+Dalam 6 jam terakhir terdapat **11 trade Adaptive, 2 STOP LOSS pada 2 token unik**. Jika Lane 1/2/4/5 dijumlahkan terdapat 8 eksekusi STOP LOSS pada **4 token unik**: wINU, AGI, MoonMan, dan Omni. Dalam 12 jam terdapat 29 trade Adaptive dan 7 STOP LOSS; 6 sempat kembali ke harga entry, dan 5 sempat mencapai +60%.
 
 | Token | Entry WIB | Hold saat SL | PnL asli | SL aktif saat exit | Timeout efektif | Peak AMM setelah exit | Waktu peak WIB |
 |---|---|---:|---:|---:|---:|---:|---|
@@ -17,6 +17,17 @@ Dalam 6 jam terakhir terdapat **11 trade Adaptive, 2 STOP LOSS pada 2 token unik
 | Omni `3Ni6UMuT` | 2026-12-03 07:51:12 | 11s | -15.29% | -15% | 90s | +135.54% | 2026-12-03 07:57:04 |
 
 Peak merupakan quote AMM yang benar-benar tersimpan setelah exit, relatif terhadap harga entry. Ini bukan klaim bot bisa menjual tepat di puncak. Penutupan shadow karena Lead pindah token bukan bukti token sudah mati.
+
+## Seluruh lane: empat token dalam enam jam
+
+| Token | Entry WIB | Lane yang SL dan PnL | Peak AMM setelah SL | Waktu peak WIB | Hasil Adaptive |
+|---|---|---|---:|---|---|
+| wINU `ENDZYff7` | 2026-12-03 04:27:34 | lane1: -15.74%; lane2: -15.17%; lane4: -13.74% | +573.49% | 2026-12-03 04:45:35 | +8.84% / TIMEOUT_60S |
+| AGI `8Lr3SUEy` | 2026-12-03 05:34:42 | lane5: -23.08% | +708.17% | 2026-12-03 05:57:15 | -23.08% / STOP_LOSS |
+| MoonMan `2QF5GUxk` | 2026-12-03 06:15:46 | lane1: -13.59%; lane2: -11.90%; lane4: -11.90% | +640.94% | 2026-12-03 06:34:17 | +23.01% / TIMEOUT_60S |
+| Omni `3Ni6UMuT` | 2026-12-03 07:51:12 | lane5: -15.29% | +135.54% | 2026-12-03 07:57:04 | -15.29% / STOP_LOSS |
+
+Peak pada tabel ini dihitung terhadap harga entry lane STOP LOSS pertama masing-masing token. Pada wINU dan MoonMan, Lane 1/2/4 terkena SL sementara Adaptive keluar positif, masing-masing +8,84% dan +23,01%, tetapi tetap timeout 60s sebelum kenaikan jauh lebih besar. Jadi daftar dashboard lintas-lane tidak boleh disamakan dengan semua entry Adaptive terkena STOP LOSS.
 
 ## Dua kasus terbaru
 
