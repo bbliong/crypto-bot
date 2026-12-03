@@ -1,5 +1,7 @@
 // Exploratory paper replay. Rebuy buy-side quotes are approximated, never actual orders.
 export function tokenCycleReplay(item, cfg) {
+ const maxRebuys=cfg.maxRebuys??2;
+ if(!Number.isInteger(maxRebuys)||maxRebuys<0)throw Error('maxRebuys must be a nonnegative integer');
  const quotes=item.points;const terminal=item.rugSec;const horizon=600;const fills=[];let fees=0,net=0,unsupported=false;
  const gas=.000225*(item.trade.stakeUsd>0&&item.trade.stakeSol>0?item.trade.stakeUsd/item.trade.stakeSol:100);
  const quoteAt=target=>{
@@ -30,7 +32,7 @@ export function tokenCycleReplay(item, cfg) {
  }
  let last=hold({sec:0,price:1,rebuy:false});if(!last||last.reason==='NO_ROUTE'||!cfg.reentry)return{netUsd:net,feesUsd:fees,fills,unsupported};
  let rounds=0;
- while(rounds<2&&last.exitSec<horizon-30&&net>-.25){let peak=null,trough=null,entry=null;const cooldownEnd=last.exitSec+60;let previous=null;
+ while(rounds<maxRebuys&&last.exitSec<horizon-30&&net>-.25){let peak=null,trough=null,entry=null;const cooldownEnd=last.exitSec+60;let previous=null;
   for(const q of quotes){if(q.sec<=last.exitSec)continue;if(q.sec>=horizon||terminal!=null&&q.sec>=terminal)break;const price=1+q.pnl/100;
    if(peak==null||price>peak){peak=price;trough=price;}else trough=Math.min(trough,price);
    const aliveAge=item.poolAgeAtEntrySec+q.sec;

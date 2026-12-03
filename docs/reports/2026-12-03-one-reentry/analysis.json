@@ -1,0 +1,3568 @@
+{
+  "scope": {
+    "tokens": 117,
+    "train": 81,
+    "test": 36,
+    "sessionSeconds": 600,
+    "stakeUsd": 0.5
+  },
+  "comparison": "Same frozen dataset, entry setup, exits, fees, and guard flags; only maximum reentries changes.",
+  "scenarios": [
+    {
+      "name": "FIXED_SL_NO_REENTRY",
+      "cfg": {
+        "health": false,
+        "reentry": false,
+        "hold": 270,
+        "rebuyTp": 60,
+        "age": 120,
+        "dip": 25,
+        "bounce": 10
+      },
+      "train": {
+        "tokens": 81,
+        "unsupported": 0,
+        "netUsd": -4.441781903700749,
+        "feesUsd": 2.9281193735636375,
+        "trades": 81,
+        "rebuys": 0,
+        "rugs": 24
+      },
+      "test": {
+        "tokens": 36,
+        "unsupported": 0,
+        "netUsd": 1.9401160410480196,
+        "feesUsd": 1.3996306657639837,
+        "trades": 36,
+        "rebuys": 0,
+        "rugs": 6,
+        "cases": [
+          {
+            "mint": "6FgXGUkDALCkTNQh7DCWSD8CiaimHDKRCMh9MVZGBKZf",
+            "netUsd": 0.3358519889753921,
+            "feesUsd": 0.042608695652173914,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 25.998,
+                "entryPrice": 1,
+                "pnlPct": 75.6921369255132,
+                "netUsd": 0.3358519889753921,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 23.998
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9dwG1ZEk8X9HUkDn6igw8EMA4rSYpyt1hs1SMeTyEeky",
+            "netUsd": 0.20470894005138662,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 95.208,
+                "entryPrice": 1,
+                "pnlPct": 49.454089023301925,
+                "netUsd": 0.20470894005138662,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "A1BwhaLcvBmEVB2ureZPDan6fLmLxEyHmvLccANj87MQ",
+            "netUsd": 0.33686272792043276,
+            "feesUsd": 0.042467532467532466,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 195.826,
+                "entryPrice": 1,
+                "pnlPct": 75.86605207759305,
+                "netUsd": 0.33686272792043276,
+                "feeUsd": 0.042467532467532466,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 190.826
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "ExXxB2ursBtxkLDuHBrr7Za1oa6beNbuR73Jnt4s8dZs",
+            "netUsd": 0.4015928290861571,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 175.003,
+                "entryPrice": 1,
+                "pnlPct": 88.83086683025603,
+                "netUsd": 0.4015928290861571,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 170.003
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8zUd2gK1ThLgkP5ZbAyWeB67Eg8HZ76aHijHuPDF3xou",
+            "netUsd": 0.3185025829663216,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 215.738,
+                "entryPrice": 1,
+                "pnlPct": 72.20340676667473,
+                "netUsd": 0.3185025829663216,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 210.738
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "FzgkYpkFnr48e4WrC3xw8xxyYyWUrM6A5zj6vZSUktPr",
+            "netUsd": 0.00732670494432397,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 276.11,
+                "entryPrice": 1,
+                "pnlPct": 9.977642001889397,
+                "netUsd": 0.00732670494432397,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 270
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "CKkJRjQCp1UnRKdRGU5QVDoLPFnt6DBxsMe84HxeneEY",
+            "netUsd": 0.1045990676623914,
+            "feesUsd": 0.042608695652173914,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 95.083,
+                "entryPrice": 1,
+                "pnlPct": 29.44155266291306,
+                "netUsd": 0.1045990676623914,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "7BgRXgWhDXRRoZpeQ9eMrcRP5n5g6GrAg9DQPVw24Rmf",
+            "netUsd": 0.32339590523889533,
+            "feesUsd": 0.042751091703056764,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 115.437,
+                "entryPrice": 1,
+                "pnlPct": 73.22939938839042,
+                "netUsd": 0.32339590523889533,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 110.437
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8sbHkimrZaRcsPhHs3uSNs9H2qotAuKFfbVUfcpTW1MX",
+            "netUsd": 0.28194716533375686,
+            "feesUsd": 0.04270348837209303,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 75.426,
+                "entryPrice": 1,
+                "pnlPct": 64.93013074116998,
+                "netUsd": 0.28194716533375686,
+                "feeUsd": 0.04270348837209303,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 70.426
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8LHZKTgAdpYdw5xpa2kxoeV5ZPnLZBRdEWHbDaihGj5S",
+            "netUsd": 0.24533720036735066,
+            "feesUsd": 0.042751091703056764,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.356,
+                "entryPrice": 1,
+                "pnlPct": 57.61765841408148,
+                "netUsd": 0.24533720036735066,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8KkVEMDdqNBTPo2tyBrHfyFzN1sCBrPrZsoBA38qjC4M",
+            "netUsd": -0.5212337662337663,
+            "feesUsd": 0.021233766233766233,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 37.618,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212337662337663,
+                "feeUsd": 0.021233766233766233,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 35.618
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "EjrMxPcfgdv7FYQA4aFiYwHeaLNiEy5FzwKGTV3QuSo5",
+            "netUsd": -0.15647553504228395,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 12.325,
+                "entryPrice": 1,
+                "pnlPct": -22.792216835046386,
+                "netUsd": -0.15647553504228395,
+                "feeUsd": 0.04251445086705202,
+                "reason": "SL",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 1.864
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "Fz6JC5fxvXHmeMv3bgPCKY5FA4josgqdbTzi2GboYZUr",
+            "netUsd": 0.2059623584587435,
+            "feesUsd": 0.042608695652173914,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.344,
+                "entryPrice": 1,
+                "pnlPct": 49.71421082218348,
+                "netUsd": 0.2059623584587435,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9dqDr23ZndyaGpiVvmwBvFRLA8qwXeJAHQDtfh9Trcqi",
+            "netUsd": 0.22171631738960007,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 99.89,
+                "entryPrice": 1,
+                "pnlPct": 52.855564490944616,
+                "netUsd": 0.22171631738960007,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "CpmCRsiz4g5hRKnKmSv32SLriaLrN8z9t3EG5TZ47YQp",
+            "netUsd": 0.10189639305427595,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 92.723,
+                "entryPrice": 1,
+                "pnlPct": 28.882168784265595,
+                "netUsd": 0.10189639305427595,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "B6Gmywk5SkEn2u9j1eQ4cbcT358XyoXaYV8oZtvVuqi3",
+            "netUsd": 0.31902113397255316,
+            "feesUsd": 0.042608695652173914,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 269.164,
+                "entryPrice": 1,
+                "pnlPct": 72.32596592494541,
+                "netUsd": 0.31902113397255316,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 259.164
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "DMuhvRXR9qJqvLxNxGv4hyTAzUYc8WBtKgaV47qFmoon",
+            "netUsd": 0.07398471455082625,
+            "feesUsd": 0.042327586206896556,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 98.524,
+                "entryPrice": 1,
+                "pnlPct": 23.262460151544563,
+                "netUsd": 0.07398471455082625,
+                "feeUsd": 0.042327586206896556,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "x1TDzbwBqUamGtR5nz7yeWcGGRYw69ovRGAVg28bvM1",
+            "netUsd": -0.005718224527886874,
+            "feesUsd": 0.04242074927953891,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.279,
+                "entryPrice": 1,
+                "pnlPct": 7.3405049503304065,
+                "netUsd": -0.005718224527886874,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5X6i86BiA6TDYRvvS2FzY5oNqMvmPEktR2vHq1ZK1CMf",
+            "netUsd": -0.521257225433526,
+            "feesUsd": 0.02125722543352601,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 3.19,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.521257225433526,
+                "feeUsd": 0.02125722543352601,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 1.19
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2wjKY7dAgYFciLDyPj23FUZ9yqnxt57NLwWELF6xJRqw",
+            "netUsd": 0.01429697601608932,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 69.677,
+                "entryPrice": 1,
+                "pnlPct": 11.362285376628268,
+                "netUsd": 0.01429697601608932,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "EPPDKiohTrfsPcRqZgmNda8nC8EGFmKVJ1tMvVSLnEww",
+            "netUsd": -0.5212807525325615,
+            "feesUsd": 0.021280752532561505,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 4.359,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212807525325615,
+                "feeUsd": 0.021280752532561505,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 2.359
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "H24Vnxa8YQSXi45t5gCbG4SUusysSiZn1B28awXQAnFB",
+            "netUsd": -0.5212103746397695,
+            "feesUsd": 0.021210374639769453,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 76.77,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212103746397695,
+                "feeUsd": 0.021210374639769453,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 74.77
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8Be5Ye5YQKjnrpEt2YNAZxRrmApnYUS9NgFi9pyytBNn",
+            "netUsd": 0.022580647906965866,
+            "feesUsd": 0.04242074927953891,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 71.302,
+                "entryPrice": 1,
+                "pnlPct": 13.000279437300954,
+                "netUsd": 0.022580647906965866,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "GVPVCHo2iVaBxvQiGcenQExWfqSxWNCZeb9iV5Foc7E",
+            "netUsd": 0.40886008731125345,
+            "feesUsd": 0.042656023222060954,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 150.614,
+                "entryPrice": 1,
+                "pnlPct": 90.30322210666289,
+                "netUsd": 0.40886008731125345,
+                "feeUsd": 0.042656023222060954,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 140.614
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9kSwMcAL1PouDuSk2htv9TxiJAd3CTaohin28DGjbonk",
+            "netUsd": 0.013272290499482357,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 96.662,
+                "entryPrice": 1,
+                "pnlPct": 11.157348273306877,
+                "netUsd": 0.013272290499482357,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "4P8sQxq9a4Chd165VdTN1U7A5Xo9nL1YQpBctkBY9CLU",
+            "netUsd": 0.2683518404821779,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.56,
+                "entryPrice": 1,
+                "pnlPct": 62.17325826984599,
+                "netUsd": 0.2683518404821779,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "ENDZYff7XkR8CZ33FwR5cox4yFdn4QscdFYNzVdPXhmQ",
+            "netUsd": 0.2576032981320289,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 170.025,
+                "entryPrice": 1,
+                "pnlPct": 60.02354979981619,
+                "netUsd": 0.2576032981320289,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 160.025
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "kV1hHeyripzwDyok2daMNi6ixGy88DE7K7uzABzahge",
+            "netUsd": 0.20568937656969855,
+            "feesUsd": 0.04218884120171674,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.293,
+                "entryPrice": 1,
+                "pnlPct": 49.575643554283054,
+                "netUsd": 0.20568937656969855,
+                "feeUsd": 0.04218884120171674,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+            "netUsd": -0.12494746682535479,
+            "feesUsd": 0.04223495702005731,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 22.046,
+                "entryPrice": 1,
+                "pnlPct": -16.542501961059497,
+                "netUsd": -0.12494746682535479,
+                "feeUsd": 0.04223495702005731,
+                "reason": "SL",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 12.094
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+            "netUsd": 0.17006537423232995,
+            "feesUsd": 0.041960227272727274,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.235,
+                "entryPrice": 1,
+                "pnlPct": 42.40512030101144,
+                "netUsd": 0.17006537423232995,
+                "feeUsd": 0.041960227272727274,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2Z6Qbn5HnTJzQG5DpdVCF61Md3q8djp7eigvmN6oHpZq",
+            "netUsd": -0.5209348441926346,
+            "feesUsd": 0.02093484419263456,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 34.286,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5209348441926346,
+                "feeUsd": 0.02093484419263456,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 24.038
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2HhAjHfHP92VJWgt9y6czu8dSQywEFCXv4Ef3j7m48tb",
+            "netUsd": -0.1570557501835137,
+            "feesUsd": 0.04186968838526912,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 190.309,
+                "entryPrice": 1,
+                "pnlPct": -23.03721235964892,
+                "netUsd": -0.1570557501835137,
+                "feeUsd": 0.04186968838526912,
+                "reason": "SL",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 180.309
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "HrqqiNLkKzvtkqz8nevDSneeCQQcY1Fppa9oQpXcJcfM",
+            "netUsd": 0.32079257785987697,
+            "feesUsd": 0.04186968838526912,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 280.014,
+                "entryPrice": 1,
+                "pnlPct": 72.53245324902922,
+                "netUsd": 0.32079257785987697,
+                "feeUsd": 0.04186968838526912,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 270
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+            "netUsd": 0.39488775892203887,
+            "feesUsd": 0.041960227272727274,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 281.275,
+                "entryPrice": 1,
+                "pnlPct": 87.36959723895323,
+                "netUsd": 0.39488775892203887,
+                "feeUsd": 0.041960227272727274,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 270
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5H98MJ8eWyhGi3BmWTXYsB1o5tY4LSTkPWBU8ZJ4wwXG",
+            "netUsd": -0.5209801136363637,
+            "feesUsd": 0.020980113636363637,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 35.542,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5209801136363637,
+                "feeUsd": 0.020980113636363637,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 33.542
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5hqnBoTqWZd9PEmQqjBBTHZHxeEAqSpmfiyjudRMiy1J",
+            "netUsd": -0.047896163608669225,
+            "feesUsd": 0.04186968838526912,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 70.567,
+                "entryPrice": 1,
+                "pnlPct": -1.2052950446800215,
+                "netUsd": -0.047896163608669225,
+                "feeUsd": 0.04186968838526912,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              }
+            ],
+            "unsupported": false
+          }
+        ]
+      },
+      "all": {
+        "tokens": 117,
+        "unsupported": 0,
+        "netUsd": -2.5016658626527293,
+        "feesUsd": 4.327750039327619,
+        "trades": 117,
+        "rebuys": 0,
+        "rugs": 30
+      }
+    },
+    {
+      "name": "HEALTH_NO_REENTRY",
+      "cfg": {
+        "health": true,
+        "reentry": false,
+        "hold": 270,
+        "rebuyTp": 60,
+        "age": 120,
+        "dip": 25,
+        "bounce": 10
+      },
+      "train": {
+        "tokens": 81,
+        "unsupported": 0,
+        "netUsd": -3.969517910298734,
+        "feesUsd": 3.0128445394283117,
+        "trades": 81,
+        "rebuys": 0,
+        "rugs": 20
+      },
+      "test": {
+        "tokens": 36,
+        "unsupported": 0,
+        "netUsd": 1.5575146830246769,
+        "feesUsd": 1.3996306657639837,
+        "trades": 36,
+        "rebuys": 0,
+        "rugs": 6,
+        "cases": [
+          {
+            "mint": "6FgXGUkDALCkTNQh7DCWSD8CiaimHDKRCMh9MVZGBKZf",
+            "netUsd": 0.3358519889753921,
+            "feesUsd": 0.042608695652173914,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 25.998,
+                "entryPrice": 1,
+                "pnlPct": 75.6921369255132,
+                "netUsd": 0.3358519889753921,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 23.998
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9dwG1ZEk8X9HUkDn6igw8EMA4rSYpyt1hs1SMeTyEeky",
+            "netUsd": 0.20470894005138662,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 95.208,
+                "entryPrice": 1,
+                "pnlPct": 49.454089023301925,
+                "netUsd": 0.20470894005138662,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "A1BwhaLcvBmEVB2ureZPDan6fLmLxEyHmvLccANj87MQ",
+            "netUsd": 0.33686272792043276,
+            "feesUsd": 0.042467532467532466,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 195.826,
+                "entryPrice": 1,
+                "pnlPct": 75.86605207759305,
+                "netUsd": 0.33686272792043276,
+                "feeUsd": 0.042467532467532466,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 190.826
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "ExXxB2ursBtxkLDuHBrr7Za1oa6beNbuR73Jnt4s8dZs",
+            "netUsd": 0.4015928290861571,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 175.003,
+                "entryPrice": 1,
+                "pnlPct": 88.83086683025603,
+                "netUsd": 0.4015928290861571,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 170.003
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8zUd2gK1ThLgkP5ZbAyWeB67Eg8HZ76aHijHuPDF3xou",
+            "netUsd": 0.3185025829663216,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 215.738,
+                "entryPrice": 1,
+                "pnlPct": 72.20340676667473,
+                "netUsd": 0.3185025829663216,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 210.738
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "FzgkYpkFnr48e4WrC3xw8xxyYyWUrM6A5zj6vZSUktPr",
+            "netUsd": 0.00732670494432397,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 276.11,
+                "entryPrice": 1,
+                "pnlPct": 9.977642001889397,
+                "netUsd": 0.00732670494432397,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 270
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "CKkJRjQCp1UnRKdRGU5QVDoLPFnt6DBxsMe84HxeneEY",
+            "netUsd": 0.1045990676623914,
+            "feesUsd": 0.042608695652173914,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 95.083,
+                "entryPrice": 1,
+                "pnlPct": 29.44155266291306,
+                "netUsd": 0.1045990676623914,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "7BgRXgWhDXRRoZpeQ9eMrcRP5n5g6GrAg9DQPVw24Rmf",
+            "netUsd": 0.32339590523889533,
+            "feesUsd": 0.042751091703056764,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 115.437,
+                "entryPrice": 1,
+                "pnlPct": 73.22939938839042,
+                "netUsd": 0.32339590523889533,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 110.437
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8sbHkimrZaRcsPhHs3uSNs9H2qotAuKFfbVUfcpTW1MX",
+            "netUsd": 0.28194716533375686,
+            "feesUsd": 0.04270348837209303,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 75.426,
+                "entryPrice": 1,
+                "pnlPct": 64.93013074116998,
+                "netUsd": 0.28194716533375686,
+                "feeUsd": 0.04270348837209303,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 70.426
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8LHZKTgAdpYdw5xpa2kxoeV5ZPnLZBRdEWHbDaihGj5S",
+            "netUsd": 0.24533720036735066,
+            "feesUsd": 0.042751091703056764,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.356,
+                "entryPrice": 1,
+                "pnlPct": 57.61765841408148,
+                "netUsd": 0.24533720036735066,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8KkVEMDdqNBTPo2tyBrHfyFzN1sCBrPrZsoBA38qjC4M",
+            "netUsd": -0.5212337662337663,
+            "feesUsd": 0.021233766233766233,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 35.618,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212337662337663,
+                "feeUsd": 0.021233766233766233,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 25.659
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "EjrMxPcfgdv7FYQA4aFiYwHeaLNiEy5FzwKGTV3QuSo5",
+            "netUsd": -0.15453889785446923,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 22.325,
+                "entryPrice": 1,
+                "pnlPct": -22.40488939748344,
+                "netUsd": -0.15453889785446923,
+                "feeUsd": 0.04251445086705202,
+                "reason": "WEAKNESS_CONFIRMED",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 12.325
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "Fz6JC5fxvXHmeMv3bgPCKY5FA4josgqdbTzi2GboYZUr",
+            "netUsd": 0.2059623584587435,
+            "feesUsd": 0.042608695652173914,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.344,
+                "entryPrice": 1,
+                "pnlPct": 49.71421082218348,
+                "netUsd": 0.2059623584587435,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9dqDr23ZndyaGpiVvmwBvFRLA8qwXeJAHQDtfh9Trcqi",
+            "netUsd": 0.22171631738960007,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 99.89,
+                "entryPrice": 1,
+                "pnlPct": 52.855564490944616,
+                "netUsd": 0.22171631738960007,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "CpmCRsiz4g5hRKnKmSv32SLriaLrN8z9t3EG5TZ47YQp",
+            "netUsd": 0.10189639305427595,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 92.723,
+                "entryPrice": 1,
+                "pnlPct": 28.882168784265595,
+                "netUsd": 0.10189639305427595,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "B6Gmywk5SkEn2u9j1eQ4cbcT358XyoXaYV8oZtvVuqi3",
+            "netUsd": 0.026367400453472897,
+            "feesUsd": 0.042608695652173914,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 159.164,
+                "entryPrice": 1,
+                "pnlPct": 13.795219221129361,
+                "netUsd": 0.026367400453472897,
+                "feeUsd": 0.042608695652173914,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 149.164
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "DMuhvRXR9qJqvLxNxGv4hyTAzUYc8WBtKgaV47qFmoon",
+            "netUsd": 0.07398471455082625,
+            "feesUsd": 0.042327586206896556,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 98.524,
+                "entryPrice": 1,
+                "pnlPct": 23.262460151544563,
+                "netUsd": 0.07398471455082625,
+                "feeUsd": 0.042327586206896556,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "x1TDzbwBqUamGtR5nz7yeWcGGRYw69ovRGAVg28bvM1",
+            "netUsd": -0.005718224527886874,
+            "feesUsd": 0.04242074927953891,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.279,
+                "entryPrice": 1,
+                "pnlPct": 7.3405049503304065,
+                "netUsd": -0.005718224527886874,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5X6i86BiA6TDYRvvS2FzY5oNqMvmPEktR2vHq1ZK1CMf",
+            "netUsd": -0.521257225433526,
+            "feesUsd": 0.02125722543352601,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 3.19,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.521257225433526,
+                "feeUsd": 0.02125722543352601,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 1.19
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2wjKY7dAgYFciLDyPj23FUZ9yqnxt57NLwWELF6xJRqw",
+            "netUsd": 0.01429697601608932,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 69.677,
+                "entryPrice": 1,
+                "pnlPct": 11.362285376628268,
+                "netUsd": 0.01429697601608932,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "EPPDKiohTrfsPcRqZgmNda8nC8EGFmKVJ1tMvVSLnEww",
+            "netUsd": -0.5212807525325615,
+            "feesUsd": 0.021280752532561505,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 4.359,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212807525325615,
+                "feeUsd": 0.021280752532561505,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 2.359
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "H24Vnxa8YQSXi45t5gCbG4SUusysSiZn1B28awXQAnFB",
+            "netUsd": -0.5212103746397695,
+            "feesUsd": 0.021210374639769453,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 76.77,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212103746397695,
+                "feeUsd": 0.021210374639769453,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 74.77
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8Be5Ye5YQKjnrpEt2YNAZxRrmApnYUS9NgFi9pyytBNn",
+            "netUsd": 0.022580647906965866,
+            "feesUsd": 0.04242074927953891,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 71.302,
+                "entryPrice": 1,
+                "pnlPct": 13.000279437300954,
+                "netUsd": 0.022580647906965866,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "GVPVCHo2iVaBxvQiGcenQExWfqSxWNCZeb9iV5Foc7E",
+            "netUsd": 0.14356253498844307,
+            "feesUsd": 0.042656023222060954,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 110.614,
+                "entryPrice": 1,
+                "pnlPct": 37.243711642100806,
+                "netUsd": 0.14356253498844307,
+                "feeUsd": 0.042656023222060954,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 100.614
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9kSwMcAL1PouDuSk2htv9TxiJAd3CTaohin28DGjbonk",
+            "netUsd": 0.013272290499482357,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 96.662,
+                "entryPrice": 1,
+                "pnlPct": 11.157348273306877,
+                "netUsd": 0.013272290499482357,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "4P8sQxq9a4Chd165VdTN1U7A5Xo9nL1YQpBctkBY9CLU",
+            "netUsd": 0.2683518404821779,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.56,
+                "entryPrice": 1,
+                "pnlPct": 62.17325826984599,
+                "netUsd": 0.2683518404821779,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "ENDZYff7XkR8CZ33FwR5cox4yFdn4QscdFYNzVdPXhmQ",
+            "netUsd": 0.2576032981320289,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 170.025,
+                "entryPrice": 1,
+                "pnlPct": 60.02354979981619,
+                "netUsd": 0.2576032981320289,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 160.025
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "kV1hHeyripzwDyok2daMNi6ixGy88DE7K7uzABzahge",
+            "netUsd": 0.20568937656969855,
+            "feesUsd": 0.04218884120171674,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.293,
+                "entryPrice": 1,
+                "pnlPct": 49.575643554283054,
+                "netUsd": 0.20568937656969855,
+                "feeUsd": 0.04218884120171674,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+            "netUsd": 0.007404200057202992,
+            "feesUsd": 0.04223495702005731,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 92.046,
+                "entryPrice": 1,
+                "pnlPct": 9.92783141545206,
+                "netUsd": 0.007404200057202992,
+                "feeUsd": 0.04223495702005731,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+            "netUsd": 0.17006537423232995,
+            "feesUsd": 0.041960227272727274,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.235,
+                "entryPrice": 1,
+                "pnlPct": 42.40512030101144,
+                "netUsd": 0.17006537423232995,
+                "feeUsd": 0.041960227272727274,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2Z6Qbn5HnTJzQG5DpdVCF61Md3q8djp7eigvmN6oHpZq",
+            "netUsd": -0.5209348441926346,
+            "feesUsd": 0.02093484419263456,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 34.286,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5209348441926346,
+                "feeUsd": 0.02093484419263456,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 24.038
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2HhAjHfHP92VJWgt9y6czu8dSQywEFCXv4Ef3j7m48tb",
+            "netUsd": 0.026866844372053826,
+            "feesUsd": 0.04186968838526912,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 110.309,
+                "entryPrice": 1,
+                "pnlPct": 13.74730655146459,
+                "netUsd": 0.026866844372053826,
+                "feeUsd": 0.04186968838526912,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 100.309
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "HrqqiNLkKzvtkqz8nevDSneeCQQcY1Fppa9oQpXcJcfM",
+            "netUsd": 0.32079257785987697,
+            "feesUsd": 0.04186968838526912,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 280.014,
+                "entryPrice": 1,
+                "pnlPct": 72.53245324902922,
+                "netUsd": 0.32079257785987697,
+                "feeUsd": 0.04186968838526912,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 270
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+            "netUsd": 0.25202678811464685,
+            "feesUsd": 0.041960227272727274,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 261.275,
+                "entryPrice": 1,
+                "pnlPct": 58.79740307747483,
+                "netUsd": 0.25202678811464685,
+                "feeUsd": 0.041960227272727274,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 251.275
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5H98MJ8eWyhGi3BmWTXYsB1o5tY4LSTkPWBU8ZJ4wwXG",
+            "netUsd": -0.5209801136363637,
+            "feesUsd": 0.020980113636363637,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 35.542,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5209801136363637,
+                "feeUsd": 0.020980113636363637,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 33.542
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5hqnBoTqWZd9PEmQqjBBTHZHxeEAqSpmfiyjudRMiy1J",
+            "netUsd": -0.047896163608669225,
+            "feesUsd": 0.04186968838526912,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 70.567,
+                "entryPrice": 1,
+                "pnlPct": -1.2052950446800215,
+                "netUsd": -0.047896163608669225,
+                "feeUsd": 0.04186968838526912,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              }
+            ],
+            "unsupported": false
+          }
+        ]
+      },
+      "all": {
+        "tokens": 117,
+        "unsupported": 0,
+        "netUsd": -2.4120032272740572,
+        "feesUsd": 4.412475205192294,
+        "trades": 117,
+        "rebuys": 0,
+        "rugs": 26
+      }
+    },
+    {
+      "name": "ONE_REENTRY",
+      "cfg": {
+        "health": true,
+        "reentry": true,
+        "hold": 270,
+        "rebuyTp": 60,
+        "age": 120,
+        "dip": 25,
+        "bounce": 10,
+        "maxRebuys": 1
+      },
+      "train": {
+        "tokens": 81,
+        "unsupported": 0,
+        "netUsd": -2.8543490728924654,
+        "feesUsd": 4.631268825166206,
+        "trades": 119,
+        "rebuys": 38,
+        "rugs": 20
+      },
+      "test": {
+        "tokens": 36,
+        "unsupported": 0,
+        "netUsd": 1.5033638717587632,
+        "feesUsd": 2.122123757136782,
+        "trades": 53,
+        "rebuys": 17,
+        "rugs": 6,
+        "cases": [
+          {
+            "mint": "6FgXGUkDALCkTNQh7DCWSD8CiaimHDKRCMh9MVZGBKZf",
+            "netUsd": 0.39492565425496606,
+            "feesUsd": 0.08521739130434783,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 25.998,
+                "entryPrice": 1,
+                "pnlPct": 75.6921369255132,
+                "netUsd": 0.3358519889753921,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 23.998
+              },
+              {
+                "entrySec": 511.881,
+                "exitSec": 556.881,
+                "entryPrice": 1.0825257422188388,
+                "pnlPct": 20.336472186349575,
+                "netUsd": 0.05907366527957396,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TRAIL",
+                "rebuy": true,
+                "entrySignalSec": 506.881,
+                "exitSignalSec": 551.881
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9dwG1ZEk8X9HUkDn6igw8EMA4rSYpyt1hs1SMeTyEeky",
+            "netUsd": 0.20470894005138662,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 95.208,
+                "entryPrice": 1,
+                "pnlPct": 49.454089023301925,
+                "netUsd": 0.20470894005138662,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "A1BwhaLcvBmEVB2ureZPDan6fLmLxEyHmvLccANj87MQ",
+            "netUsd": 0.24764909853476633,
+            "feesUsd": 0.08493506493506493,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 195.826,
+                "entryPrice": 1,
+                "pnlPct": 75.86605207759305,
+                "netUsd": 0.33686272792043276,
+                "feeUsd": 0.042467532467532466,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 190.826
+              },
+              {
+                "entrySec": 395.826,
+                "exitSec": 425.826,
+                "entryPrice": 1.527133239310875,
+                "pnlPct": -9.349219383626794,
+                "netUsd": -0.08921362938566643,
+                "feeUsd": 0.042467532467532466,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": true,
+                "entrySignalSec": 390.826,
+                "exitSignalSec": 420.826
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "ExXxB2ursBtxkLDuHBrr7Za1oa6beNbuR73Jnt4s8dZs",
+            "netUsd": 0.32534604663519795,
+            "feesUsd": 0.08512301013024602,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 175.003,
+                "entryPrice": 1,
+                "pnlPct": 88.83086683025603,
+                "netUsd": 0.4015928290861571,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 170.003
+              },
+              {
+                "entrySec": 600.003,
+                "exitSec": 605.003,
+                "entryPrice": 0.9224488100098556,
+                "pnlPct": -6.737055477167231,
+                "netUsd": -0.07624678245095917,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 595.003,
+                "exitSignalSec": 600
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8zUd2gK1ThLgkP5ZbAyWeB67Eg8HZ76aHijHuPDF3xou",
+            "netUsd": 0.3185025829663216,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 215.738,
+                "entryPrice": 1,
+                "pnlPct": 72.20340676667473,
+                "netUsd": 0.3185025829663216,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 210.738
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "FzgkYpkFnr48e4WrC3xw8xxyYyWUrM6A5zj6vZSUktPr",
+            "netUsd": 0.00732670494432397,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 276.11,
+                "entryPrice": 1,
+                "pnlPct": 9.977642001889397,
+                "netUsd": 0.00732670494432397,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 270
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "CKkJRjQCp1UnRKdRGU5QVDoLPFnt6DBxsMe84HxeneEY",
+            "netUsd": 0.1045990676623914,
+            "feesUsd": 0.042608695652173914,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 95.083,
+                "entryPrice": 1,
+                "pnlPct": 29.44155266291306,
+                "netUsd": 0.1045990676623914,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "7BgRXgWhDXRRoZpeQ9eMrcRP5n5g6GrAg9DQPVw24Rmf",
+            "netUsd": 0.26163916213768085,
+            "feesUsd": 0.08550218340611353,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 115.437,
+                "entryPrice": 1,
+                "pnlPct": 73.22939938839042,
+                "netUsd": 0.32339590523889533,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 110.437
+              },
+              {
+                "entrySec": 590.437,
+                "exitSec": 605.437,
+                "entryPrice": 1.1395025646433645,
+                "pnlPct": -3.8011302796315483,
+                "netUsd": -0.061756743101214505,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 585.437,
+                "exitSignalSec": 600
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8sbHkimrZaRcsPhHs3uSNs9H2qotAuKFfbVUfcpTW1MX",
+            "netUsd": 0.17338160228884303,
+            "feesUsd": 0.08540697674418606,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 75.426,
+                "entryPrice": 1,
+                "pnlPct": 64.93013074116998,
+                "netUsd": 0.28194716533375686,
+                "feeUsd": 0.04270348837209303,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 70.426
+              },
+              {
+                "entrySec": 230.426,
+                "exitSec": 345.426,
+                "entryPrice": 1.375619889006943,
+                "pnlPct": -13.17241493456416,
+                "netUsd": -0.10856556304491383,
+                "feeUsd": 0.04270348837209303,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": true,
+                "entrySignalSec": 225.426,
+                "exitSignalSec": 340.426
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8LHZKTgAdpYdw5xpa2kxoeV5ZPnLZBRdEWHbDaihGj5S",
+            "netUsd": 0.4349290907646535,
+            "feesUsd": 0.08550218340611353,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.356,
+                "entryPrice": 1,
+                "pnlPct": 57.61765841408148,
+                "netUsd": 0.24533720036735066,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              },
+              {
+                "entrySec": 360.356,
+                "exitSec": 460.356,
+                "entryPrice": 1.277466412507605,
+                "pnlPct": 46.468596420071925,
+                "netUsd": 0.18959189039730287,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 350.356,
+                "exitSignalSec": 450.356
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8KkVEMDdqNBTPo2tyBrHfyFzN1sCBrPrZsoBA38qjC4M",
+            "netUsd": -0.5212337662337663,
+            "feesUsd": 0.021233766233766233,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 35.618,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212337662337663,
+                "feeUsd": 0.021233766233766233,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 25.659
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "EjrMxPcfgdv7FYQA4aFiYwHeaLNiEy5FzwKGTV3QuSo5",
+            "netUsd": -0.08979705072153532,
+            "feesUsd": 0.08502890173410405,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 22.325,
+                "entryPrice": 1,
+                "pnlPct": -22.40488939748344,
+                "netUsd": -0.15453889785446923,
+                "feeUsd": 0.04251445086705202,
+                "reason": "WEAKNESS_CONFIRMED",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 12.325
+              },
+              {
+                "entrySec": 202.325,
+                "exitSec": 332.325,
+                "entryPrice": 0.9847718192070584,
+                "pnlPct": 21.451259599997186,
+                "netUsd": 0.0647418471329339,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 192.325,
+                "exitSignalSec": 322.325
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "Fz6JC5fxvXHmeMv3bgPCKY5FA4josgqdbTzi2GboYZUr",
+            "netUsd": 0.19561941020122953,
+            "feesUsd": 0.08521739130434783,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.344,
+                "entryPrice": 1,
+                "pnlPct": 49.71421082218348,
+                "netUsd": 0.2059623584587435,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              },
+              {
+                "entrySec": 230.344,
+                "exitSec": 330.344,
+                "entryPrice": 1.5636263643364716,
+                "pnlPct": 6.453149478931985,
+                "netUsd": -0.010342948257513987,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 220.344,
+                "exitSignalSec": 320.344
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9dqDr23ZndyaGpiVvmwBvFRLA8qwXeJAHQDtfh9Trcqi",
+            "netUsd": 0.3308044590297947,
+            "feesUsd": 0.08512301013024602,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 99.89,
+                "entryPrice": 1,
+                "pnlPct": 52.855564490944616,
+                "netUsd": 0.22171631738960007,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              },
+              {
+                "entrySec": 299.89,
+                "exitSec": 360.89,
+                "entryPrice": 1.6672825253492494,
+                "pnlPct": 30.329929341063533,
+                "netUsd": 0.10908814164019465,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TRAIL",
+                "rebuy": true,
+                "entrySignalSec": 290.89,
+                "exitSignalSec": 349.89
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "CpmCRsiz4g5hRKnKmSv32SLriaLrN8z9t3EG5TZ47YQp",
+            "netUsd": 0.18149580569557677,
+            "feesUsd": 0.08502890173410405,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 92.723,
+                "entryPrice": 1,
+                "pnlPct": 28.882168784265595,
+                "netUsd": 0.10189639305427595,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              },
+              {
+                "entrySec": 182.723,
+                "exitSec": 282.723,
+                "entryPrice": 1.2195444334361556,
+                "pnlPct": 24.42277270167057,
+                "netUsd": 0.07959941264130083,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 172.723,
+                "exitSignalSec": 272.723
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "B6Gmywk5SkEn2u9j1eQ4cbcT358XyoXaYV8oZtvVuqi3",
+            "netUsd": -0.04255433622757196,
+            "feesUsd": 0.08521739130434783,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 159.164,
+                "entryPrice": 1,
+                "pnlPct": 13.795219221129361,
+                "netUsd": 0.026367400453472897,
+                "feeUsd": 0.042608695652173914,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 149.164
+              },
+              {
+                "entrySec": 439.164,
+                "exitSec": 519.164,
+                "entryPrice": 2.2724663364089412,
+                "pnlPct": -5.262608205774189,
+                "netUsd": -0.06892173668104486,
+                "feeUsd": 0.042608695652173914,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": true,
+                "entrySignalSec": 429.164,
+                "exitSignalSec": 509.164
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "DMuhvRXR9qJqvLxNxGv4hyTAzUYc8WBtKgaV47qFmoon",
+            "netUsd": 0.07398471455082625,
+            "feesUsd": 0.042327586206896556,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 98.524,
+                "entryPrice": 1,
+                "pnlPct": 23.262460151544563,
+                "netUsd": 0.07398471455082625,
+                "feeUsd": 0.042327586206896556,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "x1TDzbwBqUamGtR5nz7yeWcGGRYw69ovRGAVg28bvM1",
+            "netUsd": 0.003989708614220357,
+            "feesUsd": 0.08484149855907781,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.279,
+                "entryPrice": 1,
+                "pnlPct": 7.3405049503304065,
+                "netUsd": -0.005718224527886874,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              },
+              {
+                "entrySec": 260.279,
+                "exitSec": 360.279,
+                "entryPrice": 1.6299206052310602,
+                "pnlPct": 10.425736484329228,
+                "netUsd": 0.00970793314210723,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 250.279,
+                "exitSignalSec": 350.279
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5X6i86BiA6TDYRvvS2FzY5oNqMvmPEktR2vHq1ZK1CMf",
+            "netUsd": -0.521257225433526,
+            "feesUsd": 0.02125722543352601,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 3.19,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.521257225433526,
+                "feeUsd": 0.02125722543352601,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 1.19
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2wjKY7dAgYFciLDyPj23FUZ9yqnxt57NLwWELF6xJRqw",
+            "netUsd": 0.01429697601608932,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 69.677,
+                "entryPrice": 1,
+                "pnlPct": 11.362285376628268,
+                "netUsd": 0.01429697601608932,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "EPPDKiohTrfsPcRqZgmNda8nC8EGFmKVJ1tMvVSLnEww",
+            "netUsd": -0.5212807525325615,
+            "feesUsd": 0.021280752532561505,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 4.359,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212807525325615,
+                "feeUsd": 0.021280752532561505,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 2.359
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "H24Vnxa8YQSXi45t5gCbG4SUusysSiZn1B28awXQAnFB",
+            "netUsd": -0.5212103746397695,
+            "feesUsd": 0.021210374639769453,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 76.77,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212103746397695,
+                "feeUsd": 0.021210374639769453,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 74.77
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8Be5Ye5YQKjnrpEt2YNAZxRrmApnYUS9NgFi9pyytBNn",
+            "netUsd": -0.1655769709784604,
+            "feesUsd": 0.08484149855907781,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 71.302,
+                "entryPrice": 1,
+                "pnlPct": 13.000279437300954,
+                "netUsd": 0.022580647906965866,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              },
+              {
+                "entrySec": 221.302,
+                "exitSec": 291.302,
+                "entryPrice": 1.1236168586098045,
+                "pnlPct": -29.147373921177476,
+                "netUsd": -0.1881576188854263,
+                "feeUsd": 0.04242074927953891,
+                "reason": "WEAKNESS_CONFIRMED",
+                "rebuy": true,
+                "entrySignalSec": 211.302,
+                "exitSignalSec": 281.302
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "GVPVCHo2iVaBxvQiGcenQExWfqSxWNCZeb9iV5Foc7E",
+            "netUsd": 0.12499916990450467,
+            "feesUsd": 0.08531204644412191,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 110.614,
+                "entryPrice": 1,
+                "pnlPct": 37.243711642100806,
+                "netUsd": 0.14356253498844307,
+                "feeUsd": 0.042656023222060954,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 100.614
+              },
+              {
+                "entrySec": 280.614,
+                "exitSec": 340.614,
+                "entryPrice": 1.6558295641793106,
+                "pnlPct": 4.818531627624512,
+                "netUsd": -0.018563365083938396,
+                "feeUsd": 0.042656023222060954,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": true,
+                "entrySignalSec": 270.614,
+                "exitSignalSec": 330.614
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9kSwMcAL1PouDuSk2htv9TxiJAd3CTaohin28DGjbonk",
+            "netUsd": 0.013272290499482357,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 96.662,
+                "entryPrice": 1,
+                "pnlPct": 11.157348273306877,
+                "netUsd": 0.013272290499482357,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "4P8sQxq9a4Chd165VdTN1U7A5Xo9nL1YQpBctkBY9CLU",
+            "netUsd": 0.2683518404821779,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.56,
+                "entryPrice": 1,
+                "pnlPct": 62.17325826984599,
+                "netUsd": 0.2683518404821779,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "ENDZYff7XkR8CZ33FwR5cox4yFdn4QscdFYNzVdPXhmQ",
+            "netUsd": 0.09810442835089428,
+            "feesUsd": 0.08502890173410405,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 170.025,
+                "entryPrice": 1,
+                "pnlPct": 60.02354979981619,
+                "netUsd": 0.2576032981320289,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 160.025
+              },
+              {
+                "entrySec": 450.025,
+                "exitSec": 490.025,
+                "entryPrice": 2.556135564761971,
+                "pnlPct": -23.396883782816523,
+                "netUsd": -0.15949886978113464,
+                "feeUsd": 0.04251445086705202,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": true,
+                "entrySignalSec": 440.025,
+                "exitSignalSec": 480.025
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "kV1hHeyripzwDyok2daMNi6ixGy88DE7K7uzABzahge",
+            "netUsd": 0.20568937656969855,
+            "feesUsd": 0.04218884120171674,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.293,
+                "entryPrice": 1,
+                "pnlPct": 49.575643554283054,
+                "netUsd": 0.20568937656969855,
+                "feeUsd": 0.04218884120171674,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+            "netUsd": 0.007404200057202992,
+            "feesUsd": 0.04223495702005731,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 92.046,
+                "entryPrice": 1,
+                "pnlPct": 9.92783141545206,
+                "netUsd": 0.007404200057202992,
+                "feeUsd": 0.04223495702005731,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+            "netUsd": 0.17006537423232995,
+            "feesUsd": 0.041960227272727274,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.235,
+                "entryPrice": 1,
+                "pnlPct": 42.40512030101144,
+                "netUsd": 0.17006537423232995,
+                "feeUsd": 0.041960227272727274,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2Z6Qbn5HnTJzQG5DpdVCF61Md3q8djp7eigvmN6oHpZq",
+            "netUsd": -0.5209348441926346,
+            "feesUsd": 0.02093484419263456,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 34.286,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5209348441926346,
+                "feeUsd": 0.02093484419263456,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 24.038
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2HhAjHfHP92VJWgt9y6czu8dSQywEFCXv4Ef3j7m48tb",
+            "netUsd": 0.026866844372053826,
+            "feesUsd": 0.04186968838526912,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 110.309,
+                "entryPrice": 1,
+                "pnlPct": 13.74730655146459,
+                "netUsd": 0.026866844372053826,
+                "feeUsd": 0.04186968838526912,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 100.309
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "HrqqiNLkKzvtkqz8nevDSneeCQQcY1Fppa9oQpXcJcfM",
+            "netUsd": 0.32079257785987697,
+            "feesUsd": 0.04186968838526912,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 280.014,
+                "entryPrice": 1,
+                "pnlPct": 72.53245324902922,
+                "netUsd": 0.32079257785987697,
+                "feeUsd": 0.04186968838526912,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 270
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+            "netUsd": 0.23723805381296495,
+            "feesUsd": 0.08392045454545455,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 261.275,
+                "entryPrice": 1,
+                "pnlPct": 58.79740307747483,
+                "netUsd": 0.25202678811464685,
+                "feeUsd": 0.041960227272727274,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 251.275
+              },
+              {
+                "entrySec": 591.275,
+                "exitSec": 611.275,
+                "entryPrice": 1.000762249097152,
+                "pnlPct": 5.434298594209075,
+                "netUsd": -0.0147887343016819,
+                "feeUsd": 0.041960227272727274,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 581.275,
+                "exitSignalSec": 600
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5H98MJ8eWyhGi3BmWTXYsB1o5tY4LSTkPWBU8ZJ4wwXG",
+            "netUsd": -0.5209801136363637,
+            "feesUsd": 0.020980113636363637,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 35.542,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5209801136363637,
+                "feeUsd": 0.020980113636363637,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 33.542
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5hqnBoTqWZd9PEmQqjBBTHZHxeEAqSpmfiyjudRMiy1J",
+            "netUsd": 0.18220612586549717,
+            "feesUsd": 0.08373937677053823,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 70.567,
+                "entryPrice": 1,
+                "pnlPct": -1.2052950446800215,
+                "netUsd": -0.047896163608669225,
+                "feeUsd": 0.04186968838526912,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              },
+              {
+                "entrySec": 510.567,
+                "exitSec": 610.567,
+                "entryPrice": 0.5282990342178374,
+                "pnlPct": 54.3943955718871,
+                "netUsd": 0.2301022894741664,
+                "feeUsd": 0.04186968838526912,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 500.567,
+                "exitSignalSec": 600
+              }
+            ],
+            "unsupported": false
+          }
+        ]
+      },
+      "all": {
+        "tokens": 117,
+        "unsupported": 0,
+        "netUsd": -1.3509852011337027,
+        "feesUsd": 6.753392582302985,
+        "trades": 172,
+        "rebuys": 55,
+        "rugs": 26
+      }
+    },
+    {
+      "name": "TWO_REENTRIES",
+      "cfg": {
+        "health": true,
+        "reentry": true,
+        "hold": 270,
+        "rebuyTp": 60,
+        "age": 120,
+        "dip": 25,
+        "bounce": 10,
+        "maxRebuys": 2
+      },
+      "train": {
+        "tokens": 81,
+        "unsupported": 0,
+        "netUsd": -2.93516033643497,
+        "feesUsd": 5.268911642925724,
+        "trades": 134,
+        "rebuys": 53,
+        "rugs": 20
+      },
+      "test": {
+        "tokens": 36,
+        "unsupported": 0,
+        "netUsd": 1.0140417984318622,
+        "feesUsd": 2.398751716664705,
+        "trades": 60,
+        "rebuys": 24,
+        "rugs": 7,
+        "cases": [
+          {
+            "mint": "6FgXGUkDALCkTNQh7DCWSD8CiaimHDKRCMh9MVZGBKZf",
+            "netUsd": 0.39492565425496606,
+            "feesUsd": 0.08521739130434783,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 25.998,
+                "entryPrice": 1,
+                "pnlPct": 75.6921369255132,
+                "netUsd": 0.3358519889753921,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 23.998
+              },
+              {
+                "entrySec": 511.881,
+                "exitSec": 556.881,
+                "entryPrice": 1.0825257422188388,
+                "pnlPct": 20.336472186349575,
+                "netUsd": 0.05907366527957396,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TRAIL",
+                "rebuy": true,
+                "entrySignalSec": 506.881,
+                "exitSignalSec": 551.881
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9dwG1ZEk8X9HUkDn6igw8EMA4rSYpyt1hs1SMeTyEeky",
+            "netUsd": 0.20470894005138662,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 95.208,
+                "entryPrice": 1,
+                "pnlPct": 49.454089023301925,
+                "netUsd": 0.20470894005138662,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "A1BwhaLcvBmEVB2ureZPDan6fLmLxEyHmvLccANj87MQ",
+            "netUsd": 0.24764909853476633,
+            "feesUsd": 0.08493506493506493,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 195.826,
+                "entryPrice": 1,
+                "pnlPct": 75.86605207759305,
+                "netUsd": 0.33686272792043276,
+                "feeUsd": 0.042467532467532466,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 190.826
+              },
+              {
+                "entrySec": 395.826,
+                "exitSec": 425.826,
+                "entryPrice": 1.527133239310875,
+                "pnlPct": -9.349219383626794,
+                "netUsd": -0.08921362938566643,
+                "feeUsd": 0.042467532467532466,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": true,
+                "entrySignalSec": 390.826,
+                "exitSignalSec": 420.826
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "ExXxB2ursBtxkLDuHBrr7Za1oa6beNbuR73Jnt4s8dZs",
+            "netUsd": 0.32534604663519795,
+            "feesUsd": 0.08512301013024602,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 175.003,
+                "entryPrice": 1,
+                "pnlPct": 88.83086683025603,
+                "netUsd": 0.4015928290861571,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 170.003
+              },
+              {
+                "entrySec": 600.003,
+                "exitSec": 605.003,
+                "entryPrice": 0.9224488100098556,
+                "pnlPct": -6.737055477167231,
+                "netUsd": -0.07624678245095917,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 595.003,
+                "exitSignalSec": 600
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8zUd2gK1ThLgkP5ZbAyWeB67Eg8HZ76aHijHuPDF3xou",
+            "netUsd": 0.3185025829663216,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 215.738,
+                "entryPrice": 1,
+                "pnlPct": 72.20340676667473,
+                "netUsd": 0.3185025829663216,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 210.738
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "FzgkYpkFnr48e4WrC3xw8xxyYyWUrM6A5zj6vZSUktPr",
+            "netUsd": 0.00732670494432397,
+            "feesUsd": 0.04256150506512301,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 276.11,
+                "entryPrice": 1,
+                "pnlPct": 9.977642001889397,
+                "netUsd": 0.00732670494432397,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 270
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "CKkJRjQCp1UnRKdRGU5QVDoLPFnt6DBxsMe84HxeneEY",
+            "netUsd": 0.1045990676623914,
+            "feesUsd": 0.042608695652173914,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 95.083,
+                "entryPrice": 1,
+                "pnlPct": 29.44155266291306,
+                "netUsd": 0.1045990676623914,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "7BgRXgWhDXRRoZpeQ9eMrcRP5n5g6GrAg9DQPVw24Rmf",
+            "netUsd": 0.26163916213768085,
+            "feesUsd": 0.08550218340611353,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 115.437,
+                "entryPrice": 1,
+                "pnlPct": 73.22939938839042,
+                "netUsd": 0.32339590523889533,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 110.437
+              },
+              {
+                "entrySec": 590.437,
+                "exitSec": 605.437,
+                "entryPrice": 1.1395025646433645,
+                "pnlPct": -3.8011302796315483,
+                "netUsd": -0.061756743101214505,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 585.437,
+                "exitSignalSec": 600
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8sbHkimrZaRcsPhHs3uSNs9H2qotAuKFfbVUfcpTW1MX",
+            "netUsd": 0.1845154625041675,
+            "feesUsd": 0.12811046511627908,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 75.426,
+                "entryPrice": 1,
+                "pnlPct": 64.93013074116998,
+                "netUsd": 0.28194716533375686,
+                "feeUsd": 0.04270348837209303,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 70.426
+              },
+              {
+                "entrySec": 230.426,
+                "exitSec": 345.426,
+                "entryPrice": 1.375619889006943,
+                "pnlPct": -13.17241493456416,
+                "netUsd": -0.10856556304491383,
+                "feeUsd": 0.04270348837209303,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": true,
+                "entrySignalSec": 225.426,
+                "exitSignalSec": 340.426
+              },
+              {
+                "entrySec": 500.426,
+                "exitSec": 605.426,
+                "entryPrice": 0.9054853377591618,
+                "pnlPct": 10.767469717483502,
+                "netUsd": 0.011133860215324483,
+                "feeUsd": 0.04270348837209303,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 495.426,
+                "exitSignalSec": 600
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8LHZKTgAdpYdw5xpa2kxoeV5ZPnLZBRdEWHbDaihGj5S",
+            "netUsd": 0.4349290907646535,
+            "feesUsd": 0.08550218340611353,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.356,
+                "entryPrice": 1,
+                "pnlPct": 57.61765841408148,
+                "netUsd": 0.24533720036735066,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              },
+              {
+                "entrySec": 360.356,
+                "exitSec": 460.356,
+                "entryPrice": 1.277466412507605,
+                "pnlPct": 46.468596420071925,
+                "netUsd": 0.18959189039730287,
+                "feeUsd": 0.042751091703056764,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 350.356,
+                "exitSignalSec": 450.356
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8KkVEMDdqNBTPo2tyBrHfyFzN1sCBrPrZsoBA38qjC4M",
+            "netUsd": -0.5212337662337663,
+            "feesUsd": 0.021233766233766233,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 35.618,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212337662337663,
+                "feeUsd": 0.021233766233766233,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 25.659
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "EjrMxPcfgdv7FYQA4aFiYwHeaLNiEy5FzwKGTV3QuSo5",
+            "netUsd": -0.08979705072153532,
+            "feesUsd": 0.08502890173410405,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 22.325,
+                "entryPrice": 1,
+                "pnlPct": -22.40488939748344,
+                "netUsd": -0.15453889785446923,
+                "feeUsd": 0.04251445086705202,
+                "reason": "WEAKNESS_CONFIRMED",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 12.325
+              },
+              {
+                "entrySec": 202.325,
+                "exitSec": 332.325,
+                "entryPrice": 0.9847718192070584,
+                "pnlPct": 21.451259599997186,
+                "netUsd": 0.0647418471329339,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 192.325,
+                "exitSignalSec": 322.325
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "Fz6JC5fxvXHmeMv3bgPCKY5FA4josgqdbTzi2GboYZUr",
+            "netUsd": 0.13537412127842285,
+            "feesUsd": 0.12782608695652176,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.344,
+                "entryPrice": 1,
+                "pnlPct": 49.71421082218348,
+                "netUsd": 0.2059623584587435,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              },
+              {
+                "entrySec": 230.344,
+                "exitSec": 330.344,
+                "entryPrice": 1.5636263643364716,
+                "pnlPct": 6.453149478931985,
+                "netUsd": -0.010342948257513987,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 220.344,
+                "exitSignalSec": 320.344
+              },
+              {
+                "entrySec": 440.344,
+                "exitSec": 500.344,
+                "entryPrice": 2.147125678502608,
+                "pnlPct": -3.5273186541265544,
+                "netUsd": -0.060245288922806686,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TRAIL",
+                "rebuy": true,
+                "entrySignalSec": 430.344,
+                "exitSignalSec": 490.344
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9dqDr23ZndyaGpiVvmwBvFRLA8qwXeJAHQDtfh9Trcqi",
+            "netUsd": 0.15932764323204746,
+            "feesUsd": 0.12768451519536902,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 99.89,
+                "entryPrice": 1,
+                "pnlPct": 52.855564490944616,
+                "netUsd": 0.22171631738960007,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              },
+              {
+                "entrySec": 299.89,
+                "exitSec": 360.89,
+                "entryPrice": 1.6672825253492494,
+                "pnlPct": 30.329929341063533,
+                "netUsd": 0.10908814164019465,
+                "feeUsd": 0.04256150506512301,
+                "reason": "TRAIL",
+                "rebuy": true,
+                "entrySignalSec": 290.89,
+                "exitSignalSec": 349.89
+              },
+              {
+                "entrySec": 499.89,
+                "exitSec": 540.89,
+                "entryPrice": 2.300618999037817,
+                "pnlPct": -25.78306214652485,
+                "netUsd": -0.17147681579774726,
+                "feeUsd": 0.04256150506512301,
+                "reason": "WEAKNESS_CONFIRMED",
+                "rebuy": true,
+                "entrySignalSec": 490.89,
+                "exitSignalSec": 530.89
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "CpmCRsiz4g5hRKnKmSv32SLriaLrN8z9t3EG5TZ47YQp",
+            "netUsd": 0.2144717212410963,
+            "feesUsd": 0.12754335260115607,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 92.723,
+                "entryPrice": 1,
+                "pnlPct": 28.882168784265595,
+                "netUsd": 0.10189639305427595,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              },
+              {
+                "entrySec": 182.723,
+                "exitSec": 282.723,
+                "entryPrice": 1.2195444334361556,
+                "pnlPct": 24.42277270167057,
+                "netUsd": 0.07959941264130083,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 172.723,
+                "exitSignalSec": 272.723
+              },
+              {
+                "entrySec": 462.723,
+                "exitSec": 502.723,
+                "entryPrice": 1.7765337357180278,
+                "pnlPct": 15.098073282514314,
+                "netUsd": 0.03297591554551954,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TRAIL",
+                "rebuy": true,
+                "entrySignalSec": 452.723,
+                "exitSignalSec": 492.723
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "B6Gmywk5SkEn2u9j1eQ4cbcT358XyoXaYV8oZtvVuqi3",
+            "netUsd": -0.09506402197875573,
+            "feesUsd": 0.12782608695652176,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 159.164,
+                "entryPrice": 1,
+                "pnlPct": 13.795219221129361,
+                "netUsd": 0.026367400453472897,
+                "feeUsd": 0.042608695652173914,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 149.164
+              },
+              {
+                "entrySec": 439.164,
+                "exitSec": 519.164,
+                "entryPrice": 2.2724663364089412,
+                "pnlPct": -5.262608205774189,
+                "netUsd": -0.06892173668104486,
+                "feeUsd": 0.042608695652173914,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": true,
+                "entrySignalSec": 429.164,
+                "exitSignalSec": 509.164
+              },
+              {
+                "entrySec": 609.164,
+                "exitSec": 609.164,
+                "entryPrice": 1.9994457126196303,
+                "pnlPct": -1.9801980198019709,
+                "netUsd": -0.05250968575118377,
+                "feeUsd": 0.042608695652173914,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 599.164,
+                "exitSignalSec": 600
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "DMuhvRXR9qJqvLxNxGv4hyTAzUYc8WBtKgaV47qFmoon",
+            "netUsd": 0.07398471455082625,
+            "feesUsd": 0.042327586206896556,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 98.524,
+                "entryPrice": 1,
+                "pnlPct": 23.262460151544563,
+                "netUsd": 0.07398471455082625,
+                "feeUsd": 0.042327586206896556,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "x1TDzbwBqUamGtR5nz7yeWcGGRYw69ovRGAVg28bvM1",
+            "netUsd": -0.5172206660255492,
+            "feesUsd": 0.10605187319884726,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.279,
+                "entryPrice": 1,
+                "pnlPct": 7.3405049503304065,
+                "netUsd": -0.005718224527886874,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              },
+              {
+                "entrySec": 260.279,
+                "exitSec": 360.279,
+                "entryPrice": 1.6299206052310602,
+                "pnlPct": 10.425736484329228,
+                "netUsd": 0.00970793314210723,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 250.279,
+                "exitSignalSec": 350.279
+              },
+              {
+                "entrySec": 500.279,
+                "exitSec": 572.279,
+                "entryPrice": 1.6803304472053466,
+                "pnlPct": -100,
+                "netUsd": -0.5212103746397695,
+                "feeUsd": 0.021210374639769453,
+                "reason": "NO_ROUTE",
+                "rebuy": true,
+                "entrySignalSec": 490.279,
+                "exitSignalSec": 570.279
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5X6i86BiA6TDYRvvS2FzY5oNqMvmPEktR2vHq1ZK1CMf",
+            "netUsd": -0.521257225433526,
+            "feesUsd": 0.02125722543352601,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 3.19,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.521257225433526,
+                "feeUsd": 0.02125722543352601,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 1.19
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2wjKY7dAgYFciLDyPj23FUZ9yqnxt57NLwWELF6xJRqw",
+            "netUsd": 0.01429697601608932,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 69.677,
+                "entryPrice": 1,
+                "pnlPct": 11.362285376628268,
+                "netUsd": 0.01429697601608932,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "EPPDKiohTrfsPcRqZgmNda8nC8EGFmKVJ1tMvVSLnEww",
+            "netUsd": -0.5212807525325615,
+            "feesUsd": 0.021280752532561505,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 4.359,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212807525325615,
+                "feeUsd": 0.021280752532561505,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 2.359
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "H24Vnxa8YQSXi45t5gCbG4SUusysSiZn1B28awXQAnFB",
+            "netUsd": -0.5212103746397695,
+            "feesUsd": 0.021210374639769453,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 76.77,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5212103746397695,
+                "feeUsd": 0.021210374639769453,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 74.77
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8Be5Ye5YQKjnrpEt2YNAZxRrmApnYUS9NgFi9pyytBNn",
+            "netUsd": 0.10643334504530189,
+            "feesUsd": 0.12726224783861673,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 71.302,
+                "entryPrice": 1,
+                "pnlPct": 13.000279437300954,
+                "netUsd": 0.022580647906965866,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              },
+              {
+                "entrySec": 221.302,
+                "exitSec": 291.302,
+                "entryPrice": 1.1236168586098045,
+                "pnlPct": -29.147373921177476,
+                "netUsd": -0.1881576188854263,
+                "feeUsd": 0.04242074927953891,
+                "reason": "WEAKNESS_CONFIRMED",
+                "rebuy": true,
+                "entrySignalSec": 211.302,
+                "exitSignalSec": 281.302
+              },
+              {
+                "entrySec": 451.302,
+                "exitSec": 581.302,
+                "entryPrice": 0.6317055489978972,
+                "pnlPct": 62.886213060660246,
+                "netUsd": 0.2720103160237623,
+                "feeUsd": 0.04242074927953891,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 441.302,
+                "exitSignalSec": 571.302
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "GVPVCHo2iVaBxvQiGcenQExWfqSxWNCZeb9iV5Foc7E",
+            "netUsd": 0.12499916990450467,
+            "feesUsd": 0.08531204644412191,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 110.614,
+                "entryPrice": 1,
+                "pnlPct": 37.243711642100806,
+                "netUsd": 0.14356253498844307,
+                "feeUsd": 0.042656023222060954,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 100.614
+              },
+              {
+                "entrySec": 280.614,
+                "exitSec": 340.614,
+                "entryPrice": 1.6558295641793106,
+                "pnlPct": 4.818531627624512,
+                "netUsd": -0.018563365083938396,
+                "feeUsd": 0.042656023222060954,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": true,
+                "entrySignalSec": 270.614,
+                "exitSignalSec": 330.614
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "9kSwMcAL1PouDuSk2htv9TxiJAd3CTaohin28DGjbonk",
+            "netUsd": 0.013272290499482357,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 96.662,
+                "entryPrice": 1,
+                "pnlPct": 11.157348273306877,
+                "netUsd": 0.013272290499482357,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "4P8sQxq9a4Chd165VdTN1U7A5Xo9nL1YQpBctkBY9CLU",
+            "netUsd": 0.2683518404821779,
+            "feesUsd": 0.04251445086705202,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.56,
+                "entryPrice": 1,
+                "pnlPct": 62.17325826984599,
+                "netUsd": 0.2683518404821779,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "ENDZYff7XkR8CZ33FwR5cox4yFdn4QscdFYNzVdPXhmQ",
+            "netUsd": 0.09810442835089428,
+            "feesUsd": 0.08502890173410405,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 170.025,
+                "entryPrice": 1,
+                "pnlPct": 60.02354979981619,
+                "netUsd": 0.2576032981320289,
+                "feeUsd": 0.04251445086705202,
+                "reason": "TP",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 160.025
+              },
+              {
+                "entrySec": 450.025,
+                "exitSec": 490.025,
+                "entryPrice": 2.556135564761971,
+                "pnlPct": -23.396883782816523,
+                "netUsd": -0.15949886978113464,
+                "feeUsd": 0.04251445086705202,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": true,
+                "entrySignalSec": 440.025,
+                "exitSignalSec": 480.025
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "kV1hHeyripzwDyok2daMNi6ixGy88DE7K7uzABzahge",
+            "netUsd": 0.20568937656969855,
+            "feesUsd": 0.04218884120171674,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.293,
+                "entryPrice": 1,
+                "pnlPct": 49.575643554283054,
+                "netUsd": 0.20568937656969855,
+                "feeUsd": 0.04218884120171674,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+            "netUsd": 0.007404200057202992,
+            "feesUsd": 0.04223495702005731,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 92.046,
+                "entryPrice": 1,
+                "pnlPct": 9.92783141545206,
+                "netUsd": 0.007404200057202992,
+                "feeUsd": 0.04223495702005731,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+            "netUsd": 0.17006537423232995,
+            "feesUsd": 0.041960227272727274,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 100.235,
+                "entryPrice": 1,
+                "pnlPct": 42.40512030101144,
+                "netUsd": 0.17006537423232995,
+                "feeUsd": 0.041960227272727274,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 90
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2Z6Qbn5HnTJzQG5DpdVCF61Md3q8djp7eigvmN6oHpZq",
+            "netUsd": -0.5209348441926346,
+            "feesUsd": 0.02093484419263456,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 34.286,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5209348441926346,
+                "feeUsd": 0.02093484419263456,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 24.038
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "2HhAjHfHP92VJWgt9y6czu8dSQywEFCXv4Ef3j7m48tb",
+            "netUsd": 0.026866844372053826,
+            "feesUsd": 0.04186968838526912,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 110.309,
+                "entryPrice": 1,
+                "pnlPct": 13.74730655146459,
+                "netUsd": 0.026866844372053826,
+                "feeUsd": 0.04186968838526912,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 100.309
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "HrqqiNLkKzvtkqz8nevDSneeCQQcY1Fppa9oQpXcJcfM",
+            "netUsd": 0.32079257785987697,
+            "feesUsd": 0.04186968838526912,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 280.014,
+                "entryPrice": 1,
+                "pnlPct": 72.53245324902922,
+                "netUsd": 0.32079257785987697,
+                "feeUsd": 0.04186968838526912,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 270
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+            "netUsd": 0.23723805381296495,
+            "feesUsd": 0.08392045454545455,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 261.275,
+                "entryPrice": 1,
+                "pnlPct": 58.79740307747483,
+                "netUsd": 0.25202678811464685,
+                "feeUsd": 0.041960227272727274,
+                "reason": "STRUCTURE_BREAK",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 251.275
+              },
+              {
+                "entrySec": 591.275,
+                "exitSec": 611.275,
+                "entryPrice": 1.000762249097152,
+                "pnlPct": 5.434298594209075,
+                "netUsd": -0.0147887343016819,
+                "feeUsd": 0.041960227272727274,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 581.275,
+                "exitSignalSec": 600
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5H98MJ8eWyhGi3BmWTXYsB1o5tY4LSTkPWBU8ZJ4wwXG",
+            "netUsd": -0.5209801136363637,
+            "feesUsd": 0.020980113636363637,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 35.542,
+                "entryPrice": 1,
+                "pnlPct": -100,
+                "netUsd": -0.5209801136363637,
+                "feeUsd": 0.020980113636363637,
+                "reason": "NO_ROUTE",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 33.542
+              }
+            ],
+            "unsupported": false
+          },
+          {
+            "mint": "5hqnBoTqWZd9PEmQqjBBTHZHxeEAqSpmfiyjudRMiy1J",
+            "netUsd": 0.18220612586549717,
+            "feesUsd": 0.08373937677053823,
+            "fills": [
+              {
+                "entrySec": 0,
+                "exitSec": 70.567,
+                "entryPrice": 1,
+                "pnlPct": -1.2052950446800215,
+                "netUsd": -0.047896163608669225,
+                "feeUsd": 0.04186968838526912,
+                "reason": "TIMEOUT",
+                "rebuy": false,
+                "entrySignalSec": 0,
+                "exitSignalSec": 60
+              },
+              {
+                "entrySec": 510.567,
+                "exitSec": 610.567,
+                "entryPrice": 0.5282990342178374,
+                "pnlPct": 54.3943955718871,
+                "netUsd": 0.2301022894741664,
+                "feeUsd": 0.04186968838526912,
+                "reason": "TIMEOUT",
+                "rebuy": true,
+                "entrySignalSec": 500.567,
+                "exitSignalSec": 600
+              }
+            ],
+            "unsupported": false
+          }
+        ]
+      },
+      "all": {
+        "tokens": 117,
+        "unsupported": 0,
+        "netUsd": -1.9211185380031084,
+        "feesUsd": 7.6676633595904296,
+        "trades": 194,
+        "rebuys": 77,
+        "rugs": 27
+      }
+    }
+  ],
+  "secondReentryContribution": {
+    "additionalOrders": 7,
+    "netUsd": -0.48932207332690086,
+    "feesUsd": 0.27662795952792424
+  },
+  "limitations": [
+    "Buy-side quotes at hypothetical reentries are not archived; entry prices are sell-quote proxies with an extra 1% buy premium. This is exploratory, not a verified executable historical strategy.",
+    "No raw chronological LP reserve, holder, wallet, or volume series exists for all cases; health uses price/quote proxies only.",
+    "Fixed 600s coverage is for fair scoring; future lifespan is not an entry signal, but coverage selection itself can bias the cohort.",
+    "A censored token is not assumed dead. Unsupported candidate outcomes are never filled using a stale last price.",
+    "Sessions are evaluated per token with original guard flags, not a full portfolio replay across interleaved post-rug events.",
+    "No production worker or policy changes; no additional real or paper orders are submitted."
+  ],
+  "provenance": {
+    "datasetSha256": "8e6fac6aaf5c8606a7a71b6ec6cd45398b24ab0c63fe40c1c1bfdc8526d5db8d",
+    "priorSha256": "0810b294bf6a105b10b9ece0fa680a9a9eaca8d91fc667300888a2930740a7ca",
+    "scriptSha256": "4d945c6f94f937841d672be02017441ec31e28f86d5156f8372492df26f3a4d5"
+  }
+}
