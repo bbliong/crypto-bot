@@ -1,0 +1,1154 @@
+{
+  "matchedOtherEarlyFailures": [
+    {
+      "mint": "9bqT7Skfw4xYtWzhxsnGr6ab4kbckTboXutNTmf2MC1U",
+      "symbol": "INFINITE",
+      "paperPnl": -100,
+      "routeFailureSec": 93.632,
+      "event": {
+        "dumpSec": 14,
+        "dumpPct": 21.22285805578058,
+        "lowPnlPct": -7.758298072429715,
+        "bounceSec": 18,
+        "bouncePnlPct": 0.3490495979967978,
+        "reboundPct": 8.789243369330425
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+      "symbol": "Valueless",
+      "paperPnl": -100,
+      "routeFailureSec": 133.239,
+      "event": {
+        "dumpSec": 20,
+        "dumpPct": 14.993469716255458,
+        "lowPnlPct": -11.776410114777091,
+        "bounceSec": 34,
+        "bouncePnlPct": -4.179330389166203,
+        "reboundPct": 8.611165942685561
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+      "symbol": "GPU",
+      "paperPnl": -100,
+      "routeFailureSec": 50.598,
+      "event": {
+        "dumpSec": 8,
+        "dumpPct": 17.179477814207623,
+        "lowPnlPct": -7.25597552173628,
+        "bounceSec": 10,
+        "bouncePnlPct": -1.094233371374076,
+        "reboundPct": 6.643815798403607
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "symbol": "geeg",
+      "paperPnl": -100,
+      "routeFailureSec": 129.531,
+      "event": {
+        "dumpSec": 36,
+        "dumpPct": 16.10030035323071,
+        "lowPnlPct": -1.362746316347574,
+        "bounceSec": 48,
+        "bouncePnlPct": 6.191580821873144,
+        "reboundPct": 7.658695732191423
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "symbol": "geeg",
+      "paperPnl": -100,
+      "routeFailureSec": 138.853,
+      "event": {
+        "dumpSec": 20,
+        "dumpPct": 19.571028331502205,
+        "lowPnlPct": 0.44424624703705007,
+        "bounceSec": 22,
+        "bouncePnlPct": 6.615114784170384,
+        "reboundPct": 6.143575931623224
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "HB6ZaNwZu2XyqwnDhpAnTJZJozQk7BWcsgqmaVjkFabJ",
+      "symbol": "BUFFETT",
+      "paperPnl": -100,
+      "routeFailureSec": 98.402,
+      "event": {
+        "dumpSec": 22,
+        "dumpPct": 13.300942350862444,
+        "lowPnlPct": -6.697258059864753,
+        "bounceSec": 24,
+        "bouncePnlPct": 1.3005277971941398,
+        "reboundPct": 8.571865832400105
+      },
+      "weakBounceFailure": null
+    }
+  ],
+  "matchedPaperWins": [
+    {
+      "mint": "ANNbz8ihrihe1fc3B1Yv5mj1mUY1QqV5LkzMHv6Fnmzb",
+      "symbol": "KLM",
+      "paperPnl": 73.49,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 52,
+        "dumpPct": 13.028180184696424,
+        "lowPnlPct": 6.292591803494085,
+        "bounceSec": 58,
+        "bouncePnlPct": 14.328012202754635,
+        "reboundPct": 7.5597181919468515
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "D8fhBzVG466T6p5mN9t5TvHJCcTbBu7ckwzfXS4aQ2Kj",
+      "symbol": "KarenBench",
+      "paperPnl": 15.01,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 18,
+        "dumpPct": 13.260129672738618,
+        "lowPnlPct": -6.1552592328368405,
+        "bounceSec": 24,
+        "bouncePnlPct": 2.0314528450067426,
+        "reboundPct": 8.723677012604814
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "9y232wZYt51bCPGiisnGWgVj1N9RKntcWdgnqEcN96uN",
+      "symbol": "KarenBench",
+      "paperPnl": 35.11,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 26,
+        "dumpPct": 13.13126706244352,
+        "lowPnlPct": -4.258560649303145,
+        "bounceSec": 36,
+        "bouncePnlPct": 4.1335285698491875,
+        "reboundPct": 8.765367719627083
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "HsZ3LZC4Jf1tRpVXADwHN4kp7nfFb2sbrEM268Z9SGPF",
+      "symbol": "Fortnite2",
+      "paperPnl": 20.5,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 30,
+        "dumpPct": 15.965579793009411,
+        "lowPnlPct": -2.7335427444248994,
+        "bounceSec": 32,
+        "bouncePnlPct": 2.214443328347704,
+        "reboundPct": 5.087042555453003
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "Cp9EqyELFZbbanJb1nf8PSWqx8DH3zfgMMxPkzKGL1SQ",
+      "symbol": "羊来",
+      "paperPnl": 58.47,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 18,
+        "dumpPct": 10.275935533823965,
+        "lowPnlPct": -3.728929136691872,
+        "bounceSec": 20,
+        "bouncePnlPct": 1.1309302234953522,
+        "reboundPct": 5.048099409933404
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "26xF5bMX9xPiokPdvwL949MzX4DtiAHXth9RGZN1VvnQ",
+      "symbol": "IBRL",
+      "paperPnl": 30.74,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 14,
+        "dumpPct": 22.705259016920177,
+        "lowPnlPct": -17.262398022685122,
+        "bounceSec": 18,
+        "bouncePnlPct": -12.201501099670242,
+        "reboundPct": 6.116803970705464
+      },
+      "weakBounceFailure": {
+        "sec": 20,
+        "pnlPct": -19.161940891711126
+      }
+    },
+    {
+      "mint": "2yPaim7KsSHv1RMbJ4NcBX1uH1P7xPeBDoGX6YdSJ6VA",
+      "symbol": "GINGER",
+      "paperPnl": 24.64,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 44,
+        "dumpPct": 22.471138227417388,
+        "lowPnlPct": -6.429936347604737,
+        "bounceSec": 56,
+        "bouncePnlPct": -0.05567941098735263,
+        "reboundPct": 6.812282355922306
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "7CUfSoCK8giqVmZemzTnX6pmn4FLMMGWC2sZvf9tVVuW",
+      "symbol": "GROKTIMUS",
+      "paperPnl": 19.02,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 14,
+        "dumpPct": 16.796223178369797,
+        "lowPnlPct": -12.70216900852692,
+        "bounceSec": 18,
+        "bouncePnlPct": -7.2055660964444375,
+        "reboundPct": 6.2963797034308655
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "7GQGqQxMLHiaK3C1PEodMSkYoTUTrH6ASiab4AVMYPY1",
+      "symbol": "SUMI",
+      "paperPnl": 33.35,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 36,
+        "dumpPct": 10.352085616256513,
+        "lowPnlPct": 14.685104379021041,
+        "bounceSec": 40,
+        "bouncePnlPct": 27.929910494471333,
+        "reboundPct": 11.5488460224771
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "FF4GMo2bXu9i8JSwBB11ARG1Vb7QrRm7tfBbfkSAsJYs",
+      "symbol": "FTCG",
+      "paperPnl": 63.05,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 12,
+        "dumpPct": 12.012441363724557,
+        "lowPnlPct": 7.476051221657021,
+        "bounceSec": 18,
+        "bouncePnlPct": 13.165287933171976,
+        "reboundPct": 5.293492500744712
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "HKZWhmrpyKbekE27Pxg9kZXeNKv6rAZv6KvVUqGYfAPH",
+      "symbol": "SLOP",
+      "paperPnl": 40.03,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 16,
+        "dumpPct": 16.494012317616203,
+        "lowPnlPct": -6.533862159356996,
+        "bounceSec": 20,
+        "bouncePnlPct": 0.06180082051558955,
+        "reboundPct": 7.056740689465513
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "F4nSQV1MLvApivhwBmjoAbBegdZpRZf8pthkSo6XGXUV",
+      "symbol": "OHSHIT",
+      "paperPnl": 27.65,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 20,
+        "dumpPct": 16.382846093496607,
+        "lowPnlPct": -5.399028810786821,
+        "bounceSec": 34,
+        "bouncePnlPct": 1.2734917473975926,
+        "reboundPct": 7.05333198412792
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "FYPqXdnNKYHcNWGvUSUfm2qCqr7FEzyskeFoUYRTJRSC",
+      "symbol": "OHSHIT",
+      "paperPnl": 84.63,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 6,
+        "dumpPct": 16.678816857001856,
+        "lowPnlPct": -9.329639404033852,
+        "bounceSec": 8,
+        "bouncePnlPct": -1.4200620427001431,
+        "reboundPct": 8.723443150931498
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "52SsUY66FHU1V4auJaMQgpLShhjkigdBAMb6Qp3M38RX",
+      "symbol": "RAM",
+      "paperPnl": 8.27,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 4,
+        "dumpPct": 11.95473902385038,
+        "lowPnlPct": -4.053861457222984,
+        "bounceSec": 10,
+        "bouncePnlPct": 0.9466211870278629,
+        "reboundPct": 5.21176018149121
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+      "symbol": "GPU",
+      "paperPnl": 139.68,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 36,
+        "dumpPct": 17.374122018649462,
+        "lowPnlPct": 1.7714117605782231,
+        "bounceSec": 40,
+        "bouncePnlPct": 10.78889901633624,
+        "reboundPct": 8.860530771619878
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "DFYro6Ux6MsqPUhTKYcFCkM6ks7ytB6JuEb59vkcbgQc",
+      "symbol": "Winston",
+      "paperPnl": 52.67,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 12,
+        "dumpPct": 16.26962339632927,
+        "lowPnlPct": -7.302115780155704,
+        "bounceSec": 18,
+        "bouncePnlPct": -2.052088827510379,
+        "reboundPct": 5.663588761307925
+      },
+      "weakBounceFailure": {
+        "sec": 24,
+        "pnlPct": -3.2265614841142654
+      }
+    },
+    {
+      "mint": "3tvhzrfSErFzkRe7qtFSXCFU9aUw37kQs3G9jN8EX1Zc",
+      "symbol": "geeg",
+      "paperPnl": 72.25,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 20,
+        "dumpPct": 10.912876660582672,
+        "lowPnlPct": -2.1548993465709043,
+        "bounceSec": 28,
+        "bouncePnlPct": 6.7903523523277,
+        "reboundPct": 9.142258160255778
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+      "symbol": "ISHI-GO",
+      "paperPnl": 71.95,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 24,
+        "dumpPct": 23.814999196477636,
+        "lowPnlPct": -6.800413844186792,
+        "bounceSec": 32,
+        "bouncePnlPct": -1.3457761444783944,
+        "reboundPct": 5.852641545627901
+      },
+      "weakBounceFailure": {
+        "sec": 36,
+        "pnlPct": -4.3571060247071465
+      }
+    },
+    {
+      "mint": "A9iEKzJUJYA8cFk6s9185BDtAwvLYt2QsfvNDr8ZTaiJ",
+      "symbol": "🟢",
+      "paperPnl": 46.32,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 30,
+        "dumpPct": 25.61026658369403,
+        "lowPnlPct": -8.350719919834704,
+        "bounceSec": 34,
+        "bouncePnlPct": -3.4471772821539237,
+        "reboundPct": 5.350334048878147
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "gPENdXBVMYNZB5riAgTpqRGTNtuzSkr1tHDNxudyK37",
+      "symbol": "RASMR",
+      "paperPnl": 2.34,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 22,
+        "dumpPct": 20.964871979331935,
+        "lowPnlPct": -13.064608210755546,
+        "bounceSec": 28,
+        "bouncePnlPct": -7.764485157017187,
+        "reboundPct": 6.09662295718103
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "HxxmMhax2sP1QtW5ba7MoXcDe5oZv4XhuBB8t59Dmvam",
+      "symbol": "SHT",
+      "paperPnl": 96.27,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 46,
+        "dumpPct": 12.220416727086524,
+        "lowPnlPct": 131.9209521202759,
+        "bounceSec": 54,
+        "bouncePnlPct": 146.53584224657374,
+        "reboundPct": 6.301668733542631
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "4fVAhDdTaPsrgiBmUTTSxtguNmEZ9aZvxHQNwCw9jYae",
+      "symbol": "jack",
+      "paperPnl": 50.78,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 10,
+        "dumpPct": 13.122163983155232,
+        "lowPnlPct": -7.277449082143706,
+        "bounceSec": 26,
+        "bouncePnlPct": -1.9222397525670676,
+        "reboundPct": 5.775519845566879
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "tLFSBo3jJnL2ycKVU6fEnR7ecX5LjjftZkuogmP3Zzj",
+      "symbol": "snowfall",
+      "paperPnl": 23.51,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 26,
+        "dumpPct": 10.822895917497766,
+        "lowPnlPct": -2.064855011109279,
+        "bounceSec": 32,
+        "bouncePnlPct": 3.689172039908284,
+        "reboundPct": 5.875344394160309
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "73t583c5g5moAaDNyo8NTQWZNXpoWo4Yxy6CYQ5GRpUg",
+      "symbol": "LB01",
+      "paperPnl": 41.61,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 2.029,
+        "dumpPct": 12.743248000093853,
+        "lowPnlPct": -12.743248000093853,
+        "bounceSec": 10,
+        "bouncePnlPct": -4.514956030963235,
+        "reboundPct": 9.429977371996912
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "7o9qLyBLEzB4baMh8HeELjku1kJ318WR2iofZAeVMY5R",
+      "symbol": "SPERM",
+      "paperPnl": 25.45,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 6,
+        "dumpPct": 25.81157477650602,
+        "lowPnlPct": -22.352121127073588,
+        "bounceSec": 8,
+        "bouncePnlPct": -17.15695287129989,
+        "reboundPct": 6.690676334218715
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "9PYNbVLCFbvNXdKAUUgfg5Wa2GAxosRmqqxLZ3CvL1cn",
+      "symbol": "Kota",
+      "paperPnl": 10.07,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 9.367,
+        "dumpPct": 21.75111365680883,
+        "lowPnlPct": -19.05518957936514,
+        "bounceSec": 12,
+        "bouncePnlPct": -14.703764525997688,
+        "reboundPct": 5.375792506962451
+      },
+      "weakBounceFailure": {
+        "sec": 40,
+        "pnlPct": -7.586869329863433
+      }
+    },
+    {
+      "mint": "F4MwgoozUUiUCwHwcdnS6rKLCfifdibP8W4RQNk1rkTn",
+      "symbol": "TUMBLEDORE",
+      "paperPnl": 15.48,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 4,
+        "dumpPct": 22.986249412998248,
+        "lowPnlPct": -21.691193425652067,
+        "bounceSec": 8,
+        "bouncePnlPct": -17.155437302526376,
+        "reboundPct": 5.79214052868926
+      },
+      "weakBounceFailure": {
+        "sec": 46,
+        "pnlPct": -11.6875294356252
+      }
+    },
+    {
+      "mint": "C6N8b2i7xQL2agxQBRt6k4PDZFDNQc84corogruAQoML",
+      "symbol": "TOY",
+      "paperPnl": 13.89,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 7.344,
+        "dumpPct": 22.664129319950266,
+        "lowPnlPct": -19.592820539989,
+        "bounceSec": 14,
+        "bouncePnlPct": -15.326503027074367,
+        "reboundPct": 5.305891266881724
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "3DJpiP8uNtbtGef23i4zTnCczNLGaeTYdnTj2SmThaoA",
+      "symbol": "TOY",
+      "paperPnl": 19.57,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 5.617,
+        "dumpPct": 18.849444060071242,
+        "lowPnlPct": -18.849444060071242,
+        "bounceSec": 18,
+        "bouncePnlPct": -14.380297886932558,
+        "reboundPct": 5.507228042216927
+      },
+      "weakBounceFailure": {
+        "sec": 34,
+        "pnlPct": -4.520375408734633
+      }
+    },
+    {
+      "mint": "J88GGMN7d1pDfwo4Z8sfwMugavQgbB36e7Ge8TZVgT1Y",
+      "symbol": "DRAFT",
+      "paperPnl": 48.53,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 20,
+        "dumpPct": 20.134910195322743,
+        "lowPnlPct": 0.6125673488937444,
+        "bounceSec": 24,
+        "bouncePnlPct": 6.672764261234176,
+        "reboundPct": 6.02330014234258
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "CKbYVSNUJAHQXjMTyTU754SVnNn4C57WL4qTB26DivDZ",
+      "symbol": "stonker",
+      "paperPnl": 24.79,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 6,
+        "dumpPct": 14.32542001430388,
+        "lowPnlPct": -11.796004753580004,
+        "bounceSec": 12,
+        "bouncePnlPct": -3.0137542756511593,
+        "reboundPct": 9.956749071732428
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "FEgNBAwi52tfpGFixUdCCTQsBaBweejURy7tyoNpRGe1",
+      "symbol": "FOMOGUY",
+      "paperPnl": 22.8,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 40,
+        "dumpPct": 19.415677044181855,
+        "lowPnlPct": -13.340409825147958,
+        "bounceSec": 48,
+        "bouncePnlPct": -7.976657428462253,
+        "reboundPct": 6.189450453046597
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "2cW4VEha9wRbw1HiqjASQbQCQR6bdD9uDK18DhY4yijH",
+      "symbol": "ishoespeed",
+      "paperPnl": 18.69,
+      "routeFailureSec": null,
+      "event": {
+        "dumpSec": 2.915,
+        "dumpPct": 13.457020489938575,
+        "lowPnlPct": -12.304544140617358,
+        "bounceSec": 12,
+        "bouncePnlPct": -7.740176436643087,
+        "reboundPct": 5.204793862173562
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "ENDZYff7XkR8CZ33FwR5cox4yFdn4QscdFYNzVdPXhmQ",
+      "symbol": "wINU",
+      "paperPnl": 8.84,
+      "routeFailureSec": 1170.025,
+      "event": {
+        "dumpSec": 13.934,
+        "dumpPct": 18.62450119125706,
+        "lowPnlPct": -13.71610228352499,
+        "bounceSec": 18,
+        "bouncePnlPct": -8.012827867016025,
+        "reboundPct": 6.609894276275807
+      },
+      "weakBounceFailure": null
+    },
+    {
+      "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+      "symbol": "MoonMan",
+      "paperPnl": 23.01,
+      "routeFailureSec": 2340.235,
+      "event": {
+        "dumpSec": 6.904,
+        "dumpPct": 11.95752193027133,
+        "lowPnlPct": -11.853211515995765,
+        "bounceSec": 12,
+        "bouncePnlPct": -6.341141453579569,
+        "reboundPct": 6.253285181701718
+      },
+      "weakBounceFailure": {
+        "sec": 16,
+        "pnlPct": -5.476019651087027
+      }
+    }
+  ],
+  "scope": {
+    "inputEntries": 346,
+    "descriptive180sCohort": 208,
+    "exitComparison600sCohort": 117,
+    "train": 81,
+    "test": 36
+  },
+  "definition": "Since original bot entry, observe a >=10% fall from a running peak followed by >=5% rebound within first 60s. Weak failure requires rebound peak remaining below entry and a subsequent >=3% fall. No pool-genesis candles or lifetime labels enter the detector.",
+  "selectedTokens": [
+    {
+      "mint": "2Z6Qbn5HnTJzQG5DpdVCF61Md3q8djp7eigvmN6oHpZq",
+      "symbol": "Omni",
+      "paperPnl": -20.9,
+      "originalExit": "EMERGENCY_LP_REMOVE",
+      "poolAgeAtEntrySec": 30.714,
+      "poolAgeSource": "TRADE",
+      "positiveQuotes": 15,
+      "lastObservedSec": 24.286,
+      "routeFailureAfterEntrySec": 34.286,
+      "shadowEndReasons": [
+        "AMM_NO_ROUTE_2X"
+      ],
+      "pattern": {
+        "event": null,
+        "weakBounceFailure": null
+      },
+      "first60MinPct": -42.79012680285076,
+      "first60PeakPct": 12.7895623593695
+    },
+    {
+      "mint": "5H98MJ8eWyhGi3BmWTXYsB1o5tY4LSTkPWBU8ZJ4wwXG",
+      "symbol": "GROKIA",
+      "paperPnl": -100,
+      "originalExit": "RUGPULL_EMERGENCY_LP_REMOVE",
+      "poolAgeAtEntrySec": 33.635,
+      "poolAgeSource": "TRADE",
+      "positiveQuotes": 18,
+      "lastObservedSec": 32,
+      "routeFailureAfterEntrySec": 33.542,
+      "shadowEndReasons": [],
+      "pattern": {
+        "event": null,
+        "weakBounceFailure": null
+      },
+      "first60MinPct": 0,
+      "first60PeakPct": 15.05335645489101
+    },
+    {
+      "mint": "H24Vnxa8YQSXi45t5gCbG4SUusysSiZn1B28awXQAnFB",
+      "symbol": "ENCLAUS",
+      "paperPnl": -100,
+      "originalExit": "RUGPULL_EMERGENCY_LP_REMOVE",
+      "poolAgeAtEntrySec": 32.103,
+      "poolAgeSource": "TRADE",
+      "positiveQuotes": 38,
+      "lastObservedSec": 74,
+      "routeFailureAfterEntrySec": 74.77,
+      "shadowEndReasons": [],
+      "pattern": {
+        "event": {
+          "dumpSec": 14,
+          "dumpPct": 15.325358535271805,
+          "lowPnlPct": -8.01795960019186,
+          "bounceSec": 22,
+          "bouncePnlPct": -0.32217623271235674,
+          "reboundPct": 8.366615193606375
+        },
+        "weakBounceFailure": {
+          "sec": 24,
+          "pnlPct": -3.9385305972094997
+        }
+      },
+      "first60MinPct": -8.01795960019186,
+      "first60PeakPct": 34.50976973516422
+    },
+    {
+      "mint": "EPPDKiohTrfsPcRqZgmNda8nC8EGFmKVJ1tMvVSLnEww",
+      "symbol": "SPEEDY",
+      "paperPnl": -100,
+      "originalExit": "RUGPULL_EMERGENCY_LP_REMOVE",
+      "poolAgeAtEntrySec": 49.479,
+      "poolAgeSource": "TRADE",
+      "positiveQuotes": 2,
+      "lastObservedSec": 2,
+      "routeFailureAfterEntrySec": 2.359,
+      "shadowEndReasons": [],
+      "pattern": {
+        "event": null,
+        "weakBounceFailure": null
+      },
+      "first60MinPct": 0,
+      "first60PeakPct": 6.1525051467028025
+    },
+    {
+      "mint": "HxUV47TWaRtDm2PgmEo7vg3yRWfqEpcJKNFx6w1sS3TQ",
+      "symbol": "ENCLAUS",
+      "paperPnl": -14.93,
+      "originalExit": "STOP_LOSS",
+      "poolAgeAtEntrySec": 32.53,
+      "poolAgeSource": "TRADE",
+      "positiveQuotes": 11,
+      "lastObservedSec": 82.47,
+      "routeFailureAfterEntrySec": null,
+      "shadowEndReasons": [
+        "LEAD_NEW_TOKEN"
+      ],
+      "pattern": {
+        "event": {
+          "dumpSec": 2.278,
+          "dumpPct": 14.818811405896504,
+          "lowPnlPct": -14.818811405896504,
+          "bounceSec": 2.47,
+          "bouncePnlPct": -9.438261439125895,
+          "reboundPct": 6.316594139592779
+        },
+        "weakBounceFailure": null
+      },
+      "first60MinPct": -14.818811405896504,
+      "first60PeakPct": 6.334014546054334
+    }
+  ],
+  "comparisons": [
+    {
+      "config": {
+        "dump": 10,
+        "bounce": 5,
+        "window": 60
+      },
+      "count": 208,
+      "earlyFailures": 39,
+      "patternCount": 69,
+      "patternThenEarlyFailure": 7,
+      "patternWithoutEarlyFailure": 62,
+      "patternPaperWins": 35,
+      "missedEarlyFailure": 32,
+      "weakFailureCount": 22,
+      "weakFailureThenEarlyRouteLoss": 1
+    },
+    {
+      "config": {
+        "dump": 15,
+        "bounce": 5,
+        "window": 60
+      },
+      "count": 208,
+      "earlyFailures": 39,
+      "patternCount": 54,
+      "patternThenEarlyFailure": 5,
+      "patternWithoutEarlyFailure": 49,
+      "patternPaperWins": 24,
+      "missedEarlyFailure": 34,
+      "weakFailureCount": 21,
+      "weakFailureThenEarlyRouteLoss": 1
+    },
+    {
+      "config": {
+        "dump": 10,
+        "bounce": 10,
+        "window": 60
+      },
+      "count": 208,
+      "earlyFailures": 39,
+      "patternCount": 58,
+      "patternThenEarlyFailure": 7,
+      "patternWithoutEarlyFailure": 51,
+      "patternPaperWins": 30,
+      "missedEarlyFailure": 32,
+      "weakFailureCount": 15,
+      "weakFailureThenEarlyRouteLoss": 0
+    },
+    {
+      "config": {
+        "dump": 15,
+        "bounce": 10,
+        "window": 60
+      },
+      "count": 208,
+      "earlyFailures": 39,
+      "patternCount": 45,
+      "patternThenEarlyFailure": 5,
+      "patternWithoutEarlyFailure": 40,
+      "patternPaperWins": 20,
+      "missedEarlyFailure": 34,
+      "weakFailureCount": 14,
+      "weakFailureThenEarlyRouteLoss": 0
+    }
+  ],
+  "exitComparisons": [
+    {
+      "mode": "BASELINE",
+      "train": {
+        "tokens": 81,
+        "unsupported": 0,
+        "netUsd": -4.441781903700749,
+        "rugs": 24,
+        "changed": 0,
+        "profitableBaselineWorsened": 0,
+        "examples": []
+      },
+      "test": {
+        "tokens": 36,
+        "unsupported": 0,
+        "netUsd": 1.9401160410480196,
+        "rugs": 6,
+        "changed": 0,
+        "profitableBaselineWorsened": 0,
+        "examples": []
+      }
+    },
+    {
+      "mode": "FIRST_BOUNCE",
+      "train": {
+        "tokens": 81,
+        "unsupported": 0,
+        "netUsd": -6.744984528989981,
+        "rugs": 21,
+        "changed": 21,
+        "profitableBaselineWorsened": 16,
+        "examples": [
+          {
+            "mint": "9y232wZYt51bCPGiisnGWgVj1N9RKntcWdgnqEcN96uN",
+            "symbol": "KarenBench",
+            "signalSec": 36,
+            "baselinePnl": 79.06944846381695,
+            "exitPnl": 2.731902250339303
+          },
+          {
+            "mint": "2yPaim7KsSHv1RMbJ4NcBX1uH1P7xPeBDoGX6YdSJ6VA",
+            "symbol": "GINGER",
+            "signalSec": 56,
+            "baselinePnl": -0.3294963575843246,
+            "exitPnl": -1.1869925267355796
+          },
+          {
+            "mint": "7CUfSoCK8giqVmZemzTnX6pmn4FLMMGWC2sZvf9tVVuW",
+            "symbol": "GROKTIMUS",
+            "signalSec": 18,
+            "baselinePnl": 19.367425150653172,
+            "exitPnl": -8.201542093431229
+          },
+          {
+            "mint": "9bqT7Skfw4xYtWzhxsnGr6ab4kbckTboXutNTmf2MC1U",
+            "symbol": "INFINITE",
+            "signalSec": 18,
+            "baselinePnl": 19.560637878260966,
+            "exitPnl": -1.4728768107662944
+          },
+          {
+            "mint": "FF4GMo2bXu9i8JSwBB11ARG1Vb7QrRm7tfBbfkSAsJYs",
+            "symbol": "FTCG",
+            "signalSec": 18,
+            "baselinePnl": 3.121262608889319,
+            "exitPnl": 13.282009222229703
+          },
+          {
+            "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+            "symbol": "Valueless",
+            "signalSec": 34,
+            "baselinePnl": 11.650355064969231,
+            "exitPnl": -4.368306329911235
+          },
+          {
+            "mint": "FYPqXdnNKYHcNWGvUSUfm2qCqr7FEzyskeFoUYRTJRSC",
+            "symbol": "OHSHIT",
+            "signalSec": 8,
+            "baselinePnl": 84.60658760023718,
+            "exitPnl": 0.17769827524627146
+          },
+          {
+            "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+            "symbol": "GPU",
+            "signalSec": 10,
+            "baselinePnl": -100,
+            "exitPnl": -0.12909440866685884
+          },
+          {
+            "mint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+            "symbol": "GPU",
+            "signalSec": 40,
+            "baselinePnl": 81.21809273171667,
+            "exitPnl": 5.795214281772914
+          },
+          {
+            "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+            "symbol": "geeg",
+            "signalSec": 48,
+            "baselinePnl": 20.402707399515798,
+            "exitPnl": 3.382276744061258
+          },
+          {
+            "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+            "symbol": "geeg",
+            "signalSec": 22,
+            "baselinePnl": -100,
+            "exitPnl": 5.022866952461769
+          },
+          {
+            "mint": "3tvhzrfSErFzkRe7qtFSXCFU9aUw37kQs3G9jN8EX1Zc",
+            "symbol": "geeg",
+            "signalSec": 28,
+            "baselinePnl": 75.30186233742262,
+            "exitPnl": 8.098659032197702
+          },
+          {
+            "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+            "symbol": "ISHI-GO",
+            "signalSec": 32,
+            "baselinePnl": 73.82714117765117,
+            "exitPnl": -3.6086950308776977
+          },
+          {
+            "mint": "4fVAhDdTaPsrgiBmUTTSxtguNmEZ9aZvxHQNwCw9jYae",
+            "symbol": "jack",
+            "signalSec": 26,
+            "baselinePnl": 49.30406123478437,
+            "exitPnl": -3.649495571769222
+          },
+          {
+            "mint": "tLFSBo3jJnL2ycKVU6fEnR7ecX5LjjftZkuogmP3Zzj",
+            "symbol": "snowfall",
+            "signalSec": 32,
+            "baselinePnl": 78.33479120055729,
+            "exitPnl": 3.272384408451117
+          },
+          {
+            "mint": "73t583c5g5moAaDNyo8NTQWZNXpoWo4Yxy6CYQ5GRpUg",
+            "symbol": "LB01",
+            "signalSec": 10,
+            "baselinePnl": 7.207145000979764,
+            "exitPnl": 2.381501955957816
+          },
+          {
+            "mint": "9PYNbVLCFbvNXdKAUUgfg5Wa2GAxosRmqqxLZ3CvL1cn",
+            "symbol": "Kota",
+            "signalSec": 12,
+            "baselinePnl": 5.4084369410654975,
+            "exitPnl": -13.692013122252504
+          },
+          {
+            "mint": "5WK8M5QNGi6E8DoaYigQqZuA6bJaD9UKoMo7JLBztGBp",
+            "symbol": "CLAUDIA",
+            "signalSec": 20,
+            "baselinePnl": 0.7341459281119178,
+            "exitPnl": -12.000446206093088
+          },
+          {
+            "mint": "J88GGMN7d1pDfwo4Z8sfwMugavQgbB36e7Ge8TZVgT1Y",
+            "symbol": "DRAFT",
+            "signalSec": 24,
+            "baselinePnl": 43.39112909179504,
+            "exitPnl": -13.426076096651613
+          },
+          {
+            "mint": "CKbYVSNUJAHQXjMTyTU754SVnNn4C57WL4qTB26DivDZ",
+            "symbol": "stonker",
+            "signalSec": 12,
+            "baselinePnl": 74.59235429424827,
+            "exitPnl": -2.4161406965855576
+          },
+          {
+            "mint": "HB6ZaNwZu2XyqwnDhpAnTJZJozQk7BWcsgqmaVjkFabJ",
+            "symbol": "BUFFETT",
+            "signalSec": 24,
+            "baselinePnl": -100,
+            "exitPnl": -1.2211853870008156
+          }
+        ]
+      },
+      "test": {
+        "tokens": 36,
+        "unsupported": 0,
+        "netUsd": 0.764976942463776,
+        "rugs": 5,
+        "changed": 8,
+        "profitableBaselineWorsened": 6,
+        "examples": [
+          {
+            "mint": "CpmCRsiz4g5hRKnKmSv32SLriaLrN8z9t3EG5TZ47YQp",
+            "symbol": "Galcremie",
+            "signalSec": 22.723,
+            "baselinePnl": 28.882168784265595,
+            "exitPnl": -7.2831442706423815
+          },
+          {
+            "mint": "B6Gmywk5SkEn2u9j1eQ4cbcT358XyoXaYV8oZtvVuqi3",
+            "symbol": "charity",
+            "signalSec": 19.164,
+            "baselinePnl": 72.32596592494541,
+            "exitPnl": -7.06143366922511
+          },
+          {
+            "mint": "H24Vnxa8YQSXi45t5gCbG4SUusysSiZn1B28awXQAnFB",
+            "symbol": "ENCLAUS",
+            "signalSec": 22,
+            "baselinePnl": -100,
+            "exitPnl": -4.899145291237403
+          },
+          {
+            "mint": "8Be5Ye5YQKjnrpEt2YNAZxRrmApnYUS9NgFi9pyytBNn",
+            "symbol": "ENCLAUS",
+            "signalSec": 21.302,
+            "baselinePnl": 13.000279437300954,
+            "exitPnl": -11.105743658034726
+          },
+          {
+            "mint": "ENDZYff7XkR8CZ33FwR5cox4yFdn4QscdFYNzVdPXhmQ",
+            "symbol": "wINU",
+            "signalSec": 18,
+            "baselinePnl": 60.02354979981619,
+            "exitPnl": -5.628363002375863
+          },
+          {
+            "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+            "symbol": "AGI",
+            "signalSec": 8,
+            "baselinePnl": -16.542501961059497,
+            "exitPnl": -6.269550940118734
+          },
+          {
+            "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+            "symbol": "MoonMan",
+            "signalSec": 12,
+            "baselinePnl": 42.40512030101144,
+            "exitPnl": -3.3575947003833875
+          },
+          {
+            "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+            "symbol": "Omni",
+            "signalSec": 21.275,
+            "baselinePnl": 87.36959723895323,
+            "exitPnl": 2.283410268356036
+          }
+        ]
+      }
+    },
+    {
+      "mode": "BOUNCE_FAILURE",
+      "train": {
+        "tokens": 81,
+        "unsupported": 0,
+        "netUsd": -4.9452424368918235,
+        "rugs": 24,
+        "changed": 3,
+        "profitableBaselineWorsened": 3,
+        "examples": [
+          {
+            "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+            "symbol": "ISHI-GO",
+            "signalSec": 36,
+            "baselinePnl": 73.82714117765117,
+            "exitPnl": -3.713651664598075
+          },
+          {
+            "mint": "9PYNbVLCFbvNXdKAUUgfg5Wa2GAxosRmqqxLZ3CvL1cn",
+            "symbol": "Kota",
+            "signalSec": 40,
+            "baselinePnl": 5.4084369410654975,
+            "exitPnl": -5.998111749827444
+          },
+          {
+            "mint": "5WK8M5QNGi6E8DoaYigQqZuA6bJaD9UKoMo7JLBztGBp",
+            "symbol": "CLAUDIA",
+            "signalSec": 38,
+            "baselinePnl": 0.7341459281119178,
+            "exitPnl": -11.010619176960972
+          }
+        ]
+      },
+      "test": {
+        "tokens": 36,
+        "unsupported": 0,
+        "netUsd": 2.0568406907802252,
+        "rugs": 5,
+        "changed": 3,
+        "profitableBaselineWorsened": 2,
+        "examples": [
+          {
+            "mint": "H24Vnxa8YQSXi45t5gCbG4SUusysSiZn1B28awXQAnFB",
+            "symbol": "ENCLAUS",
+            "signalSec": 24,
+            "baselinePnl": -100,
+            "exitPnl": -1.4095742184995856
+          },
+          {
+            "mint": "8Be5Ye5YQKjnrpEt2YNAZxRrmApnYUS9NgFi9pyytBNn",
+            "symbol": "ENCLAUS",
+            "signalSec": 31.302,
+            "baselinePnl": 13.000279437300954,
+            "exitPnl": -8.941096566513735
+          },
+          {
+            "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+            "symbol": "MoonMan",
+            "signalSec": 16,
+            "baselinePnl": 42.40512030101144,
+            "exitPnl": -6.656924602279062
+          }
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "GMGN web pages were not accessible to the web tool; observations use frozen local AMM quotes.",
+    "Earliest quote is the bot entry, already 31-50s after the recorded/estimated initial pool creation on selected tokens. Pre-entry dump/bounce cannot be confirmed from these price series.",
+    "A route failure is an observed bot/quote event, not a separate on-chain LP withdrawal proof.",
+    "Lead rotation censors a token; it is not automatically labeled rugpull.",
+    "Thresholds are exploratory descriptions, not independently validated predictions; this is a fixed-entry conditional replay."
+  ],
+  "provenance": {
+    "datasetSha256": "8e6fac6aaf5c8606a7a71b6ec6cd45398b24ab0c63fe40c1c1bfdc8526d5db8d",
+    "scriptSha256": "3ee2fe2840f59a91b2bec9e9edcce2334cc3673f76f23612624f48c76f03d655"
+  }
+}
