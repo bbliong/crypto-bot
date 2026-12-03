@@ -84,6 +84,36 @@ test('LP removed while the fresh quote is pending cancels Adaptive without consu
   assert.equal(f.audit().at(-1).reason, 'POOL_REMOVED_DURING_WAIT');
 });
 
+test('Adaptive paper recovery uses its valid SELL quote and preserves the exit audit', async t => {
+  const f = fixture(t);
+  const evaluate = f.runner.page.evaluate;
+  const candle = (time, close) => ({ time, close, amount: 10, volume: close * 1e-8 });
+  f.runner.page.evaluate = (callback, input) => typeof input === 'string' ? {
+    list: [candle(START + 2_000, 160_000_000), candle(START + 7_000, 90_000_000)],
+    _debug_tpool: { pool_address: 'OTHER_CHART_POOL' },
+  } : evaluate(callback, input);
+  f.runner.startShadowRejectedWatch = () => {};
+  f.runner.triggerAutoPromoteAsync = () => {};
+  f.runner.quoteExitRoute = async () => assert.fail('Recovery should reuse the valid paper quote');
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+
+  const lane = f.runner.lanes.lane5;
+  const pos = lane.openPosition;
+  assert.equal(pos.adaptiveDumpRecovery.chartPool, 'OTHER_CHART_POOL');
+  assert.ok(Math.abs(pos.adaptiveDumpRecovery.targetPriceUsd - 0.142) < 1e-10);
+  const quote = { ok: true, quote: { outAmount: '51000000' }, impliedPriceUsd: 0.13 };
+  await f.runner.checkDumpRecoveryExit(pos, pos, quote);
+  assert.equal(lane.openPosition, pos);
+  await f.runner.checkDumpRecoveryExit(pos, pos, { ...quote, impliedPriceUsd: 0.145 });
+  await flush();
+
+  assert.equal(lane.openPosition, null);
+  assert.equal(lane.closedTrades[0].exitReason, 'DUMP_RECOVERY_70');
+  assert.equal(lane.closedTrades[0].exitPriceUsd, 0.145);
+  assert.equal(lane.closedTrades[0].adaptiveDumpRecovery.chartPool, 'OTHER_CHART_POOL');
+});
+
 test('Jupiter label can conceal a mismatched pool, and Adaptive retries until the actual pool matches', async t => {
   const f = fixture(t, (result, attempt) => {
     result.quote.exchange = 'jupiter';

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type BrowserContext, type Page, type CDPSession } from 'playwright';
 import WebSocket from 'ws';
-import { getBrowserBuySwapRoute, getBrowserSellSwapRoute, DEFAULT_SWAP_WALLET } from '../src/browser-swap-route.js';
+import { getBrowserBuySwapRoute, getBrowserSellSwapRoute, DEFAULT_SWAP_WALLET, type SwapRouteResult } from '../src/browser-swap-route.js';
 import { FollowerLiveAdapter } from '../src/follower-live-adapter.js';
 import { scanEmptyTokenAccounts, reclaimRentForMint, burnAndCloseTokenAccount } from './solana-rent-reclaimer.mjs';
 import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
@@ -13,6 +13,7 @@ import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-aud
 import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
 import { AdaptiveGuardStore, assignEntryGuard, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason } from './flash-adaptive-entry-wait.mjs';
+import { DUMP_RECOVERY_EXIT, dumpRecoveryForEntry } from './flash-dump-recovery.mjs';
 import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
 import { createPumpSwapReader, FlashPumpSwapPaper, PAPER_STRESS_PROCEEDS_MULTIPLIER } from './flash-pumpswap-paper.mjs';
 import { SHADOW_AMM_POLL_MS, POST_EXIT_SHADOW, shouldStartPostExitShadow, shadowRotationMatches, shadowEntryFromTransaction, appendShadowPrice, shadowPriceHistory, saveShadowCheckpoint, loadShadowCheckpoint } from './flash-shadow-lifecycle.mjs';
@@ -234,6 +235,7 @@ export interface FlashPosition {
   simEntryPriceUsd?: number;
   adaptiveGuard?: any;
   adaptiveEntryWait?: AdaptiveEntryWaitAudit;
+  adaptiveDumpRecovery?: NonNullable<ReturnType<typeof dumpRecoveryForEntry>> & { chartPool?: string };
   adaptivePolicyEntry?: TradePolicySnapshot;
   adaptivePolicyTimeline?: TradePolicySnapshot[];
 }
@@ -319,6 +321,7 @@ export interface FlashTradeRecord {
   reclaimRentDone?: boolean;
   adaptiveGuard?: any;
   adaptiveEntryWait?: AdaptiveEntryWaitAudit;
+  adaptiveDumpRecovery?: FlashPosition['adaptiveDumpRecovery'];
   adaptivePolicyEntry?: TradePolicySnapshot;
   adaptivePolicyExit?: TradePolicySnapshot;
   adaptivePolicyTimeline?: TradePolicySnapshot[];
@@ -791,6 +794,7 @@ export class FlashSyndicateRunner {
     });
     if (this.settings.dryRun) {
       this.logActivity('📊 [ADAPTIVE PAPER COMPARISON ACTIVE] GMGN vs quote PumpSwap via RPC. Audit: adaptive-paper-comparison.jsonl', 'lane5');
+      this.logActivity(`🛡️ [${DUMP_RECOVERY_EXIT} ACTIVE] Lane 5 paper · drop >20% dalam 60s sebelum entry · exit saat quote SELL mencapai target`, 'lane5');
     }
 
     if (this.guardStore.config.enabled) {
@@ -3292,6 +3296,31 @@ export class FlashSyndicateRunner {
     } catch {}
   }
 
+  private async armDumpRecovery(pos: FlashPosition, quoteAtMs: number): Promise<void> {
+    if (!this.page || this.page.isClosed()) return;
+    try {
+      const chart = await this.page.evaluate(async (mint) => {
+        const url = '/api/v1/token_mcap_candles/sol/' + encodeURIComponent(mint) + '?resolution=1s&limit=180';
+        const res = await fetch(url, { credentials: 'include', signal: AbortSignal.timeout(2000) });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return (await res.json())?.data;
+      }, pos.mint);
+      const recovery = dumpRecoveryForEntry(chart?.list, quoteAtMs, pos.entryPriceUsd);
+      if (!recovery || !this.isRunning || !this.settings.dryRun || !this.isOpenRecoveryPosition(pos)) return;
+
+      pos.adaptiveDumpRecovery = { ...recovery, chartPool: chart?._debug_tpool?.pool_address };
+      this.logActivity(`🛡️ [${DUMP_RECOVERY_EXIT} ARMED] ${pos.symbol} (${pos.mint.slice(0, 8)}) | Drop ${recovery.dropPercent.toFixed(1)}% | Target $${recovery.targetPriceUsd.toPrecision(6)}`, 'lane5');
+      this.persistMultiLaneState();
+    } catch {
+      this.logActivity(`⚠️ [${DUMP_RECOVERY_EXIT} CHART UNAVAILABLE] ${pos.symbol} (${pos.mint.slice(0, 8)})`, 'lane5');
+    }
+  }
+
+  private isOpenRecoveryPosition(pos: FlashPosition): boolean {
+    return (this.lanes.lane5.openPosition === pos && !this.closingLanes.has('lane5')) ||
+      (this.detachedPositions.includes(pos) && !this.closingDetachedKeys.has(`lane5:${pos.mint}`));
+  }
+
   private async executeParallelEntry(
     mint: string,
     symbol: string,
@@ -3678,6 +3707,10 @@ export class FlashSyndicateRunner {
 
     this.startPositionMonitoring();
     this.startPriceSnapshotPoller(mint);
+    const adaptivePaper = openedPositions.find(pos => pos.laneId === 'lane5');
+    if (this.settings.dryRun && adaptivePaper && adaptiveWait?.firstValidQuoteAtMs) {
+      void this.armDumpRecovery(adaptivePaper, adaptiveWait.firstValidQuoteAtMs);
+    }
   }
 
   private startPositionMonitoring(): void {
@@ -3832,6 +3865,7 @@ export class FlashSyndicateRunner {
         const elapsedSec = Math.floor((now - refPos.entryTime) / 1000);
 
         let realPrice: number | null = null;
+        let validSellQuote: SwapRouteResult | undefined;
         let priceSource: 'AMM' | 'WS' = 'WS';
 
         if (this.page && !this.page.isClosed()) {
@@ -3847,6 +3881,7 @@ export class FlashSyndicateRunner {
             );
             if (sellRoute.ok && sellRoute.impliedPriceUsd && sellRoute.impliedPriceUsd > 0) {
               realPrice = sellRoute.impliedPriceUsd;
+              validSellQuote = sellRoute;
               priceSource = 'AMM';
               this.consecutiveNoRouteMap.set(mint, 0);
             } else {
@@ -3950,12 +3985,39 @@ export class FlashSyndicateRunner {
             }
           }
         }
+        if (this.settings.dryRun) {
+          await Promise.allSettled(matchingTargets.filter(pos => pos.adaptiveDumpRecovery)
+            .map(pos => this.checkDumpRecoveryExit(pos, refPos, validSellQuote)));
+        }
       } catch {}
 
       this.snapshotInFlight.delete(mint);
     }, 2000);
 
     this.priceSnapshotTimers.set(mint, timer);
+  }
+
+  private async checkDumpRecoveryExit(pos: FlashPosition, refPos: FlashPosition, observedQuote?: SwapRouteResult): Promise<void> {
+    const recovery = pos.adaptiveDumpRecovery;
+    if (!recovery || !this.page || this.page.isClosed() || !this.isOpenRecoveryPosition(pos)) return;
+    const sameOrder = pos.wallet === refPos.wallet && pos.rawBaseUnits === refPos.rawBaseUnits &&
+      pos.decimals === refPos.decimals;
+    const quote = sameOrder ? observedQuote : await getBrowserSellSwapRoute(this.page, pos.mint,
+      pos.wallet, pos.rawBaseUnits, pos.decimals, this.settings.sellSlippagePercent, 1);
+    if (!quote?.ok || !(Number(quote.quote?.outAmount) > 0) ||
+      !(Number(quote.impliedPriceUsd) >= recovery.targetPriceUsd)) return;
+    if (!this.isRunning || !this.settings.dryRun || pos.isRealBuy || !this.isOpenRecoveryPosition(pos)) return;
+
+    const now = Date.now();
+    const policy = this.adaptivePolicy;
+    if (now >= pos.entryTime + effectiveHoldSeconds(policy.hardTimeoutSeconds, pos.adaptiveGuard) * 1000 ||
+      now >= (pos.poolCreatedAtMs ?? pos.entryTime) + policy.maxPoolAgeSeconds * 1000) return;
+
+    if (this.lanes.lane5.openPosition === pos) {
+      void this.closeLanePosition('lane5', DUMP_RECOVERY_EXIT, undefined, undefined, undefined, quote);
+    } else {
+      void this.closeDetachedPosition(pos, DUMP_RECOVERY_EXIT, undefined, undefined, undefined, quote);
+    }
   }
 
   /** Evaluasi bersama aturan TP, Trailing Stop, dan Stop Loss untuk satu posisi. */
@@ -4114,7 +4176,8 @@ export class FlashSyndicateRunner {
     reason: string,
     exitPriceUsd?: number,
     pnlPercent?: number,
-    pnlSol?: number
+    pnlSol?: number,
+    paperSellQuote?: SwapRouteResult
   ): Promise<void> {
     const lane = this.lanes[laneId];
     if (!lane || !lane.openPosition) return;
@@ -4125,7 +4188,7 @@ export class FlashSyndicateRunner {
     lane.openPosition = null; // Kunci & lepas posisi secara instan agar tidak ada trigger concurrent lain yang menduplikasi exit!
 
     try {
-      await this.finalizePositionExit(laneId, pos, reason, exitPriceUsd, pnlPercent, pnlSol);
+      await this.finalizePositionExit(laneId, pos, reason, exitPriceUsd, pnlPercent, pnlSol, paperSellQuote);
     } finally {
       this.closingLanes.delete(laneId);
     }
@@ -4136,7 +4199,8 @@ export class FlashSyndicateRunner {
     reason: string,
     exitPriceUsd?: number,
     pnlPercent?: number,
-    pnlSol?: number
+    pnlSol?: number,
+    paperSellQuote?: SwapRouteResult
   ): Promise<void> {
     const dKey = `${pos.laneId}:${pos.mint}`;
     if (this.closingDetachedKeys.has(dKey)) return;
@@ -4145,7 +4209,7 @@ export class FlashSyndicateRunner {
     this.detachedPositions = this.detachedPositions.filter((p) => p !== pos);
 
     try {
-      await this.finalizePositionExit(pos.laneId, pos, reason, exitPriceUsd, pnlPercent, pnlSol);
+      await this.finalizePositionExit(pos.laneId, pos, reason, exitPriceUsd, pnlPercent, pnlSol, paperSellQuote);
     } finally {
       this.closingDetachedKeys.delete(dKey);
     }
@@ -4178,7 +4242,8 @@ export class FlashSyndicateRunner {
     reason: string,
     exitPriceUsd?: number,
     pnlPercent?: number,
-    pnlSol?: number
+    pnlSol?: number,
+    paperSellQuote?: SwapRouteResult
   ): Promise<void> {
     const lane = this.lanes[laneId];
     const def = LANES[laneId];
@@ -4186,6 +4251,7 @@ export class FlashSyndicateRunner {
     const policyAudit = laneId === 'lane5' ? {
       adaptiveGuard: pos.adaptiveGuard ? structuredClone(pos.adaptiveGuard) : undefined,
       adaptiveEntryWait: pos.adaptiveEntryWait ? { ...pos.adaptiveEntryWait } : undefined,
+      adaptiveDumpRecovery: pos.adaptiveDumpRecovery,
       adaptivePolicyEntry: pos.adaptivePolicyEntry,
       adaptivePolicyExit: captureTradePolicy(this.adaptivePolicy, exitTime),
       adaptivePolicyTimeline: (pos.adaptivePolicyTimeline || []).map(p => ({ ...p })),
@@ -4200,15 +4266,16 @@ export class FlashSyndicateRunner {
     let finalPriceUsd = exitPriceUsd ?? lastCurPrice;
     let sellRouteData: any = null;
 
-    // KETIKA SINYAL EXIT MUNCUL: Wajib panggil Router Swap lagi untuk mendapatkan kuotasi AMM fresh & mendeteksi rugpull (-100% / no route)
+    // Recovery uses the fresh paper sell quote that reached its target.
+    // Other exits request a new route at close to verify the price and liquidity.
     if (reason === 'DEV_EARLY_REMOVE') {
       finalPnlPercent = -100;
       finalPnlSol = -pos.stakeSol;
       finalPriceUsd = 0;
-    } else if (this.page && !this.page.isClosed()) {
+    } else if (paperSellQuote || (this.page && !this.page.isClosed())) {
       try {
         const t0 = Date.now();
-        const sellRoute = await this.quoteExitRoute(pos, wallet, pos.rawBaseUnits);
+        const sellRoute = paperSellQuote ?? await this.quoteExitRoute(pos, wallet, pos.rawBaseUnits);
         const latency = Date.now() - t0;
         if (sellRoute.ok && sellRoute.quote) {
           const solOut = Number(sellRoute.quote.outAmount || 0) / 1e9;
