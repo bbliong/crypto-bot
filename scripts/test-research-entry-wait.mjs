@@ -1,0 +1,8 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{replayWaitingEntry}from'./research-entry-wait-core.mjs';
+const item=(pairs,rugSec=null,extra={})=>{const points=pairs.map(([sec,pnl])=>({sec,pnl}));return{points,signals:points,rugSec,poolAgeAtEntrySec:0,firstSymbol:false,trade:{stakeUsd:.5,stakeSol:.005},...extra}};
+test('known no-route before a delayed buy skips entry',()=>{const r=replayWaitingEntry(item([[0,0],[2,6]],2.4),10);assert.equal(r.skipped,true);assert.equal(r.reason,'NO_ROUTE_BEFORE_BUY')});
+test('a much later failure cannot be used to pretend the token was already dead',()=>{const r=replayWaitingEntry(item([[0,0],[100,10]],80),10);assert.equal(r.unsupported,true);assert.equal(r.skipped,undefined)});
+test('delayed entry is repriced using the observed quote and buy premium',()=>{const r=replayWaitingEntry(item([[0,0],[10,0],[12,50],[20,65],[40,65]]),10,{policy:{tp:75,h:20,cap:310,sl:-20,tr:0,dist:0}});assert.equal(r.entrySec,12);assert.ok(Math.abs(r.pnlPct-(1.65/1.515*.99-1)*100)<1e-9)});
+test('a delayed entry shifts the first-symbol hold cap and can increase risk',()=>{const x=item([[0,0],[12,0],[90,10],[92,10]],100,{firstSymbol:true});const base=replayWaitingEntry(x,0),late=replayWaitingEntry(x,10);assert.ok(base.pnlPct>0);assert.equal(late.pnlPct,-100)});
+test('pool-age cap is not reset by waiting',()=>{const x=item([[0,0],[12,0],[100,5],[200,5],[262,5]],null,{poolAgeAtEntrySec:50});const base=replayWaitingEntry(x,0),late=replayWaitingEntry(x,10);assert.equal(base.exitSec,262);assert.equal(late.exitSec,262)});
+test('negative delay is rejected',()=>assert.throws(()=>replayWaitingEntry(item([[0,0]]),-1),/nonnegative/));

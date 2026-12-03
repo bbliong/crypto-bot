@@ -1,0 +1,14 @@
+{
+  "testsPassed": 15,
+  "deterministicReplayBothScopes": true,
+  "prior117TokenExperimentUnchanged": true,
+  "sourceSha256": {
+    "scripts/research-all-entry-wait.mjs": "5ec6e9b2216cef85ba51b45b8c5c505aaecaf0bc0bba8f9b34fb3fda9ede863a",
+    "scripts/research-entry-wait-core.mjs": "332dfb6613a5810b7c3daafface40a03f895d6172caf7c0b65dcf26c1e53f774",
+    "scripts/test-research-entry-wait.mjs": "dcd5a2be52ac4b32b6e875f7811e7f7d4517bcf56e9497b0f128bf1891e6f574",
+    "data/research/2026-12-03-all-entry-wait/snapshot.json": "a26e9176e6b156959eda341683bd1bf5db8dde67b847420733e5b12b85e1c92a",
+    "data/research/2026-12-03-all-entry-wait/dataset.json": "507c879d14ec2449663a30af8348e98bbdc87dfbdbbbbfb66b0ceb20d19311f7",
+    "data/research/2026-12-03-all-entry-wait/all-token-reference-snapshot.json": "d68c4943eb5018c112db30cb4cac3c91d0f9f9fdc19feb7d2b63178cf62cfd29",
+    "data/research/2026-12-03-all-entry-wait/all-token-reference/dataset.json": "ef0b1701ffac1d9221ecc32bed2ab119591ab2a5ebcbf3e715915f653d4f4a85"
+  }
+}
