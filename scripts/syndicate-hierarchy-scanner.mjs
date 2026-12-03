@@ -90,6 +90,12 @@ const SEED_LEADS = [
     role: 'DEMOTED_EX_WHALE',
     note: 'Dulu Co-Lead 30–154 SOL (25 Nov), turun kasta jadi bundler 2 SOL (26 Nov dini hari), kini 0 SOL.',
   },
+  {
+    addr: 'ATu8Mgp13GaGFy2CTqBKVGi3FdUX2gZUFznorkh53k7i',
+    label: 'Lead PumpSwap (ATu8Mgp1)',
+    role: 'MONITORED_LEAD',
+    note: 'Pembelian awal HOPE ditandatangani bersama pembuat pool PumpSwap pada slot yang sama dengan CreatePool.',
+  },
 ];
 
 const EXCLUDED_EXTERNAL_OR_DEAD = new Set([

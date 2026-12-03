@@ -5,6 +5,11 @@ import { atomicJson, readJson } from './flash-metadata.mjs';
 export const SHADOW_AMM_POLL_MS = 10_000;
 export const POST_EXIT_SHADOW = 'POST_EXIT_SHADOW';
 const WSOL = 'So11111111111111111111111111111111111111112';
+const PUMPSWAP = 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA';
+
+export function hasPumpSwapTradeLogs(logs) {
+  return logs.includes(PUMPSWAP) && /Instruction: (?:Buy\w*|Sell\w*|Swap\w*)\b/i.test(logs);
+}
 
 export function shouldStartPostExitShadow({ reason, pnlPercent, exitPriceUsd, isRealTrade, laneId, stillOpenElsewhere }) {
   if (reason === 'RUNNER_SHUTDOWN' || pnlPercent <= -99 || exitPriceUsd <= 0) return false;
@@ -31,11 +36,11 @@ export function shadowEntryFromTransaction(tx, wallet, fallbackMint) {
   if (wallet.role === 'DEV' && /Instruction: (?:Initialize\w*Pool|CreatePool|InitializeMint\w*|Create\b)/i.test(logs) && fallbackMint && fallbackMint !== WSOL) {
     return { mint: fallbackMint, action: 'CREATE', eventAtMs };
   }
-  if (!/Instruction: (?:Buy\w*|Swap\w*)\b/i.test(logs)) return null;
-  const amounts = balances => {
+  if (wallet.pumpSwapBuyOnly ? !hasPumpSwapTradeLogs(logs) : !/Instruction: (?:Buy\w*|Swap\w*)\b/i.test(logs)) return null;
+  const amounts = (balances, owner = wallet.addr) => {
     const out = new Map();
     for (const b of balances || []) {
-      if (b.owner !== wallet.addr || !b.mint || b.mint === WSOL) continue;
+      if (b.owner !== owner || !b.mint) continue;
       const raw = b.uiTokenAmount?.amount;
       if (typeof raw !== 'string' || !/^\d+$/.test(raw)) continue;
       out.set(b.mint, (out.get(b.mint) || 0n) + BigInt(raw));
@@ -43,9 +48,25 @@ export function shadowEntryFromTransaction(tx, wallet, fallbackMint) {
     return out;
   };
   const pre = amounts(tx.meta.preTokenBalances), post = amounts(tx.meta.postTokenBalances);
-  const bought = [...post].filter(([mint, amount]) => amount > (pre.get(mint) || 0n));
+  const bought = [...post].filter(([mint, amount]) => mint !== WSOL && amount > (pre.get(mint) || 0n));
   if (bought.length !== 1) return null;
-  return { mint: bought[0][0], action: 'BUY', eventAtMs };
+  const [mint] = bought[0];
+  if (!wallet.pumpSwapBuyOnly) return { mint, action: 'BUY', eventAtMs };
+
+  // A reversed PumpSwap pool can use the Sell instruction to exchange SOL for the token.
+  const instructions = [...(tx.transaction.message.instructions || []),
+    ...(tx.meta.innerInstructions || []).flatMap(group => group.instructions)];
+  const pools = instructions.filter(ix => String(ix.programId) === PUMPSWAP && ix.accounts?.length)
+    .map(ix => key(ix.accounts[0]));
+  for (const pool of new Set(pools)) {
+    const before = amounts(tx.meta.preTokenBalances, pool);
+    const after = amounts(tx.meta.postTokenBalances, pool);
+    if ((after.get(WSOL) || 0n) > (before.get(WSOL) || 0n) &&
+        (after.get(mint) || 0n) < (before.get(mint) || 0n)) {
+      return { mint, action: 'BUY', eventAtMs, pool };
+    }
+  }
+  return null;
 }
 
 function streamPath(dataDir, watch) {

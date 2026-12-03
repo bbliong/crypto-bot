@@ -159,6 +159,34 @@ test('RPC rotation requires a signer and token acquisition through a buy/swap, n
   assert.equal(shadowEntryFromTransaction(tx, dev, 'NewCreatedToken'), null);
 });
 
+test('PumpSwap lead accepts a signed acquisition through a reversed pool', () => {
+  const pump = 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA';
+  const sol = 'So11111111111111111111111111111111111111112';
+  const monitored = { ...lead, pumpSwapBuyOnly: true };
+  const balance = (mint, owner, amount) => ({ mint, owner, uiTokenAmount: { amount } });
+  const tx = {
+    blockTime: 1800000000,
+    transaction: { message: {
+      accountKeys: [{ pubkey: 'PoolCreator', signer: true }, { pubkey: lead.addr, signer: true }],
+      instructions: [{ programId: pump, accounts: ['TargetPool'] }],
+    } },
+    meta: {
+      err: null,
+      logMessages: [`Program ${pump} invoke [1]`, 'Program log: Instruction: Sell'],
+      preTokenBalances: [balance(sol, 'TargetPool', '55'), balance('TargetMint', 'TargetPool', '100')],
+      postTokenBalances: [balance(sol, 'TargetPool', '90'), balance('TargetMint', 'TargetPool', '70'),
+        balance('TargetMint', lead.addr, '30')],
+    },
+  };
+  assert.deepEqual(shadowEntryFromTransaction(tx, monitored, 'UnrelatedMint'),
+    { mint: 'TargetMint', action: 'BUY', eventAtMs: 1800000000000, pool: 'TargetPool' });
+  tx.transaction.message.accountKeys[1].signer = false;
+  assert.equal(shadowEntryFromTransaction(tx, monitored, 'TargetMint'), null);
+  tx.transaction.message.accountKeys[1].signer = true;
+  tx.meta.postTokenBalances[0].uiTokenAmount.amount = '54';
+  assert.equal(shadowEntryFromTransaction(tx, monitored, 'TargetMint'), null);
+});
+
 test('rotation timestamps reject stale and future events even when a token address differs', () => {
   const watch = { mint: 'A', rejectedAtMs: 1800000000000 };
   const event = { mint: 'B', role: 'DEV', action: 'CREATE', eventAtMs: 1800000001000, observedAtMs: 1800000001000 };

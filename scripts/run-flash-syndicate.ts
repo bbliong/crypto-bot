@@ -16,7 +16,7 @@ import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason,
 import { DUMP_RECOVERY_EXIT, dumpRecoveryForEntry } from './flash-dump-recovery.mjs';
 import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
 import { createPumpSwapReader, FlashPumpSwapPaper, PAPER_STRESS_PROCEEDS_MULTIPLIER, readPumpSwapPoolBirth } from './flash-pumpswap-paper.mjs';
-import { SHADOW_AMM_POLL_MS, POST_EXIT_SHADOW, shouldStartPostExitShadow, shadowRotationMatches, shadowEntryFromTransaction, appendShadowPrice, shadowPriceHistory, saveShadowCheckpoint, loadShadowCheckpoint } from './flash-shadow-lifecycle.mjs';
+import { SHADOW_AMM_POLL_MS, POST_EXIT_SHADOW, shouldStartPostExitShadow, shadowRotationMatches, shadowEntryFromTransaction, hasPumpSwapTradeLogs, appendShadowPrice, shadowPriceHistory, saveShadowCheckpoint, loadShadowCheckpoint } from './flash-shadow-lifecycle.mjs';
 
 export interface FlashLaneDefinition {
   id: 'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5';
@@ -379,12 +379,14 @@ export interface MonitoredSyndicateWallet {
   addr: string;
   label: string;
   role: 'LEAD_MM' | 'DEV' | 'BUNDLER';
+  pumpSwapBuyOnly?: boolean;
 }
 
 export const KNOWN_SYNDICATE_WALLETS: MonitoredSyndicateWallet[] = [
   // Anchor Whales & Leaders
   { addr: 'F393sG5z8sjAWMTehMnpPizNKfkTYMoieXuYQRwrXyUk', label: '🌟 Lead MM Whale (Anchor)', role: 'LEAD_MM' },
   { addr: '3azG8rmtPnNUz77a6UqBKt1ykpk3JQpLLNTaoXW31b34', label: '🐋 Whale Sniper (3azG8rmt)', role: 'LEAD_MM' },
+  { addr: 'ATu8Mgp13GaGFy2CTqBKVGi3FdUX2gZUFznorkh53k7i', label: '🌟 Lead PumpSwap (ATu8Mgp1)', role: 'LEAD_MM', pumpSwapBuyOnly: true },
 
   // Dev Wallets (Rotational Creators)
   { addr: 'DdbLYwpNQYhs28khLE28D8JYyWCL9XkpXzgu1r8estVd', label: '🛠️ Dev 19 (Active)', role: 'DEV' },
@@ -1258,6 +1260,7 @@ export class FlashSyndicateRunner {
       (input.maker === this.settings.targetDevWallet ? { addr: input.maker, role: 'DEV' } :
         input.maker === this.settings.targetMmWallet ? { addr: input.maker, role: 'LEAD_MM' } : null);
     if (!actor || !['DEV', 'LEAD_MM'].includes(actor.role)) return;
+    if ('pumpSwapBuyOnly' in actor && actor.pumpSwapBuyOnly && input.source !== 'SOLANA_RPC') return;
     const eventAtMs = Number(input.timestamp) < 1e12 ? Number(input.timestamp) * 1000 : Number(input.timestamp);
     const event = { mint: input.mint, wallet: input.maker, role: actor.role, action: input.action,
       eventAtMs, observedAtMs: Date.now(), signature: input.signature, source: input.source };
@@ -1572,17 +1575,23 @@ export class FlashSyndicateRunner {
             }
           }
         }
+        const shadowEntry = entryWallet ? shadowEntryFromTransaction(result, entryWallet, mint) : null;
+        if (entryWallet?.pumpSwapBuyOnly) {
+          if (result && !shadowEntry) return null;
+          if (shadowEntry) mint = shadowEntry.mint;
+        }
         if (mint) {
           const logs: string[] = result?.meta?.logMessages || [];
           const isPumpSwap = logs.some((l) => l.includes(PUMPSWAP_PROGRAM));
           let lpTok = 0;
-          let pumpSwapPoolAddress: string | undefined;
+          let pumpSwapPoolAddress = entryWallet?.pumpSwapBuyOnly ? shadowEntry?.pool : undefined;
+          const verifiedPool = pumpSwapPoolAddress;
           for (const b of balances) {
-            if (b.mint === mint && b.owner === POOL_AUTH) {
+            if (b.mint === mint && b.owner === (verifiedPool || POOL_AUTH)) {
               lpTok += Number(b.uiTokenAmount?.uiAmount || 0);
             }
           }
-          if (lpTok === 0 && isPumpSwap) {
+          if (!verifiedPool && lpTok === 0 && isPumpSwap) {
             const wsolPoolOwners = new Set<string>();
             for (const b of balances) {
               if (b.mint === 'So11111111111111111111111111111111111111112' && b.owner && Number(b.uiTokenAmount?.uiAmount || 0) >= 1) {
@@ -1598,7 +1607,7 @@ export class FlashSyndicateRunner {
           }
           // Jika lpTok < 10M (< 1% supply), POOL_AUTH (HLnpSz) kemungkinan decoy pool tipis!
           // Periksa vault pool utama (Meteora VirtualPool / PumpSwap / AMM lain) di akun non-feePayer:
-          if (lpTok < 10_000_000) {
+          if (!verifiedPool && lpTok < 10_000_000) {
             const feePayer = String(result?.transaction?.message?.accountKeys?.[0]?.pubkey || result?.transaction?.message?.accountKeys?.[0] || '');
             let maxVaultTok = 0;
             let maxVaultAddress: string | undefined;
@@ -1616,7 +1625,7 @@ export class FlashSyndicateRunner {
               if (!pumpSwapPoolAddress) pumpSwapPoolAddress = maxVaultAddress;
             }
           }
-          const initLpPct = lpTok >= 10_000_000 ? Math.min(100, (lpTok / 1_000_000_000) * 100) : 100;
+          const initLpPct = verifiedPool || lpTok >= 10_000_000 ? Math.min(100, (lpTok / 1_000_000_000) * 100) : 100;
           const blockTimeMs = result?.blockTime ? Number(result.blockTime) * 1000 : Date.now();
           const initPostLeadMm = !logs.some((l) => l.includes('InitializeCustomizablePool') || l.includes('InitializePool'));
           const isRemoveAll = logs.some((l) => l.includes('RemoveAllLiquidity'));
@@ -1625,7 +1634,7 @@ export class FlashSyndicateRunner {
             : 0;
           const solExtracted = Math.max(0, Number(feePayerSolDelta.toFixed(4)));
           return { mint, blockTimeMs, initLpPct, initPostLeadMm, isRemoveAll, solExtracted, isPumpSwap, pumpSwapPoolAddress,
-            shadowEntry: entryWallet ? shadowEntryFromTransaction(result, entryWallet, mint) : null };
+            shadowEntry };
         }
         if (attempt < 3) await new Promise((r) => setTimeout(r, 200));
       } catch {
@@ -1781,14 +1790,16 @@ export class FlashSyndicateRunner {
 
   private async handleOnchainSyndicateTrigger(sig: string, w: MonitoredSyndicateWallet): Promise<void> {
     if (!this.settings.enabled && this.shadowRejectedWatches.size === 0) return;
-    if (this.processingSigs.has(sig)) return;
-    this.processingSigs.add(sig);
+    const processingKey = w.pumpSwapBuyOnly ? `${w.addr}:${sig}` : sig;
+    if (this.processingSigs.has(processingKey)) return;
+    this.processingSigs.add(processingKey);
 
     try {
       // 1. Ekstrak mint + blockTime + saldo awal LP Vault langsung dari tx on-chain
       const txInfo = await this.extractTxLaunchInfo(sig, w);
-      if (txInfo?.shadowEntry) this.observeShadowWalletEntry({ ...txInfo.shadowEntry,
+      if (!w.pumpSwapBuyOnly && txInfo?.shadowEntry) this.observeShadowWalletEntry({ ...txInfo.shadowEntry,
         maker: w.addr, timestamp: txInfo.shadowEntry.eventAtMs, signature: sig, source: 'SOLANA_RPC' });
+      if (w.pumpSwapBuyOnly && !txInfo?.shadowEntry) return;
       if (!this.settings.enabled) return;
 
       // 2. Jika belum ter-parse dari tx, fallback ke GMGN wallet activities
@@ -1854,6 +1865,10 @@ export class FlashSyndicateRunner {
       const triggerLateForFixed = isPumpSwapRetrigger || poolAgeSec > fixedMaxDelaySec;
 
       this.logActivity(`🚨 [SOLANA RPC TRIGGER] Mint Terdeteksi: ${mint} (${meta.symbol}${txInfo.isPumpSwap ? ' | PumpSwap' : ''}) dari ${w.label} | Umur Pool: ${poolAgeSec.toFixed(1)}s | Sisa LP Awal: ${txInfo.initLpPct.toFixed(1)}%`);
+      if (w.pumpSwapBuyOnly && txInfo.shadowEntry) {
+        this.observeShadowWalletEntry({ ...txInfo.shadowEntry,
+          maker: w.addr, timestamp: txInfo.shadowEntry.eventAtMs, signature: sig, source: 'SOLANA_RPC' });
+      }
       this.finalizeAllShadowWatchesOnNewToken(mint);
 
       // 3b. Guard Anti-Trap Berbasis Rasio LP <= 55% (khusus Meteora DAMM v2; di PumpSwap graduasi LP wajar ~10%–21% karena ~79% terjual di bonding curve)
@@ -1918,7 +1933,7 @@ export class FlashSyndicateRunner {
                 resolvedName = freshMeta.name;
               }
               this.logActivity(`🧪 [LANE ${staleTargets.join('+').toUpperCase()} A/B ENTRY] Lane 1–3 SKIP (stale Dev 100%), ${staleTargets.join('+')} masuk eksekusi (initLP=${tracker.initLpPct.toFixed(1)}%)!`, 'lane4');
-              await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, staleTargets, rulesPassedAtMs);
+              await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, staleTargets, rulesPassedAtMs, !w.pumpSwapBuyOnly);
             }
           }
           return;
@@ -1943,7 +1958,7 @@ export class FlashSyndicateRunner {
         if (!normalTargets.includes('lane5')) {
           this.logActivity(`⏸️ [LANE 5 SKIP] Entry ${resolvedSymbol} (${poolMode}) ditahan oleh Regime ${this.adaptivePolicy.regime}`, 'lane5');
         }
-        await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, normalTargets, rulesPassedAtMs);
+        await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, normalTargets, rulesPassedAtMs, !w.pumpSwapBuyOnly);
       } finally {
         this.pumpSwapPaper?.untrack(mint);
         this.wsPoolTrackers.delete(mint);
@@ -1951,7 +1966,7 @@ export class FlashSyndicateRunner {
     } catch (err: any) {
       this.logActivity(`⚠️ [ON-CHAIN TRIGGER ERROR] ${err?.message}`);
     } finally {
-      this.processingSigs.delete(sig);
+      this.processingSigs.delete(processingKey);
     }
   }
 
@@ -2092,7 +2107,7 @@ export class FlashSyndicateRunner {
         method: 'logsSubscribe',
         params: [
           { mentions: [w.addr] },
-          { commitment: 'processed' }
+          { commitment: w.pumpSwapBuyOnly ? 'confirmed' : 'processed' }
         ]
       }));
       if (logNew) {
@@ -2136,6 +2151,7 @@ export class FlashSyndicateRunner {
             this.pendingSubById.delete(msg.id);
             if (w) {
               this.subIdToWallet.set(msg.result, w);
+              if (w.pumpSwapBuyOnly) this.logActivity(`🟢 [SOLANA RPC WS] Lead terpantau: ${w.label} · pembelian PumpSwap terverifikasi`);
             }
             return;
           }
@@ -2143,10 +2159,12 @@ export class FlashSyndicateRunner {
           if (msg.method === 'logsNotification') {
             const subId = msg.params?.subscription;
             const w = this.subIdToWallet.get(subId);
-            const sig = msg.params?.result?.value?.signature;
+            const value = msg.params?.result?.value;
+            const sig = value?.signature;
             if (sig) {
-              if (this.seenRpcSigs.has(sig)) return;
-              this.seenRpcSigs.add(sig);
+              const seenKey = w?.pumpSwapBuyOnly ? `${w.addr}:${sig}` : sig;
+              if (this.seenRpcSigs.has(seenKey)) return;
+              this.seenRpcSigs.add(seenKey);
               if (this.seenRpcSigs.size > 2000) {
                 const first = this.seenRpcSigs.values().next().value;
                 if (first) this.seenRpcSigs.delete(first);
@@ -2154,6 +2172,12 @@ export class FlashSyndicateRunner {
             }
 
             if (w && sig) {
+              if (w.pumpSwapBuyOnly) {
+                if (!value.err && hasPumpSwapTradeLogs((value.logs || []).join(' '))) {
+                  void this.handleOnchainSyndicateTrigger(sig, w);
+                }
+                return;
+              }
               // Catat urutan balapan bundler
               this.recordBundlerRace(w, sig);
 
@@ -3420,7 +3444,8 @@ export class FlashSyndicateRunner {
     poolCreatedAtMs?: number,
     poolMode: 'MODE_A' | 'MODE_B' = 'MODE_B',
     targetLaneIds: Array<'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5'> = ['lane1', 'lane2', 'lane3', 'lane4', 'lane5'],
-    rulesPassedAtMs: number = Date.now()
+    rulesPassedAtMs: number = Date.now(),
+    allowRealOrder: boolean = true
   ): Promise<void> {
     // Capture the signal before either branch performs a quote. Fixed lanes
     // continue immediately; both branches retain the WS tracker until finished.
@@ -3451,7 +3476,7 @@ export class FlashSyndicateRunner {
             ['lane5'], audit, emit,
             // ALL_REAL already uses one physical buy, owned by the first fixed
             // lane. Never submit a second physical order for its paper comparison.
-            !(fixed.length > 0 && this.settings.activeRealLane === 'ALL_REAL'));
+            allowRealOrder && !(fixed.length > 0 && this.settings.activeRealLane === 'ALL_REAL'));
           const [gmgnResult] = await Promise.allSettled([gmgn, comparison]);
           if (gmgnResult.status === 'rejected') throw gmgnResult.reason;
           return audit.enteredAtMs !== undefined;
@@ -3463,7 +3488,7 @@ export class FlashSyndicateRunner {
         }));
     }
     if (fixed.length) tasks.push(this.executeQuotedEntry(mint, symbol, delaySec, waitedSeconds,
-      classification, tokenName, poolCreatedAtMs, poolMode, fixed));
+      classification, tokenName, poolCreatedAtMs, poolMode, fixed, undefined, undefined, allowRealOrder));
     const results = await Promise.allSettled(tasks);
     for (const result of results) {
       if (result.status === 'rejected') this.logActivity(`❌ [ENTRY ERROR] ${mint.slice(0, 8)}: ${result.reason?.message || result.reason}`);

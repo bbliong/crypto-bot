@@ -39,8 +39,8 @@ function fixture(t, quoteHook) {
       impliedPriceUsd: price, quote: { outDecimals: 6, outAmount: String(5 / price * 1e6), exchange: 'PumpSwap' } };
     return quoteHook ? quoteHook(result, quotes.length, tracker) : result;
   } };
-  const enter = (targets = ['lane1', 'lane2', 'lane3', 'lane4', 'lane5']) =>
-    runner.executeParallelEntry('TEST_MINT', 'TEST', 8, 8, '⚡ WS CONFIRMED (+8s)', 'Test token', tracker.poolCreatedAtMs, 'MODE_A', targets);
+  const enter = (targets = ['lane1', 'lane2', 'lane3', 'lane4', 'lane5'], allowRealOrder = true) =>
+    runner.executeParallelEntry('TEST_MINT', 'TEST', 8, 8, '⚡ WS CONFIRMED (+8s)', 'Test token', tracker.poolCreatedAtMs, 'MODE_A', targets, undefined, allowRealOrder);
   const audit = () => readFileSync(join(dataDir, 'adaptive-entry-waits.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
   const agePaper = () => readFileSync(join(dataDir, 'adaptive-pool-age-paper.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
   return { runner, tracker, quotes, enter, audit, agePaper };
@@ -173,6 +173,20 @@ test('a real order selected on Lane 5 is submitted only after the wait and fresh
   t.mock.timers.tick(10_000); await flush(); await task;
   assert.equal(orders, 1);
   assert.equal(f.runner.lanes.lane5.openPosition.entryPriceUsd, 0.2);
+});
+
+test('a paper-only lead can never submit a real order from a fixed or Adaptive lane', async t => {
+  const f = fixture(t);
+  f.runner.settings.dryRun = false;
+  f.runner.settings.activeRealLane = 'ALL_REAL';
+  let orders = 0;
+  f.runner.liveAdapter.submitSwapOrder = async () => { orders++; return { ok: false }; };
+  const task = f.enter(['lane1', 'lane5'], false);
+  await flush();
+  t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(orders, 0);
+  assert.ok(f.runner.lanes.lane1.openPosition);
+  assert.ok(f.runner.lanes.lane5.openPosition);
 });
 
 test('a younger verified PumpSwap pool gets a paper quote without opening the main lane', async t => {
