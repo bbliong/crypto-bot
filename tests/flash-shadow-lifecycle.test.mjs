@@ -75,7 +75,7 @@ test('ordinary new-token gates and rejected-entry queue cannot discard post-exit
 
 test('graceful shutdown suspends rather than finalizes a shadow, and clears its poller', async t => {
   const h = harness(t); h.start();
-  Object.assign(h.runner, { isRunning: true, priceSnapshotTimers: new Map(), rpcWs: null, browser: null, proxyWss: null, proxyServer: null });
+  Object.assign(h.runner, { isRunning: true, pendingAdaptiveEntries: new Map(), priceSnapshotTimers: new Map(), rpcWs: null, browser: null, proxyWss: null, proxyServer: null });
   await h.runner.stop();
   assert.equal(h.intervals.size, 0);
   const checkpoint = JSON.parse(readFileSync(join(h.dir, 'shadow-active-state.json'), 'utf8'));

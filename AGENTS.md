@@ -62,6 +62,11 @@ Setiap AI Agent (Hermes, Claude, Antigravity, dsb.) yang bekerja pada repositori
 - Konfigurasi pengaman terpisah di `adaptive-guard-config.json`; supervisor policy tidak boleh menonaktifkan atau mengubah pengaman ini tanpa instruksi user.
 - Evaluator harus menghitung terminal rugpull −100% dan menjalankan pengaman yang sama. Detail: `docs/flash-adaptive-guards.md`.
 
+### Tunggu Entry Adaptive (Disetujui User 3 Desember 2026)
+- Setelah gate entry lolos, Lane 5 menunggu minimal 10 detik sejak sinyal asli, lalu memeriksa ulang keamanan, kondisi WS, kelayakan policy dan umur pool, serta mengambil quote BUY baru. Lane 1–4 tetap langsung berjalan.
+- Waktu sinyal, tunggu, cek ulang, quote dan entry/batal disimpan di `adaptive-entry-waits.jsonl`; posisi dan histori trade menyimpan `adaptiveEntryWait`. Durasi hold 90/60 detik dihitung sejak posisi benar-benar dibuka.
+- Review 15 menit, TP/SL/trailing, sampel 6 token/2 jam, dan guardrails tetap berlaku. Supervisor rutin tidak boleh menghapus penundaan ini. Detail: `docs/flash-adaptive-entry-wait.md`.
+
 ### Pemantauan Setelah Paper Exit (Disetujui User 2 Desember 2026)
 - Websocket shadow pasca-exit berlanjut sampai pool tidak lagi mempunyai route (dua respons no-liquidity) atau ada entry Dev/Lead ke mint lain. Penarikan LP besar dengan quote masih tersedia tidak langsung menutup shadow.
 - Quote AMM shadow tiap 10 detik, dengan prioritas posisi aktif. Shadow pasca-exit tidak memakai timeout 10 menit atau batas antrean riset token ditolak.

@@ -1,0 +1,121 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setImmediate as flush } from 'node:timers/promises';
+import { FlashSyndicateRunner } from './run-flash-syndicate.ts';
+
+const START = 1_800_000_000_000;
+function fixture(t, quoteHook) {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: START });
+  const dataDir = mkdtempSync(join(tmpdir(), 'adaptive-entry-test-'));
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+  const runner = new FlashSyndicateRunner({ dataDir, dryRun: true, stakeUsd: 5 });
+  runner.logActivity = () => {};
+  runner.isRunning = true;
+  runner.guardStore.config.enabled = true;
+  runner.settings.enabled = true;
+  runner.adaptivePolicy.allowModeA = true;
+  runner.adaptivePolicy.pauseEntries = false;
+  runner.adaptivePolicy.wsGateMaxPoolAgeSeconds = 120;
+  runner.adaptivePolicy.maxPoolAgeSeconds = 640;
+  runner.startPositionMonitoring = () => {};
+  runner.startPriceSnapshotPoller = () => {};
+  runner.ensureTokenSubscribed = async () => {};
+  runner.checkTokenSecurityOnce = async () => ({ safe: true });
+  const tracker = { mint: 'TEST_MINT', poolCreatedAtMs: START - 8_000, initLpPct: 50,
+    currentLpPct: 20, isPumpSwap: true, pumpSwapPoolAddress: 'TEST_PAIR', removed: false,
+    addBuySol: 25, addSellSol: 0, uniqueBuyers: new Set(Array.from({ length: 18 }, (_, i) => `${i}`)),
+    syndicateBundlers: new Set(), seenHashes: new Set() };
+  runner.wsPoolTrackers.set('TEST_MINT', tracker);
+  const quotes = [];
+  runner.page = { isClosed: () => false, evaluate: async (_callback, input) => {
+    if (typeof input === 'string') return { status: 200, code: 0, address: 'TEST_PAIR' };
+    quotes.push({ requestedAtMs: Date.now(), input });
+    const price = quotes.length === 1 ? 0.1 : 0.2;
+    const result = { ok: true, status: 200, latencyMs: 0, resolvedPairAddress: 'TEST_PAIR',
+      impliedPriceUsd: price, quote: { outDecimals: 6, outAmount: String(5 / price * 1e6), exchange: 'PumpSwap' } };
+    return quoteHook ? quoteHook(result, quotes.length, tracker) : result;
+  } };
+  const enter = (targets = ['lane1', 'lane2', 'lane3', 'lane4', 'lane5']) =>
+    runner.executeParallelEntry('TEST_MINT', 'TEST', 8, 8, '⚡ WS CONFIRMED (+8s)', 'Test token', tracker.poolCreatedAtMs, 'MODE_A', targets);
+  const audit = () => readFileSync(join(dataDir, 'adaptive-entry-waits.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  return { runner, tracker, quotes, enter, audit };
+}
+
+test('fixed lanes buy immediately; Adaptive buys at least 10 seconds later using a fresh route', async t => {
+  const f = fixture(t);
+  const task = f.enter();
+  await flush();
+  for (const id of ['lane1', 'lane2', 'lane3', 'lane4']) {
+    assert.equal(f.runner.lanes[id].openPosition.entryTime, START);
+    assert.equal(f.runner.lanes[id].openPosition.entryPriceUsd, 0.1);
+  }
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.quotes.length, 1);
+  t.mock.timers.tick(9_999); await flush();
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  t.mock.timers.tick(1); await flush(); await task;
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.entryTime, START + 10_000);
+  assert.equal(pos.entryPriceUsd, 0.2);
+  assert.equal(f.quotes[1].requestedAtMs, START + 10_000);
+  assert.equal(pos.adaptiveEntryWait.rulesPassedAtMs, START);
+  assert.equal(pos.adaptiveEntryWait.signalToEntryMs, 10_000);
+  assert.equal(pos.adaptiveEntryWait.phase, 'ENTERED');
+  assert.equal(pos.adaptiveGuard.assignedAtMs, pos.entryTime);
+  assert.equal(f.audit().at(-1).phase, 'ENTERED');
+  assert.equal(f.runner.pendingAdaptiveEntries.size, 0);
+});
+
+test('LP removed while the fresh quote is pending cancels Adaptive without consuming hold guards', async t => {
+  let resolveQuote;
+  const f = fixture(t, result => new Promise(resolve => { resolveQuote = () => resolve(result); }));
+  const guardBefore = JSON.stringify(f.runner.guardStore.state);
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush();
+  assert.equal(f.quotes.length, 1);
+  f.tracker.removed = true;
+  resolveQuote(); await task;
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(JSON.stringify(f.runner.guardStore.state), guardBefore);
+  assert.equal(f.audit().at(-1).reason, 'POOL_REMOVED_DURING_WAIT');
+});
+
+test('ALL_REAL keeps one immediate physical buy and a delayed Adaptive paper comparison', async t => {
+  const f = fixture(t);
+  f.runner.settings.dryRun = false;
+  f.runner.settings.activeRealLane = 'ALL_REAL';
+  let orders = 0;
+  f.runner.liveAdapter.submitSwapOrder = async () => { orders++; return { ok: false, error: 'TEST_ORDER' }; };
+  const task = f.enter(); await flush();
+  assert.equal(orders, 1);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(orders, 1);
+  assert.equal(f.runner.lanes.lane5.openPosition.entryTime, START + 10_000);
+});
+
+test('a real order selected on Lane 5 is submitted only after the wait and fresh quote', async t => {
+  const f = fixture(t);
+  f.runner.settings.dryRun = false;
+  f.runner.settings.activeRealLane = 'lane5';
+  let orders = 0;
+  f.runner.liveAdapter.submitSwapOrder = async () => { orders++; return { ok: false, error: 'TEST_ORDER' }; };
+  const task = f.enter(); await flush();
+  assert.equal(orders, 0);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(orders, 1);
+  assert.equal(f.runner.lanes.lane5.openPosition.entryPriceUsd, 0.2);
+});
+
+test('shutdown persists a cancellation and pending Adaptive never requests a quote', async t => {
+  const f = fixture(t);
+  const task = f.enter(['lane5']);
+  await f.runner.stop();
+  t.mock.timers.tick(10_000); await task;
+  assert.equal(f.quotes.length, 0);
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.audit().at(-1).reason, 'RUNNER_STOPPED');
+  assert.equal(f.audit().filter(a => a.phase === 'CANCELLED').length, 1);
+});
