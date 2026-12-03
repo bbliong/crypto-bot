@@ -1,0 +1,909 @@
+{
+  "asOfWib": "2026-12-03 09:10:26",
+  "scope": "Last 6 hours primary; last 12 hours supporting. Adaptive cases with actual recorded STOP_LOSS only.",
+  "windows": [
+    {
+      "hours": 3,
+      "adaptiveEntries": 7,
+      "adaptiveStopLosses": 1,
+      "allLaneStopLossExecutions": 4,
+      "uniqueStopLossMints": 2
+    },
+    {
+      "hours": 6,
+      "adaptiveEntries": 11,
+      "adaptiveStopLosses": 2,
+      "allLaneStopLossExecutions": 8,
+      "uniqueStopLossMints": 4
+    },
+    {
+      "hours": 12,
+      "adaptiveEntries": 29,
+      "adaptiveStopLosses": 7,
+      "allLaneStopLossExecutions": 18,
+      "uniqueStopLossMints": 10
+    }
+  ],
+  "cases": [
+    {
+      "mint": "CpmCRsiz4g5hRKnKmSv32SLriaLrN8z9t3EG5TZ47YQp",
+      "symbol": "Galcremie",
+      "entryWib": "2026-12-02 21:31:22",
+      "exitWib": "2026-12-02 21:31:34",
+      "entryTime": 1796221882277,
+      "exitTime": 1796221894765,
+      "actualHoldSec": 12,
+      "actualPnlPct": -15.83,
+      "entryPolicy": {
+        "regime": "DYN_TOP1_TP120_TR30_10_TO270_SL15",
+        "tpPercent": 120,
+        "trailingTriggerPercent": 30,
+        "trailingDistancePercent": 10,
+        "hardTimeoutSeconds": 270,
+        "maxPoolAgeSeconds": 310,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796221865893,
+        "capturedAtMs": 1796221882277
+      },
+      "exitPolicy": {
+        "regime": "DYN_TOP1_TP120_TR30_10_TO270_SL15",
+        "tpPercent": 120,
+        "trailingTriggerPercent": 30,
+        "trailingDistancePercent": 10,
+        "hardTimeoutSeconds": 270,
+        "maxPoolAgeSeconds": 310,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796221865893,
+        "capturedAtMs": 1796221894765
+      },
+      "policyChangedInTrade": false,
+      "guard": {
+        "enabled": true,
+        "assignedAtMs": 1796221882277,
+        "symbolKey": "galcremie",
+        "firstSymbol": true,
+        "unresolvedSymbol": false,
+        "postRug": false,
+        "trigger": null,
+        "capSeconds": 90
+      },
+      "effectiveTimeoutSec": 90,
+      "observedAmmPeakAfterExitPct": 169.39890090542215,
+      "observedPeakAtWib": "2026-12-02 21:37:05",
+      "observedPeakHoldSec": 342.723,
+      "firstBreakEvenSec": 52.723,
+      "firstPlus60Sec": 252.723,
+      "bestObservedFirst60": 11.0928138007673,
+      "bestObservedFirst90": 24.743925374962284,
+      "lastObservedSec": 662.723,
+      "observedRouteFailureSec": 672.723,
+      "shadowEndReasons": [
+        "AMM_NO_ROUTE_2X"
+      ],
+      "slOnly": [
+        {
+          "sl": -15,
+          "pnlPct": -15.846918867880177,
+          "holdSec": 12.488,
+          "reason": "SL",
+          "unsupported": false
+        },
+        {
+          "sl": -20,
+          "pnlPct": 30.18400887299555,
+          "holdSec": 92.723,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -25,
+          "pnlPct": 30.18400887299555,
+          "holdSec": 92.723,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -30,
+          "pnlPct": 30.18400887299555,
+          "holdSec": 92.723,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -40,
+          "pnlPct": 30.18400887299555,
+          "holdSec": 92.723,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        }
+      ],
+      "proposedRunner": {
+        "pnlPct": 30.18400887299555,
+        "holdSec": 92.723,
+        "reason": "TIMEOUT",
+        "unsupported": false
+      },
+      "observedPostExitAmmSamples": 66
+    },
+    {
+      "mint": "8RkHEhSAdm2F9P1uxgZXMN5HRU4nWpRA5iVw1Co67WPk",
+      "symbol": "charity",
+      "entryWib": "2026-12-02 21:50:14",
+      "exitWib": "2026-12-02 21:50:21",
+      "entryTime": 1796223014700,
+      "exitTime": 1796223021408,
+      "actualHoldSec": 6,
+      "actualPnlPct": -21.2,
+      "entryPolicy": {
+        "regime": "DYN_TOP1_TP120_TR30_10_TO270_SL15",
+        "tpPercent": 120,
+        "trailingTriggerPercent": 30,
+        "trailingDistancePercent": 10,
+        "hardTimeoutSeconds": 270,
+        "maxPoolAgeSeconds": 310,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796222738984,
+        "capturedAtMs": 1796223014700
+      },
+      "exitPolicy": {
+        "regime": "DYN_TOP1_TP120_TR30_10_TO270_SL15",
+        "tpPercent": 120,
+        "trailingTriggerPercent": 30,
+        "trailingDistancePercent": 10,
+        "hardTimeoutSeconds": 270,
+        "maxPoolAgeSeconds": 310,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796222738984,
+        "capturedAtMs": 1796223021408
+      },
+      "policyChangedInTrade": false,
+      "guard": {
+        "enabled": true,
+        "assignedAtMs": 1796223014700,
+        "symbolKey": "charity",
+        "firstSymbol": false,
+        "unresolvedSymbol": false,
+        "postRug": false,
+        "trigger": null,
+        "capSeconds": null
+      },
+      "effectiveTimeoutSec": 270,
+      "observedAmmPeakAfterExitPct": -13.167792099730546,
+      "observedPeakAtWib": "2026-12-02 21:50:42",
+      "observedPeakHoldSec": 27.3,
+      "firstBreakEvenSec": null,
+      "firstPlus60Sec": null,
+      "bestObservedFirst60": 4.798195831728735,
+      "bestObservedFirst90": 4.798195831728735,
+      "lastObservedSec": 107.3,
+      "observedRouteFailureSec": null,
+      "shadowEndReasons": [
+        "LEAD_NEW_TOKEN"
+      ],
+      "slOnly": [
+        {
+          "sl": -15,
+          "pnlPct": -21.18062687672267,
+          "holdSec": 6.708,
+          "reason": "SL",
+          "unsupported": false
+        },
+        {
+          "sl": -20,
+          "pnlPct": -21.18062687672267,
+          "holdSec": 6.708,
+          "reason": "SL",
+          "unsupported": false
+        },
+        {
+          "sl": -25,
+          "pnlPct": -57.48316645755565,
+          "holdSec": 37.3,
+          "reason": "SL",
+          "unsupported": false
+        },
+        {
+          "sl": -30,
+          "pnlPct": -57.48316645755565,
+          "holdSec": 37.3,
+          "reason": "SL",
+          "unsupported": false
+        },
+        {
+          "sl": -40,
+          "pnlPct": -57.48316645755565,
+          "holdSec": 37.3,
+          "reason": "SL",
+          "unsupported": false
+        }
+      ],
+      "proposedRunner": {
+        "pnlPct": -57.48316645755565,
+        "holdSec": 37.3,
+        "reason": "SL",
+        "unsupported": false
+      },
+      "observedPostExitAmmSamples": 11
+    },
+    {
+      "mint": "B6Gmywk5SkEn2u9j1eQ4cbcT358XyoXaYV8oZtvVuqi3",
+      "symbol": "charity",
+      "entryWib": "2026-12-02 21:52:13",
+      "exitWib": "2026-12-02 21:52:22",
+      "entryTime": 1796223133836,
+      "exitTime": 1796223142995,
+      "actualHoldSec": 9,
+      "actualPnlPct": -18.8,
+      "entryPolicy": {
+        "regime": "DYN_TOP1_TP75_NOTRAIL_TO150_SL15",
+        "tpPercent": 75,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796223126363,
+        "capturedAtMs": 1796223133836
+      },
+      "exitPolicy": {
+        "regime": "DYN_TOP1_TP75_NOTRAIL_TO150_SL15",
+        "tpPercent": 75,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796223126363,
+        "capturedAtMs": 1796223142995
+      },
+      "policyChangedInTrade": false,
+      "guard": {
+        "enabled": true,
+        "assignedAtMs": 1796223133836,
+        "symbolKey": "charity",
+        "firstSymbol": false,
+        "unresolvedSymbol": false,
+        "postRug": false,
+        "trigger": null,
+        "capSeconds": null
+      },
+      "effectiveTimeoutSec": 150,
+      "observedAmmPeakAfterExitPct": 432.39425718861247,
+      "observedPeakAtWib": "2026-12-02 22:13:23",
+      "observedPeakHoldSec": 1269.164,
+      "firstBreakEvenSec": 39.164,
+      "firstPlus60Sec": 249.164,
+      "bestObservedFirst60": 8.182603489350072,
+      "bestObservedFirst90": 23.95588967621083,
+      "lastObservedSec": 3669.164,
+      "observedRouteFailureSec": null,
+      "shadowEndReasons": [
+        "LEAD_NEW_TOKEN"
+      ],
+      "slOnly": [
+        {
+          "sl": -15,
+          "pnlPct": -18.825608592525796,
+          "holdSec": 9.159,
+          "reason": "SL",
+          "unsupported": false
+        },
+        {
+          "sl": -20,
+          "pnlPct": 14.944665879928635,
+          "holdSec": 159.164,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -25,
+          "pnlPct": 14.944665879928635,
+          "holdSec": 159.164,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -30,
+          "pnlPct": 14.944665879928635,
+          "holdSec": 159.164,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -40,
+          "pnlPct": 14.944665879928635,
+          "holdSec": 159.164,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        }
+      ],
+      "proposedRunner": {
+        "pnlPct": 87.18308051879524,
+        "holdSec": 379.164,
+        "reason": "TRAIL",
+        "unsupported": false
+      },
+      "observedPostExitAmmSamples": 359
+    },
+    {
+      "mint": "HxUV47TWaRtDm2PgmEo7vg3yRWfqEpcJKNFx6w1sS3TQ",
+      "symbol": "ENCLAUS",
+      "entryWib": "2026-12-02 23:22:49",
+      "exitWib": "2026-12-02 23:22:51",
+      "entryTime": 1796228569530,
+      "exitTime": 1796228571808,
+      "actualHoldSec": 2,
+      "actualPnlPct": -14.93,
+      "entryPolicy": {
+        "regime": "DYN_TOP1_TP60_NOTRAIL_TO150_SL15",
+        "tpPercent": 60,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796228556662,
+        "capturedAtMs": 1796228569530
+      },
+      "exitPolicy": {
+        "regime": "DYN_TOP1_TP60_NOTRAIL_TO150_SL15",
+        "tpPercent": 60,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 150,
+        "maxPoolAgeSeconds": 190,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796228556662,
+        "capturedAtMs": 1796228571808
+      },
+      "policyChangedInTrade": false,
+      "guard": {
+        "enabled": true,
+        "assignedAtMs": 1796228569530,
+        "symbolKey": "enclaus",
+        "firstSymbol": true,
+        "unresolvedSymbol": false,
+        "postRug": false,
+        "trigger": null,
+        "capSeconds": 90
+      },
+      "effectiveTimeoutSec": 90,
+      "observedAmmPeakAfterExitPct": 8.35787830359811,
+      "observedPeakAtWib": "2026-12-02 23:23:52",
+      "observedPeakHoldSec": 62.47,
+      "firstBreakEvenSec": 22.47,
+      "firstPlus60Sec": null,
+      "bestObservedFirst60": 6.334014546054334,
+      "bestObservedFirst90": 8.35787830359811,
+      "lastObservedSec": 82.47,
+      "observedRouteFailureSec": null,
+      "shadowEndReasons": [
+        "LEAD_NEW_TOKEN"
+      ],
+      "slOnly": [
+        {
+          "sl": -15,
+          "pnlPct": -37.31366009971189,
+          "holdSec": 72.47,
+          "reason": "TP",
+          "unsupported": false
+        },
+        {
+          "sl": -20,
+          "pnlPct": -37.31366009971189,
+          "holdSec": 72.47,
+          "reason": "TP",
+          "unsupported": false
+        },
+        {
+          "sl": -25,
+          "pnlPct": -37.31366009971189,
+          "holdSec": 72.47,
+          "reason": "TP",
+          "unsupported": false
+        },
+        {
+          "sl": -30,
+          "pnlPct": -37.31366009971189,
+          "holdSec": 72.47,
+          "reason": "TP",
+          "unsupported": false
+        },
+        {
+          "sl": -40,
+          "pnlPct": -37.31366009971189,
+          "holdSec": 72.47,
+          "reason": "TP",
+          "unsupported": false
+        }
+      ],
+      "proposedRunner": {
+        "pnlPct": -37.31366009971189,
+        "holdSec": 72.47,
+        "reason": "SL",
+        "unsupported": false
+      },
+      "observedPostExitAmmSamples": 9
+    },
+    {
+      "mint": "8Be5Ye5YQKjnrpEt2YNAZxRrmApnYUS9NgFi9pyytBNn",
+      "symbol": "ENCLAUS",
+      "entryWib": "2026-12-02 23:26:44",
+      "exitWib": "2026-12-02 23:26:45",
+      "entryTime": 1796228804698,
+      "exitTime": 1796228805818,
+      "actualHoldSec": 1,
+      "actualPnlPct": -16.97,
+      "entryPolicy": {
+        "regime": "DYN_TOP1_TP60_NOTRAIL_TO60_SL15",
+        "tpPercent": 60,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 60,
+        "maxPoolAgeSeconds": 100,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796228757984,
+        "capturedAtMs": 1796228804698
+      },
+      "exitPolicy": {
+        "regime": "DYN_TOP1_TP60_NOTRAIL_TO60_SL15",
+        "tpPercent": 60,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 60,
+        "maxPoolAgeSeconds": 100,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796228757984,
+        "capturedAtMs": 1796228805818
+      },
+      "policyChangedInTrade": false,
+      "guard": {
+        "enabled": true,
+        "assignedAtMs": 1796228804698,
+        "symbolKey": "enclaus",
+        "firstSymbol": false,
+        "unresolvedSymbol": false,
+        "postRug": true,
+        "trigger": {
+          "mint": "H24Vnxa8YQSXi45t5gCbG4SUusysSiZn1B28awXQAnFB",
+          "symbol": "ENCLAUS",
+          "exitTime": 1796228754873
+        },
+        "capSeconds": 60
+      },
+      "effectiveTimeoutSec": 60,
+      "observedAmmPeakAfterExitPct": 125.94502999490773,
+      "observedPeakAtWib": "2026-12-02 23:45:36",
+      "observedPeakHoldSec": 1131.302,
+      "firstBreakEvenSec": 51.302,
+      "firstPlus60Sec": 131.302,
+      "bestObservedFirst60": 2.6267701243582575,
+      "bestObservedFirst90": 19.836050606068923,
+      "lastObservedSec": 1201.302,
+      "observedRouteFailureSec": 1211.302,
+      "shadowEndReasons": [
+        "AMM_NO_ROUTE_2X"
+      ],
+      "slOnly": [
+        {
+          "sl": -15,
+          "pnlPct": -16.906002484134646,
+          "holdSec": 1.12,
+          "reason": "SL",
+          "unsupported": false
+        },
+        {
+          "sl": -20,
+          "pnlPct": 14.74242678659678,
+          "holdSec": 61.302,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -25,
+          "pnlPct": 14.74242678659678,
+          "holdSec": 61.302,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -30,
+          "pnlPct": 14.74242678659678,
+          "holdSec": 61.302,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -40,
+          "pnlPct": 14.74242678659678,
+          "holdSec": 61.302,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        }
+      ],
+      "proposedRunner": {
+        "pnlPct": 14.74242678659678,
+        "holdSec": 61.302,
+        "reason": "TIMEOUT",
+        "unsupported": false
+      },
+      "observedPostExitAmmSamples": 121
+    },
+    {
+      "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+      "symbol": "AGI",
+      "entryWib": "2026-12-03 05:34:42",
+      "exitWib": "2026-12-03 05:34:55",
+      "entryTime": 1796250882954,
+      "exitTime": 1796250895048,
+      "actualHoldSec": 12,
+      "actualPnlPct": -23.08,
+      "entryPolicy": {
+        "regime": "DYN_TOP1_TP60_NOTRAIL_TO60_SL20",
+        "tpPercent": 60,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 60,
+        "maxPoolAgeSeconds": 100,
+        "stopLossPercent": -20,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796250866378,
+        "capturedAtMs": 1796250882954
+      },
+      "exitPolicy": {
+        "regime": "DYN_TOP1_TP60_NOTRAIL_TO60_SL20",
+        "tpPercent": 60,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 60,
+        "maxPoolAgeSeconds": 100,
+        "stopLossPercent": -20,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796250866378,
+        "capturedAtMs": 1796250895048
+      },
+      "policyChangedInTrade": false,
+      "guard": {
+        "enabled": true,
+        "assignedAtMs": 1796250882954,
+        "symbolKey": "agi",
+        "firstSymbol": true,
+        "unresolvedSymbol": false,
+        "postRug": false,
+        "trigger": null,
+        "capSeconds": 90
+      },
+      "effectiveTimeoutSec": 60,
+      "observedAmmPeakAfterExitPct": 708.1728170029711,
+      "observedPeakAtWib": "2026-12-03 05:57:15",
+      "observedPeakHoldSec": 1352.046,
+      "firstBreakEvenSec": 72.046,
+      "firstPlus60Sec": 732.046,
+      "bestObservedFirst60": 2.959269192726399,
+      "bestObservedFirst90": 5.686244327419976,
+      "lastObservedSec": 2442.046,
+      "observedRouteFailureSec": null,
+      "shadowEndReasons": [
+        "LEAD_NEW_TOKEN"
+      ],
+      "slOnly": [
+        {
+          "sl": -15,
+          "pnlPct": -22.843373713097577,
+          "holdSec": 12.094,
+          "reason": "SL",
+          "unsupported": false
+        },
+        {
+          "sl": -20,
+          "pnlPct": -22.843373713097577,
+          "holdSec": 12.094,
+          "reason": "SL",
+          "unsupported": false
+        },
+        {
+          "sl": -25,
+          "pnlPct": -4.223774817394968,
+          "holdSec": 62.046,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -30,
+          "pnlPct": -4.223774817394968,
+          "holdSec": 62.046,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -40,
+          "pnlPct": -4.223774817394968,
+          "holdSec": 62.046,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        }
+      ],
+      "proposedRunner": {
+        "pnlPct": 11.038213550961686,
+        "holdSec": 92.046,
+        "reason": "TIMEOUT",
+        "unsupported": false
+      },
+      "observedPostExitAmmSamples": 243
+    },
+    {
+      "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+      "symbol": "Omni",
+      "entryWib": "2026-12-03 07:51:12",
+      "exitWib": "2026-12-03 07:51:24",
+      "entryTime": 1796259072725,
+      "exitTime": 1796259084165,
+      "actualHoldSec": 11,
+      "actualPnlPct": -15.29,
+      "entryPolicy": {
+        "regime": "DYN_TOP1_TP60_NOTRAIL_TO90_SL15",
+        "tpPercent": 60,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 90,
+        "maxPoolAgeSeconds": 130,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796258749530,
+        "capturedAtMs": 1796259072725
+      },
+      "exitPolicy": {
+        "regime": "DYN_TOP1_TP60_NOTRAIL_TO90_SL15",
+        "tpPercent": 60,
+        "trailingTriggerPercent": 0,
+        "trailingDistancePercent": 0,
+        "hardTimeoutSeconds": 90,
+        "maxPoolAgeSeconds": 130,
+        "stopLossPercent": -15,
+        "wsGateMaxPoolAgeSeconds": 120,
+        "pauseEntries": false,
+        "allowNoDevStale": false,
+        "allowModeA": true,
+        "allowModeB": false,
+        "enableStall4sGuard": false,
+        "zeroLagMinBundlerDumpUsd": 1000,
+        "ignorePartialRemoveMinSol": 15,
+        "updatedAtMs": 1796258749530,
+        "capturedAtMs": 1796259084165
+      },
+      "policyChangedInTrade": false,
+      "guard": {
+        "enabled": true,
+        "assignedAtMs": 1796259072725,
+        "symbolKey": "omni",
+        "firstSymbol": false,
+        "unresolvedSymbol": false,
+        "postRug": false,
+        "trigger": null,
+        "capSeconds": null
+      },
+      "effectiveTimeoutSec": 90,
+      "observedAmmPeakAfterExitPct": 135.5385371202014,
+      "observedPeakAtWib": "2026-12-03 07:57:04",
+      "observedPeakHoldSec": 351.275,
+      "firstBreakEvenSec": 31.275,
+      "firstPlus60Sec": 212.275,
+      "bestObservedFirst60": 4.792251516543744,
+      "bestObservedFirst90": 24.373405327592025,
+      "lastObservedSec": 1151.275,
+      "observedRouteFailureSec": null,
+      "shadowEndReasons": [
+        "LEAD_NEW_TOKEN"
+      ],
+      "slOnly": [
+        {
+          "sl": -15,
+          "pnlPct": -15.418131796820688,
+          "holdSec": 11.44,
+          "reason": "SL",
+          "unsupported": false
+        },
+        {
+          "sl": -20,
+          "pnlPct": 25.85291037635446,
+          "holdSec": 91.275,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -25,
+          "pnlPct": 25.85291037635446,
+          "holdSec": 91.275,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -30,
+          "pnlPct": 25.85291037635446,
+          "holdSec": 91.275,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        },
+        {
+          "sl": -40,
+          "pnlPct": 25.85291037635446,
+          "holdSec": 91.275,
+          "reason": "TIMEOUT",
+          "unsupported": false
+        }
+      ],
+      "proposedRunner": {
+        "pnlPct": 105.59418836393507,
+        "holdSec": 401.275,
+        "reason": "TRAIL",
+        "unsupported": false
+      },
+      "observedPostExitAmmSamples": 114
+    }
+  ],
+  "summary": {
+    "cases": 7,
+    "recoveredBreakEven": 6,
+    "laterReached60": 5,
+    "policyChangedDuringTrade": 0
+  },
+  "currentPolicy": {
+    "regime": "DYN_TOP1_TP75_NOTRAIL_TO270_SL20",
+    "updatedAtWib": "2026-12-03 09:04:44",
+    "stopLossPercent": -20,
+    "hardTimeoutSeconds": 270,
+    "evaluationHistory": {
+      "maxTokens": 6,
+      "windowHours": 2,
+      "timeBasis": "entryTime",
+      "evaluatedAtMs": 1796263482255,
+      "cutoffMs": 1796256282255,
+      "eligibleInWindow": 6,
+      "sampleCount": 6,
+      "fallbackUsed": false,
+      "mode": "RECENT_TWO_HOURS",
+      "oldestEntryAtMs": 1796257560714,
+      "newestEntryAtMs": 1796260623433,
+      "tokens": [
+        {
+          "mint": "2Z6Qbn5HnTJzQG5DpdVCF61Md3q8djp7eigvmN6oHpZq",
+          "entryTime": 1796257560714
+        },
+        {
+          "mint": "2HhAjHfHP92VJWgt9y6czu8dSQywEFCXv4Ef3j7m48tb",
+          "entryTime": 1796257642691
+        },
+        {
+          "mint": "HrqqiNLkKzvtkqz8nevDSneeCQQcY1Fppa9oQpXcJcfM",
+          "entryTime": 1796258078986
+        },
+        {
+          "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+          "entryTime": 1796259072725
+        },
+        {
+          "mint": "5H98MJ8eWyhGi3BmWTXYsB1o5tY4LSTkPWBU8ZJ4wwXG",
+          "entryTime": 1796260254635
+        },
+        {
+          "mint": "5hqnBoTqWZd9PEmQqjBBTHZHxeEAqSpmfiyjudRMiy1J",
+          "entryTime": 1796260623433
+        }
+      ]
+    }
+  },
+  "entriesAfterLatestPolicy": 0,
+  "limitations": [
+    "Observed peaks use later AMM quotes, not a hindsight-free exit rule.",
+    "SL-only replay retains the recorded exit policy and original first-symbol/post-rug guard.",
+    "A lead rotation or end of stored data is not proof the token is dead.",
+    "WS frames during the original position were not fully archived; replay uses available observations.",
+    "Quote replay is an estimate and is not an executed counterfactual sell."
+  ],
+  "provenance": {
+    "snapshotSha256": "497e0ae2ff0d6446417d4c48e772210b7f57674e1f5b32821d67321b18adeca6",
+    "datasetSha256": "8e6fac6aaf5c8606a7a71b6ec6cd45398b24ab0c63fe40c1c1bfdc8526d5db8d",
+    "scriptSha256": "725c0363826fcde79630cc31af3df3372d30b55f33dc02d3ea1ce9ad66463446"
+  }
+}
