@@ -1,0 +1,70 @@
+{
+  "status": "RESEARCH_PROPOSAL_NOT_APPLIED",
+  "asOfWib": "03-12-2026 08:24:58",
+  "selection": "Highest estimated net result on last 12 mature comparable trajectories; SL no wider than -30%; training rugs no higher than baseline.",
+  "regime": "RESEARCH_TP200_TR90_30_TO600_SL25",
+  "tpPercent": 200,
+  "stopLossPercent": -25,
+  "trailingTriggerPercent": 90,
+  "trailingDistancePercent": 30,
+  "hardTimeoutSeconds": 600,
+  "maxPoolAgeSeconds": 640,
+  "reviewIntervalMinutes": 15,
+  "guardConfig": {
+    "enabled": true,
+    "firstSymbolSeconds": 90,
+    "postRugSeconds": 60,
+    "activatedAtMs": 1796131747788,
+    "version": 1
+  },
+  "fit12": {
+    "count": 12,
+    "unsupported": 0,
+    "grossUsd": 1.4273282901998041,
+    "feeUsd": 0.4843464725458247,
+    "netUsd": 0.9429818176539795,
+    "netWinRate": 58.333333333333336,
+    "wins": 7,
+    "rugs": 1,
+    "maxDrawdownUsd": 0.7429753076248065,
+    "avgHoldSec": 155.02591666666666,
+    "reasons": {
+      "TIMEOUT": 6,
+      "TP": 1,
+      "SL": 3,
+      "TRAIL": 1,
+      "RUG": 1
+    }
+  },
+  "baselineFit12": {
+    "count": 12,
+    "unsupported": 0,
+    "grossUsd": 0.3399226216950201,
+    "feeUsd": 0.4843464725458247,
+    "netUsd": -0.14442385085080492,
+    "netWinRate": 58.333333333333336,
+    "wins": 7,
+    "rugs": 1,
+    "maxDrawdownUsd": 0.6063033236378864,
+    "avgHoldSec": 70.75808333333333,
+    "reasons": {
+      "TIMEOUT": 9,
+      "SL": 2,
+      "RUG": 1
+    }
+  },
+  "hardGuardrails": {
+    "pauseEntries": false,
+    "allowNoDevStale": false,
+    "allowModeA": true,
+    "allowModeB": false,
+    "enableStall4sGuard": false,
+    "ignorePartialRemoveMinSol": 15,
+    "zeroLagMinBundlerDumpUsd": 1000
+  },
+  "limitations": [
+    "Fit on the last 12 is not independent validation of these specific next parameters.",
+    "A higher total net profit does not imply fewer rugpulls.",
+    "Requires evaluator updates before it can be maintained by the live 15 minute review."
+  ]
+}

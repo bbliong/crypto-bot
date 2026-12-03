@@ -1,0 +1,645 @@
+[
+  {
+    "mint": "rE2bKgNtrM2wBkv64LjzpVysd5sHhyNSWgqqiECC8TJ",
+    "symbol": "HOLD",
+    "entryTime": 1795729880590,
+    "actualPnl": -29.69,
+    "exitSec": 30.027,
+    "observedAfterExit": false,
+    "complete": false,
+    "peakAfterExit": null,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": []
+  },
+  {
+    "mint": "9AfgTg3KTRVreN6HBwgyzVjLP4Vb1mNaPHyXtbBnfTbS",
+    "symbol": "nelson",
+    "entryTime": 1795897227604,
+    "actualPnl": -51.6,
+    "exitSec": 1.839,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 31.897871101732655,
+    "firstRecoveryToZero": 2.396,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "GKUFMKFofEZQgVbQiK888mQ7qcWT3on236Cuym2JhA9i",
+    "symbol": "PEPMAS",
+    "entryTime": 1795899625139,
+    "actualPnl": -51.23,
+    "exitSec": 0.134,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 8.14340291176876,
+    "firstRecoveryToZero": 4.861,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "46yRBjB43Bv2bQmAW7MWeDLqGK2zAkLvh5mcwn6YWsWD",
+    "symbol": "羊来",
+    "entryTime": 1795956465021,
+    "actualPnl": -46.69,
+    "exitSec": 0.603,
+    "observedAfterExit": false,
+    "complete": true,
+    "peakAfterExit": null,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "HL4QA9cxvCB43TvHiUzFKmKCXmYEZDqHjQCBVVWCUWEz",
+    "symbol": "羊来",
+    "entryTime": 1795956571443,
+    "actualPnl": -46.65,
+    "exitSec": 6.395,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 20.822704829476656,
+    "firstRecoveryToZero": 6.557,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "TAB_RELOAD_GC"
+    ]
+  },
+  {
+    "mint": "7fzT4uWpVuw4WgueGjZSf6LqA3Si5Brsxs6QM3dMW4ZW",
+    "symbol": "IBRL",
+    "entryTime": 1795961599745,
+    "actualPnl": -50.15,
+    "exitSec": 0.641,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 12.36105178353375,
+    "firstRecoveryToZero": 151.255,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "HhSnJn7w1jjQDJYthS6gQqy1rqSnHfgJQ4nXCMKshbBj",
+    "symbol": "Crack",
+    "entryTime": 1795965493837,
+    "actualPnl": -46.32,
+    "exitSec": 0.061,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 35.47671870045459,
+    "firstRecoveryToZero": 0.163,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "J6dzBrrB4wwZrypTqibThtuZSQ3RnsA28VYkq9i7soJL",
+    "symbol": "SHREK",
+    "entryTime": 1795971027812,
+    "actualPnl": -45.99,
+    "exitSec": 2.819,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": -0.010482972376046895,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "E8tCmJiqJWvhVpM2hLqGgU8R8iY4vjnm2V8jmvwn7pLc",
+    "symbol": "pup",
+    "entryTime": 1795972320285,
+    "actualPnl": -46,
+    "exitSec": 5.23,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 187.42200004373504,
+    "firstRecoveryToZero": 74.715,
+    "firstRecoveryTo60": 334.715,
+    "shadowEndReasons": [
+      "MAX_WATCH_10M"
+    ]
+  },
+  {
+    "mint": "6QUcbr3aUm2JLENzCMnr72rmfVKHDxxf7PPj2wZ6vi1E",
+    "symbol": "GROKTIMUS",
+    "entryTime": 1795974967164,
+    "actualPnl": -29.91,
+    "exitSec": 17.592,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": -23.870860896973724,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "5aXLCZdbRU9EeyrSZbKwvXH7aYegm47Y7jC3NF3fDQhJ",
+    "symbol": "GROKTIMUS",
+    "entryTime": 1795979212302,
+    "actualPnl": -24.22,
+    "exitSec": 2.272,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 10.374884755204693,
+    "firstRecoveryToZero": 52.698,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "TAB_RELOAD_GC"
+    ]
+  },
+  {
+    "mint": "E9XfpDVVJchWHgDRXVGpSHdZjnwRY584f4S54BtbLskv",
+    "symbol": "SOLBRO",
+    "entryTime": 1795987435746,
+    "actualPnl": -46.25,
+    "exitSec": 1.01,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 51.047946412393784,
+    "firstRecoveryToZero": 1.254,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "ERZxwSYPB5RQKdXkxjkdwS7uJnCJK5Jyii8qP15kjKtH",
+    "symbol": "fuck",
+    "entryTime": 1795992787350,
+    "actualPnl": -30.69,
+    "exitSec": 3.136,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 121.82885474443523,
+    "firstRecoveryToZero": 88.65,
+    "firstRecoveryTo60": 323.65,
+    "shadowEndReasons": [
+      "MAX_WATCH_10M"
+    ]
+  },
+  {
+    "mint": "89DAQbEeApTiV2eC5d98L6tUir672CCZjEDZx8RSUkzT",
+    "symbol": "fuck",
+    "entryTime": 1795994079333,
+    "actualPnl": -22.93,
+    "exitSec": 9.168,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 20.529842721273116,
+    "firstRecoveryToZero": 94.667,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "8Cv9JxUm3iepGmvtqaDoTaz5MMDv6aYCiNE1cvYa1imk",
+    "symbol": "SLOP",
+    "entryTime": 1796052877194,
+    "actualPnl": -14.93,
+    "exitSec": 3.915,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 270.8564838448272,
+    "firstRecoveryToZero": 78.806,
+    "firstRecoveryTo60": 143.806,
+    "shadowEndReasons": [
+      "MAX_WATCH_10M"
+    ]
+  },
+  {
+    "mint": "3qdkfoHSTpfsMeNSPX65FEr2zDGB5rgSVJLpk5JQbCQv",
+    "symbol": "BENI",
+    "entryTime": 1796064617612,
+    "actualPnl": -15.32,
+    "exitSec": 189.343,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 5.396665940937151,
+    "firstRecoveryToZero": 304.388,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+    "symbol": "BENI",
+    "entryTime": 1796065094162,
+    "actualPnl": -37.65,
+    "exitSec": 64.601,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": -17.75549088397632,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "GLpEtb7wyoHyWFfFfCj8vEvv72KYYLvyeRE1vei6hjyw",
+    "symbol": "BENI",
+    "entryTime": 1796065368375,
+    "actualPnl": -16.07,
+    "exitSec": 3.324,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 28.4769551632426,
+    "firstRecoveryToZero": 13.625,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "H9qBnePYwsxNjcjuvyUXGEQ5URGmniyo2cFEbzwRj36q",
+    "symbol": "Cinna",
+    "entryTime": 1796069200350,
+    "actualPnl": -13.76,
+    "exitSec": 3.385,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 139.75483655140613,
+    "firstRecoveryToZero": 83.65,
+    "firstRecoveryTo60": 148.65,
+    "shadowEndReasons": [
+      "MAX_WATCH_10M"
+    ]
+  },
+  {
+    "mint": "5LbK6XNoneNifBDC1HZNJ3Fao6hM3s5GJ6M6CPEWjBAk",
+    "symbol": "ENERGY",
+    "entryTime": 1796076804639,
+    "actualPnl": -19.82,
+    "exitSec": 7.583,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 159.3008335174567,
+    "firstRecoveryToZero": 77.361,
+    "firstRecoveryTo60": 142.361,
+    "shadowEndReasons": [
+      "TAB_RELOAD_GC"
+    ]
+  },
+  {
+    "mint": "2cu9ZQWfdHedXec9ZkKeELym9SCmy6W6Voxy9ncgUK8g",
+    "symbol": "ISHI-GO",
+    "entryTime": 1796077601131,
+    "actualPnl": -20.43,
+    "exitSec": 5.624,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 52.87569974356654,
+    "firstRecoveryToZero": 160.869,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "3UWpbbC188EuH5jMes9JYBfkgUkMyC4rsV1mEbAvumvf",
+    "symbol": "RASMR",
+    "entryTime": 1796082028554,
+    "actualPnl": -62.98,
+    "exitSec": 22.44,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": -36.57120038349465,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "GBaE5p1SF7Ghm4MxPQaWYMJUv2sv2V8KQqcwQ2BZnneF",
+    "symbol": "jack",
+    "entryTime": 1796094698208,
+    "actualPnl": -21.23,
+    "exitSec": 4.122,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 13.043878632094753,
+    "firstRecoveryToZero": 88.792,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "MAX_WATCH_10M"
+    ]
+  },
+  {
+    "mint": "4E25xdUrQ8FQp2uVyuX2FEPh4N5wBvu5ywFKxogG2KKq",
+    "symbol": "jack",
+    "entryTime": 1796098477368,
+    "actualPnl": -24.71,
+    "exitSec": 24.325,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 37.621670551571704,
+    "firstRecoveryToZero": 54.632,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "tQRPTxfHwvNXqXULhQqeTfPtuWiVrg9cy35NdjytQ83",
+    "symbol": "KRUSTY",
+    "entryTime": 1796104412891,
+    "actualPnl": -23.16,
+    "exitSec": 59.046,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 18.96986731015162,
+    "firstRecoveryToZero": 199.109,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "TAB_RELOAD_GC"
+    ]
+  },
+  {
+    "mint": "844DznQUffUvjZ9GkVXDhQTPi9GzHmX6SV62A35r7usE",
+    "symbol": "BAG",
+    "entryTime": 1796131052964,
+    "actualPnl": -24.96,
+    "exitSec": 3.366,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 119.78567882847697,
+    "firstRecoveryToZero": 94.036,
+    "firstRecoveryTo60": 359.036,
+    "shadowEndReasons": [
+      "MAX_WATCH_10M"
+    ]
+  },
+  {
+    "mint": "Hjmv3iaLRWtxZfjV4UmPLf4ZqQe1m9zHnGDUoruuqkTX",
+    "symbol": "페페",
+    "entryTime": 1796132010244,
+    "actualPnl": -66.21,
+    "exitSec": 15.564,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": -62.27846028246504,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "ERgkDfKxpyTf96wpqfzyTPxzRgruyuL2HdZN2maTQabH",
+    "symbol": "페페",
+    "entryTime": 1796132074739,
+    "actualPnl": -21.6,
+    "exitSec": 2.626,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": -11.1914555206714,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "7ruP6eqGc7h5u6gf3VZe6abp1eM79LCbtXywfRPVq5tR",
+    "symbol": "페페",
+    "entryTime": 1796132182795,
+    "actualPnl": -21.02,
+    "exitSec": 1.489,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 117.00249284465873,
+    "firstRecoveryToZero": 81.205,
+    "firstRecoveryTo60": 412.205,
+    "shadowEndReasons": [
+      "MAX_WATCH_10M"
+    ]
+  },
+  {
+    "mint": "8YnhPvPe11UiQLAhLBonSmtDRdoj564FVpVPw7FypuMh",
+    "symbol": "GROKTIMUS",
+    "entryTime": 1796150428674,
+    "actualPnl": -24.02,
+    "exitSec": 15.154,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": -1.50911927269326,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "FfdEEJvr5oSdeVSNpucCSiYGHHgKuYBTYrdqmptA4WXw",
+    "symbol": "SANTAHAT",
+    "entryTime": 1796166016708,
+    "actualPnl": -23,
+    "exitSec": 10.997,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 16.229195592678014,
+    "firstRecoveryToZero": 86.292,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "Hzen4YLZGFUh8iqHZxyrcUYnD8uZ26b8t2u7sb1fvH7u",
+    "symbol": "BUFFETT",
+    "entryTime": 1796168150454,
+    "actualPnl": -18.76,
+    "exitSec": 3.885,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 58.72707902924201,
+    "firstRecoveryToZero": 44.546,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LP_REMOVED"
+    ]
+  },
+  {
+    "mint": "2qrUF3euQcuVHeVk6qNA7UYGywsQ6qMfw5tXxRYryhFX",
+    "symbol": "OpenFile",
+    "entryTime": 1796213721968,
+    "actualPnl": -23.7,
+    "exitSec": 0.475,
+    "observedAfterExit": true,
+    "complete": true,
+    "peakAfterExit": 474.2052360088787,
+    "firstRecoveryToZero": 111.032,
+    "firstRecoveryTo60": 791.032,
+    "shadowEndReasons": [
+      "AMM_NO_ROUTE_2X"
+    ]
+  },
+  {
+    "mint": "75u6p9JDd8HJ2twBKrF4GNC2Fpc7G2v9gWqnNiaTFcdL",
+    "symbol": "VYTH",
+    "entryTime": 1796215998002,
+    "actualPnl": -20.37,
+    "exitSec": 7.219,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 46.037182082996985,
+    "firstRecoveryToZero": 67.998,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LEAD_NEW_TOKEN"
+    ]
+  },
+  {
+    "mint": "8KkVEMDdqNBTPo2tyBrHfyFzN1sCBrPrZsoBA38qjC4M",
+    "symbol": "BPROP",
+    "entryTime": 1796216896382,
+    "actualPnl": -17.5,
+    "exitSec": 25.659,
+    "observedAfterExit": false,
+    "complete": true,
+    "peakAfterExit": null,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "AMM_NO_ROUTE_2X"
+    ]
+  },
+  {
+    "mint": "EjrMxPcfgdv7FYQA4aFiYwHeaLNiEy5FzwKGTV3QuSo5",
+    "symbol": "BPROP",
+    "entryTime": 1796216968675,
+    "actualPnl": -23.84,
+    "exitSec": 1.864,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 229.29511217818677,
+    "firstRecoveryToZero": 102.325,
+    "firstRecoveryTo60": 532.325,
+    "shadowEndReasons": [
+      "LEAD_NEW_TOKEN"
+    ]
+  },
+  {
+    "mint": "CpmCRsiz4g5hRKnKmSv32SLriaLrN8z9t3EG5TZ47YQp",
+    "symbol": "Galcremie",
+    "entryTime": 1796221882277,
+    "actualPnl": -15.83,
+    "exitSec": 12.488,
+    "observedAfterExit": true,
+    "complete": true,
+    "peakAfterExit": 169.39890090542215,
+    "firstRecoveryToZero": 52.723,
+    "firstRecoveryTo60": 252.723,
+    "shadowEndReasons": [
+      "AMM_NO_ROUTE_2X"
+    ]
+  },
+  {
+    "mint": "8RkHEhSAdm2F9P1uxgZXMN5HRU4nWpRA5iVw1Co67WPk",
+    "symbol": "charity",
+    "entryTime": 1796223014700,
+    "actualPnl": -21.2,
+    "exitSec": 6.708,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": -13.167792099730546,
+    "firstRecoveryToZero": null,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LEAD_NEW_TOKEN"
+    ]
+  },
+  {
+    "mint": "B6Gmywk5SkEn2u9j1eQ4cbcT358XyoXaYV8oZtvVuqi3",
+    "symbol": "charity",
+    "entryTime": 1796223133836,
+    "actualPnl": -18.8,
+    "exitSec": 9.159,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 432.39425718861247,
+    "firstRecoveryToZero": 39.164,
+    "firstRecoveryTo60": 249.164,
+    "shadowEndReasons": [
+      "LEAD_NEW_TOKEN"
+    ]
+  },
+  {
+    "mint": "HxUV47TWaRtDm2PgmEo7vg3yRWfqEpcJKNFx6w1sS3TQ",
+    "symbol": "ENCLAUS",
+    "entryTime": 1796228569530,
+    "actualPnl": -14.93,
+    "exitSec": 2.278,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 8.35787830359811,
+    "firstRecoveryToZero": 22.47,
+    "firstRecoveryTo60": null,
+    "shadowEndReasons": [
+      "LEAD_NEW_TOKEN"
+    ]
+  },
+  {
+    "mint": "8Be5Ye5YQKjnrpEt2YNAZxRrmApnYUS9NgFi9pyytBNn",
+    "symbol": "ENCLAUS",
+    "entryTime": 1796228804698,
+    "actualPnl": -16.97,
+    "exitSec": 1.12,
+    "observedAfterExit": true,
+    "complete": true,
+    "peakAfterExit": 125.94502999490773,
+    "firstRecoveryToZero": 51.302,
+    "firstRecoveryTo60": 131.302,
+    "shadowEndReasons": [
+      "AMM_NO_ROUTE_2X"
+    ]
+  },
+  {
+    "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+    "symbol": "AGI",
+    "entryTime": 1796250882954,
+    "actualPnl": -23.08,
+    "exitSec": 12.094,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 708.1728170029711,
+    "firstRecoveryToZero": 72.046,
+    "firstRecoveryTo60": 732.046,
+    "shadowEndReasons": [
+      "LEAD_NEW_TOKEN"
+    ]
+  },
+  {
+    "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+    "symbol": "Omni",
+    "entryTime": 1796259072725,
+    "actualPnl": -15.29,
+    "exitSec": 11.44,
+    "observedAfterExit": true,
+    "complete": false,
+    "peakAfterExit": 135.5385371202014,
+    "firstRecoveryToZero": 31.275,
+    "firstRecoveryTo60": 212.275,
+    "shadowEndReasons": [
+      "LEAD_NEW_TOKEN"
+    ]
+  }
+]

@@ -1,0 +1,7183 @@
+{
+  "data": {
+    "asOfMs": 1796261098093,
+    "trades": 346,
+    "mintCount": 346,
+    "range": [
+      1795720340712,
+      1796260623433
+    ],
+    "mismatch": 10,
+    "badPrice": 0,
+    "complete": 54,
+    "comparable": 183,
+    "comparableComplete": 52,
+    "shadowMatched": 194,
+    "firstSymbol": 203,
+    "coverage": {
+      "60": 233,
+      "90": 222,
+      "180": 208,
+      "300": 178,
+      "600": 116,
+      "900": 62,
+      "1800": 57
+    },
+    "stopLoss": {
+      "count": 43,
+      "observedAfterExit": 40,
+      "recoveredZero": 32,
+      "recovered60": 14
+    },
+    "wsSignals": 39897,
+    "quotePoints": 30647
+  },
+  "method": {
+    "fixedStakeUsd": 0.5,
+    "fees": "Dashboard model: 1% buy + 1% sell and 0.000225 SOL per transaction; rug modeled buy only; SOL USD inferred from historical stake ratio.",
+    "guarded": true,
+    "firstSymbolCap": 90,
+    "postRugCap": 60,
+    "comparableFirstSymbols": 132,
+    "comparableRepeatSymbols": 51,
+    "quoteMaxWaitSec": 15,
+    "primaryQuotes": "WS and AMM observations trigger exits; fills use only the next AMM quote, without interpolation. WS second buckets shift +999ms to avoid borrowing an earlier quote. Returns normalize to each entry.",
+    "trainCount": 128,
+    "testCount": 55,
+    "testStartMs": 1796156765665,
+    "candidates": 3430,
+    "uniqueTrainingPaths": 1229,
+    "comparisonCohort": "Fixed pre-selection cohort with continuous quotes through worst allowed horizon (first symbol 90s, otherwise 600s), or earlier observed route failure. Sparse histories excluded from scoring but retained as original outcomes when unsupported for guard context."
+  },
+  "baseline": {
+    "params": {
+      "tp": 60,
+      "h": 90,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "train": {
+      "count": 128,
+      "unsupported": 0,
+      "grossUsd": 3.2264514111740166,
+      "feeUsd": 5.0380913351204635,
+      "netUsd": -1.81163992394645,
+      "netWinRate": 64.84375,
+      "wins": 83,
+      "rugs": 18,
+      "maxDrawdownUsd": 5.224596143400936,
+      "avgHoldSec": 68.80112500000001,
+      "reasons": {
+        "TIMEOUT": 92,
+        "RUG": 18,
+        "TP": 9,
+        "SL": 9
+      }
+    },
+    "test": {
+      "count": 55,
+      "unsupported": 0,
+      "grossUsd": 2.823194106921474,
+      "feeUsd": 2.2117058361553803,
+      "netUsd": 0.6114882707660947,
+      "netWinRate": 65.45454545454545,
+      "wins": 36,
+      "rugs": 6,
+      "maxDrawdownUsd": 1.7184732786032444,
+      "avgHoldSec": 69.40920000000001,
+      "reasons": {
+        "TIMEOUT": 38,
+        "RUG": 6,
+        "TP": 5,
+        "SL": 6
+      }
+    },
+    "all": {
+      "count": 183,
+      "unsupported": 0,
+      "grossUsd": 6.049645518095492,
+      "feeUsd": 7.24979717127584,
+      "netUsd": -1.2001516531803555,
+      "netWinRate": 65.02732240437157,
+      "wins": 119,
+      "rugs": 24,
+      "maxDrawdownUsd": 5.224596143400936,
+      "avgHoldSec": 68.98387978142077,
+      "reasons": {
+        "TIMEOUT": 130,
+        "RUG": 24,
+        "TP": 14,
+        "SL": 15
+      }
+    },
+    "actualRecorded": {
+      "count": 183,
+      "unsupported": 0,
+      "grossUsd": 6.3776999999999955,
+      "feeUsd": 7.058879125229478,
+      "netUsd": -0.6811791252294814,
+      "netWinRate": 62.841530054644814,
+      "wins": 115,
+      "rugs": 33,
+      "maxDrawdownUsd": 3.630675628260288,
+      "avgHoldSec": 113.7751475409836,
+      "reasons": {
+        "TIMEOUT": 135,
+        "RUG": 33,
+        "SL": 15
+      }
+    }
+  },
+  "top5": [
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 9.457580696395848,
+        "feeUsd": 4.952332244162005,
+        "netUsd": 4.505248452233846,
+        "netWinRate": 67.1875,
+        "wins": 86,
+        "rugs": 22,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 137.42313281250003,
+        "reasons": {
+          "TIMEOUT": 103,
+          "RUG": 22,
+          "TP": 3
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.57945301675955,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 2.430944880600469,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.825242884346133,
+        "avgHoldSec": 203.00027272727272,
+        "reasons": {
+          "TIMEOUT": 43,
+          "RUG": 9,
+          "TP": 3
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 14.037033713155399,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 6.936193332834314,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 157.13210928961757,
+        "reasons": {
+          "TIMEOUT": 146,
+          "RUG": 31,
+          "TP": 6
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 9.456236026664632,
+        "feeUsd": 4.952332244162005,
+        "netUsd": 4.5039037825026265,
+        "netWinRate": 67.1875,
+        "wins": 86,
+        "rugs": 22,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 131.45438281249997,
+        "reasons": {
+          "TIMEOUT": 97,
+          "RUG": 22,
+          "TP": 9
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.2195029667835,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.07099483062442,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 197.0911818181818,
+        "reasons": {
+          "TP": 6,
+          "TIMEOUT": 40,
+          "RUG": 9
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 14.675738993448139,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 7.574898613127047,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 151.18128961748639,
+        "reasons": {
+          "TIMEOUT": 137,
+          "RUG": 31,
+          "TP": 15
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 300,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 9.417277206634775,
+        "feeUsd": 4.952332244162005,
+        "netUsd": 4.464944962472772,
+        "netWinRate": 67.1875,
+        "wins": 86,
+        "rugs": 22,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 140.97782031250003,
+        "reasons": {
+          "TIMEOUT": 105,
+          "RUG": 22,
+          "TP": 1
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.635125229154164,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.486617092995082,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.825242884346133,
+        "avgHoldSec": 210.00027272727272,
+        "reasons": {
+          "TIMEOUT": 45,
+          "RUG": 9,
+          "TP": 1
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 15.052402435788945,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 7.951562055467852,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 161.7222732240438,
+        "reasons": {
+          "TIMEOUT": 150,
+          "RUG": 31,
+          "TP": 2
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -20,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 9.341813232390862,
+        "feeUsd": 4.995493791646582,
+        "netUsd": 4.346319440744284,
+        "netWinRate": 64.0625,
+        "wins": 82,
+        "rugs": 20,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 134.26347656250002,
+        "reasons": {
+          "TIMEOUT": 95,
+          "RUG": 20,
+          "TP": 3,
+          "SL": 10
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.046365113309995,
+        "feeUsd": 2.1903778245443504,
+        "netUsd": 1.8559872887656463,
+        "netWinRate": 54.54545454545454,
+        "wins": 30,
+        "rugs": 7,
+        "maxDrawdownUsd": 1.7068242894849428,
+        "avgHoldSec": 204.87692727272727,
+        "reasons": {
+          "TIMEOUT": 35,
+          "RUG": 7,
+          "SL": 10,
+          "TP": 3
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 13.388178345700855,
+        "feeUsd": 7.185871616190928,
+        "netUsd": 6.202306729509926,
+        "netWinRate": 61.20218579234973,
+        "wins": 112,
+        "rugs": 27,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 155.4860983606558,
+        "reasons": {
+          "TIMEOUT": 130,
+          "RUG": 27,
+          "TP": 6,
+          "SL": 20
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": -20,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 9.340468562659643,
+        "feeUsd": 4.995493791646582,
+        "netUsd": 4.344974771013066,
+        "netWinRate": 64.0625,
+        "wins": 82,
+        "rugs": 20,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 128.2947265625,
+        "reasons": {
+          "TIMEOUT": 89,
+          "RUG": 20,
+          "TP": 9,
+          "SL": 10
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.687771449493838,
+        "feeUsd": 2.1903778245443504,
+        "netUsd": 2.497393624949488,
+        "netWinRate": 54.54545454545454,
+        "wins": 30,
+        "rugs": 7,
+        "maxDrawdownUsd": 1.7068242894849432,
+        "avgHoldSec": 199.5132909090909,
+        "reasons": {
+          "TP": 5,
+          "TIMEOUT": 33,
+          "RUG": 7,
+          "SL": 10
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 14.02824001215348,
+        "feeUsd": 7.185871616190928,
+        "netUsd": 6.842368395962552,
+        "netWinRate": 61.20218579234973,
+        "wins": 112,
+        "rugs": 27,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 149.69921311475414,
+        "reasons": {
+          "TIMEOUT": 122,
+          "RUG": 27,
+          "TP": 14,
+          "SL": 20
+        }
+      }
+    }
+  ],
+  "ammOnlySensitivity": [
+    {
+      "label": "CURRENT",
+      "params": {
+        "tp": 60,
+        "h": 90,
+        "sl": -20,
+        "tr": 0,
+        "dist": 0,
+        "cap": 130
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 6.225503915565911,
+        "feeUsd": 7.24979717127584,
+        "netUsd": -1.0242932557099367,
+        "netWinRate": 65.57377049180327,
+        "wins": 120,
+        "rugs": 24,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 69.42103825136611,
+        "reasons": {
+          "TIMEOUT": 132,
+          "RUG": 24,
+          "TP": 13,
+          "SL": 14
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 2.823194106921474,
+        "feeUsd": 2.2117058361553803,
+        "netUsd": 0.6114882707660947,
+        "netWinRate": 65.45454545454545,
+        "wins": 36,
+        "rugs": 6,
+        "maxDrawdownUsd": 1.7184732786032444,
+        "avgHoldSec": 69.40920000000001,
+        "reasons": {
+          "TIMEOUT": 39,
+          "RUG": 6,
+          "TP": 4,
+          "SL": 6
+        }
+      }
+    },
+    {
+      "label": "SELECTED",
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 14.328372818146152,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 7.227532437825067,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 157.84249180327876,
+        "reasons": {
+          "TIMEOUT": 146,
+          "RUG": 31,
+          "TP": 6
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.870792121750302,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 2.722283985591221,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.825242884346133,
+        "avgHoldSec": 205.3639090909091,
+        "reasons": {
+          "TIMEOUT": 43,
+          "RUG": 9,
+          "TP": 3
+        }
+      }
+    }
+  ],
+  "longHorizon": {
+    "count": 151,
+    "rows": [
+      {
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 0.5863908496414765,
+          "feeUsd": 5.888670621715306,
+          "netUsd": -5.302279772073833,
+          "netWinRate": 58.27814569536424,
+          "wins": 88,
+          "rugs": 24,
+          "maxDrawdownUsd": 5.459188148562413,
+          "avgHoldSec": 66.61190066225166,
+          "reasons": {
+            "TIMEOUT": 105,
+            "RUG": 24,
+            "TP": 8,
+            "SL": 14
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.5044758366781932,
+          "feeUsd": 5.867053191877788,
+          "netUsd": -4.362577355199596,
+          "netWinRate": 62.913907284768214,
+          "wins": 95,
+          "rugs": 25,
+          "maxDrawdownUsd": 5.3002913466113535,
+          "avgHoldSec": 71.76415231788083,
+          "reasons": {
+            "TIMEOUT": 114,
+            "RUG": 25,
+            "TP": 9,
+            "SL": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 300,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 340
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": -0.44525154878648426,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -6.269996615416883,
+          "netWinRate": 57.615894039735096,
+          "wins": 87,
+          "rugs": 27,
+          "maxDrawdownUsd": 6.72797915749981,
+          "avgHoldSec": 73.26023178807947,
+          "reasons": {
+            "TIMEOUT": 98,
+            "RUG": 27,
+            "TP": 11,
+            "SL": 15
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 300,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 340
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 0.3162067666858588,
+          "feeUsd": 5.803127636792876,
+          "netUsd": -5.486920870107019,
+          "netWinRate": 61.58940397350994,
+          "wins": 93,
+          "rugs": 28,
+          "maxDrawdownUsd": 5.979451718368712,
+          "avgHoldSec": 79.93566225165563,
+          "reasons": {
+            "TIMEOUT": 107,
+            "RUG": 28,
+            "TP": 12,
+            "SL": 4
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": -0.44525154878648426,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -6.269996615416883,
+          "netWinRate": 57.615894039735096,
+          "wins": 87,
+          "rugs": 27,
+          "maxDrawdownUsd": 6.72797915749981,
+          "avgHoldSec": 73.26023178807947,
+          "reasons": {
+            "TIMEOUT": 98,
+            "RUG": 27,
+            "TP": 11,
+            "SL": 15
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": -0.16007752149259558,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -5.941661040638415,
+          "netWinRate": 61.58940397350994,
+          "wins": 93,
+          "rugs": 29,
+          "maxDrawdownUsd": 6.434191888900108,
+          "avgHoldSec": 80.19040397350993,
+          "reasons": {
+            "TIMEOUT": 106,
+            "RUG": 29,
+            "TP": 12,
+            "SL": 4
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 900,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 940
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": -0.44525154878648426,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -6.269996615416883,
+          "netWinRate": 57.615894039735096,
+          "wins": 87,
+          "rugs": 27,
+          "maxDrawdownUsd": 6.72797915749981,
+          "avgHoldSec": 73.26023178807947,
+          "reasons": {
+            "TIMEOUT": 98,
+            "RUG": 27,
+            "TP": 11,
+            "SL": 15
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 900,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 940
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": -0.16007752149259558,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -5.941661040638415,
+          "netWinRate": 61.58940397350994,
+          "wins": 93,
+          "rugs": 29,
+          "maxDrawdownUsd": 6.434191888900108,
+          "avgHoldSec": 80.19040397350993,
+          "reasons": {
+            "TIMEOUT": 106,
+            "RUG": 29,
+            "TP": 12,
+            "SL": 4
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 1800,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 1840
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": -0.44525154878648426,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -6.269996615416883,
+          "netWinRate": 57.615894039735096,
+          "wins": 87,
+          "rugs": 27,
+          "maxDrawdownUsd": 6.72797915749981,
+          "avgHoldSec": 73.26023178807947,
+          "reasons": {
+            "TIMEOUT": 98,
+            "RUG": 27,
+            "TP": 11,
+            "SL": 15
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 1800,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 1840
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": -0.16007752149259558,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -5.941661040638415,
+          "netWinRate": 61.58940397350994,
+          "wins": 93,
+          "rugs": 29,
+          "maxDrawdownUsd": 6.434191888900108,
+          "avgHoldSec": 80.19040397350993,
+          "reasons": {
+            "TIMEOUT": 106,
+            "RUG": 29,
+            "TP": 12,
+            "SL": 4
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 0,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 0
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": -0.44525154878648426,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -6.269996615416883,
+          "netWinRate": 57.615894039735096,
+          "wins": 87,
+          "rugs": 27,
+          "maxDrawdownUsd": 6.72797915749981,
+          "avgHoldSec": 73.26023178807947,
+          "reasons": {
+            "TIMEOUT": 98,
+            "RUG": 27,
+            "TP": 11,
+            "SL": 15
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 0,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 0
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": -0.16007752149259558,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -5.941661040638415,
+          "netWinRate": 61.58940397350994,
+          "wins": 93,
+          "rugs": 29,
+          "maxDrawdownUsd": 6.434191888900108,
+          "avgHoldSec": 80.19040397350993,
+          "reasons": {
+            "TIMEOUT": 106,
+            "RUG": 29,
+            "TP": 12,
+            "SL": 4
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.9558928282357881,
+          "feeUsd": 5.888670621715306,
+          "netUsd": -3.9327777934795196,
+          "netWinRate": 58.27814569536424,
+          "wins": 88,
+          "rugs": 24,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 67.54503311258279,
+          "reasons": {
+            "TIMEOUT": 111,
+            "RUG": 24,
+            "SL": 14,
+            "TP": 2
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 90,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 2.8739778152725046,
+          "feeUsd": 5.867053191877788,
+          "netUsd": -2.9930753766052858,
+          "netWinRate": 62.913907284768214,
+          "wins": 95,
+          "rugs": 25,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 72.69728476821194,
+          "reasons": {
+            "TIMEOUT": 120,
+            "RUG": 25,
+            "SL": 3,
+            "TP": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 300,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 340
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 0.409884194398739,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -5.414860872231657,
+          "netWinRate": 56.95364238410596,
+          "wins": 86,
+          "rugs": 27,
+          "maxDrawdownUsd": 5.500133322647071,
+          "avgHoldSec": 75.498,
+          "reasons": {
+            "TIMEOUT": 106,
+            "RUG": 27,
+            "SL": 16,
+            "TP": 2
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 300,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 340
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.1713425098710812,
+          "feeUsd": 5.803127636792876,
+          "netUsd": -4.6317851269217964,
+          "netWinRate": 60.9271523178808,
+          "wins": 92,
+          "rugs": 28,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 82.17343046357615,
+          "reasons": {
+            "TIMEOUT": 115,
+            "RUG": 28,
+            "SL": 5,
+            "TP": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.0150574039904627,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -4.809687662639934,
+          "netWinRate": 56.95364238410596,
+          "wins": 86,
+          "rugs": 27,
+          "maxDrawdownUsd": 5.358476828187486,
+          "avgHoldSec": 76.02780132450332,
+          "reasons": {
+            "TIMEOUT": 105,
+            "RUG": 27,
+            "SL": 16,
+            "TP": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.3002314312843515,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -4.48135208786147,
+          "netWinRate": 60.9271523178808,
+          "wins": 92,
+          "rugs": 29,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 82.95797350993377,
+          "reasons": {
+            "TIMEOUT": 113,
+            "RUG": 29,
+            "SL": 5,
+            "TP": 4
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 900,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 940
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.0150574039904627,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -4.809687662639934,
+          "netWinRate": 56.95364238410596,
+          "wins": 86,
+          "rugs": 27,
+          "maxDrawdownUsd": 5.358476828187486,
+          "avgHoldSec": 76.02780132450332,
+          "reasons": {
+            "TIMEOUT": 105,
+            "RUG": 27,
+            "SL": 16,
+            "TP": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 900,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 940
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.3002314312843515,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -4.48135208786147,
+          "netWinRate": 60.9271523178808,
+          "wins": 92,
+          "rugs": 29,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 82.95797350993377,
+          "reasons": {
+            "TIMEOUT": 113,
+            "RUG": 29,
+            "SL": 5,
+            "TP": 4
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 1800,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 1840
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.0150574039904627,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -4.809687662639934,
+          "netWinRate": 56.95364238410596,
+          "wins": 86,
+          "rugs": 27,
+          "maxDrawdownUsd": 5.358476828187486,
+          "avgHoldSec": 76.02780132450332,
+          "reasons": {
+            "TIMEOUT": 105,
+            "RUG": 27,
+            "SL": 16,
+            "TP": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 1800,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 1840
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.3002314312843515,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -4.48135208786147,
+          "netWinRate": 60.9271523178808,
+          "wins": 92,
+          "rugs": 29,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 82.95797350993377,
+          "reasons": {
+            "TIMEOUT": 113,
+            "RUG": 29,
+            "SL": 5,
+            "TP": 4
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 0,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 0
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.0150574039904627,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -4.809687662639934,
+          "netWinRate": 56.95364238410596,
+          "wins": 86,
+          "rugs": 27,
+          "maxDrawdownUsd": 5.358476828187486,
+          "avgHoldSec": 76.02780132450332,
+          "reasons": {
+            "TIMEOUT": 105,
+            "RUG": 27,
+            "SL": 16,
+            "TP": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 160,
+          "h": 0,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 0
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.3002314312843515,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -4.48135208786147,
+          "netWinRate": 60.9271523178808,
+          "wins": 92,
+          "rugs": 29,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 82.95797350993377,
+          "reasons": {
+            "TIMEOUT": 113,
+            "RUG": 29,
+            "SL": 5,
+            "TP": 4
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.8311583039928736,
+          "feeUsd": 5.888670621715306,
+          "netUsd": -4.057512317722434,
+          "netWinRate": 58.27814569536424,
+          "wins": 88,
+          "rugs": 24,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 68.30000000000001,
+          "reasons": {
+            "TIMEOUT": 113,
+            "RUG": 24,
+            "SL": 14
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 90,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 2.7492432910295905,
+          "feeUsd": 5.867053191877788,
+          "netUsd": -3.1178099008482003,
+          "netWinRate": 62.913907284768214,
+          "wins": 95,
+          "rugs": 25,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 73.45225165562914,
+          "reasons": {
+            "TIMEOUT": 122,
+            "RUG": 25,
+            "SL": 4
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 300,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 340
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 0.2851496701558256,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -5.539595396474571,
+          "netWinRate": 56.95364238410596,
+          "wins": 86,
+          "rugs": 27,
+          "maxDrawdownUsd": 5.624867846889985,
+          "avgHoldSec": 76.2529668874172,
+          "reasons": {
+            "TIMEOUT": 108,
+            "RUG": 27,
+            "SL": 16
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 300,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 340
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.0466079856281676,
+          "feeUsd": 5.803127636792876,
+          "netUsd": -4.7565196511647105,
+          "netWinRate": 60.9271523178808,
+          "wins": 92,
+          "rugs": 28,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 82.92839735099336,
+          "reasons": {
+            "TIMEOUT": 117,
+            "RUG": 28,
+            "SL": 6
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.1184203254655902,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -4.706324741164808,
+          "netWinRate": 56.95364238410596,
+          "wins": 86,
+          "rugs": 27,
+          "maxDrawdownUsd": 5.4832113524304,
+          "avgHoldSec": 76.84899337748344,
+          "reasons": {
+            "TIMEOUT": 107,
+            "RUG": 27,
+            "SL": 16,
+            "TP": 1
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.403594352759479,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -4.377989166386342,
+          "netWinRate": 60.9271523178808,
+          "wins": 92,
+          "rugs": 29,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 83.7791655629139,
+          "reasons": {
+            "TIMEOUT": 115,
+            "RUG": 29,
+            "SL": 6,
+            "TP": 1
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 900,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 940
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.1184203254655902,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -4.706324741164808,
+          "netWinRate": 56.95364238410596,
+          "wins": 86,
+          "rugs": 27,
+          "maxDrawdownUsd": 5.4832113524304,
+          "avgHoldSec": 76.84899337748344,
+          "reasons": {
+            "TIMEOUT": 107,
+            "RUG": 27,
+            "SL": 16,
+            "TP": 1
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 900,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 940
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.403594352759479,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -4.377989166386342,
+          "netWinRate": 60.9271523178808,
+          "wins": 92,
+          "rugs": 29,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 83.7791655629139,
+          "reasons": {
+            "TIMEOUT": 115,
+            "RUG": 29,
+            "SL": 6,
+            "TP": 1
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 1800,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 1840
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.1184203254655902,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -4.706324741164808,
+          "netWinRate": 56.95364238410596,
+          "wins": 86,
+          "rugs": 27,
+          "maxDrawdownUsd": 5.4832113524304,
+          "avgHoldSec": 76.84899337748344,
+          "reasons": {
+            "TIMEOUT": 107,
+            "RUG": 27,
+            "SL": 16,
+            "TP": 1
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 1800,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 1840
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.403594352759479,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -4.377989166386342,
+          "netWinRate": 60.9271523178808,
+          "wins": 92,
+          "rugs": 29,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 83.7791655629139,
+          "reasons": {
+            "TIMEOUT": 115,
+            "RUG": 29,
+            "SL": 6,
+            "TP": 1
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 0,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 0
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.1184203254655902,
+          "feeUsd": 5.824745066630395,
+          "netUsd": -4.706324741164808,
+          "netWinRate": 56.95364238410596,
+          "wins": 86,
+          "rugs": 27,
+          "maxDrawdownUsd": 5.4832113524304,
+          "avgHoldSec": 76.84899337748344,
+          "reasons": {
+            "TIMEOUT": 107,
+            "RUG": 27,
+            "SL": 16,
+            "TP": 1
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 0,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 0
+        },
+        "all": {
+          "count": 151,
+          "unsupported": 0,
+          "grossUsd": 1.403594352759479,
+          "feeUsd": 5.781583519145817,
+          "netUsd": -4.377989166386342,
+          "netWinRate": 60.9271523178808,
+          "wins": 92,
+          "rugs": 29,
+          "maxDrawdownUsd": 5.224596143400936,
+          "avgHoldSec": 83.7791655629139,
+          "reasons": {
+            "TIMEOUT": 115,
+            "RUG": 29,
+            "SL": 6,
+            "TP": 1
+          }
+        }
+      }
+    ]
+  },
+  "saferTrainingCandidate": {
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -25,
+      "tr": 20,
+      "dist": 8,
+      "cap": 640
+    },
+    "train": {
+      "count": 128,
+      "unsupported": 0,
+      "grossUsd": 5.406800959630799,
+      "feeUsd": 5.036795322916714,
+      "netUsd": 0.3700056367140832,
+      "netWinRate": 67.96875,
+      "wins": 87,
+      "rugs": 18,
+      "maxDrawdownUsd": 4.6636354870666885,
+      "avgHoldSec": 78.57586718749997,
+      "reasons": {
+        "TIMEOUT": 67,
+        "RUG": 18,
+        "TRAIL": 39,
+        "SL": 2,
+        "TP": 2
+      }
+    },
+    "test": {
+      "count": 55,
+      "unsupported": 0,
+      "grossUsd": 3.46443858201381,
+      "feeUsd": 2.2117058361553803,
+      "netUsd": 1.2527327458584299,
+      "netWinRate": 70.9090909090909,
+      "wins": 39,
+      "rugs": 6,
+      "maxDrawdownUsd": 1.826599270506025,
+      "avgHoldSec": 83.78381818181819,
+      "reasons": {
+        "TRAIL": 26,
+        "RUG": 6,
+        "TIMEOUT": 21,
+        "TP": 1,
+        "SL": 1
+      }
+    },
+    "all": {
+      "count": 183,
+      "unsupported": 0,
+      "grossUsd": 8.871239541644611,
+      "feeUsd": 7.248501159072091,
+      "netUsd": 1.6227383825725132,
+      "netWinRate": 68.85245901639344,
+      "wins": 126,
+      "rugs": 24,
+      "maxDrawdownUsd": 4.6636354870666885,
+      "avgHoldSec": 80.1410983606557,
+      "reasons": {
+        "TIMEOUT": 88,
+        "RUG": 24,
+        "TRAIL": 65,
+        "SL": 3,
+        "TP": 3
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "label": "CURRENT",
+      "params": {
+        "tp": 60,
+        "h": 90,
+        "sl": -20,
+        "tr": 0,
+        "dist": 0,
+        "cap": 130
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 6.049645518095492,
+        "feeUsd": 7.24979717127584,
+        "netUsd": -1.2001516531803555,
+        "netWinRate": 65.02732240437157,
+        "wins": 119,
+        "rugs": 24,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 68.98387978142077,
+        "reasons": {
+          "TIMEOUT": 130,
+          "RUG": 24,
+          "TP": 14,
+          "SL": 15
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 2.823194106921474,
+        "feeUsd": 2.2117058361553803,
+        "netUsd": 0.6114882707660947,
+        "netWinRate": 65.45454545454545,
+        "wins": 36,
+        "rugs": 6,
+        "maxDrawdownUsd": 1.7184732786032444,
+        "avgHoldSec": 69.40920000000001,
+        "reasons": {
+          "TIMEOUT": 38,
+          "RUG": 6,
+          "TP": 5,
+          "SL": 6
+        }
+      },
+      "latest12": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 0.3399226216950201,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": -0.14442385085080492,
+        "netWinRate": 58.333333333333336,
+        "wins": 7,
+        "rugs": 1,
+        "maxDrawdownUsd": 0.6063033236378864,
+        "avgHoldSec": 70.75808333333333,
+        "reasons": {
+          "TIMEOUT": 9,
+          "SL": 2,
+          "RUG": 1
+        }
+      },
+      "recent": {
+        "count": 32,
+        "unsupported": 0,
+        "grossUsd": 0.1057291158538609,
+        "feeUsd": 1.249800380777645,
+        "netUsd": -1.1440712649237836,
+        "netWinRate": 59.375,
+        "wins": 19,
+        "rugs": 5,
+        "maxDrawdownUsd": 1.7184732786032444,
+        "avgHoldSec": 63.0328125,
+        "reasons": {
+          "TIMEOUT": 21,
+          "SL": 5,
+          "RUG": 5,
+          "TP": 1
+        }
+      },
+      "compound": {
+        "initialUsd": 20,
+        "betFractionPct": 5,
+        "minBetUsd": 0.25,
+        "finalUsd": 20.9185207409501,
+        "netUsd": 0.9185207409501004,
+        "maxDrawdownUsd": 8.302459224123119,
+        "executed": 183,
+        "skipped": 0,
+        "open": 0,
+        "marking": "Closed-PnL equity; overlapping entries reserve principal."
+      }
+    },
+    {
+      "label": "ONLY_SL25",
+      "params": {
+        "tp": 60,
+        "h": 90,
+        "sl": -25,
+        "tr": 0,
+        "dist": 0,
+        "cap": 130
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 7.00285844537924,
+        "feeUsd": 7.228179741438321,
+        "netUsd": -0.22532129605908882,
+        "netWinRate": 68.85245901639344,
+        "wins": 126,
+        "rugs": 25,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 73.56557923497267,
+        "reasons": {
+          "TIMEOUT": 140,
+          "RUG": 25,
+          "TP": 15,
+          "SL": 3
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 3.1868858733575682,
+        "feeUsd": 2.2117058361553803,
+        "netUsd": 0.9751800372021884,
+        "netWinRate": 69.0909090909091,
+        "wins": 38,
+        "rugs": 6,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 75.26398181818183,
+        "reasons": {
+          "TIMEOUT": 42,
+          "RUG": 6,
+          "TP": 6,
+          "SL": 1
+        }
+      },
+      "latest12": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 0.3997144643850281,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": -0.08463200816079687,
+        "netWinRate": 66.66666666666666,
+        "wins": 8,
+        "rugs": 1,
+        "maxDrawdownUsd": 0.7159194172681747,
+        "avgHoldSec": 77.44141666666665,
+        "reasons": {
+          "TIMEOUT": 10,
+          "SL": 1,
+          "RUG": 1
+        }
+      },
+      "recent": {
+        "count": 32,
+        "unsupported": 0,
+        "grossUsd": 0.32661248258989883,
+        "feeUsd": 1.249800380777645,
+        "netUsd": -0.9231878981877462,
+        "netWinRate": 65.625,
+        "wins": 21,
+        "rugs": 5,
+        "maxDrawdownUsd": 1.826599270506025,
+        "avgHoldSec": 70.58649999999999,
+        "reasons": {
+          "TIMEOUT": 24,
+          "RUG": 5,
+          "TP": 2,
+          "SL": 1
+        }
+      },
+      "compound": {
+        "initialUsd": 20,
+        "betFractionPct": 5,
+        "minBetUsd": 0.25,
+        "finalUsd": 23.266103984937434,
+        "netUsd": 3.266103984937434,
+        "maxDrawdownUsd": 8.302459224123119,
+        "executed": 183,
+        "skipped": 0,
+        "open": 0,
+        "marking": "Closed-PnL equity; overlapping entries reserve principal."
+      }
+    },
+    {
+      "label": "ONLY_HOLD600",
+      "params": {
+        "tp": 60,
+        "h": 600,
+        "sl": -20,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 8.68161982854681,
+        "feeUsd": 7.185871616190928,
+        "netUsd": 1.4957482123558767,
+        "netWinRate": 64.48087431693989,
+        "wins": 118,
+        "rugs": 27,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 96.68578688524592,
+        "reasons": {
+          "TIMEOUT": 103,
+          "RUG": 27,
+          "TP": 37,
+          "SL": 16
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.367317585593137,
+        "feeUsd": 2.1903778245443504,
+        "netUsd": 2.176939761048788,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 7,
+        "maxDrawdownUsd": 1.7068242894849428,
+        "avgHoldSec": 101.62914545454544,
+        "reasons": {
+          "TP": 17,
+          "TIMEOUT": 24,
+          "RUG": 7,
+          "SL": 7
+        }
+      },
+      "latest12": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 0.8675050761179457,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": 0.3831586035721209,
+        "netWinRate": 58.333333333333336,
+        "wins": 7,
+        "rugs": 1,
+        "maxDrawdownUsd": 0.5442225470701323,
+        "avgHoldSec": 107.50925000000001,
+        "reasons": {
+          "TIMEOUT": 5,
+          "TP": 3,
+          "SL": 3,
+          "RUG": 1
+        }
+      },
+      "recent": {
+        "count": 32,
+        "unsupported": 0,
+        "grossUsd": 0.900771201572184,
+        "feeUsd": 1.249800380777645,
+        "netUsd": -0.3490291792054607,
+        "netWinRate": 56.25,
+        "wins": 18,
+        "rugs": 5,
+        "maxDrawdownUsd": 1.706824289484943,
+        "avgHoldSec": 87.08087499999999,
+        "reasons": {
+          "TIMEOUT": 15,
+          "SL": 6,
+          "RUG": 5,
+          "TP": 6
+        }
+      },
+      "compound": {
+        "initialUsd": 20,
+        "betFractionPct": 5,
+        "minBetUsd": 0.25,
+        "finalUsd": 28.044058063467308,
+        "netUsd": 8.044058063467308,
+        "maxDrawdownUsd": 8.302459224123119,
+        "executed": 183,
+        "skipped": 0,
+        "open": 0,
+        "marking": "Closed-PnL equity; overlapping entries reserve principal."
+      }
+    },
+    {
+      "label": "TP160_HOLD600_SL20",
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": -20,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 14.02824001215348,
+        "feeUsd": 7.185871616190928,
+        "netUsd": 6.842368395962552,
+        "netWinRate": 61.20218579234973,
+        "wins": 112,
+        "rugs": 27,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 149.69921311475414,
+        "reasons": {
+          "TIMEOUT": 122,
+          "RUG": 27,
+          "TP": 14,
+          "SL": 20
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.687771449493838,
+        "feeUsd": 2.1903778245443504,
+        "netUsd": 2.497393624949488,
+        "netWinRate": 54.54545454545454,
+        "wins": 30,
+        "rugs": 7,
+        "maxDrawdownUsd": 1.7068242894849432,
+        "avgHoldSec": 199.5132909090909,
+        "reasons": {
+          "TP": 5,
+          "TIMEOUT": 33,
+          "RUG": 7,
+          "SL": 10
+        }
+      },
+      "latest12": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 0.6419710469951296,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": 0.15762457444930503,
+        "netWinRate": 41.66666666666667,
+        "wins": 5,
+        "rugs": 1,
+        "maxDrawdownUsd": 1.130827168791144,
+        "avgHoldSec": 162.50925,
+        "reasons": {
+          "TIMEOUT": 6,
+          "TP": 1,
+          "SL": 4,
+          "RUG": 1
+        }
+      },
+      "recent": {
+        "count": 32,
+        "unsupported": 0,
+        "grossUsd": 1.661236748340108,
+        "feeUsd": 1.249800380777645,
+        "netUsd": 0.4114363675624633,
+        "netWinRate": 50,
+        "wins": 16,
+        "rugs": 5,
+        "maxDrawdownUsd": 1.706824289484943,
+        "avgHoldSec": 123.955875,
+        "reasons": {
+          "TIMEOUT": 17,
+          "SL": 7,
+          "RUG": 5,
+          "TP": 3
+        }
+      },
+      "compound": {
+        "initialUsd": 20,
+        "betFractionPct": 5,
+        "minBetUsd": 0.25,
+        "finalUsd": 49.13874982094727,
+        "netUsd": 29.138749820947268,
+        "maxDrawdownUsd": 8.302459224123119,
+        "executed": 183,
+        "skipped": 0,
+        "open": 0,
+        "marking": "Closed-PnL equity; overlapping entries reserve principal."
+      }
+    },
+    {
+      "label": "RECENT_TOP1",
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -25,
+        "tr": 90,
+        "dist": 30,
+        "cap": 640
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 11.26845438008591,
+        "feeUsd": 7.142710068706351,
+        "netUsd": 4.125744311379552,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 29,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 137.15195081967215,
+        "reasons": {
+          "TIMEOUT": 127,
+          "RUG": 29,
+          "TRAIL": 21,
+          "SL": 5,
+          "TP": 1
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.091707846050201,
+        "feeUsd": 2.1903778245443504,
+        "netUsd": 2.9013300215058524,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 7,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 183.27716363636358,
+        "reasons": {
+          "TRAIL": 9,
+          "TIMEOUT": 35,
+          "RUG": 7,
+          "TP": 1,
+          "SL": 3
+        }
+      },
+      "latest12": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 1.4273282901998041,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": 0.9429818176539795,
+        "netWinRate": 58.333333333333336,
+        "wins": 7,
+        "rugs": 1,
+        "maxDrawdownUsd": 0.7429753076248065,
+        "avgHoldSec": 155.02591666666666,
+        "reasons": {
+          "TIMEOUT": 6,
+          "TP": 1,
+          "SL": 3,
+          "TRAIL": 1,
+          "RUG": 1
+        }
+      },
+      "recent": {
+        "count": 32,
+        "unsupported": 0,
+        "grossUsd": 1.7861154362240088,
+        "feeUsd": 1.249800380777645,
+        "netUsd": 0.5363150554463634,
+        "netWinRate": 59.375,
+        "wins": 19,
+        "rugs": 5,
+        "maxDrawdownUsd": 1.826599270506025,
+        "avgHoldSec": 115.25956249999999,
+        "reasons": {
+          "TIMEOUT": 19,
+          "RUG": 5,
+          "TRAIL": 4,
+          "TP": 1,
+          "SL": 3
+        }
+      },
+      "compound": {
+        "initialUsd": 20,
+        "betFractionPct": 5,
+        "minBetUsd": 0.25,
+        "finalUsd": 36.89332747783665,
+        "netUsd": 16.89332747783665,
+        "maxDrawdownUsd": 8.302459224123119,
+        "executed": 183,
+        "skipped": 0,
+        "open": 0,
+        "marking": "Closed-PnL equity; overlapping entries reserve principal."
+      }
+    },
+    {
+      "label": "TRAIN_SAFETY_BUDGET",
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": -25,
+        "tr": 20,
+        "dist": 8,
+        "cap": 640
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 8.871239541644611,
+        "feeUsd": 7.248501159072091,
+        "netUsd": 1.6227383825725132,
+        "netWinRate": 68.85245901639344,
+        "wins": 126,
+        "rugs": 24,
+        "maxDrawdownUsd": 4.6636354870666885,
+        "avgHoldSec": 80.1410983606557,
+        "reasons": {
+          "TIMEOUT": 88,
+          "RUG": 24,
+          "TRAIL": 65,
+          "SL": 3,
+          "TP": 3
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 3.46443858201381,
+        "feeUsd": 2.2117058361553803,
+        "netUsd": 1.2527327458584299,
+        "netWinRate": 70.9090909090909,
+        "wins": 39,
+        "rugs": 6,
+        "maxDrawdownUsd": 1.826599270506025,
+        "avgHoldSec": 83.78381818181819,
+        "reasons": {
+          "TRAIL": 26,
+          "RUG": 6,
+          "TIMEOUT": 21,
+          "TP": 1,
+          "SL": 1
+        }
+      },
+      "latest12": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 0.5903976607491326,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": 0.10605118820330765,
+        "netWinRate": 75,
+        "wins": 9,
+        "rugs": 1,
+        "maxDrawdownUsd": 0.6060555348231533,
+        "avgHoldSec": 85.05908333333333,
+        "reasons": {
+          "TIMEOUT": 4,
+          "TRAIL": 6,
+          "SL": 1,
+          "RUG": 1
+        }
+      },
+      "recent": {
+        "count": 32,
+        "unsupported": 0,
+        "grossUsd": 0.2839699484026269,
+        "feeUsd": 1.249800380777645,
+        "netUsd": -0.9658304323750178,
+        "netWinRate": 65.625,
+        "wins": 21,
+        "rugs": 5,
+        "maxDrawdownUsd": 1.8265992705060248,
+        "avgHoldSec": 75.70243749999999,
+        "reasons": {
+          "TIMEOUT": 15,
+          "TRAIL": 10,
+          "RUG": 5,
+          "TP": 1,
+          "SL": 1
+        }
+      },
+      "compound": {
+        "initialUsd": 20,
+        "betFractionPct": 5,
+        "minBetUsd": 0.25,
+        "finalUsd": 29.13781852570008,
+        "netUsd": 9.13781852570008,
+        "maxDrawdownUsd": 7.581076988415754,
+        "executed": 183,
+        "skipped": 0,
+        "open": 0,
+        "marking": "Closed-PnL equity; overlapping entries reserve principal."
+      }
+    }
+  ],
+  "guardAblation": [
+    {
+      "label": "CURRENT",
+      "count": 116,
+      "guarded": {
+        "count": 116,
+        "unsupported": 0,
+        "grossUsd": 0.42716753108521865,
+        "feeUsd": 4.413248010565891,
+        "netUsd": -3.986080479480673,
+        "netWinRate": 68.10344827586206,
+        "wins": 79,
+        "rugs": 24,
+        "maxDrawdownUsd": 5.834452017620315,
+        "avgHoldSec": 69.52044827586204,
+        "reasons": {
+          "RUG": 24,
+          "TIMEOUT": 79,
+          "TP": 8,
+          "SL": 5
+        }
+      },
+      "unguarded": {
+        "count": 116,
+        "unsupported": 0,
+        "grossUsd": 0.2956796686598149,
+        "feeUsd": 4.413248010565891,
+        "netUsd": -4.117568341906074,
+        "netWinRate": 67.24137931034483,
+        "wins": 78,
+        "rugs": 24,
+        "maxDrawdownUsd": 5.752642371644115,
+        "avgHoldSec": 70.56043103448273,
+        "reasons": {
+          "RUG": 24,
+          "TIMEOUT": 79,
+          "TP": 8,
+          "SL": 5
+        }
+      }
+    }
+  ],
+  "firstSymbolAblation": [
+    {
+      "firstSymbolSeconds": 90,
+      "postRugSeconds": 60,
+      "count": 116,
+      "all": {
+        "count": 116,
+        "unsupported": 0,
+        "grossUsd": 3.8531875753042186,
+        "feeUsd": 4.306160907996401,
+        "netUsd": -0.45297333269218276,
+        "netWinRate": 64.65517241379311,
+        "wins": 75,
+        "rugs": 29,
+        "maxDrawdownUsd": 5.21207654674665,
+        "avgHoldSec": 166.14268965517255,
+        "reasons": {
+          "RUG": 29,
+          "TRAIL": 19,
+          "TIMEOUT": 64,
+          "TP": 1,
+          "SL": 3
+        }
+      },
+      "test": {
+        "count": 42,
+        "unsupported": 0,
+        "grossUsd": 4.05774412641626,
+        "feeUsd": 1.6365297567885801,
+        "netUsd": 2.4212143696276818,
+        "netWinRate": 69.04761904761905,
+        "wins": 29,
+        "rugs": 7,
+        "maxDrawdownUsd": 1.552196535438617,
+        "avgHoldSec": 213.1846904761904,
+        "reasons": {
+          "TRAIL": 8,
+          "TIMEOUT": 23,
+          "RUG": 7,
+          "TP": 1,
+          "SL": 3
+        }
+      }
+    },
+    {
+      "firstSymbolSeconds": 120,
+      "postRugSeconds": 60,
+      "count": 116,
+      "all": {
+        "count": 116,
+        "unsupported": 0,
+        "grossUsd": 3.756383073441616,
+        "feeUsd": 4.242781002406839,
+        "netUsd": -0.48639792896522605,
+        "netWinRate": 62.93103448275862,
+        "wins": 73,
+        "rugs": 32,
+        "maxDrawdownUsd": 5.21207654674665,
+        "avgHoldSec": 176.62461206896563,
+        "reasons": {
+          "RUG": 32,
+          "TRAIL": 19,
+          "TIMEOUT": 61,
+          "TP": 1,
+          "SL": 3
+        }
+      },
+      "test": {
+        "count": 42,
+        "unsupported": 0,
+        "grossUsd": 4.118125857852278,
+        "feeUsd": 1.615272531355054,
+        "netUsd": 2.5028533264972244,
+        "netWinRate": 66.66666666666666,
+        "wins": 28,
+        "rugs": 8,
+        "maxDrawdownUsd": 1.6521058218258746,
+        "avgHoldSec": 222.02352380952374,
+        "reasons": {
+          "TRAIL": 8,
+          "TIMEOUT": 22,
+          "RUG": 8,
+          "TP": 1,
+          "SL": 3
+        }
+      }
+    },
+    {
+      "firstSymbolSeconds": 180,
+      "postRugSeconds": 60,
+      "count": 116,
+      "all": {
+        "count": 116,
+        "unsupported": 0,
+        "grossUsd": 3.4440922580638085,
+        "feeUsd": 4.1794968858431485,
+        "netUsd": -0.7354046277793435,
+        "netWinRate": 60.3448275862069,
+        "wins": 70,
+        "rugs": 35,
+        "maxDrawdownUsd": 5.889710468789639,
+        "avgHoldSec": 195.5284827586208,
+        "reasons": {
+          "RUG": 35,
+          "TRAIL": 22,
+          "TIMEOUT": 55,
+          "TP": 1,
+          "SL": 3
+        }
+      },
+      "test": {
+        "count": 42,
+        "unsupported": 0,
+        "grossUsd": 5.257486523475299,
+        "feeUsd": 1.615272531355054,
+        "netUsd": 3.642213992120245,
+        "netWinRate": 66.66666666666666,
+        "wins": 28,
+        "rugs": 8,
+        "maxDrawdownUsd": 1.652105821825875,
+        "avgHoldSec": 238.90447619047615,
+        "reasons": {
+          "TRAIL": 9,
+          "TIMEOUT": 21,
+          "RUG": 8,
+          "TP": 1,
+          "SL": 3
+        }
+      }
+    },
+    {
+      "firstSymbolSeconds": 240,
+      "postRugSeconds": 60,
+      "count": 116,
+      "all": {
+        "count": 116,
+        "unsupported": 0,
+        "grossUsd": 2.652480204303117,
+        "feeUsd": 4.158309835483436,
+        "netUsd": -1.5058296311803196,
+        "netWinRate": 59.48275862068966,
+        "wins": 69,
+        "rugs": 36,
+        "maxDrawdownUsd": 6.713318138057202,
+        "avgHoldSec": 209.96079310344837,
+        "reasons": {
+          "RUG": 36,
+          "TRAIL": 25,
+          "TIMEOUT": 50,
+          "TP": 2,
+          "SL": 3
+        }
+      },
+      "test": {
+        "count": 42,
+        "unsupported": 0,
+        "grossUsd": 5.432601649953252,
+        "feeUsd": 1.615272531355054,
+        "netUsd": 3.8173291185981992,
+        "netWinRate": 69.04761904761905,
+        "wins": 29,
+        "rugs": 8,
+        "maxDrawdownUsd": 1.6521058218258742,
+        "avgHoldSec": 252.73780952380946,
+        "reasons": {
+          "TRAIL": 11,
+          "TIMEOUT": 18,
+          "RUG": 8,
+          "TP": 2,
+          "SL": 3
+        }
+      }
+    },
+    {
+      "firstSymbolSeconds": 300,
+      "postRugSeconds": 60,
+      "count": 116,
+      "all": {
+        "count": 116,
+        "unsupported": 0,
+        "grossUsd": 3.8017483120637916,
+        "feeUsd": 4.158309835483436,
+        "netUsd": -0.35656152341964487,
+        "netWinRate": 59.48275862068966,
+        "wins": 69,
+        "rugs": 36,
+        "maxDrawdownUsd": 6.412449159635192,
+        "avgHoldSec": 224.31613793103458,
+        "reasons": {
+          "RUG": 36,
+          "TRAIL": 25,
+          "TIMEOUT": 49,
+          "SL": 4,
+          "TP": 2
+        }
+      },
+      "test": {
+        "count": 42,
+        "unsupported": 0,
+        "grossUsd": 5.771606716104798,
+        "feeUsd": 1.615272531355054,
+        "netUsd": 4.156334184749744,
+        "netWinRate": 66.66666666666666,
+        "wins": 28,
+        "rugs": 8,
+        "maxDrawdownUsd": 1.652105821825875,
+        "avgHoldSec": 264.16638095238096,
+        "reasons": {
+          "TRAIL": 11,
+          "TIMEOUT": 18,
+          "RUG": 8,
+          "TP": 2,
+          "SL": 3
+        }
+      }
+    },
+    {
+      "firstSymbolSeconds": 600,
+      "postRugSeconds": 60,
+      "count": 116,
+      "all": {
+        "count": 116,
+        "unsupported": 0,
+        "grossUsd": 4.895710264032656,
+        "feeUsd": 4.074673765063003,
+        "netUsd": 0.821036498969651,
+        "netWinRate": 56.896551724137936,
+        "wins": 66,
+        "rugs": 40,
+        "maxDrawdownUsd": 6.570868582378086,
+        "avgHoldSec": 261.6609655172415,
+        "reasons": {
+          "RUG": 40,
+          "TRAIL": 37,
+          "TIMEOUT": 30,
+          "TP": 3,
+          "SL": 6
+        }
+      },
+      "test": {
+        "count": 42,
+        "unsupported": 0,
+        "grossUsd": 5.883557807118117,
+        "feeUsd": 1.5941087382516057,
+        "netUsd": 4.289449068866512,
+        "netWinRate": 64.28571428571429,
+        "wins": 27,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8066742872208645,
+        "avgHoldSec": 280.95209523809524,
+        "reasons": {
+          "TRAIL": 17,
+          "RUG": 9,
+          "TIMEOUT": 10,
+          "TP": 2,
+          "SL": 4
+        }
+      }
+    }
+  ],
+  "holdoutUncertainty": {
+    "method": "2000 seeded resamples of entry-hour blocks; conditional fixed-entry sample only.",
+    "blocks": 22,
+    "deltaNetUsd": 1.8194566098343745,
+    "percentile95": [
+      -1.9563267596494773,
+      5.700297936844829
+    ]
+  },
+  "exploratoryNotDeployable": [
+    {
+      "params": {
+        "tp": 0,
+        "h": 600,
+        "sl": 0,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 9.491918532262938,
+        "feeUsd": 4.952332244162005,
+        "netUsd": 4.539586288100935,
+        "netWinRate": 67.1875,
+        "wins": 86,
+        "rugs": 22,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 142.30594531250003,
+        "reasons": {
+          "TIMEOUT": 106,
+          "RUG": 22
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.635475994683829,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.4869678585247477,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.825242884346133,
+        "avgHoldSec": 213.90936363636365,
+        "reasons": {
+          "TIMEOUT": 46,
+          "RUG": 9
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 15.127394526946773,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 8.026554146625681,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 163.8260983606558,
+        "reasons": {
+          "TIMEOUT": 152,
+          "RUG": 31
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 0,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 9.491918532262938,
+        "feeUsd": 4.952332244162005,
+        "netUsd": 4.539586288100935,
+        "netWinRate": 67.1875,
+        "wins": 86,
+        "rugs": 22,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 142.30594531250003,
+        "reasons": {
+          "TIMEOUT": 106,
+          "RUG": 22
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.635475994683829,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.4869678585247477,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.825242884346133,
+        "avgHoldSec": 213.90936363636365,
+        "reasons": {
+          "TIMEOUT": 46,
+          "RUG": 9
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 15.127394526946773,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 8.026554146625681,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 163.8260983606558,
+        "reasons": {
+          "TIMEOUT": 152,
+          "RUG": 31
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 0,
+        "h": 600,
+        "sl": -65,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 9.491918532262938,
+        "feeUsd": 4.952332244162005,
+        "netUsd": 4.539586288100935,
+        "netWinRate": 67.1875,
+        "wins": 86,
+        "rugs": 22,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 142.30594531250003,
+        "reasons": {
+          "TIMEOUT": 106,
+          "RUG": 22
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.635475994683829,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.4869678585247477,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.825242884346133,
+        "avgHoldSec": 213.90936363636365,
+        "reasons": {
+          "TIMEOUT": 46,
+          "RUG": 9
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 15.127394526946773,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 8.026554146625681,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 163.8260983606558,
+        "reasons": {
+          "TIMEOUT": 152,
+          "RUG": 31
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": 0,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 9.457580696395848,
+        "feeUsd": 4.952332244162005,
+        "netUsd": 4.505248452233846,
+        "netWinRate": 67.1875,
+        "wins": 86,
+        "rugs": 22,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 137.42313281250003,
+        "reasons": {
+          "TIMEOUT": 103,
+          "RUG": 22,
+          "TP": 3
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.57945301675955,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 2.430944880600469,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.825242884346133,
+        "avgHoldSec": 203.00027272727272,
+        "reasons": {
+          "TIMEOUT": 43,
+          "RUG": 9,
+          "TP": 3
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 14.037033713155399,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 6.936193332834314,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 157.13210928961757,
+        "reasons": {
+          "TIMEOUT": 146,
+          "RUG": 31,
+          "TP": 6
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": 0,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 9.456236026664632,
+        "feeUsd": 4.952332244162005,
+        "netUsd": 4.5039037825026265,
+        "netWinRate": 67.1875,
+        "wins": 86,
+        "rugs": 22,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 131.45438281249997,
+        "reasons": {
+          "TIMEOUT": 97,
+          "RUG": 22,
+          "TP": 9
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.2195029667835,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.07099483062442,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 197.0911818181818,
+        "reasons": {
+          "TP": 6,
+          "TIMEOUT": 40,
+          "RUG": 9
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 14.675738993448139,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 7.574898613127047,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 151.18128961748639,
+        "reasons": {
+          "TIMEOUT": 137,
+          "RUG": 31,
+          "TP": 15
+        }
+      }
+    }
+  ],
+  "stopLossOnlyComparison": [
+    {
+      "sl": -10,
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 2.590654211168956,
+        "feeUsd": 5.059003640636729,
+        "netUsd": -2.4683494294677746,
+        "netWinRate": 60.15625,
+        "wins": 77,
+        "rugs": 17,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 62.705632812500006,
+        "reasons": {
+          "TIMEOUT": 82,
+          "RUG": 17,
+          "TP": 9,
+          "SL": 20
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 1.3011171104296648,
+        "feeUsd": 2.2329396023891466,
+        "netUsd": -0.9318224919594811,
+        "netWinRate": 49.09090909090909,
+        "wins": 27,
+        "rugs": 5,
+        "maxDrawdownUsd": 2.3817874428929593,
+        "avgHoldSec": 55.597527272727284,
+        "reasons": {
+          "TIMEOUT": 27,
+          "SL": 18,
+          "RUG": 5,
+          "TP": 5
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 3.891771321598621,
+        "feeUsd": 7.291943243025872,
+        "netUsd": -3.400171921427256,
+        "netWinRate": 56.830601092896174,
+        "wins": 104,
+        "rugs": 22,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 60.569316939890705,
+        "reasons": {
+          "TIMEOUT": 109,
+          "RUG": 22,
+          "TP": 14,
+          "SL": 38
+        }
+      }
+    },
+    {
+      "sl": -15,
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 2.630707565614811,
+        "feeUsd": 5.0380913351204635,
+        "netUsd": -2.407383769505653,
+        "netWinRate": 62.5,
+        "wins": 80,
+        "rugs": 18,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 65.93950781250003,
+        "reasons": {
+          "TIMEOUT": 87,
+          "RUG": 18,
+          "TP": 9,
+          "SL": 14
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 2.4032213263260584,
+        "feeUsd": 2.2329396023891466,
+        "netUsd": 0.1702817239369129,
+        "netWinRate": 58.18181818181818,
+        "wins": 32,
+        "rugs": 5,
+        "maxDrawdownUsd": 2.0890110805839948,
+        "avgHoldSec": 63.58709090909092,
+        "reasons": {
+          "TIMEOUT": 34,
+          "RUG": 5,
+          "TP": 5,
+          "SL": 11
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 5.03392889194087,
+        "feeUsd": 7.2710309375096065,
+        "netUsd": -2.23710204556874,
+        "netWinRate": 61.20218579234973,
+        "wins": 112,
+        "rugs": 23,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 65.23249726775957,
+        "reasons": {
+          "TIMEOUT": 121,
+          "RUG": 23,
+          "TP": 14,
+          "SL": 25
+        }
+      }
+    },
+    {
+      "sl": -20,
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 3.2264514111740166,
+        "feeUsd": 5.0380913351204635,
+        "netUsd": -1.81163992394645,
+        "netWinRate": 64.84375,
+        "wins": 83,
+        "rugs": 18,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 68.80112500000001,
+        "reasons": {
+          "TIMEOUT": 92,
+          "RUG": 18,
+          "TP": 9,
+          "SL": 9
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 2.823194106921474,
+        "feeUsd": 2.2117058361553803,
+        "netUsd": 0.6114882707660947,
+        "netWinRate": 65.45454545454545,
+        "wins": 36,
+        "rugs": 6,
+        "maxDrawdownUsd": 1.7184732786032444,
+        "avgHoldSec": 69.40920000000001,
+        "reasons": {
+          "TIMEOUT": 38,
+          "RUG": 6,
+          "TP": 5,
+          "SL": 6
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 6.049645518095492,
+        "feeUsd": 7.24979717127584,
+        "netUsd": -1.2001516531803555,
+        "netWinRate": 65.02732240437157,
+        "wins": 119,
+        "rugs": 24,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 68.98387978142077,
+        "reasons": {
+          "TIMEOUT": 130,
+          "RUG": 24,
+          "TP": 14,
+          "SL": 15
+        }
+      }
+    },
+    {
+      "sl": -25,
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 3.8159725720216713,
+        "feeUsd": 5.016473905282945,
+        "netUsd": -1.2005013332612764,
+        "netWinRate": 68.75,
+        "wins": 88,
+        "rugs": 19,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 72.835796875,
+        "reasons": {
+          "TIMEOUT": 98,
+          "RUG": 19,
+          "TP": 9,
+          "SL": 2
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 3.1868858733575682,
+        "feeUsd": 2.2117058361553803,
+        "netUsd": 0.9751800372021884,
+        "netWinRate": 69.0909090909091,
+        "wins": 38,
+        "rugs": 6,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 75.26398181818183,
+        "reasons": {
+          "TIMEOUT": 42,
+          "RUG": 6,
+          "TP": 6,
+          "SL": 1
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 7.00285844537924,
+        "feeUsd": 7.228179741438321,
+        "netUsd": -0.22532129605908882,
+        "netWinRate": 68.85245901639344,
+        "wins": 126,
+        "rugs": 25,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 73.56557923497267,
+        "reasons": {
+          "TIMEOUT": 140,
+          "RUG": 25,
+          "TP": 15,
+          "SL": 3
+        }
+      }
+    },
+    {
+      "sl": -30,
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 3.8159725720216713,
+        "feeUsd": 5.016473905282945,
+        "netUsd": -1.2005013332612764,
+        "netWinRate": 68.75,
+        "wins": 88,
+        "rugs": 19,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 72.835796875,
+        "reasons": {
+          "TIMEOUT": 98,
+          "RUG": 19,
+          "TP": 9,
+          "SL": 2
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 3.1868858733575682,
+        "feeUsd": 2.2117058361553803,
+        "netUsd": 0.9751800372021884,
+        "netWinRate": 69.0909090909091,
+        "wins": 38,
+        "rugs": 6,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 75.26398181818183,
+        "reasons": {
+          "TIMEOUT": 42,
+          "RUG": 6,
+          "TP": 6,
+          "SL": 1
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 7.00285844537924,
+        "feeUsd": 7.228179741438321,
+        "netUsd": -0.22532129605908882,
+        "netWinRate": 68.85245901639344,
+        "wins": 126,
+        "rugs": 25,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 73.56557923497267,
+        "reasons": {
+          "TIMEOUT": 140,
+          "RUG": 25,
+          "TP": 15,
+          "SL": 3
+        }
+      }
+    },
+    {
+      "sl": -35,
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 3.8159725720216713,
+        "feeUsd": 5.016473905282945,
+        "netUsd": -1.2005013332612764,
+        "netWinRate": 68.75,
+        "wins": 88,
+        "rugs": 19,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 72.835796875,
+        "reasons": {
+          "TIMEOUT": 98,
+          "RUG": 19,
+          "TP": 9,
+          "SL": 2
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 3.1868858733575682,
+        "feeUsd": 2.2117058361553803,
+        "netUsd": 0.9751800372021884,
+        "netWinRate": 69.0909090909091,
+        "wins": 38,
+        "rugs": 6,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 75.26398181818183,
+        "reasons": {
+          "TIMEOUT": 42,
+          "RUG": 6,
+          "TP": 6,
+          "SL": 1
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 7.00285844537924,
+        "feeUsd": 7.228179741438321,
+        "netUsd": -0.22532129605908882,
+        "netWinRate": 68.85245901639344,
+        "wins": 126,
+        "rugs": 25,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 73.56557923497267,
+        "reasons": {
+          "TIMEOUT": 140,
+          "RUG": 25,
+          "TP": 15,
+          "SL": 3
+        }
+      }
+    },
+    {
+      "sl": -40,
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 3.8159725720216713,
+        "feeUsd": 5.016473905282945,
+        "netUsd": -1.2005013332612764,
+        "netWinRate": 68.75,
+        "wins": 88,
+        "rugs": 19,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 72.835796875,
+        "reasons": {
+          "TIMEOUT": 98,
+          "RUG": 19,
+          "TP": 9,
+          "SL": 2
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 3.1868858733575682,
+        "feeUsd": 2.2117058361553803,
+        "netUsd": 0.9751800372021884,
+        "netWinRate": 69.0909090909091,
+        "wins": 38,
+        "rugs": 6,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 75.26398181818183,
+        "reasons": {
+          "TIMEOUT": 42,
+          "RUG": 6,
+          "TP": 6,
+          "SL": 1
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 7.00285844537924,
+        "feeUsd": 7.228179741438321,
+        "netUsd": -0.22532129605908882,
+        "netWinRate": 68.85245901639344,
+        "wins": 126,
+        "rugs": 25,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 73.56557923497267,
+        "reasons": {
+          "TIMEOUT": 140,
+          "RUG": 25,
+          "TP": 15,
+          "SL": 3
+        }
+      }
+    },
+    {
+      "sl": -50,
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 4.033579819634788,
+        "feeUsd": 5.016473905282945,
+        "netUsd": -0.982894085648159,
+        "netWinRate": 68.75,
+        "wins": 88,
+        "rugs": 19,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 74.08659374999999,
+        "reasons": {
+          "TIMEOUT": 100,
+          "RUG": 19,
+          "TP": 9
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 2.8710803546323493,
+        "feeUsd": 2.190770991962746,
+        "netUsd": 0.6803093626696044,
+        "netWinRate": 69.0909090909091,
+        "wins": 38,
+        "rugs": 7,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 74.89618181818183,
+        "reasons": {
+          "TIMEOUT": 42,
+          "RUG": 7,
+          "TP": 6
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 6.904660174267137,
+        "feeUsd": 7.207244897245687,
+        "netUsd": -0.30258472297855565,
+        "netWinRate": 68.85245901639344,
+        "wins": 126,
+        "rugs": 26,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 74.32991256830601,
+        "reasons": {
+          "TIMEOUT": 142,
+          "RUG": 26,
+          "TP": 15
+        }
+      }
+    },
+    {
+      "sl": -65,
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 4.033579819634788,
+        "feeUsd": 5.016473905282945,
+        "netUsd": -0.982894085648159,
+        "netWinRate": 68.75,
+        "wins": 88,
+        "rugs": 19,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 74.08659374999999,
+        "reasons": {
+          "TIMEOUT": 100,
+          "RUG": 19,
+          "TP": 9
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 2.8710803546323493,
+        "feeUsd": 2.190770991962746,
+        "netUsd": 0.6803093626696044,
+        "netWinRate": 69.0909090909091,
+        "wins": 38,
+        "rugs": 7,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 74.89618181818183,
+        "reasons": {
+          "TIMEOUT": 42,
+          "RUG": 7,
+          "TP": 6
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 6.904660174267137,
+        "feeUsd": 7.207244897245687,
+        "netUsd": -0.30258472297855565,
+        "netWinRate": 68.85245901639344,
+        "wins": 126,
+        "rugs": 26,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 74.32991256830601,
+        "reasons": {
+          "TIMEOUT": 142,
+          "RUG": 26,
+          "TP": 15
+        }
+      }
+    },
+    {
+      "sl": 0,
+      "train": {
+        "count": 128,
+        "unsupported": 0,
+        "grossUsd": 4.033579819634788,
+        "feeUsd": 5.016473905282945,
+        "netUsd": -0.982894085648159,
+        "netWinRate": 68.75,
+        "wins": 88,
+        "rugs": 19,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 74.08659374999999,
+        "reasons": {
+          "TIMEOUT": 100,
+          "RUG": 19,
+          "TP": 9
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 2.8710803546323493,
+        "feeUsd": 2.190770991962746,
+        "netUsd": 0.6803093626696044,
+        "netWinRate": 69.0909090909091,
+        "wins": 38,
+        "rugs": 7,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 74.89618181818183,
+        "reasons": {
+          "TIMEOUT": 42,
+          "RUG": 7,
+          "TP": 6
+        }
+      },
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 6.904660174267137,
+        "feeUsd": 7.207244897245687,
+        "netUsd": -0.30258472297855565,
+        "netWinRate": 68.85245901639344,
+        "wins": 126,
+        "rugs": 26,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 74.32991256830601,
+        "reasons": {
+          "TIMEOUT": 142,
+          "RUG": 26,
+          "TP": 15
+        }
+      }
+    }
+  ],
+  "stress": [
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 0,
+      "extraSellSlippagePct": 0,
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 14.037033713155399,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 6.936193332834314,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 157.13210928961757,
+        "reasons": {
+          "TIMEOUT": 146,
+          "RUG": 31,
+          "TP": 6
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.57945301675955,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 2.430944880600469,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.825242884346133,
+        "avgHoldSec": 203.00027272727272,
+        "reasons": {
+          "TIMEOUT": 43,
+          "RUG": 9,
+          "TP": 3
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 0,
+      "extraSellSlippagePct": 1,
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 12.981663376023848,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 5.8808229957027605,
+        "netWinRate": 64.48087431693989,
+        "wins": 118,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.235318898621137,
+        "avgHoldSec": 157.13210928961757,
+        "reasons": {
+          "TIMEOUT": 146,
+          "RUG": 31,
+          "TP": 6
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.258658486591955,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 2.110150350432874,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8389014985229917,
+        "avgHoldSec": 203.00027272727272,
+        "reasons": {
+          "TIMEOUT": 43,
+          "RUG": 9,
+          "TP": 3
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 2,
+      "extraSellSlippagePct": 0,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 15.196769255561193,
+        "feeUsd": 7.058697523178224,
+        "netUsd": 8.138071732382958,
+        "netWinRate": 63.18681318681318,
+        "wins": 115,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.227906751585137,
+        "avgHoldSec": 160.4572857142858,
+        "reasons": {
+          "RUG": 31,
+          "TIMEOUT": 145,
+          "TP": 6
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.1491655622049715,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.0006574260458883,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8177707199134252,
+        "avgHoldSec": 207.62709090909087,
+        "reasons": {
+          "TIMEOUT": 43,
+          "RUG": 9,
+          "TP": 3
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 2,
+      "extraSellSlippagePct": 1,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 14.134801563005572,
+        "feeUsd": 7.058697523178224,
+        "netUsd": 7.076104039827349,
+        "netWinRate": 62.637362637362635,
+        "wins": 114,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.238596400723496,
+        "avgHoldSec": 160.4572857142858,
+        "reasons": {
+          "RUG": 31,
+          "TIMEOUT": 145,
+          "TP": 6
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.822673906582916,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 2.674165770423839,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.831504055734611,
+        "avgHoldSec": 207.62709090909087,
+        "reasons": {
+          "TIMEOUT": 43,
+          "RUG": 9,
+          "TP": 3
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 5,
+      "extraSellSlippagePct": 0,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 14.850938117680542,
+        "feeUsd": 7.037785217661959,
+        "netUsd": 7.813152900018577,
+        "netWinRate": 65.38461538461539,
+        "wins": 119,
+        "rugs": 32,
+        "maxDrawdownUsd": 5.2422396790341566,
+        "avgHoldSec": 162.35366483516492,
+        "reasons": {
+          "RUG": 32,
+          "TIMEOUT": 144,
+          "TP": 6
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.988025209630047,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 2.8395170734709634,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8177707199134252,
+        "avgHoldSec": 208.53618181818177,
+        "reasons": {
+          "TIMEOUT": 43,
+          "RUG": 9,
+          "TP": 3
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 5,
+      "extraSellSlippagePct": 1,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 13.792428736503739,
+        "feeUsd": 7.037785217661959,
+        "netUsd": 6.754643518841775,
+        "netWinRate": 63.73626373626373,
+        "wins": 116,
+        "rugs": 32,
+        "maxDrawdownUsd": 5.252785998898026,
+        "avgHoldSec": 162.35366483516492,
+        "reasons": {
+          "RUG": 32,
+          "TIMEOUT": 144,
+          "TP": 6
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.663144957533741,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 2.514636821374662,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.831504055734611,
+        "avgHoldSec": 208.53618181818177,
+        "reasons": {
+          "TIMEOUT": 43,
+          "RUG": 9,
+          "TP": 3
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 0,
+      "extraSellSlippagePct": 0,
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 14.675738993448139,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 7.574898613127047,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 151.18128961748639,
+        "reasons": {
+          "TIMEOUT": 137,
+          "RUG": 31,
+          "TP": 15
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.2195029667835,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.07099483062442,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8265992705060246,
+        "avgHoldSec": 197.0911818181818,
+        "reasons": {
+          "TP": 6,
+          "TIMEOUT": 40,
+          "RUG": 9
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 0,
+      "extraSellSlippagePct": 1,
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 13.613981603513654,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 6.513141223192563,
+        "netWinRate": 64.48087431693989,
+        "wins": 118,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.235318898621137,
+        "avgHoldSec": 151.18128961748639,
+        "reasons": {
+          "TIMEOUT": 137,
+          "RUG": 31,
+          "TP": 15
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 4.892307937115666,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 2.7437998009565843,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8402443208212844,
+        "avgHoldSec": 197.0911818181818,
+        "reasons": {
+          "TP": 6,
+          "TIMEOUT": 40,
+          "RUG": 9
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 2,
+      "extraSellSlippagePct": 0,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 15.628070974994504,
+        "feeUsd": 7.058697523178224,
+        "netUsd": 8.569373451816263,
+        "netWinRate": 63.18681318681318,
+        "wins": 115,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.227906751585137,
+        "avgHoldSec": 154.50124175824183,
+        "reasons": {
+          "RUG": 31,
+          "TIMEOUT": 136,
+          "TP": 15
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.697086363359248,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.548578227200167,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8185267407140042,
+        "avgHoldSec": 201.80890909090905,
+        "reasons": {
+          "TP": 6,
+          "TIMEOUT": 40,
+          "RUG": 9
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 2,
+      "extraSellSlippagePct": 1,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 14.56179026524455,
+        "feeUsd": 7.058697523178224,
+        "netUsd": 7.50309274206632,
+        "netWinRate": 62.637362637362635,
+        "wins": 114,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.238596400723496,
+        "avgHoldSec": 154.50124175824183,
+        "reasons": {
+          "RUG": 31,
+          "TIMEOUT": 136,
+          "TP": 15
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.365115499725654,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.216607363566574,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8322525163271837,
+        "avgHoldSec": 201.80890909090905,
+        "reasons": {
+          "TP": 6,
+          "TIMEOUT": 40,
+          "RUG": 9
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 5,
+      "extraSellSlippagePct": 0,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 15.52184416886503,
+        "feeUsd": 7.037785217661959,
+        "netUsd": 8.484058951203062,
+        "netWinRate": 65.38461538461539,
+        "wins": 119,
+        "rugs": 32,
+        "maxDrawdownUsd": 5.2422396790341566,
+        "avgHoldSec": 156.42509340659348,
+        "reasons": {
+          "RUG": 32,
+          "TIMEOUT": 135,
+          "TP": 15
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.850200474592428,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.701692338433345,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8185267407140038,
+        "avgHoldSec": 202.80890909090905,
+        "reasons": {
+          "TP": 6,
+          "TIMEOUT": 40,
+          "RUG": 9
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 160,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 5,
+      "extraSellSlippagePct": 1,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 14.456625727176375,
+        "feeUsd": 7.037785217661959,
+        "netUsd": 7.418840509514412,
+        "netWinRate": 63.73626373626373,
+        "wins": 116,
+        "rugs": 32,
+        "maxDrawdownUsd": 5.252785998898026,
+        "avgHoldSec": 156.42509340659348,
+        "reasons": {
+          "RUG": 32,
+          "TIMEOUT": 135,
+          "TP": 15
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.5166984698465,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.368190333687421,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8322525163271837,
+        "avgHoldSec": 202.80890909090905,
+        "reasons": {
+          "TP": 6,
+          "TIMEOUT": 40,
+          "RUG": 9
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 300,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 0,
+      "extraSellSlippagePct": 0,
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 15.052402435788945,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 7.951562055467852,
+        "netWinRate": 66.12021857923497,
+        "wins": 121,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.224596143400936,
+        "avgHoldSec": 161.7222732240438,
+        "reasons": {
+          "TIMEOUT": 150,
+          "RUG": 31,
+          "TP": 2
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.635125229154164,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.486617092995082,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.825242884346133,
+        "avgHoldSec": 210.00027272727272,
+        "reasons": {
+          "TIMEOUT": 45,
+          "RUG": 9,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 300,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 0,
+      "extraSellSlippagePct": 1,
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 13.986878411431052,
+        "feeUsd": 7.100840380321082,
+        "netUsd": 6.886038031109963,
+        "netWinRate": 64.48087431693989,
+        "wins": 118,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.235318898621137,
+        "avgHoldSec": 161.7222732240438,
+        "reasons": {
+          "TIMEOUT": 150,
+          "RUG": 31,
+          "TP": 2
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.3037739768626215,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.1552658407035405,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8389014985229917,
+        "avgHoldSec": 210.00027272727272,
+        "reasons": {
+          "TIMEOUT": 45,
+          "RUG": 9,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 300,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 2,
+      "extraSellSlippagePct": 0,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 16.23142514257204,
+        "feeUsd": 7.058697523178224,
+        "netUsd": 9.172727619393802,
+        "netWinRate": 63.18681318681318,
+        "wins": 115,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.227906751585137,
+        "avgHoldSec": 165.155087912088,
+        "reasons": {
+          "RUG": 31,
+          "TIMEOUT": 149,
+          "TP": 2
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 6.262502606406598,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 4.113994470247515,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8177707199134252,
+        "avgHoldSec": 214.99072727272724,
+        "reasons": {
+          "TIMEOUT": 45,
+          "RUG": 9,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 300,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 2,
+      "extraSellSlippagePct": 1,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 15.15911089114631,
+        "feeUsd": 7.058697523178224,
+        "netUsd": 8.100413367968084,
+        "netWinRate": 62.637362637362635,
+        "wins": 114,
+        "rugs": 31,
+        "maxDrawdownUsd": 5.238596400723496,
+        "avgHoldSec": 165.155087912088,
+        "reasons": {
+          "RUG": 31,
+          "TIMEOUT": 149,
+          "TP": 2
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.924877580342526,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.7763694441834486,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.831504055734611,
+        "avgHoldSec": 214.99072727272724,
+        "reasons": {
+          "TIMEOUT": 45,
+          "RUG": 9,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 300,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 5,
+      "extraSellSlippagePct": 0,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 15.929801703511973,
+        "feeUsd": 7.037785217661959,
+        "netUsd": 8.892016485850007,
+        "netWinRate": 65.38461538461539,
+        "wins": 119,
+        "rugs": 32,
+        "maxDrawdownUsd": 5.2422396790341566,
+        "avgHoldSec": 167.02399450549458,
+        "reasons": {
+          "RUG": 32,
+          "TIMEOUT": 148,
+          "TP": 2
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 6.237558493477737,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 4.089050357318656,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.8177707199134252,
+        "avgHoldSec": 215.71799999999996,
+        "reasons": {
+          "TIMEOUT": 45,
+          "RUG": 9,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 300,
+        "h": 600,
+        "sl": -50,
+        "tr": 0,
+        "dist": 0,
+        "cap": 640
+      },
+      "delaySeconds": 5,
+      "extraSellSlippagePct": 1,
+      "all": {
+        "count": 182,
+        "unsupported": 1,
+        "grossUsd": 14.86050368647685,
+        "feeUsd": 7.037785217661959,
+        "netUsd": 7.822718468814887,
+        "netWinRate": 63.73626373626373,
+        "wins": 116,
+        "rugs": 32,
+        "maxDrawdownUsd": 5.252785998898026,
+        "avgHoldSec": 167.02399450549458,
+        "reasons": {
+          "RUG": 32,
+          "TIMEOUT": 148,
+          "TP": 2
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 5.900182908542955,
+        "feeUsd": 2.1485081361590814,
+        "netUsd": 3.7516747723838777,
+        "netWinRate": 63.63636363636363,
+        "wins": 35,
+        "rugs": 9,
+        "maxDrawdownUsd": 1.831504055734611,
+        "avgHoldSec": 215.71799999999996,
+        "reasons": {
+          "TIMEOUT": 45,
+          "RUG": 9,
+          "TP": 1
+        }
+      }
+    }
+  ],
+  "completeLifecycle": {
+    "count": 52,
+    "top5": [
+      {
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 52,
+          "unsupported": 0,
+          "grossUsd": -10.140964802575324,
+          "feeUsd": 1.6915121852638875,
+          "netUsd": -11.832476987839208,
+          "netWinRate": 38.46153846153847,
+          "wins": 20,
+          "rugs": 24,
+          "maxDrawdownUsd": 11.832476987839208,
+          "avgHoldSec": 54.741,
+          "reasons": {
+            "RUG": 24,
+            "TIMEOUT": 25,
+            "SL": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 120,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 52,
+          "unsupported": 0,
+          "grossUsd": -10.140964802575324,
+          "feeUsd": 1.6915121852638875,
+          "netUsd": -11.832476987839208,
+          "netWinRate": 38.46153846153847,
+          "wins": 20,
+          "rugs": 24,
+          "maxDrawdownUsd": 11.832476987839208,
+          "avgHoldSec": 54.741,
+          "reasons": {
+            "RUG": 24,
+            "TIMEOUT": 25,
+            "SL": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 200,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 52,
+          "unsupported": 0,
+          "grossUsd": -10.140964802575324,
+          "feeUsd": 1.6915121852638875,
+          "netUsd": -11.832476987839208,
+          "netWinRate": 38.46153846153847,
+          "wins": 20,
+          "rugs": 24,
+          "maxDrawdownUsd": 11.832476987839208,
+          "avgHoldSec": 54.741,
+          "reasons": {
+            "RUG": 24,
+            "TIMEOUT": 25,
+            "SL": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 0,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 52,
+          "unsupported": 0,
+          "grossUsd": -10.140964802575324,
+          "feeUsd": 1.6915121852638875,
+          "netUsd": -11.832476987839208,
+          "netWinRate": 38.46153846153847,
+          "wins": 20,
+          "rugs": 24,
+          "maxDrawdownUsd": 11.832476987839208,
+          "avgHoldSec": 54.741,
+          "reasons": {
+            "RUG": 24,
+            "TIMEOUT": 25,
+            "SL": 3
+          }
+        }
+      },
+      {
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -30,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "all": {
+          "count": 52,
+          "unsupported": 0,
+          "grossUsd": -10.426331525282459,
+          "feeUsd": 1.669894755426369,
+          "netUsd": -12.096226280708823,
+          "netWinRate": 40.38461538461539,
+          "wins": 21,
+          "rugs": 25,
+          "maxDrawdownUsd": 12.096226280708823,
+          "avgHoldSec": 56.40832692307693,
+          "reasons": {
+            "RUG": 25,
+            "TIMEOUT": 26,
+            "SL": 1
+          }
+        }
+      }
+    ]
+  },
+  "walkForward": {
+    "riskBudget": "SL no wider than -30%; training-window rugs must not exceed baseline on the same window. This constrains fitting, not future outcomes.",
+    "uncontrolled": {
+      "all": {
+        "count": 183,
+        "unsupported": 0,
+        "grossUsd": 8.698049304355173,
+        "feeUsd": 7.185239804060135,
+        "netUsd": 1.5128095002950395,
+        "netWinRate": 61.20218579234973,
+        "wins": 112,
+        "rugs": 27,
+        "maxDrawdownUsd": 5.21207654674665,
+        "avgHoldSec": 118.16131147540992,
+        "reasons": {
+          "TIMEOUT": 122,
+          "RUG": 27,
+          "TP": 12,
+          "SL": 18,
+          "TRAIL": 4
+        }
+      },
+      "test": {
+        "count": 55,
+        "unsupported": 0,
+        "grossUsd": 3.726720980823276,
+        "feeUsd": 2.1903778245443504,
+        "netUsd": 1.5363431562789267,
+        "netWinRate": 54.54545454545454,
+        "wins": 30,
+        "rugs": 7,
+        "maxDrawdownUsd": 2.06715870295158,
+        "avgHoldSec": 166.42323636363633,
+        "reasons": {
+          "TIMEOUT": 35,
+          "RUG": 7,
+          "SL": 7,
+          "TP": 5,
+          "TRAIL": 1
+        }
+      }
+    },
+    "fit": "Last 12 mature comparable trajectories, policy updated at first entry in each 15 minute bucket; original policy warmup.",
+    "decisions": 136,
+    "all": {
+      "count": 183,
+      "unsupported": 0,
+      "grossUsd": 7.86011141890466,
+      "feeUsd": 7.185239804060135,
+      "netUsd": 0.6748716148445262,
+      "netWinRate": 62.295081967213115,
+      "wins": 114,
+      "rugs": 27,
+      "maxDrawdownUsd": 5.21207654674665,
+      "avgHoldSec": 102.09696174863396,
+      "reasons": {
+        "TIMEOUT": 117,
+        "RUG": 27,
+        "TP": 15,
+        "SL": 17,
+        "TRAIL": 7
+      }
+    },
+    "test": {
+      "count": 55,
+      "unsupported": 0,
+      "grossUsd": 3.6346402781547624,
+      "feeUsd": 2.1903778245443504,
+      "netUsd": 1.4442624536104125,
+      "netWinRate": 58.18181818181818,
+      "wins": 32,
+      "rugs": 7,
+      "maxDrawdownUsd": 2.06715870295158,
+      "avgHoldSec": 115.57792727272728,
+      "reasons": {
+        "TIMEOUT": 32,
+        "RUG": 7,
+        "TP": 6,
+        "TRAIL": 4,
+        "SL": 6
+      }
+    },
+    "recent": {
+      "count": 32,
+      "unsupported": 0,
+      "grossUsd": 0.8242691962475892,
+      "feeUsd": 1.249800380777645,
+      "netUsd": -0.4255311845300555,
+      "netWinRate": 46.875,
+      "wins": 15,
+      "rugs": 5,
+      "maxDrawdownUsd": 2.0671587029515797,
+      "avgHoldSec": 120.54187500000002,
+      "reasons": {
+        "TIMEOUT": 18,
+        "SL": 6,
+        "RUG": 5,
+        "TRAIL": 1,
+        "TP": 2
+      }
+    },
+    "compound": {
+      "initialUsd": 20,
+      "betFractionPct": 5,
+      "minBetUsd": 0.25,
+      "finalUsd": 25.39573948823846,
+      "netUsd": 5.395739488238458,
+      "maxDrawdownUsd": 8.299883663562593,
+      "executed": 183,
+      "skipped": 0,
+      "open": 0,
+      "marking": "Closed-PnL equity; overlapping entries reserve principal."
+    },
+    "audit": [
+      {
+        "entryTime": 1795832418459,
+        "fitCount": 12,
+        "latestInputMs": 1795827999422,
+        "params": {
+          "tp": 30,
+          "h": 60,
+          "sl": -10,
+          "tr": 20,
+          "dist": 8,
+          "cap": 100
+        },
+        "trainingNetUsd": -4.08862408764743,
+        "observedFastRugs": 10
+      },
+      {
+        "entryTime": 1795833241477,
+        "fitCount": 12,
+        "latestInputMs": 1795832898000,
+        "params": {
+          "tp": 45,
+          "h": 90,
+          "sl": -10,
+          "tr": 20,
+          "dist": 8,
+          "cap": 130
+        },
+        "trainingNetUsd": -3.9776728375795525,
+        "observedFastRugs": 9
+      },
+      {
+        "entryTime": 1795833974729,
+        "fitCount": 12,
+        "latestInputMs": 1795833335000,
+        "params": {
+          "tp": 120,
+          "h": 90,
+          "sl": -10,
+          "tr": 20,
+          "dist": 8,
+          "cap": 130
+        },
+        "trainingNetUsd": -3.0069571491151645,
+        "observedFastRugs": 8
+      },
+      {
+        "entryTime": 1795835683460,
+        "fitCount": 12,
+        "latestInputMs": 1795834478194,
+        "params": {
+          "tp": 120,
+          "h": 90,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": -2.09314751900485,
+        "observedFastRugs": 6
+      },
+      {
+        "entryTime": 1795839103109,
+        "fitCount": 12,
+        "latestInputMs": 1795835773460,
+        "params": {
+          "tp": 120,
+          "h": 90,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": -1.4478108115165043,
+        "observedFastRugs": 5
+      },
+      {
+        "entryTime": 1795898789435,
+        "fitCount": 12,
+        "latestInputMs": 1795839193109,
+        "params": {
+          "tp": 120,
+          "h": 90,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": -0.841122365100614,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1795901132530,
+        "fitCount": 12,
+        "latestInputMs": 1795898879435,
+        "params": {
+          "tp": 120,
+          "h": 120,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 160
+        },
+        "trainingNetUsd": -0.1894170755038897,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1795901665137,
+        "fitCount": 12,
+        "latestInputMs": 1795901222530,
+        "params": {
+          "tp": 120,
+          "h": 120,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 160
+        },
+        "trainingNetUsd": 0.43197227260325877,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1795905501504,
+        "fitCount": 12,
+        "latestInputMs": 1795902273000,
+        "params": {
+          "tp": 90,
+          "h": 360,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 400
+        },
+        "trainingNetUsd": 1.363677005478941,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795909588017,
+        "fitCount": 12,
+        "latestInputMs": 1795906105000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 3.1333048315824525,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1795935881176,
+        "fitCount": 12,
+        "latestInputMs": 1795910298738,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.7261272267014833,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795937583277,
+        "fitCount": 12,
+        "latestInputMs": 1795935971176,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.6037394143998553,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795941816523,
+        "fitCount": 12,
+        "latestInputMs": 1795938186000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.6884172305336977,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795946757295,
+        "fitCount": 12,
+        "latestInputMs": 1795941906523,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.539577185259432,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795948025771,
+        "fitCount": 12,
+        "latestInputMs": 1795946847295,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.3507018297371105,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795949289274,
+        "fitCount": 12,
+        "latestInputMs": 1795948115771,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.2404963674845724,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795953851651,
+        "fitCount": 12,
+        "latestInputMs": 1795949379274,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.1512535903327055,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795955309124,
+        "fitCount": 12,
+        "latestInputMs": 1795953941651,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.434370316542853,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795955421010,
+        "fitCount": 12,
+        "latestInputMs": 1795955399124,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.3938306381740437,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795957776940,
+        "fitCount": 12,
+        "latestInputMs": 1795955511010,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.3105605089973986,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795958359414,
+        "fitCount": 12,
+        "latestInputMs": 1795957866940,
+        "params": {
+          "tp": 90,
+          "h": 360,
+          "sl": -10,
+          "tr": 20,
+          "dist": 8,
+          "cap": 400
+        },
+        "trainingNetUsd": 1.0209719638166725,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795959113733,
+        "fitCount": 12,
+        "latestInputMs": 1795958449414,
+        "params": {
+          "tp": 90,
+          "h": 360,
+          "sl": -10,
+          "tr": 20,
+          "dist": 8,
+          "cap": 400
+        },
+        "trainingNetUsd": 0.9330213958932332,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795959959521,
+        "fitCount": 12,
+        "latestInputMs": 1795959203733,
+        "params": {
+          "tp": 120,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.238445683373215,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1795961205478,
+        "fitCount": 12,
+        "latestInputMs": 1795960633756,
+        "params": {
+          "tp": 90,
+          "h": 180,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": 0.7654474142433497,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1795962510128,
+        "fitCount": 12,
+        "latestInputMs": 1795961295478,
+        "params": {
+          "tp": 90,
+          "h": 180,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": 0.6506903141133764,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1795965493837,
+        "fitCount": 12,
+        "latestInputMs": 1795962600128,
+        "params": {
+          "tp": 90,
+          "h": 180,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": 0.6629155876276566,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1795967676648,
+        "fitCount": 12,
+        "latestInputMs": 1795965584000,
+        "params": {
+          "tp": 90,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": 0.3752630585366494,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1795968780787,
+        "fitCount": 12,
+        "latestInputMs": 1795967766648,
+        "params": {
+          "tp": 90,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": 0.35679096406915506,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1795971187466,
+        "fitCount": 12,
+        "latestInputMs": 1795968870787,
+        "params": {
+          "tp": 45,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": 0.06490375672073874,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1795975060829,
+        "fitCount": 12,
+        "latestInputMs": 1795971277466,
+        "params": {
+          "tp": 45,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": -0.01797374248107401,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1795979469178,
+        "fitCount": 12,
+        "latestInputMs": 1795975664000,
+        "params": {
+          "tp": 45,
+          "h": 120,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 160
+        },
+        "trainingNetUsd": 0.0555799113558785,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1795986000551,
+        "fitCount": 12,
+        "latestInputMs": 1795980073000,
+        "params": {
+          "tp": 120,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.7220580700865645,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1795992728223,
+        "fitCount": 12,
+        "latestInputMs": 1795987049000,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.7835197009912958,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796007365984,
+        "fitCount": 12,
+        "latestInputMs": 1795992744883,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.2340872768686681,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796017180168,
+        "fitCount": 12,
+        "latestInputMs": 1796007455984,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.315108756404841,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796020371688,
+        "fitCount": 12,
+        "latestInputMs": 1796017270168,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -15,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.3514005450281121,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796025227697,
+        "fitCount": 12,
+        "latestInputMs": 1796020461688,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -15,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.5820905411730082,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796026477184,
+        "fitCount": 12,
+        "latestInputMs": 1796025317697,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -15,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.9043155969060201,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796037050472,
+        "fitCount": 12,
+        "latestInputMs": 1796027078000,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -15,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.0307185243585715,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796041078773,
+        "fitCount": 12,
+        "latestInputMs": 1796037140472,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -15,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.0855939604744336,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796043305640,
+        "fitCount": 12,
+        "latestInputMs": 1796041168773,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -15,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.114319098407592,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796045649444,
+        "fitCount": 12,
+        "latestInputMs": 1796043395640,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.998996365479134,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796046337958,
+        "fitCount": 12,
+        "latestInputMs": 1796045739444,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.5312643115528184,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796049450922,
+        "fitCount": 12,
+        "latestInputMs": 1796047167859,
+        "params": {
+          "tp": 60,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.12135147629694,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796050694898,
+        "fitCount": 12,
+        "latestInputMs": 1796049540922,
+        "params": {
+          "tp": 60,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.9362732707960417,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796050876831,
+        "fitCount": 12,
+        "latestInputMs": 1796050784898,
+        "params": {
+          "tp": 60,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.9954958630567368,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796052877194,
+        "fitCount": 12,
+        "latestInputMs": 1796050966831,
+        "params": {
+          "tp": 45,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.7041171001337555,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796054236127,
+        "fitCount": 12,
+        "latestInputMs": 1796052971000,
+        "params": {
+          "tp": 45,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.6664310775909573,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796054781914,
+        "fitCount": 12,
+        "latestInputMs": 1796054246754,
+        "params": {
+          "tp": 45,
+          "h": 180,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": 0.041306781508954726,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796055681114,
+        "fitCount": 12,
+        "latestInputMs": 1796055181592,
+        "params": {
+          "tp": 45,
+          "h": 180,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": 0.08133827285748055,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796057817501,
+        "fitCount": 12,
+        "latestInputMs": 1796055771114,
+        "params": {
+          "tp": 45,
+          "h": 180,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": 0.012787881003066149,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796058693968,
+        "fitCount": 12,
+        "latestInputMs": 1796057907501,
+        "params": {
+          "tp": 45,
+          "h": 180,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": -0.07104409462422508,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796058946242,
+        "fitCount": 12,
+        "latestInputMs": 1796058783968,
+        "params": {
+          "tp": 45,
+          "h": 180,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": -0.07739252369124469,
+        "observedFastRugs": 5
+      },
+      {
+        "entryTime": 1796060235076,
+        "fitCount": 12,
+        "latestInputMs": 1796059909000,
+        "params": {
+          "tp": 45,
+          "h": 180,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": 0.06328806266451693,
+        "observedFastRugs": 5
+      },
+      {
+        "entryTime": 1796061039057,
+        "fitCount": 12,
+        "latestInputMs": 1796060325076,
+        "params": {
+          "tp": 45,
+          "h": 180,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": -0.031222444789089754,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796061994849,
+        "fitCount": 12,
+        "latestInputMs": 1796061246471,
+        "params": {
+          "tp": 45,
+          "h": 180,
+          "sl": -15,
+          "tr": 0,
+          "dist": 0,
+          "cap": 220
+        },
+        "trainingNetUsd": 0.1724788680514086,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796069200350,
+        "fitCount": 12,
+        "latestInputMs": 1796062756000,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.26535068624090535,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796072076789,
+        "fitCount": 12,
+        "latestInputMs": 1796069294000,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.2089160289316533,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796073328455,
+        "fitCount": 12,
+        "latestInputMs": 1796072170000,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.4152825899454161,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796074677881,
+        "fitCount": 12,
+        "latestInputMs": 1796074239368,
+        "params": {
+          "tp": 75,
+          "h": 120,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 160
+        },
+        "trainingNetUsd": 0.17234134231528112,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796076804639,
+        "fitCount": 12,
+        "latestInputMs": 1796075550000,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.22536967413273856,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796077601131,
+        "fitCount": 12,
+        "latestInputMs": 1796076897000,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.1773019456911179,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796078010067,
+        "fitCount": 12,
+        "latestInputMs": 1796077692000,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.011158444083888691,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796081659968,
+        "fitCount": 12,
+        "latestInputMs": 1796078611000,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -10,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.5511113079431847,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796085424534,
+        "fitCount": 12,
+        "latestInputMs": 1796081749968,
+        "params": {
+          "tp": 45,
+          "h": 120,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 160
+        },
+        "trainingNetUsd": 0.2443749863267779,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796088933271,
+        "fitCount": 12,
+        "latestInputMs": 1796085514534,
+        "params": {
+          "tp": 60,
+          "h": 120,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 160
+        },
+        "trainingNetUsd": 0.9813888998063435,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796090813846,
+        "fitCount": 12,
+        "latestInputMs": 1796089023271,
+        "params": {
+          "tp": 60,
+          "h": 120,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 160
+        },
+        "trainingNetUsd": 1.0692495085895948,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796093304716,
+        "fitCount": 12,
+        "latestInputMs": 1796090903846,
+        "params": {
+          "tp": 60,
+          "h": 120,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 160
+        },
+        "trainingNetUsd": 1.074316264094122,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796094698208,
+        "fitCount": 12,
+        "latestInputMs": 1796093396000,
+        "params": {
+          "tp": 60,
+          "h": 120,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 160
+        },
+        "trainingNetUsd": 0.85751792859206,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796095773295,
+        "fitCount": 12,
+        "latestInputMs": 1796094792000,
+        "params": {
+          "tp": 60,
+          "h": 120,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 160
+        },
+        "trainingNetUsd": 0.7634069814411172,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796097371175,
+        "fitCount": 12,
+        "latestInputMs": 1796095863295,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.894734794908748,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796099056921,
+        "fitCount": 12,
+        "latestInputMs": 1796097972000,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.8641377184412447,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796100137430,
+        "fitCount": 12,
+        "latestInputMs": 1796099395387,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.6689657364757569,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796102103016,
+        "fitCount": 12,
+        "latestInputMs": 1796100738000,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.9645415496124163,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796104095551,
+        "fitCount": 12,
+        "latestInputMs": 1796102708000,
+        "params": {
+          "tp": 200,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.9685708664744952,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796105649796,
+        "fitCount": 12,
+        "latestInputMs": 1796104189000,
+        "params": {
+          "tp": 160,
+          "h": 240,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 280
+        },
+        "trainingNetUsd": 2.50925601702524,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796116955145,
+        "fitCount": 12,
+        "latestInputMs": 1796105739796,
+        "params": {
+          "tp": 160,
+          "h": 240,
+          "sl": -25,
+          "tr": 20,
+          "dist": 8,
+          "cap": 280
+        },
+        "trainingNetUsd": 2.492627629018275,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796119268821,
+        "fitCount": 12,
+        "latestInputMs": 1796117923000,
+        "params": {
+          "tp": 160,
+          "h": 240,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 280
+        },
+        "trainingNetUsd": 2.7629688478830263,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796128945807,
+        "fitCount": 12,
+        "latestInputMs": 1796119359000,
+        "params": {
+          "tp": 160,
+          "h": 240,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 280
+        },
+        "trainingNetUsd": 2.9171717659582264,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796130986697,
+        "fitCount": 12,
+        "latestInputMs": 1796129035807,
+        "params": {
+          "tp": 160,
+          "h": 240,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 280
+        },
+        "trainingNetUsd": 2.9795062840948465,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796134223708,
+        "fitCount": 12,
+        "latestInputMs": 1796130996850,
+        "params": {
+          "tp": 160,
+          "h": 240,
+          "sl": -15,
+          "tr": 30,
+          "dist": 10,
+          "cap": 280
+        },
+        "trainingNetUsd": 2.670248199316911,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796134698651,
+        "fitCount": 12,
+        "latestInputMs": 1796134313761,
+        "params": {
+          "tp": 160,
+          "h": 240,
+          "sl": -15,
+          "tr": 30,
+          "dist": 10,
+          "cap": 280
+        },
+        "trainingNetUsd": 1.9442015949405742,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796137369657,
+        "fitCount": 12,
+        "latestInputMs": 1796135303000,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -20,
+          "tr": 60,
+          "dist": 20,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.295893389662119,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796138236671,
+        "fitCount": 12,
+        "latestInputMs": 1796137933297,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -15,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 3.040533997401534,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796139093697,
+        "fitCount": 12,
+        "latestInputMs": 1796138707104,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -15,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.3093234346890825,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796139984743,
+        "fitCount": 12,
+        "latestInputMs": 1796139183800,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.102421640208539,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796142049777,
+        "fitCount": 12,
+        "latestInputMs": 1796140074817,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.6077758614822668,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796143265882,
+        "fitCount": 12,
+        "latestInputMs": 1796142139784,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.4412782779733078,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796145412568,
+        "fitCount": 12,
+        "latestInputMs": 1796143355976,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.5166557094587083,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796147313334,
+        "fitCount": 12,
+        "latestInputMs": 1796145962649,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.4335033988033983,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796148204968,
+        "fitCount": 12,
+        "latestInputMs": 1796147403394,
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": 1.699035899828386,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796149398377,
+        "fitCount": 12,
+        "latestInputMs": 1796148294968,
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": 1.656269044746388,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796151206390,
+        "fitCount": 12,
+        "latestInputMs": 1796149488434,
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": 1.3325664142929683,
+        "observedFastRugs": 0
+      },
+      {
+        "entryTime": 1796155056208,
+        "fitCount": 12,
+        "latestInputMs": 1796151399005,
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": 0.5115809623082361,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796155498464,
+        "fitCount": 12,
+        "latestInputMs": 1796155090462,
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": -0.20505106337726975,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796156765665,
+        "fitCount": 12,
+        "latestInputMs": 1796156099000,
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": 0.0005272402107318053,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796157976849,
+        "fitCount": 12,
+        "latestInputMs": 1796157366000,
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": 0.03713039001100299,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796159824880,
+        "fitCount": 12,
+        "latestInputMs": 1796158712996,
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": -0.4487076480994773,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796160635176,
+        "fitCount": 12,
+        "latestInputMs": 1796160425000,
+        "params": {
+          "tp": 60,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": -0.4250876741912578,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796163017548,
+        "fitCount": 12,
+        "latestInputMs": 1796161723000,
+        "params": {
+          "tp": 45,
+          "h": 90,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 130
+        },
+        "trainingNetUsd": -0.45396868835450144,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796163989608,
+        "fitCount": 12,
+        "latestInputMs": 1796163113000,
+        "params": {
+          "tp": 75,
+          "h": 90,
+          "sl": -20,
+          "tr": 30,
+          "dist": 10,
+          "cap": 130
+        },
+        "trainingNetUsd": -0.3900497176175186,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796165482968,
+        "fitCount": 12,
+        "latestInputMs": 1796164079653,
+        "params": {
+          "tp": 75,
+          "h": 90,
+          "sl": -15,
+          "tr": 30,
+          "dist": 10,
+          "cap": 130
+        },
+        "trainingNetUsd": -0.26222406938022386,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796166016708,
+        "fitCount": 12,
+        "latestInputMs": 1796165573002,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.5386104599432766,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796167891239,
+        "fitCount": 12,
+        "latestInputMs": 1796167134000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.52413619292994,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796169097196,
+        "fitCount": 12,
+        "latestInputMs": 1796167981367,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.3607398252485554,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796171785119,
+        "fitCount": 12,
+        "latestInputMs": 1796169195598,
+        "params": {
+          "tp": 75,
+          "h": 120,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 160
+        },
+        "trainingNetUsd": 0.5095064218612338,
+        "observedFastRugs": 2
+      },
+      {
+        "entryTime": 1796173952792,
+        "fitCount": 12,
+        "latestInputMs": 1796172387000,
+        "params": {
+          "tp": 75,
+          "h": 120,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 160
+        },
+        "trainingNetUsd": 1.3826997868312079,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796176845174,
+        "fitCount": 12,
+        "latestInputMs": 1796174043000,
+        "params": {
+          "tp": 75,
+          "h": 120,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 160
+        },
+        "trainingNetUsd": 1.3858373245165774,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796178142997,
+        "fitCount": 12,
+        "latestInputMs": 1796177446000,
+        "params": {
+          "tp": 75,
+          "h": 120,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 160
+        },
+        "trainingNetUsd": 1.4110442304217423,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796180033262,
+        "fitCount": 12,
+        "latestInputMs": 1796178743000,
+        "params": {
+          "tp": 75,
+          "h": 120,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 160
+        },
+        "trainingNetUsd": 1.4914758364552039,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796181506890,
+        "fitCount": 12,
+        "latestInputMs": 1796180634000,
+        "params": {
+          "tp": 60,
+          "h": 180,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 220
+        },
+        "trainingNetUsd": 1.3857235935846832,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796184030917,
+        "fitCount": 12,
+        "latestInputMs": 1796182108000,
+        "params": {
+          "tp": 60,
+          "h": 360,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 400
+        },
+        "trainingNetUsd": 1.4707415521456428,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796187632563,
+        "fitCount": 12,
+        "latestInputMs": 1796184121000,
+        "params": {
+          "tp": 60,
+          "h": 360,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 400
+        },
+        "trainingNetUsd": 1.643963207880946,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796202494644,
+        "fitCount": 12,
+        "latestInputMs": 1796188948000,
+        "params": {
+          "tp": 120,
+          "h": 360,
+          "sl": -10,
+          "tr": 30,
+          "dist": 10,
+          "cap": 400
+        },
+        "trainingNetUsd": 2.3020269707744503,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796215998002,
+        "fitCount": 12,
+        "latestInputMs": 1796202584650,
+        "params": {
+          "tp": 120,
+          "h": 360,
+          "sl": -10,
+          "tr": 30,
+          "dist": 10,
+          "cap": 400
+        },
+        "trainingNetUsd": 2.3773179292288984,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796216668966,
+        "fitCount": 12,
+        "latestInputMs": 1796216096000,
+        "params": {
+          "tp": 120,
+          "h": 360,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 400
+        },
+        "trainingNetUsd": 2.501409490353236,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796218397656,
+        "fitCount": 12,
+        "latestInputMs": 1796217571000,
+        "params": {
+          "tp": 120,
+          "h": 360,
+          "sl": -15,
+          "tr": 45,
+          "dist": 15,
+          "cap": 400
+        },
+        "trainingNetUsd": 1.7769300645436097,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796219454110,
+        "fitCount": 12,
+        "latestInputMs": 1796218487727,
+        "params": {
+          "tp": 120,
+          "h": 600,
+          "sl": -15,
+          "tr": 60,
+          "dist": 20,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.641460214660814,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796221306206,
+        "fitCount": 12,
+        "latestInputMs": 1796219544126,
+        "params": {
+          "tp": 120,
+          "h": 600,
+          "sl": -15,
+          "tr": 60,
+          "dist": 20,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.453246161552731,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796221882277,
+        "fitCount": 12,
+        "latestInputMs": 1796221396296,
+        "params": {
+          "tp": 120,
+          "h": 600,
+          "sl": -15,
+          "tr": 60,
+          "dist": 20,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.393572890092444,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796223133836,
+        "fitCount": 12,
+        "latestInputMs": 1796221975000,
+        "params": {
+          "tp": 120,
+          "h": 240,
+          "sl": -25,
+          "tr": 30,
+          "dist": 10,
+          "cap": 280
+        },
+        "trainingNetUsd": 1.2154212840874148,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796225653476,
+        "fitCount": 12,
+        "latestInputMs": 1796223743000,
+        "params": {
+          "tp": 120,
+          "h": 360,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 400
+        },
+        "trainingNetUsd": 1.405157136933751,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796226828140,
+        "fitCount": 12,
+        "latestInputMs": 1796225752000,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.1256589728549213,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796227781717,
+        "fitCount": 12,
+        "latestInputMs": 1796227121821,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.6163560401669201,
+        "observedFastRugs": 1
+      },
+      {
+        "entryTime": 1796228680103,
+        "fitCount": 12,
+        "latestInputMs": 1796228047838,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.17306385199281948,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796230128774,
+        "fitCount": 12,
+        "latestInputMs": 1796229406000,
+        "params": {
+          "tp": 160,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": -0.3358634504700156,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796232621338,
+        "fitCount": 12,
+        "latestInputMs": 1796231073000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.40484467654438816,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796246697440,
+        "fitCount": 12,
+        "latestInputMs": 1796232718000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 0.3153253810344958,
+        "observedFastRugs": 5
+      },
+      {
+        "entryTime": 1796248333707,
+        "fitCount": 12,
+        "latestInputMs": 1796247455000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.1077441023845958,
+        "observedFastRugs": 6
+      },
+      {
+        "entryTime": 1796250882954,
+        "fitCount": 12,
+        "latestInputMs": 1796248424000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -20,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.4689693702861593,
+        "observedFastRugs": 6
+      },
+      {
+        "entryTime": 1796253346765,
+        "fitCount": 12,
+        "latestInputMs": 1796250975000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.4871716109120279,
+        "observedFastRugs": 6
+      },
+      {
+        "entryTime": 1796257560714,
+        "fitCount": 12,
+        "latestInputMs": 1796253437000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.18136875767044,
+        "observedFastRugs": 5
+      },
+      {
+        "entryTime": 1796258078986,
+        "fitCount": 12,
+        "latestInputMs": 1796257923000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.253913170254377,
+        "observedFastRugs": 4
+      },
+      {
+        "entryTime": 1796259072725,
+        "fitCount": 12,
+        "latestInputMs": 1796258380000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.522298462682791,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796260254635,
+        "fitCount": 12,
+        "latestInputMs": 1796259674000,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 2.4543063012684256,
+        "observedFastRugs": 3
+      },
+      {
+        "entryTime": 1796260623433,
+        "fitCount": 12,
+        "latestInputMs": 1796260288177,
+        "params": {
+          "tp": 300,
+          "h": 600,
+          "sl": -25,
+          "tr": 0,
+          "dist": 0,
+          "cap": 640
+        },
+        "trainingNetUsd": 1.6954262083635943,
+        "observedFastRugs": 4
+      }
+    ]
+  },
+  "recent": {
+    "startMs": 1796198278000,
+    "allEntries": 37,
+    "comparable": 32,
+    "baseline": {
+      "count": 32,
+      "unsupported": 0,
+      "grossUsd": 0.1057291158538609,
+      "feeUsd": 1.249800380777645,
+      "netUsd": -1.1440712649237836,
+      "netWinRate": 59.375,
+      "wins": 19,
+      "rugs": 5,
+      "maxDrawdownUsd": 1.7184732786032444,
+      "avgHoldSec": 63.0328125,
+      "reasons": {
+        "TIMEOUT": 21,
+        "SL": 5,
+        "RUG": 5,
+        "TP": 1
+      }
+    },
+    "selected": {
+      "count": 32,
+      "unsupported": 0,
+      "grossUsd": 1.358052429691949,
+      "feeUsd": 1.2079306923923756,
+      "netUsd": 0.15012173729957315,
+      "netWinRate": 62.5,
+      "wins": 20,
+      "rugs": 7,
+      "maxDrawdownUsd": 1.8252428843461328,
+      "avgHoldSec": 118.06490624999998,
+      "reasons": {
+        "TIMEOUT": 23,
+        "RUG": 7,
+        "TP": 2
+      }
+    },
+    "recorded": {
+      "count": 32,
+      "unsupported": 0,
+      "grossUsd": -0.9214999999999997,
+      "feeUsd": 1.271034147011411,
+      "netUsd": -2.1925341470114104,
+      "netWinRate": 43.75,
+      "wins": 14,
+      "rugs": 4,
+      "maxDrawdownUsd": 2.4812369754577075,
+      "avgHoldSec": 49.47656250000001,
+      "reasons": {
+        "TIMEOUT": 20,
+        "SL": 8,
+        "RUG": 4
+      }
+    }
+  },
+  "compound": {
+    "baseline": {
+      "initialUsd": 20,
+      "betFractionPct": 5,
+      "minBetUsd": 0.25,
+      "finalUsd": 20.9185207409501,
+      "netUsd": 0.9185207409501004,
+      "maxDrawdownUsd": 8.302459224123119,
+      "executed": 183,
+      "skipped": 0,
+      "open": 0,
+      "marking": "Closed-PnL equity; overlapping entries reserve principal."
+    },
+    "selected": {
+      "initialUsd": 20,
+      "betFractionPct": 5,
+      "minBetUsd": 0.25,
+      "finalUsd": 49.43617949053154,
+      "netUsd": 29.436179490531543,
+      "maxDrawdownUsd": 8.302459224123119,
+      "executed": 183,
+      "skipped": 0,
+      "open": 0,
+      "marking": "Closed-PnL equity; overlapping entries reserve principal."
+    },
+    "recorded": {
+      "initialUsd": 20,
+      "betFractionPct": 5,
+      "minBetUsd": 0.25,
+      "finalUsd": 22.91395701770537,
+      "netUsd": 2.9139570177053713,
+      "maxDrawdownUsd": 6.154579489895335,
+      "executed": 183,
+      "skipped": 0,
+      "open": 0,
+      "marking": "Closed-PnL equity; overlapping entries reserve principal."
+    }
+  },
+  "liveTop5": [
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -25,
+        "tr": 90,
+        "dist": 30,
+        "cap": 640
+      },
+      "fit": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 1.4273282901998041,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": 0.9429818176539795,
+        "netWinRate": 58.333333333333336,
+        "wins": 7,
+        "rugs": 1,
+        "maxDrawdownUsd": 0.7429753076248065,
+        "avgHoldSec": 155.02591666666666,
+        "reasons": {
+          "TIMEOUT": 6,
+          "TP": 1,
+          "SL": 3,
+          "TRAIL": 1,
+          "RUG": 1
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -20,
+        "tr": 90,
+        "dist": 30,
+        "cap": 640
+      },
+      "fit": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 1.392779984021039,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": 0.9084335114752145,
+        "netWinRate": 50,
+        "wins": 6,
+        "rugs": 1,
+        "maxDrawdownUsd": 0.6081156774832752,
+        "avgHoldSec": 146.67591666666667,
+        "reasons": {
+          "TIMEOUT": 5,
+          "TP": 1,
+          "SL": 4,
+          "TRAIL": 1,
+          "RUG": 1
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 200,
+        "h": 600,
+        "sl": -30,
+        "tr": 90,
+        "dist": 30,
+        "cap": 640
+      },
+      "fit": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 1.3849714403787612,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": 0.9006249678329366,
+        "netWinRate": 58.333333333333336,
+        "wins": 7,
+        "rugs": 1,
+        "maxDrawdownUsd": 0.7853321574458494,
+        "avgHoldSec": 158.35925,
+        "reasons": {
+          "TIMEOUT": 6,
+          "TP": 1,
+          "SL": 3,
+          "TRAIL": 1,
+          "RUG": 1
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 300,
+        "h": 600,
+        "sl": -25,
+        "tr": 90,
+        "dist": 30,
+        "cap": 640
+      },
+      "fit": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 1.2911320505537385,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": 0.8067855780079138,
+        "netWinRate": 58.333333333333336,
+        "wins": 7,
+        "rugs": 1,
+        "maxDrawdownUsd": 0.7429753076248065,
+        "avgHoldSec": 155.85925,
+        "reasons": {
+          "TIMEOUT": 6,
+          "TRAIL": 2,
+          "SL": 3,
+          "RUG": 1
+        }
+      }
+    },
+    {
+      "params": {
+        "tp": 300,
+        "h": 600,
+        "sl": -20,
+        "tr": 90,
+        "dist": 30,
+        "cap": 640
+      },
+      "fit": {
+        "count": 12,
+        "unsupported": 0,
+        "grossUsd": 1.2565837443749734,
+        "feeUsd": 0.4843464725458247,
+        "netUsd": 0.7722372718291488,
+        "netWinRate": 50,
+        "wins": 6,
+        "rugs": 1,
+        "maxDrawdownUsd": 0.6081156774832752,
+        "avgHoldSec": 147.50925,
+        "reasons": {
+          "TIMEOUT": 5,
+          "TRAIL": 2,
+          "SL": 4,
+          "RUG": 1
+        }
+      }
+    }
+  ],
+  "liveBaseline": {
+    "count": 12,
+    "unsupported": 0,
+    "grossUsd": 0.3399226216950201,
+    "feeUsd": 0.4843464725458247,
+    "netUsd": -0.14442385085080492,
+    "netWinRate": 58.333333333333336,
+    "wins": 7,
+    "rugs": 1,
+    "maxDrawdownUsd": 0.6063033236378864,
+    "avgHoldSec": 70.75808333333333,
+    "reasons": {
+      "TIMEOUT": 9,
+      "SL": 2,
+      "RUG": 1
+    }
+  },
+  "liveLatestIds": [
+    {
+      "mint": "9kSwMcAL1PouDuSk2htv9TxiJAd3CTaohin28DGjbonk",
+      "entryTime": 1796232621338,
+      "readyAtMs": 1796232718000
+    },
+    {
+      "mint": "4P8sQxq9a4Chd165VdTN1U7A5Xo9nL1YQpBctkBY9CLU",
+      "entryTime": 1796246697440,
+      "readyAtMs": 1796246788000
+    },
+    {
+      "mint": "ENDZYff7XkR8CZ33FwR5cox4yFdn4QscdFYNzVdPXhmQ",
+      "entryTime": 1796246854975,
+      "readyAtMs": 1796247455000
+    },
+    {
+      "mint": "kV1hHeyripzwDyok2daMNi6ixGy88DE7K7uzABzahge",
+      "entryTime": 1796248333707,
+      "readyAtMs": 1796248424000
+    },
+    {
+      "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+      "entryTime": 1796250882954,
+      "readyAtMs": 1796250975000
+    },
+    {
+      "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+      "entryTime": 1796253346765,
+      "readyAtMs": 1796253437000
+    },
+    {
+      "mint": "2Z6Qbn5HnTJzQG5DpdVCF61Md3q8djp7eigvmN6oHpZq",
+      "entryTime": 1796257560714,
+      "readyAtMs": 1796257595000
+    },
+    {
+      "mint": "2HhAjHfHP92VJWgt9y6czu8dSQywEFCXv4Ef3j7m48tb",
+      "entryTime": 1796257642691,
+      "readyAtMs": 1796257923000
+    },
+    {
+      "mint": "HrqqiNLkKzvtkqz8nevDSneeCQQcY1Fppa9oQpXcJcfM",
+      "entryTime": 1796258078986,
+      "readyAtMs": 1796258380000
+    },
+    {
+      "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+      "entryTime": 1796259072725,
+      "readyAtMs": 1796259674000
+    },
+    {
+      "mint": "5H98MJ8eWyhGi3BmWTXYsB1o5tY4LSTkPWBU8ZJ4wwXG",
+      "entryTime": 1796260254635,
+      "readyAtMs": 1796260288177
+    },
+    {
+      "mint": "5hqnBoTqWZd9PEmQqjBBTHZHxeEAqSpmfiyjudRMiy1J",
+      "entryTime": 1796260623433,
+      "readyAtMs": 1796260714000
+    }
+  ],
+  "diagnostics": {
+    "guardRecoveryImpact": {
+      "recovered60": 14,
+      "firstSymbolsRecoveringAfter90": 7
+    },
+    "stopLoss": [
+      {
+        "mint": "9AfgTg3KTRVreN6HBwgyzVjLP4Vb1mNaPHyXtbBnfTbS",
+        "symbol": "nelson",
+        "actualPnl": -51.6,
+        "complete": false,
+        "peakAfterExit": 31.897871101732655,
+        "firstRecoveryToZero": 2.396,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "GKUFMKFofEZQgVbQiK888mQ7qcWT3on236Cuym2JhA9i",
+        "symbol": "PEPMAS",
+        "actualPnl": -51.23,
+        "complete": false,
+        "peakAfterExit": 8.14340291176876,
+        "firstRecoveryToZero": 4.861,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "HL4QA9cxvCB43TvHiUzFKmKCXmYEZDqHjQCBVVWCUWEz",
+        "symbol": "羊来",
+        "actualPnl": -46.65,
+        "complete": false,
+        "peakAfterExit": 20.822704829476656,
+        "firstRecoveryToZero": 6.557,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "7fzT4uWpVuw4WgueGjZSf6LqA3Si5Brsxs6QM3dMW4ZW",
+        "symbol": "IBRL",
+        "actualPnl": -50.15,
+        "complete": false,
+        "peakAfterExit": 12.36105178353375,
+        "firstRecoveryToZero": 151.255,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "HhSnJn7w1jjQDJYthS6gQqy1rqSnHfgJQ4nXCMKshbBj",
+        "symbol": "Crack",
+        "actualPnl": -46.32,
+        "complete": false,
+        "peakAfterExit": 35.47671870045459,
+        "firstRecoveryToZero": 0.163,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "J6dzBrrB4wwZrypTqibThtuZSQ3RnsA28VYkq9i7soJL",
+        "symbol": "SHREK",
+        "actualPnl": -45.99,
+        "complete": false,
+        "peakAfterExit": -0.010482972376046895,
+        "firstRecoveryToZero": null,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "E8tCmJiqJWvhVpM2hLqGgU8R8iY4vjnm2V8jmvwn7pLc",
+        "symbol": "pup",
+        "actualPnl": -46,
+        "complete": false,
+        "peakAfterExit": 187.42200004373504,
+        "firstRecoveryToZero": 74.715,
+        "firstRecoveryTo60": 334.715
+      },
+      {
+        "mint": "6QUcbr3aUm2JLENzCMnr72rmfVKHDxxf7PPj2wZ6vi1E",
+        "symbol": "GROKTIMUS",
+        "actualPnl": -29.91,
+        "complete": false,
+        "peakAfterExit": -23.870860896973724,
+        "firstRecoveryToZero": null,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "5aXLCZdbRU9EeyrSZbKwvXH7aYegm47Y7jC3NF3fDQhJ",
+        "symbol": "GROKTIMUS",
+        "actualPnl": -24.22,
+        "complete": false,
+        "peakAfterExit": 10.374884755204693,
+        "firstRecoveryToZero": 52.698,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "E9XfpDVVJchWHgDRXVGpSHdZjnwRY584f4S54BtbLskv",
+        "symbol": "SOLBRO",
+        "actualPnl": -46.25,
+        "complete": false,
+        "peakAfterExit": 51.047946412393784,
+        "firstRecoveryToZero": 1.254,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "ERZxwSYPB5RQKdXkxjkdwS7uJnCJK5Jyii8qP15kjKtH",
+        "symbol": "fuck",
+        "actualPnl": -30.69,
+        "complete": false,
+        "peakAfterExit": 121.82885474443523,
+        "firstRecoveryToZero": 88.65,
+        "firstRecoveryTo60": 323.65
+      },
+      {
+        "mint": "89DAQbEeApTiV2eC5d98L6tUir672CCZjEDZx8RSUkzT",
+        "symbol": "fuck",
+        "actualPnl": -22.93,
+        "complete": false,
+        "peakAfterExit": 20.529842721273116,
+        "firstRecoveryToZero": 94.667,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "8Cv9JxUm3iepGmvtqaDoTaz5MMDv6aYCiNE1cvYa1imk",
+        "symbol": "SLOP",
+        "actualPnl": -14.93,
+        "complete": false,
+        "peakAfterExit": 270.8564838448272,
+        "firstRecoveryToZero": 78.806,
+        "firstRecoveryTo60": 143.806
+      },
+      {
+        "mint": "3qdkfoHSTpfsMeNSPX65FEr2zDGB5rgSVJLpk5JQbCQv",
+        "symbol": "BENI",
+        "actualPnl": -15.32,
+        "complete": false,
+        "peakAfterExit": 5.396665940937151,
+        "firstRecoveryToZero": 304.388,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+        "symbol": "BENI",
+        "actualPnl": -37.65,
+        "complete": false,
+        "peakAfterExit": -17.75549088397632,
+        "firstRecoveryToZero": null,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "GLpEtb7wyoHyWFfFfCj8vEvv72KYYLvyeRE1vei6hjyw",
+        "symbol": "BENI",
+        "actualPnl": -16.07,
+        "complete": false,
+        "peakAfterExit": 28.4769551632426,
+        "firstRecoveryToZero": 13.625,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "H9qBnePYwsxNjcjuvyUXGEQ5URGmniyo2cFEbzwRj36q",
+        "symbol": "Cinna",
+        "actualPnl": -13.76,
+        "complete": false,
+        "peakAfterExit": 139.75483655140613,
+        "firstRecoveryToZero": 83.65,
+        "firstRecoveryTo60": 148.65
+      },
+      {
+        "mint": "5LbK6XNoneNifBDC1HZNJ3Fao6hM3s5GJ6M6CPEWjBAk",
+        "symbol": "ENERGY",
+        "actualPnl": -19.82,
+        "complete": false,
+        "peakAfterExit": 159.3008335174567,
+        "firstRecoveryToZero": 77.361,
+        "firstRecoveryTo60": 142.361
+      },
+      {
+        "mint": "2cu9ZQWfdHedXec9ZkKeELym9SCmy6W6Voxy9ncgUK8g",
+        "symbol": "ISHI-GO",
+        "actualPnl": -20.43,
+        "complete": false,
+        "peakAfterExit": 52.87569974356654,
+        "firstRecoveryToZero": 160.869,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "3UWpbbC188EuH5jMes9JYBfkgUkMyC4rsV1mEbAvumvf",
+        "symbol": "RASMR",
+        "actualPnl": -62.98,
+        "complete": false,
+        "peakAfterExit": -36.57120038349465,
+        "firstRecoveryToZero": null,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "GBaE5p1SF7Ghm4MxPQaWYMJUv2sv2V8KQqcwQ2BZnneF",
+        "symbol": "jack",
+        "actualPnl": -21.23,
+        "complete": false,
+        "peakAfterExit": 13.043878632094753,
+        "firstRecoveryToZero": 88.792,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "4E25xdUrQ8FQp2uVyuX2FEPh4N5wBvu5ywFKxogG2KKq",
+        "symbol": "jack",
+        "actualPnl": -24.71,
+        "complete": false,
+        "peakAfterExit": 37.621670551571704,
+        "firstRecoveryToZero": 54.632,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "tQRPTxfHwvNXqXULhQqeTfPtuWiVrg9cy35NdjytQ83",
+        "symbol": "KRUSTY",
+        "actualPnl": -23.16,
+        "complete": false,
+        "peakAfterExit": 18.96986731015162,
+        "firstRecoveryToZero": 199.109,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "844DznQUffUvjZ9GkVXDhQTPi9GzHmX6SV62A35r7usE",
+        "symbol": "BAG",
+        "actualPnl": -24.96,
+        "complete": false,
+        "peakAfterExit": 119.78567882847697,
+        "firstRecoveryToZero": 94.036,
+        "firstRecoveryTo60": 359.036
+      },
+      {
+        "mint": "Hjmv3iaLRWtxZfjV4UmPLf4ZqQe1m9zHnGDUoruuqkTX",
+        "symbol": "페페",
+        "actualPnl": -66.21,
+        "complete": false,
+        "peakAfterExit": -62.27846028246504,
+        "firstRecoveryToZero": null,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "ERgkDfKxpyTf96wpqfzyTPxzRgruyuL2HdZN2maTQabH",
+        "symbol": "페페",
+        "actualPnl": -21.6,
+        "complete": false,
+        "peakAfterExit": -11.1914555206714,
+        "firstRecoveryToZero": null,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "7ruP6eqGc7h5u6gf3VZe6abp1eM79LCbtXywfRPVq5tR",
+        "symbol": "페페",
+        "actualPnl": -21.02,
+        "complete": false,
+        "peakAfterExit": 117.00249284465873,
+        "firstRecoveryToZero": 81.205,
+        "firstRecoveryTo60": 412.205
+      },
+      {
+        "mint": "8YnhPvPe11UiQLAhLBonSmtDRdoj564FVpVPw7FypuMh",
+        "symbol": "GROKTIMUS",
+        "actualPnl": -24.02,
+        "complete": false,
+        "peakAfterExit": -1.50911927269326,
+        "firstRecoveryToZero": null,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "FfdEEJvr5oSdeVSNpucCSiYGHHgKuYBTYrdqmptA4WXw",
+        "symbol": "SANTAHAT",
+        "actualPnl": -23,
+        "complete": false,
+        "peakAfterExit": 16.229195592678014,
+        "firstRecoveryToZero": 86.292,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "Hzen4YLZGFUh8iqHZxyrcUYnD8uZ26b8t2u7sb1fvH7u",
+        "symbol": "BUFFETT",
+        "actualPnl": -18.76,
+        "complete": false,
+        "peakAfterExit": 58.72707902924201,
+        "firstRecoveryToZero": 44.546,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "2qrUF3euQcuVHeVk6qNA7UYGywsQ6qMfw5tXxRYryhFX",
+        "symbol": "OpenFile",
+        "actualPnl": -23.7,
+        "complete": true,
+        "peakAfterExit": 474.2052360088787,
+        "firstRecoveryToZero": 111.032,
+        "firstRecoveryTo60": 791.032
+      },
+      {
+        "mint": "75u6p9JDd8HJ2twBKrF4GNC2Fpc7G2v9gWqnNiaTFcdL",
+        "symbol": "VYTH",
+        "actualPnl": -20.37,
+        "complete": false,
+        "peakAfterExit": 46.037182082996985,
+        "firstRecoveryToZero": 67.998,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "EjrMxPcfgdv7FYQA4aFiYwHeaLNiEy5FzwKGTV3QuSo5",
+        "symbol": "BPROP",
+        "actualPnl": -23.84,
+        "complete": false,
+        "peakAfterExit": 229.29511217818677,
+        "firstRecoveryToZero": 102.325,
+        "firstRecoveryTo60": 532.325
+      },
+      {
+        "mint": "CpmCRsiz4g5hRKnKmSv32SLriaLrN8z9t3EG5TZ47YQp",
+        "symbol": "Galcremie",
+        "actualPnl": -15.83,
+        "complete": true,
+        "peakAfterExit": 169.39890090542215,
+        "firstRecoveryToZero": 52.723,
+        "firstRecoveryTo60": 252.723
+      },
+      {
+        "mint": "8RkHEhSAdm2F9P1uxgZXMN5HRU4nWpRA5iVw1Co67WPk",
+        "symbol": "charity",
+        "actualPnl": -21.2,
+        "complete": false,
+        "peakAfterExit": -13.167792099730546,
+        "firstRecoveryToZero": null,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "B6Gmywk5SkEn2u9j1eQ4cbcT358XyoXaYV8oZtvVuqi3",
+        "symbol": "charity",
+        "actualPnl": -18.8,
+        "complete": false,
+        "peakAfterExit": 432.39425718861247,
+        "firstRecoveryToZero": 39.164,
+        "firstRecoveryTo60": 249.164
+      },
+      {
+        "mint": "HxUV47TWaRtDm2PgmEo7vg3yRWfqEpcJKNFx6w1sS3TQ",
+        "symbol": "ENCLAUS",
+        "actualPnl": -14.93,
+        "complete": false,
+        "peakAfterExit": 8.35787830359811,
+        "firstRecoveryToZero": 22.47,
+        "firstRecoveryTo60": null
+      },
+      {
+        "mint": "8Be5Ye5YQKjnrpEt2YNAZxRrmApnYUS9NgFi9pyytBNn",
+        "symbol": "ENCLAUS",
+        "actualPnl": -16.97,
+        "complete": true,
+        "peakAfterExit": 125.94502999490773,
+        "firstRecoveryToZero": 51.302,
+        "firstRecoveryTo60": 131.302
+      },
+      {
+        "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+        "symbol": "AGI",
+        "actualPnl": -23.08,
+        "complete": false,
+        "peakAfterExit": 708.1728170029711,
+        "firstRecoveryToZero": 72.046,
+        "firstRecoveryTo60": 732.046
+      },
+      {
+        "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+        "symbol": "Omni",
+        "actualPnl": -15.29,
+        "complete": false,
+        "peakAfterExit": 135.5385371202014,
+        "firstRecoveryToZero": 31.275,
+        "firstRecoveryTo60": 212.275
+      }
+    ]
+  },
+  "provenance": {
+    "scriptSha256": "ab6ff0014be3c4e974060ba401ee1d5c156da73ed62547ad10760eac94ae76e0",
+    "coreSha256": "11f669fb656e1fd73e29556df7ff1091ef92627f63802f6a8df8b26ed3623de8",
+    "datasetSha256": "083fd8fd1dcf5759218ddccba5ff87b4f614b5adcdcc59ca8c3fcc3eff32332b"
+  }
+}

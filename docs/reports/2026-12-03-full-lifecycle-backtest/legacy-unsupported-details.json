@@ -1,0 +1,59 @@
+[
+  {
+    "hold": 90,
+    "sl": -25,
+    "unsupported": 1,
+    "missing": [
+      {
+        "mint": "2Z6Qbn5HnTJzQG5DpdVCF61Md3q8djp7eigvmN6oHpZq",
+        "symbol": "Omni",
+        "actualReason": "EMERGENCY_LP_REMOVE",
+        "actualHold": 24,
+        "lastTimelineSec": 24,
+        "shadowMatched": false,
+        "activeShadow": false
+      }
+    ]
+  },
+  {
+    "hold": 180,
+    "sl": -20,
+    "unsupported": 1,
+    "missing": [
+      {
+        "mint": "9kSwMcAL1PouDuSk2htv9TxiJAd3CTaohin28DGjbonk",
+        "symbol": "NATOC",
+        "actualReason": "POOL_AGE_CAP_100S",
+        "actualHold": 56,
+        "lastTimelineSec": 137,
+        "shadowMatched": true,
+        "activeShadow": false
+      }
+    ]
+  },
+  {
+    "hold": 600,
+    "sl": -25,
+    "unsupported": 2,
+    "missing": [
+      {
+        "mint": "9kSwMcAL1PouDuSk2htv9TxiJAd3CTaohin28DGjbonk",
+        "symbol": "NATOC",
+        "actualReason": "POOL_AGE_CAP_100S",
+        "actualHold": 56,
+        "lastTimelineSec": 137,
+        "shadowMatched": true,
+        "activeShadow": false
+      },
+      {
+        "mint": "2Z6Qbn5HnTJzQG5DpdVCF61Md3q8djp7eigvmN6oHpZq",
+        "symbol": "Omni",
+        "actualReason": "EMERGENCY_LP_REMOVE",
+        "actualHold": 24,
+        "lastTimelineSec": 24,
+        "shadowMatched": false,
+        "activeShadow": false
+      }
+    ]
+  }
+]

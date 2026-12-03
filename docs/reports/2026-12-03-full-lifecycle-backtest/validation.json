@@ -1,0 +1,24 @@
+{
+  "unitTestsPassed": 9,
+  "prefixInvarianceDecisions": 107,
+  "futureEntriesRemoved": 46,
+  "walkForwardNoFutureInput": true,
+  "primaryComparableEntries": 183,
+  "unsupportedPrimary": 0,
+  "sourceSha256": {
+    "scripts/research-flash-full-timeline.mjs": "cd8f63c2459ba6196bc364264a1eee3a9b3b980576b1847d7e7af337d8b6c8dc",
+    "scripts/research-flash-exit-core.mjs": "11f669fb656e1fd73e29556df7ff1091ef92627f63802f6a8df8b26ed3623de8",
+    "scripts/research-flash-full-backtest.mjs": "ab6ff0014be3c4e974060ba401ee1d5c156da73ed62547ad10760eac94ae76e0",
+    "scripts/test-research-flash-full-backtest.mjs": "758926afc9974c3225422823aa0cf82842d07679be876fb5658aa8f5e9f2a123",
+    "scripts/flash-adaptive-guards.mjs": "b8384272e74c96fced75ea5daa2b0fc6e5d6140a90132af9ab76b5a0bddfc1e8",
+    "scripts/flash-metadata.mjs": "726db9056789d05c8959fda5ab5f90e1f4db07a66be40641e0525501fb947486",
+    "data/research/2026-12-03-full-lifecycle-backtest/snapshot.json": "516378f2ac2cbf85925538c520a074a8ea10f45dd858573d4c3334552e76e57c",
+    "data/research/2026-12-03-full-lifecycle-backtest/dataset.json": "083fd8fd1dcf5759218ddccba5ff87b4f614b5adcdcc59ca8c3fcc3eff32332b"
+  },
+  "reportSha256": {
+    "backtest.json": "d3c1cf6b5196724ea3c2552c613c5860d99e4c2c91cede9621f813a53c2019b2",
+    "per-trade.csv": "53b2d8ee10938d75f6443d703e66baeb4d13851ef6825b0aa828cfc23e2d7372",
+    "recommended-policy.json": "835ba02760ce14bdd6f3932ab8b0d0217dfd9df618b2c8369b726691ac0b631f",
+    "README.md": "6cbdfd0923e7438cebe951b07413396f37f1b064a7f2893b43d69adb291041e0"
+  }
+}

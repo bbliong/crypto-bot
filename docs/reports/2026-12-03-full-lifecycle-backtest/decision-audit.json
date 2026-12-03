@@ -1,0 +1,2042 @@
+[
+  {
+    "entryTime": 1795832418459,
+    "fitCount": 12,
+    "latestInputMs": 1795827999422,
+    "params": {
+      "tp": 30,
+      "h": 60,
+      "sl": -10,
+      "tr": 20,
+      "dist": 8,
+      "cap": 100
+    },
+    "trainingNetUsd": -4.08862408764743,
+    "observedFastRugs": 10
+  },
+  {
+    "entryTime": 1795833241477,
+    "fitCount": 12,
+    "latestInputMs": 1795832898000,
+    "params": {
+      "tp": 45,
+      "h": 90,
+      "sl": -10,
+      "tr": 20,
+      "dist": 8,
+      "cap": 130
+    },
+    "trainingNetUsd": -3.9776728375795525,
+    "observedFastRugs": 9
+  },
+  {
+    "entryTime": 1795833974729,
+    "fitCount": 12,
+    "latestInputMs": 1795833335000,
+    "params": {
+      "tp": 120,
+      "h": 90,
+      "sl": -10,
+      "tr": 20,
+      "dist": 8,
+      "cap": 130
+    },
+    "trainingNetUsd": -3.0069571491151645,
+    "observedFastRugs": 8
+  },
+  {
+    "entryTime": 1795835683460,
+    "fitCount": 12,
+    "latestInputMs": 1795834478194,
+    "params": {
+      "tp": 120,
+      "h": 90,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": -2.09314751900485,
+    "observedFastRugs": 6
+  },
+  {
+    "entryTime": 1795839103109,
+    "fitCount": 12,
+    "latestInputMs": 1795835773460,
+    "params": {
+      "tp": 120,
+      "h": 90,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": -1.4478108115165043,
+    "observedFastRugs": 5
+  },
+  {
+    "entryTime": 1795898789435,
+    "fitCount": 12,
+    "latestInputMs": 1795839193109,
+    "params": {
+      "tp": 120,
+      "h": 90,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": -0.841122365100614,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1795901132530,
+    "fitCount": 12,
+    "latestInputMs": 1795898879435,
+    "params": {
+      "tp": 120,
+      "h": 120,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 160
+    },
+    "trainingNetUsd": -0.1894170755038897,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1795901665137,
+    "fitCount": 12,
+    "latestInputMs": 1795901222530,
+    "params": {
+      "tp": 120,
+      "h": 120,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 160
+    },
+    "trainingNetUsd": 0.43197227260325877,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1795905501504,
+    "fitCount": 12,
+    "latestInputMs": 1795902273000,
+    "params": {
+      "tp": 90,
+      "h": 360,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 400
+    },
+    "trainingNetUsd": 1.363677005478941,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795909588017,
+    "fitCount": 12,
+    "latestInputMs": 1795906105000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 3.1333048315824525,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1795935881176,
+    "fitCount": 12,
+    "latestInputMs": 1795910298738,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.7261272267014833,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795937583277,
+    "fitCount": 12,
+    "latestInputMs": 1795935971176,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.6037394143998553,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795941816523,
+    "fitCount": 12,
+    "latestInputMs": 1795938186000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.6884172305336977,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795946757295,
+    "fitCount": 12,
+    "latestInputMs": 1795941906523,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.539577185259432,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795948025771,
+    "fitCount": 12,
+    "latestInputMs": 1795946847295,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.3507018297371105,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795949289274,
+    "fitCount": 12,
+    "latestInputMs": 1795948115771,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.2404963674845724,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795953851651,
+    "fitCount": 12,
+    "latestInputMs": 1795949379274,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.1512535903327055,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795955309124,
+    "fitCount": 12,
+    "latestInputMs": 1795953941651,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.434370316542853,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795955421010,
+    "fitCount": 12,
+    "latestInputMs": 1795955399124,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.3938306381740437,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795957776940,
+    "fitCount": 12,
+    "latestInputMs": 1795955511010,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.3105605089973986,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795958359414,
+    "fitCount": 12,
+    "latestInputMs": 1795957866940,
+    "params": {
+      "tp": 90,
+      "h": 360,
+      "sl": -10,
+      "tr": 20,
+      "dist": 8,
+      "cap": 400
+    },
+    "trainingNetUsd": 1.0209719638166725,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795959113733,
+    "fitCount": 12,
+    "latestInputMs": 1795958449414,
+    "params": {
+      "tp": 90,
+      "h": 360,
+      "sl": -10,
+      "tr": 20,
+      "dist": 8,
+      "cap": 400
+    },
+    "trainingNetUsd": 0.9330213958932332,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795959959521,
+    "fitCount": 12,
+    "latestInputMs": 1795959203733,
+    "params": {
+      "tp": 120,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.238445683373215,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1795961205478,
+    "fitCount": 12,
+    "latestInputMs": 1795960633756,
+    "params": {
+      "tp": 90,
+      "h": 180,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": 0.7654474142433497,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1795962510128,
+    "fitCount": 12,
+    "latestInputMs": 1795961295478,
+    "params": {
+      "tp": 90,
+      "h": 180,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": 0.6506903141133764,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1795965493837,
+    "fitCount": 12,
+    "latestInputMs": 1795962600128,
+    "params": {
+      "tp": 90,
+      "h": 180,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": 0.6629155876276566,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1795967676648,
+    "fitCount": 12,
+    "latestInputMs": 1795965584000,
+    "params": {
+      "tp": 90,
+      "h": 90,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": 0.3752630585366494,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1795968780787,
+    "fitCount": 12,
+    "latestInputMs": 1795967766648,
+    "params": {
+      "tp": 90,
+      "h": 90,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": 0.35679096406915506,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1795971187466,
+    "fitCount": 12,
+    "latestInputMs": 1795968870787,
+    "params": {
+      "tp": 45,
+      "h": 90,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": 0.06490375672073874,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1795975060829,
+    "fitCount": 12,
+    "latestInputMs": 1795971277466,
+    "params": {
+      "tp": 45,
+      "h": 90,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": -0.01797374248107401,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1795979469178,
+    "fitCount": 12,
+    "latestInputMs": 1795975664000,
+    "params": {
+      "tp": 45,
+      "h": 120,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 160
+    },
+    "trainingNetUsd": 0.0555799113558785,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1795986000551,
+    "fitCount": 12,
+    "latestInputMs": 1795980073000,
+    "params": {
+      "tp": 120,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.7220580700865645,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1795992728223,
+    "fitCount": 12,
+    "latestInputMs": 1795987049000,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.7835197009912958,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796007365984,
+    "fitCount": 12,
+    "latestInputMs": 1795992744883,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.2340872768686681,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796017180168,
+    "fitCount": 12,
+    "latestInputMs": 1796007455984,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.315108756404841,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796020371688,
+    "fitCount": 12,
+    "latestInputMs": 1796017270168,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -15,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.3514005450281121,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796025227697,
+    "fitCount": 12,
+    "latestInputMs": 1796020461688,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -15,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.5820905411730082,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796026477184,
+    "fitCount": 12,
+    "latestInputMs": 1796025317697,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -15,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.9043155969060201,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796037050472,
+    "fitCount": 12,
+    "latestInputMs": 1796027078000,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -15,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.0307185243585715,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796041078773,
+    "fitCount": 12,
+    "latestInputMs": 1796037140472,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -15,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.0855939604744336,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796043305640,
+    "fitCount": 12,
+    "latestInputMs": 1796041168773,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -15,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.114319098407592,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796045649444,
+    "fitCount": 12,
+    "latestInputMs": 1796043395640,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.998996365479134,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796046337958,
+    "fitCount": 12,
+    "latestInputMs": 1796045739444,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.5312643115528184,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796049450922,
+    "fitCount": 12,
+    "latestInputMs": 1796047167859,
+    "params": {
+      "tp": 60,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.12135147629694,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796050694898,
+    "fitCount": 12,
+    "latestInputMs": 1796049540922,
+    "params": {
+      "tp": 60,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.9362732707960417,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796050876831,
+    "fitCount": 12,
+    "latestInputMs": 1796050784898,
+    "params": {
+      "tp": 60,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.9954958630567368,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796052877194,
+    "fitCount": 12,
+    "latestInputMs": 1796050966831,
+    "params": {
+      "tp": 45,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.7041171001337555,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796054236127,
+    "fitCount": 12,
+    "latestInputMs": 1796052971000,
+    "params": {
+      "tp": 45,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.6664310775909573,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796054781914,
+    "fitCount": 12,
+    "latestInputMs": 1796054246754,
+    "params": {
+      "tp": 45,
+      "h": 180,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": 0.041306781508954726,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796055681114,
+    "fitCount": 12,
+    "latestInputMs": 1796055181592,
+    "params": {
+      "tp": 45,
+      "h": 180,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": 0.08133827285748055,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796057817501,
+    "fitCount": 12,
+    "latestInputMs": 1796055771114,
+    "params": {
+      "tp": 45,
+      "h": 180,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": 0.012787881003066149,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796058693968,
+    "fitCount": 12,
+    "latestInputMs": 1796057907501,
+    "params": {
+      "tp": 45,
+      "h": 180,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": -0.07104409462422508,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796058946242,
+    "fitCount": 12,
+    "latestInputMs": 1796058783968,
+    "params": {
+      "tp": 45,
+      "h": 180,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": -0.07739252369124469,
+    "observedFastRugs": 5
+  },
+  {
+    "entryTime": 1796060235076,
+    "fitCount": 12,
+    "latestInputMs": 1796059909000,
+    "params": {
+      "tp": 45,
+      "h": 180,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": 0.06328806266451693,
+    "observedFastRugs": 5
+  },
+  {
+    "entryTime": 1796061039057,
+    "fitCount": 12,
+    "latestInputMs": 1796060325076,
+    "params": {
+      "tp": 45,
+      "h": 180,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": -0.031222444789089754,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796061994849,
+    "fitCount": 12,
+    "latestInputMs": 1796061246471,
+    "params": {
+      "tp": 45,
+      "h": 180,
+      "sl": -15,
+      "tr": 0,
+      "dist": 0,
+      "cap": 220
+    },
+    "trainingNetUsd": 0.1724788680514086,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796069200350,
+    "fitCount": 12,
+    "latestInputMs": 1796062756000,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.26535068624090535,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796072076789,
+    "fitCount": 12,
+    "latestInputMs": 1796069294000,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.2089160289316533,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796073328455,
+    "fitCount": 12,
+    "latestInputMs": 1796072170000,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.4152825899454161,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796074677881,
+    "fitCount": 12,
+    "latestInputMs": 1796074239368,
+    "params": {
+      "tp": 75,
+      "h": 120,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 160
+    },
+    "trainingNetUsd": 0.17234134231528112,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796076804639,
+    "fitCount": 12,
+    "latestInputMs": 1796075550000,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.22536967413273856,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796077601131,
+    "fitCount": 12,
+    "latestInputMs": 1796076897000,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.1773019456911179,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796078010067,
+    "fitCount": 12,
+    "latestInputMs": 1796077692000,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.011158444083888691,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796081659968,
+    "fitCount": 12,
+    "latestInputMs": 1796078611000,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -10,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.5511113079431847,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796085424534,
+    "fitCount": 12,
+    "latestInputMs": 1796081749968,
+    "params": {
+      "tp": 45,
+      "h": 120,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 160
+    },
+    "trainingNetUsd": 0.2443749863267779,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796088933271,
+    "fitCount": 12,
+    "latestInputMs": 1796085514534,
+    "params": {
+      "tp": 60,
+      "h": 120,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 160
+    },
+    "trainingNetUsd": 0.9813888998063435,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796090813846,
+    "fitCount": 12,
+    "latestInputMs": 1796089023271,
+    "params": {
+      "tp": 60,
+      "h": 120,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 160
+    },
+    "trainingNetUsd": 1.0692495085895948,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796093304716,
+    "fitCount": 12,
+    "latestInputMs": 1796090903846,
+    "params": {
+      "tp": 60,
+      "h": 120,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 160
+    },
+    "trainingNetUsd": 1.074316264094122,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796094698208,
+    "fitCount": 12,
+    "latestInputMs": 1796093396000,
+    "params": {
+      "tp": 60,
+      "h": 120,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 160
+    },
+    "trainingNetUsd": 0.85751792859206,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796095773295,
+    "fitCount": 12,
+    "latestInputMs": 1796094792000,
+    "params": {
+      "tp": 60,
+      "h": 120,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 160
+    },
+    "trainingNetUsd": 0.7634069814411172,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796097371175,
+    "fitCount": 12,
+    "latestInputMs": 1796095863295,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.894734794908748,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796099056921,
+    "fitCount": 12,
+    "latestInputMs": 1796097972000,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.8641377184412447,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796100137430,
+    "fitCount": 12,
+    "latestInputMs": 1796099395387,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.6689657364757569,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796102103016,
+    "fitCount": 12,
+    "latestInputMs": 1796100738000,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.9645415496124163,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796104095551,
+    "fitCount": 12,
+    "latestInputMs": 1796102708000,
+    "params": {
+      "tp": 200,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.9685708664744952,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796105649796,
+    "fitCount": 12,
+    "latestInputMs": 1796104189000,
+    "params": {
+      "tp": 160,
+      "h": 240,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 280
+    },
+    "trainingNetUsd": 2.50925601702524,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796116955145,
+    "fitCount": 12,
+    "latestInputMs": 1796105739796,
+    "params": {
+      "tp": 160,
+      "h": 240,
+      "sl": -25,
+      "tr": 20,
+      "dist": 8,
+      "cap": 280
+    },
+    "trainingNetUsd": 2.492627629018275,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796119268821,
+    "fitCount": 12,
+    "latestInputMs": 1796117923000,
+    "params": {
+      "tp": 160,
+      "h": 240,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 280
+    },
+    "trainingNetUsd": 2.7629688478830263,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796128945807,
+    "fitCount": 12,
+    "latestInputMs": 1796119359000,
+    "params": {
+      "tp": 160,
+      "h": 240,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 280
+    },
+    "trainingNetUsd": 2.9171717659582264,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796130986697,
+    "fitCount": 12,
+    "latestInputMs": 1796129035807,
+    "params": {
+      "tp": 160,
+      "h": 240,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 280
+    },
+    "trainingNetUsd": 2.9795062840948465,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796134223708,
+    "fitCount": 12,
+    "latestInputMs": 1796130996850,
+    "params": {
+      "tp": 160,
+      "h": 240,
+      "sl": -15,
+      "tr": 30,
+      "dist": 10,
+      "cap": 280
+    },
+    "trainingNetUsd": 2.670248199316911,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796134698651,
+    "fitCount": 12,
+    "latestInputMs": 1796134313761,
+    "params": {
+      "tp": 160,
+      "h": 240,
+      "sl": -15,
+      "tr": 30,
+      "dist": 10,
+      "cap": 280
+    },
+    "trainingNetUsd": 1.9442015949405742,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796137369657,
+    "fitCount": 12,
+    "latestInputMs": 1796135303000,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -20,
+      "tr": 60,
+      "dist": 20,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.295893389662119,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796138236671,
+    "fitCount": 12,
+    "latestInputMs": 1796137933297,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -15,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 3.040533997401534,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796139093697,
+    "fitCount": 12,
+    "latestInputMs": 1796138707104,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -15,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.3093234346890825,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796139984743,
+    "fitCount": 12,
+    "latestInputMs": 1796139183800,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.102421640208539,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796142049777,
+    "fitCount": 12,
+    "latestInputMs": 1796140074817,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.6077758614822668,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796143265882,
+    "fitCount": 12,
+    "latestInputMs": 1796142139784,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.4412782779733078,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796145412568,
+    "fitCount": 12,
+    "latestInputMs": 1796143355976,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.5166557094587083,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796147313334,
+    "fitCount": 12,
+    "latestInputMs": 1796145962649,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.4335033988033983,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796148204968,
+    "fitCount": 12,
+    "latestInputMs": 1796147403394,
+    "params": {
+      "tp": 60,
+      "h": 90,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": 1.699035899828386,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796149398377,
+    "fitCount": 12,
+    "latestInputMs": 1796148294968,
+    "params": {
+      "tp": 60,
+      "h": 90,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": 1.656269044746388,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796151206390,
+    "fitCount": 12,
+    "latestInputMs": 1796149488434,
+    "params": {
+      "tp": 60,
+      "h": 90,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": 1.3325664142929683,
+    "observedFastRugs": 0
+  },
+  {
+    "entryTime": 1796155056208,
+    "fitCount": 12,
+    "latestInputMs": 1796151399005,
+    "params": {
+      "tp": 60,
+      "h": 90,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": 0.5115809623082361,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796155498464,
+    "fitCount": 12,
+    "latestInputMs": 1796155090462,
+    "params": {
+      "tp": 60,
+      "h": 90,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": -0.20505106337726975,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796156765665,
+    "fitCount": 12,
+    "latestInputMs": 1796156099000,
+    "params": {
+      "tp": 60,
+      "h": 90,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": 0.0005272402107318053,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796157976849,
+    "fitCount": 12,
+    "latestInputMs": 1796157366000,
+    "params": {
+      "tp": 60,
+      "h": 90,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": 0.03713039001100299,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796159824880,
+    "fitCount": 12,
+    "latestInputMs": 1796158712996,
+    "params": {
+      "tp": 60,
+      "h": 90,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": -0.4487076480994773,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796160635176,
+    "fitCount": 12,
+    "latestInputMs": 1796160425000,
+    "params": {
+      "tp": 60,
+      "h": 90,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": -0.4250876741912578,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796163017548,
+    "fitCount": 12,
+    "latestInputMs": 1796161723000,
+    "params": {
+      "tp": 45,
+      "h": 90,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 130
+    },
+    "trainingNetUsd": -0.45396868835450144,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796163989608,
+    "fitCount": 12,
+    "latestInputMs": 1796163113000,
+    "params": {
+      "tp": 75,
+      "h": 90,
+      "sl": -20,
+      "tr": 30,
+      "dist": 10,
+      "cap": 130
+    },
+    "trainingNetUsd": -0.3900497176175186,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796165482968,
+    "fitCount": 12,
+    "latestInputMs": 1796164079653,
+    "params": {
+      "tp": 75,
+      "h": 90,
+      "sl": -15,
+      "tr": 30,
+      "dist": 10,
+      "cap": 130
+    },
+    "trainingNetUsd": -0.26222406938022386,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796166016708,
+    "fitCount": 12,
+    "latestInputMs": 1796165573002,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.5386104599432766,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796167891239,
+    "fitCount": 12,
+    "latestInputMs": 1796167134000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.52413619292994,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796169097196,
+    "fitCount": 12,
+    "latestInputMs": 1796167981367,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.3607398252485554,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796171785119,
+    "fitCount": 12,
+    "latestInputMs": 1796169195598,
+    "params": {
+      "tp": 75,
+      "h": 120,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 160
+    },
+    "trainingNetUsd": 0.5095064218612338,
+    "observedFastRugs": 2
+  },
+  {
+    "entryTime": 1796173952792,
+    "fitCount": 12,
+    "latestInputMs": 1796172387000,
+    "params": {
+      "tp": 75,
+      "h": 120,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 160
+    },
+    "trainingNetUsd": 1.3826997868312079,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796176845174,
+    "fitCount": 12,
+    "latestInputMs": 1796174043000,
+    "params": {
+      "tp": 75,
+      "h": 120,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 160
+    },
+    "trainingNetUsd": 1.3858373245165774,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796178142997,
+    "fitCount": 12,
+    "latestInputMs": 1796177446000,
+    "params": {
+      "tp": 75,
+      "h": 120,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 160
+    },
+    "trainingNetUsd": 1.4110442304217423,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796180033262,
+    "fitCount": 12,
+    "latestInputMs": 1796178743000,
+    "params": {
+      "tp": 75,
+      "h": 120,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 160
+    },
+    "trainingNetUsd": 1.4914758364552039,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796181506890,
+    "fitCount": 12,
+    "latestInputMs": 1796180634000,
+    "params": {
+      "tp": 60,
+      "h": 180,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 220
+    },
+    "trainingNetUsd": 1.3857235935846832,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796184030917,
+    "fitCount": 12,
+    "latestInputMs": 1796182108000,
+    "params": {
+      "tp": 60,
+      "h": 360,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 400
+    },
+    "trainingNetUsd": 1.4707415521456428,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796187632563,
+    "fitCount": 12,
+    "latestInputMs": 1796184121000,
+    "params": {
+      "tp": 60,
+      "h": 360,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 400
+    },
+    "trainingNetUsd": 1.643963207880946,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796202494644,
+    "fitCount": 12,
+    "latestInputMs": 1796188948000,
+    "params": {
+      "tp": 120,
+      "h": 360,
+      "sl": -10,
+      "tr": 30,
+      "dist": 10,
+      "cap": 400
+    },
+    "trainingNetUsd": 2.3020269707744503,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796215998002,
+    "fitCount": 12,
+    "latestInputMs": 1796202584650,
+    "params": {
+      "tp": 120,
+      "h": 360,
+      "sl": -10,
+      "tr": 30,
+      "dist": 10,
+      "cap": 400
+    },
+    "trainingNetUsd": 2.3773179292288984,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796216668966,
+    "fitCount": 12,
+    "latestInputMs": 1796216096000,
+    "params": {
+      "tp": 120,
+      "h": 360,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 400
+    },
+    "trainingNetUsd": 2.501409490353236,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796218397656,
+    "fitCount": 12,
+    "latestInputMs": 1796217571000,
+    "params": {
+      "tp": 120,
+      "h": 360,
+      "sl": -15,
+      "tr": 45,
+      "dist": 15,
+      "cap": 400
+    },
+    "trainingNetUsd": 1.7769300645436097,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796219454110,
+    "fitCount": 12,
+    "latestInputMs": 1796218487727,
+    "params": {
+      "tp": 120,
+      "h": 600,
+      "sl": -15,
+      "tr": 60,
+      "dist": 20,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.641460214660814,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796221306206,
+    "fitCount": 12,
+    "latestInputMs": 1796219544126,
+    "params": {
+      "tp": 120,
+      "h": 600,
+      "sl": -15,
+      "tr": 60,
+      "dist": 20,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.453246161552731,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796221882277,
+    "fitCount": 12,
+    "latestInputMs": 1796221396296,
+    "params": {
+      "tp": 120,
+      "h": 600,
+      "sl": -15,
+      "tr": 60,
+      "dist": 20,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.393572890092444,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796223133836,
+    "fitCount": 12,
+    "latestInputMs": 1796221975000,
+    "params": {
+      "tp": 120,
+      "h": 240,
+      "sl": -25,
+      "tr": 30,
+      "dist": 10,
+      "cap": 280
+    },
+    "trainingNetUsd": 1.2154212840874148,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796225653476,
+    "fitCount": 12,
+    "latestInputMs": 1796223743000,
+    "params": {
+      "tp": 120,
+      "h": 360,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 400
+    },
+    "trainingNetUsd": 1.405157136933751,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796226828140,
+    "fitCount": 12,
+    "latestInputMs": 1796225752000,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.1256589728549213,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796227781717,
+    "fitCount": 12,
+    "latestInputMs": 1796227121821,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.6163560401669201,
+    "observedFastRugs": 1
+  },
+  {
+    "entryTime": 1796228680103,
+    "fitCount": 12,
+    "latestInputMs": 1796228047838,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.17306385199281948,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796230128774,
+    "fitCount": 12,
+    "latestInputMs": 1796229406000,
+    "params": {
+      "tp": 160,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": -0.3358634504700156,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796232621338,
+    "fitCount": 12,
+    "latestInputMs": 1796231073000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.40484467654438816,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796246697440,
+    "fitCount": 12,
+    "latestInputMs": 1796232718000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 0.3153253810344958,
+    "observedFastRugs": 5
+  },
+  {
+    "entryTime": 1796248333707,
+    "fitCount": 12,
+    "latestInputMs": 1796247455000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.1077441023845958,
+    "observedFastRugs": 6
+  },
+  {
+    "entryTime": 1796250882954,
+    "fitCount": 12,
+    "latestInputMs": 1796248424000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -20,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.4689693702861593,
+    "observedFastRugs": 6
+  },
+  {
+    "entryTime": 1796253346765,
+    "fitCount": 12,
+    "latestInputMs": 1796250975000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.4871716109120279,
+    "observedFastRugs": 6
+  },
+  {
+    "entryTime": 1796257560714,
+    "fitCount": 12,
+    "latestInputMs": 1796253437000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.18136875767044,
+    "observedFastRugs": 5
+  },
+  {
+    "entryTime": 1796258078986,
+    "fitCount": 12,
+    "latestInputMs": 1796257923000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.253913170254377,
+    "observedFastRugs": 4
+  },
+  {
+    "entryTime": 1796259072725,
+    "fitCount": 12,
+    "latestInputMs": 1796258380000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.522298462682791,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796260254635,
+    "fitCount": 12,
+    "latestInputMs": 1796259674000,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 2.4543063012684256,
+    "observedFastRugs": 3
+  },
+  {
+    "entryTime": 1796260623433,
+    "fitCount": 12,
+    "latestInputMs": 1796260288177,
+    "params": {
+      "tp": 300,
+      "h": 600,
+      "sl": -25,
+      "tr": 0,
+      "dist": 0,
+      "cap": 640
+    },
+    "trainingNetUsd": 1.6954262083635943,
+    "observedFastRugs": 4
+  }
+]

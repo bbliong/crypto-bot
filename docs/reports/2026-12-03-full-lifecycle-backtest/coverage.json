@@ -1,0 +1,33 @@
+{
+  "asOfMs": 1796261098093,
+  "trades": 346,
+  "mintCount": 346,
+  "range": [
+    1795720340712,
+    1796260623433
+  ],
+  "mismatch": 10,
+  "badPrice": 0,
+  "complete": 54,
+  "comparable": 183,
+  "comparableComplete": 52,
+  "shadowMatched": 194,
+  "firstSymbol": 203,
+  "coverage": {
+    "60": 233,
+    "90": 222,
+    "180": 208,
+    "300": 178,
+    "600": 116,
+    "900": 62,
+    "1800": 57
+  },
+  "stopLoss": {
+    "count": 43,
+    "observedAfterExit": 40,
+    "recoveredZero": 32,
+    "recovered60": 14
+  },
+  "wsSignals": 39897,
+  "quotePoints": 30647
+}

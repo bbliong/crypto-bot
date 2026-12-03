@@ -1,0 +1,174 @@
+{
+  "latest12": [
+    {
+      "mint": "9kSwMcAL1PouDuSk2htv9TxiJAd3CTaohin28DGjbonk",
+      "entryTime": 1796232621338
+    },
+    {
+      "mint": "4P8sQxq9a4Chd165VdTN1U7A5Xo9nL1YQpBctkBY9CLU",
+      "entryTime": 1796246697440
+    },
+    {
+      "mint": "ENDZYff7XkR8CZ33FwR5cox4yFdn4QscdFYNzVdPXhmQ",
+      "entryTime": 1796246854975
+    },
+    {
+      "mint": "kV1hHeyripzwDyok2daMNi6ixGy88DE7K7uzABzahge",
+      "entryTime": 1796248333707
+    },
+    {
+      "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+      "entryTime": 1796250882954
+    },
+    {
+      "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+      "entryTime": 1796253346765
+    },
+    {
+      "mint": "2Z6Qbn5HnTJzQG5DpdVCF61Md3q8djp7eigvmN6oHpZq",
+      "entryTime": 1796257560714
+    },
+    {
+      "mint": "2HhAjHfHP92VJWgt9y6czu8dSQywEFCXv4Ef3j7m48tb",
+      "entryTime": 1796257642691
+    },
+    {
+      "mint": "HrqqiNLkKzvtkqz8nevDSneeCQQcY1Fppa9oQpXcJcfM",
+      "entryTime": 1796258078986
+    },
+    {
+      "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+      "entryTime": 1796259072725
+    },
+    {
+      "mint": "5H98MJ8eWyhGi3BmWTXYsB1o5tY4LSTkPWBU8ZJ4wwXG",
+      "entryTime": 1796260254635
+    },
+    {
+      "mint": "5hqnBoTqWZd9PEmQqjBBTHZHxeEAqSpmfiyjudRMiy1J",
+      "entryTime": 1796260623433
+    }
+  ],
+  "output": [
+    {
+      "hold": 90,
+      "sl": -20,
+      "valid": true,
+      "unsupported": 0,
+      "count": 12,
+      "sumPct": 67.6
+    },
+    {
+      "hold": 90,
+      "sl": -25,
+      "valid": false,
+      "unsupported": 1,
+      "count": 11,
+      "sumPct": 122.6
+    },
+    {
+      "hold": 90,
+      "sl": -40,
+      "valid": false,
+      "unsupported": 1,
+      "count": 11,
+      "sumPct": 122.6
+    },
+    {
+      "hold": 180,
+      "sl": -20,
+      "valid": false,
+      "unsupported": 1,
+      "count": 11,
+      "sumPct": 80.8
+    },
+    {
+      "hold": 180,
+      "sl": -25,
+      "valid": false,
+      "unsupported": 2,
+      "count": 10,
+      "sumPct": 135.8
+    },
+    {
+      "hold": 180,
+      "sl": -40,
+      "valid": false,
+      "unsupported": 2,
+      "count": 10,
+      "sumPct": 135.8
+    },
+    {
+      "hold": 300,
+      "sl": -20,
+      "valid": false,
+      "unsupported": 1,
+      "count": 11,
+      "sumPct": 87.8
+    },
+    {
+      "hold": 300,
+      "sl": -25,
+      "valid": false,
+      "unsupported": 2,
+      "count": 10,
+      "sumPct": 137.8
+    },
+    {
+      "hold": 300,
+      "sl": -40,
+      "valid": false,
+      "unsupported": 2,
+      "count": 10,
+      "sumPct": 99.1
+    },
+    {
+      "hold": 450,
+      "sl": -20,
+      "valid": false,
+      "unsupported": 1,
+      "count": 11,
+      "sumPct": 191.2
+    },
+    {
+      "hold": 450,
+      "sl": -25,
+      "valid": false,
+      "unsupported": 2,
+      "count": 10,
+      "sumPct": 241.2
+    },
+    {
+      "hold": 450,
+      "sl": -40,
+      "valid": false,
+      "unsupported": 2,
+      "count": 10,
+      "sumPct": 202.5
+    },
+    {
+      "hold": 600,
+      "sl": -20,
+      "valid": false,
+      "unsupported": 1,
+      "count": 11,
+      "sumPct": 115.7
+    },
+    {
+      "hold": 600,
+      "sl": -25,
+      "valid": false,
+      "unsupported": 2,
+      "count": 10,
+      "sumPct": 165.7
+    },
+    {
+      "hold": 600,
+      "sl": -40,
+      "valid": false,
+      "unsupported": 2,
+      "count": 10,
+      "sumPct": 126.9
+    }
+  ]
+}
