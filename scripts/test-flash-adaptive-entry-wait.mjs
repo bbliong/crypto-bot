@@ -82,3 +82,17 @@ test('revalidation enforces current gates, cap, policy, browser and tracker avai
     { tracker: undefined }, { poolAgeSeconds: 121 }, { maxPoolAgeSeconds: 20 },
   ]) assert.ok(adaptiveEntryBlockReason({ ...valid(), ...patch }));
 });
+
+test('age rejection records the applicable limit and the stage that failed', async () => {
+  assert.equal(adaptiveEntryBlockReason({ ...valid(), poolAgeSeconds: 119, maxPoolAgeSeconds: 100 }), 'ADAPTIVE_POOL_AGE_CAP');
+  assert.equal(adaptiveEntryBlockReason({ ...valid(), poolAgeSeconds: 121, maxPoolAgeSeconds: 130 }), 'WS_GATE_AGE_LIMIT');
+  assert.equal(adaptiveEntryBlockReason({ ...valid(), poolAgeSeconds: 120, maxPoolAgeSeconds: 130 }), undefined);
+  const early = scenario({ check: () => 'ADAPTIVE_POOL_AGE_CAP' });
+  await early.run();
+  assert.equal(early.audit.cancelledFromPhase, 'WAITING');
+  assert.equal(early.audit.waitCompletedAtMs, undefined);
+  const late = scenario({ revalidate: async () => 'ADAPTIVE_POOL_AGE_CAP' });
+  await late.run();
+  assert.equal(late.audit.cancelledFromPhase, 'RECHECKING');
+  assert.equal(late.audit.waitCompletedAtMs - late.audit.rulesPassedAtMs, 10_000);
+});

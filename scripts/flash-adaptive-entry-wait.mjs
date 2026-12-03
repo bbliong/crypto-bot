@@ -10,7 +10,11 @@ export async function runAdaptiveEntryWait({ audit, check, revalidate, enter, re
     if (reason) audit.reason = reason;
     record({ ...audit, recordedAtMs: now() });
   };
-  const cancel = reason => { emit('CANCELLED', reason); return audit; };
+  const cancel = reason => {
+    if (audit.phase !== 'CANCELLED') audit.cancelledFromPhase = audit.phase;
+    emit('CANCELLED', reason);
+    return audit;
+  };
   try {
     audit.waitStartedAtMs = now();
     emit('WAITING');
@@ -38,6 +42,13 @@ export async function runAdaptiveEntryWait({ audit, check, revalidate, enter, re
   return audit;
 }
 
+export function poolEntryAgeBlockReason({ poolAgeSeconds, gateSeconds, maxPoolAgeSeconds }) {
+  if (!Number.isFinite(poolAgeSeconds)) return 'POOL_AGE_UNAVAILABLE';
+  if (maxPoolAgeSeconds <= gateSeconds && poolAgeSeconds >= maxPoolAgeSeconds) return 'ADAPTIVE_POOL_AGE_CAP';
+  if (poolAgeSeconds > gateSeconds) return 'WS_GATE_AGE_LIMIT';
+  if (poolAgeSeconds >= maxPoolAgeSeconds) return 'ADAPTIVE_POOL_AGE_CAP';
+}
+
 export function adaptiveEntryBlockReason({ running, enabled, eligible, browserReady,
   tracker, poolAgeSeconds, gateSeconds, maxPoolAgeSeconds }) {
   if (!running) return 'RUNNER_STOPPED';
@@ -48,5 +59,5 @@ export function adaptiveEntryBlockReason({ running, enabled, eligible, browserRe
   if (tracker.removed || (!tracker.isPumpSwap && tracker.currentLpPct < 10)) return 'POOL_REMOVED_DURING_WAIT';
   const minLp = tracker.isPumpSwap ? 1 : 55;
   if (tracker.initLpPct <= minLp || (!tracker.isPumpSwap && tracker.currentLpPct <= minLp && tracker.addBuySol < 20)) return 'LOW_LP_RATIO_TRAP';
-  if (!Number.isFinite(poolAgeSeconds) || poolAgeSeconds > gateSeconds || poolAgeSeconds >= maxPoolAgeSeconds) return 'POOL_TOO_OLD_AFTER_WAIT';
+  return poolEntryAgeBlockReason({ poolAgeSeconds, gateSeconds, maxPoolAgeSeconds });
 }

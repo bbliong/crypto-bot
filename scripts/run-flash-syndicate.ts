@@ -12,7 +12,7 @@ import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-audit.mjs';
 import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
 import { AdaptiveGuardStore, assignEntryGuard, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
-import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason } from './flash-adaptive-entry-wait.mjs';
+import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason, poolEntryAgeBlockReason } from './flash-adaptive-entry-wait.mjs';
 import { DUMP_RECOVERY_EXIT, dumpRecoveryForEntry } from './flash-dump-recovery.mjs';
 import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
 import { createPumpSwapReader, FlashPumpSwapPaper, PAPER_STRESS_PROCEEDS_MULTIPLIER } from './flash-pumpswap-paper.mjs';
@@ -66,7 +66,9 @@ interface AdaptiveEntryWaitAudit {
   rulesPassedAtMs: number;
   delayMs: number;
   phase?: string;
+  cancelledFromPhase?: string;
   reason?: string;
+  ageAtRejection?: { originAtMs?: number; observedAgeSeconds: number | null; gateSeconds: number; maxPoolAgeSeconds: number };
   waitStartedAtMs?: number;
   waitCompletedAtMs?: number;
   recheckedAtMs?: number;
@@ -3264,16 +3266,24 @@ export class FlashSyndicateRunner {
   private adaptiveWaitBlockReason(audit: AdaptiveEntryWaitAudit, poolMode: 'MODE_A' | 'MODE_B', classification: string): string | undefined {
     if (audit.phase === 'CANCELLED') return audit.reason || 'CANCELLED';
     const tracker = this.wsPoolTrackers.get(audit.mint);
+    const originAtMs = tracker?.poolCreatedAtMs;
+    const poolAgeSeconds = originAtMs ? (Date.now() - originAtMs) / 1000 : NaN;
+    const gateSeconds = Math.max(35, Math.min(180, Number(this.adaptivePolicy.wsGateMaxPoolAgeSeconds) || 35));
+    const maxPoolAgeSeconds = this.adaptivePolicy.maxPoolAgeSeconds;
     const reason = adaptiveEntryBlockReason({
       running: this.isRunning,
       enabled: this.settings.enabled,
       eligible: this.isLane5Eligible(poolMode, classification.includes('NO-DEV-STALE')),
       browserReady: Boolean(this.page && !this.page.isClosed()),
       tracker,
-      poolAgeSeconds: tracker ? (Date.now() - tracker.poolCreatedAtMs) / 1000 : NaN,
-      gateSeconds: Math.max(35, Math.min(180, Number(this.adaptivePolicy.wsGateMaxPoolAgeSeconds) || 35)),
-      maxPoolAgeSeconds: this.adaptivePolicy.maxPoolAgeSeconds,
+      poolAgeSeconds,
+      gateSeconds,
+      maxPoolAgeSeconds,
     });
+    if (reason && reason === poolEntryAgeBlockReason({ poolAgeSeconds, gateSeconds, maxPoolAgeSeconds })) {
+      audit.ageAtRejection = { originAtMs,
+        observedAgeSeconds: Number.isFinite(poolAgeSeconds) ? poolAgeSeconds : null, gateSeconds, maxPoolAgeSeconds };
+    }
     if (reason) return reason;
     if (this.lanes.lane5.openPosition?.isRealBuy) return 'LANE_REAL_BUSY';
     for (const event of this.shadowActorEntries.values()) {
@@ -3285,7 +3295,11 @@ export class FlashSyndicateRunner {
   private recordAdaptiveEntryWait(audit: AdaptiveEntryWaitAudit): void {
     appendFileSync(join(this.dataDir, 'adaptive-entry-waits.jsonl'), JSON.stringify(audit) + '\n', 'utf8');
     if (['WAITING', 'ENTERED', 'CANCELLED'].includes(audit.phase || '')) {
-      this.logActivity(`⏳ [ADAPTIVE ENTRY WAIT ${audit.phase}] ${audit.symbol} (${audit.mint.slice(0, 8)}) | sinyal=${new Date(audit.rulesPassedAtMs).toISOString()} | tunda=${audit.delayMs / 1000}s${audit.signalToEntryMs !== undefined ? ` | sinyal→entry=${(audit.signalToEntryMs / 1000).toFixed(3)}s` : ''}${audit.reason ? ` | ${audit.reason}` : ''}`, 'lane5');
+      const age = audit.ageAtRejection;
+      const rejectedAt = audit.phase === 'CANCELLED' && audit.cancelledFromPhase
+        ? ` | tahap=${audit.cancelledFromPhase} (+${(((audit.recordedAtMs ?? Date.now()) - audit.rulesPassedAtMs) / 1000).toFixed(3)}s sejak sinyal)` : '';
+      const limits = age ? ` | umur=${age.observedAgeSeconds?.toFixed(1) ?? '?'}s · gate=${age.gateSeconds}s · cap=${age.maxPoolAgeSeconds}s` : '';
+      this.logActivity(`⏳ [ADAPTIVE ENTRY WAIT ${audit.phase}] ${audit.symbol} (${audit.mint.slice(0, 8)}) | sinyal=${new Date(audit.rulesPassedAtMs).toISOString()} | tunda=${audit.delayMs / 1000}s${audit.signalToEntryMs !== undefined ? ` | sinyal→entry=${(audit.signalToEntryMs / 1000).toFixed(3)}s` : ''}${audit.reason ? ` | ${audit.reason}` : ''}${rejectedAt}${limits}`, 'lane5');
     }
     this.persistMultiLaneState();
   }
