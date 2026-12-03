@@ -11,9 +11,10 @@ import { scanEmptyTokenAccounts, reclaimRentForMint, burnAndCloseTokenAccount } 
 import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-audit.mjs';
 import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
-import { AdaptiveGuardStore, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
+import { AdaptiveGuardStore, assignEntryGuard, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason } from './flash-adaptive-entry-wait.mjs';
 import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
+import { createPumpSwapReader, FlashPumpSwapPaper, PAPER_STRESS_PROCEEDS_MULTIPLIER } from './flash-pumpswap-paper.mjs';
 import { SHADOW_AMM_POLL_MS, POST_EXIT_SHADOW, shouldStartPostExitShadow, shadowRotationMatches, shadowEntryFromTransaction, appendShadowPrice, shadowPriceHistory, saveShadowCheckpoint, loadShadowCheckpoint } from './flash-shadow-lifecycle.mjs';
 
 export interface FlashLaneDefinition {
@@ -76,6 +77,7 @@ interface AdaptiveEntryWaitAudit {
   quoteAttempts?: number;
   lastQuoteRoute?: ReturnType<typeof describeSwapRoute>;
   lastQuotePriceUsd?: number | null;
+  routeAuditVersion?: number;
   enteredAtMs?: number;
   signalToEntryMs?: number;
   recordedAtMs?: number;
@@ -567,6 +569,7 @@ export class FlashSyndicateRunner {
   private shadowRejectedWatches = new Map<string, ShadowRejectedWatch>();
   private shadowActorEntries = new Map<string, any>();
   private pendingAdaptiveEntries = new Map<string, AdaptiveEntryWaitAudit>();
+  private pumpSwapPaper?: FlashPumpSwapPaper;
   private lastShadowCheckpointAt = 0;
   private shadowActorCache = new Map<string, MonitoredSyndicateWallet>();
   private shadowActorCacheAt = 0;
@@ -780,6 +783,15 @@ export class FlashSyndicateRunner {
     this.logActivity(`Target Dev: ${this.settings.targetDevWallet}`);
     this.logActivity(`Mode: ${this.settings.dryRun ? '🧪 DRY-RUN (Semua 3 Lane Paralel Simulasi AMM)' : `⚡ REAL AUTO-BUY (On-Chain di ${this.settings.activeRealLane.toUpperCase()})`} | Modal: $${stakeUsd.toFixed(2)} USD/entry`);
     this.logActivity(`⏳ [ADAPTIVE ENTRY WAIT ACTIVE] Lane 5: tunggu ${ADAPTIVE_ENTRY_WAIT_MS / 1000}s sejak rules lolos, cek ulang dan quote baru sebelum entry. Audit: adaptive-entry-waits.jsonl`, 'lane5');
+    this.pumpSwapPaper = new FlashPumpSwapPaper({
+      read: createPumpSwapReader(getSolanaRpcUrl(), DEFAULT_SWAP_WALLET),
+      record: event => this.recordAdaptivePaper(event),
+      policy: () => this.adaptivePolicy,
+      solUsd: () => this.solPriceUsd > 0 ? this.solPriceUsd : 140,
+    });
+    if (this.settings.dryRun) {
+      this.logActivity('📊 [ADAPTIVE PAPER COMPARISON ACTIVE] GMGN vs quote PumpSwap via RPC. Audit: adaptive-paper-comparison.jsonl', 'lane5');
+    }
 
     if (this.guardStore.config.enabled) {
       this.logActivity(`🛡️ [ADAPTIVE GUARDS ACTIVE] Simbol pertama ${this.guardStore.config.firstSymbolSeconds}s · Setelah rugpull ${this.guardStore.config.postRugSeconds}s · ${Object.keys(this.guardStore.state.seenSymbols).length} simbol tersimpan · Pemicu tertunda: ${this.guardStore.state.pendingPostRug?.mint || 'tidak ada'}`, 'lane5');
@@ -1110,6 +1122,9 @@ export class FlashSyndicateRunner {
               if (isDevCreator || isBundlerTag) {
                 const usd = Number(act.au || act.u || 0);
                 const price = Number(act.p || 0);
+                if (mint && (isDevCreator || usd >= Number(this.adaptivePolicy.zeroLagMinBundlerDumpUsd ?? 1000))) {
+                  this.pumpSwapPaper?.emergency(mint, 'ZERO_LAG_DEV_DUMP');
+                }
                 const minBundlerUsdForLane = (laneId: string): number => {
                   if (laneId === 'lane3') return 50;
                   if (laneId === 'lane5') return Number(this.adaptivePolicy.zeroLagMinBundlerDumpUsd ?? 1000);
@@ -1862,6 +1877,7 @@ export class FlashSyndicateRunner {
         removed: false,
       };
       this.wsPoolTrackers.set(mint, tracker);
+      if (this.settings.dryRun) this.pumpSwapPaper?.track(tracker);
       await this.ensureTokenSubscribed(mint);
 
       // 5. WebSocket Confirm-Before-Buy Gate + Dev Wallet Security Check
@@ -1921,6 +1937,7 @@ export class FlashSyndicateRunner {
         }
         await this.executeParallelEntry(mint, resolvedSymbol, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, resolvedName, poolCreatedAtMs, poolMode, normalTargets, rulesPassedAtMs);
       } finally {
+        this.pumpSwapPaper?.untrack(mint);
         this.wsPoolTrackers.delete(mint);
       }
     } catch (err: any) {
@@ -1933,6 +1950,7 @@ export class FlashSyndicateRunner {
   private triggerEmergencyLpRemove(mint: string, sourceLabel: string): void {
     const tracker = this.wsPoolTrackers.get(mint);
     if (tracker) tracker.removed = true;
+    this.pumpSwapPaper?.emergency(mint, 'EMERGENCY_LP_REMOVE');
 
     const shadow = this.shadowRejectedWatches.get(mint);
     if (shadow) {
@@ -3202,6 +3220,7 @@ export class FlashSyndicateRunner {
       removed: false,
     };
     this.wsPoolTrackers.set(mint, tracker);
+    if (this.settings.dryRun) this.pumpSwapPaper?.track(tracker);
     await this.ensureTokenSubscribed(mint);
 
     try {
@@ -3233,6 +3252,7 @@ export class FlashSyndicateRunner {
       }
       await this.executeParallelEntry(mint, finalSym, Math.round(poolAgeSec), sec.waitedSeconds, sec.classification, finalName, poolCreatedAtMs, poolMode, normalTargets, rulesPassedAtMs);
     } finally {
+      this.pumpSwapPaper?.untrack(mint);
       this.wsPoolTrackers.delete(mint);
     }
   }
@@ -3266,6 +3286,12 @@ export class FlashSyndicateRunner {
     this.persistMultiLaneState();
   }
 
+  private recordAdaptivePaper(event: object): void {
+    try {
+      appendFileSync(join(this.dataDir, 'adaptive-paper-comparison.jsonl'), JSON.stringify(event) + '\n', 'utf8');
+    } catch {}
+  }
+
   private async executeParallelEntry(
     mint: string,
     symbol: string,
@@ -3284,7 +3310,7 @@ export class FlashSyndicateRunner {
     const tasks: Promise<any>[] = [];
     if (targetLaneIds.includes('lane5') && !this.pendingAdaptiveEntries.has(mint)) {
       const audit: AdaptiveEntryWaitAudit = { id: `${mint}:${rulesPassedAtMs}`, mint, symbol,
-        rulesPassedAtMs, delayMs: ADAPTIVE_ENTRY_WAIT_MS };
+        rulesPassedAtMs, delayMs: ADAPTIVE_ENTRY_WAIT_MS, routeAuditVersion: 1 };
       this.pendingAdaptiveEntries.set(mint, audit);
       const check = () => this.adaptiveWaitBlockReason(audit, poolMode, classification);
       tasks.push(runAdaptiveEntryWait({
@@ -3304,12 +3330,24 @@ export class FlashSyndicateRunner {
           return 'BUNDLER_WAVE_NO_LONGER_CONFIRMED';
         },
         enter: async (_wait: AdaptiveEntryWaitAudit, emit: (phase: string, reason?: string) => void) => {
-          await this.executeQuotedEntry(mint, symbol, delaySec, waitedSeconds,
+          const directTracker = this.wsPoolTrackers.get(mint);
+          const comparison = this.settings.dryRun && this.pumpSwapPaper
+            ? this.pumpSwapPaper.enter({
+              audit, tracker: directTracker, check,
+              stakeUsd: this.settings.stakeUsd || 5,
+              guard: assignEntryGuard(structuredClone(this.guardStore.state),
+                { mint, symbol, entryTime: Date.now() }, this.guardStore.config),
+              priorityFeeSol: this.settings.priorityFeeSol,
+            })
+            : Promise.resolve();
+          const gmgn = this.executeQuotedEntry(mint, symbol, delaySec, waitedSeconds,
             `${classification} · ADAPTIVE WAIT 10s`, tokenName, poolCreatedAtMs, poolMode,
             ['lane5'], audit, emit,
             // ALL_REAL already uses one physical buy, owned by the first fixed
             // lane. Never submit a second physical order for its paper comparison.
             !(fixed.length > 0 && this.settings.activeRealLane === 'ALL_REAL'));
+          const [gmgnResult] = await Promise.allSettled([gmgn, comparison]);
+          if (gmgnResult.status === 'rejected') throw gmgnResult.reason;
           return audit.enteredAtMs !== undefined;
         },
       }).finally(() => {
@@ -4280,6 +4318,21 @@ export class FlashSyndicateRunner {
     }
 
     const finalPnlUsd = (finalPnlPercent / 100) * pos.stakeUsd;
+    if (laneId === 'lane5' && !isRealLane && pos.adaptiveEntryWait) {
+      const isTerminalLoss = finalPnlPercent <= -99 && reason !== 'RUNNER_SHUTDOWN';
+      const feeUsd = pos.stakeUsd * (isTerminalLoss ? .01 : .02)
+        + (pos.stakeUsd / pos.stakeSol) * .000225 * (isTerminalLoss ? 1 : 2);
+      const netUsd = sellRouteData || isTerminalLoss ? finalPnlUsd - feeUsd : null;
+      this.recordAdaptivePaper({
+        id: pos.adaptiveEntryWait.id, mint: pos.mint, symbol: pos.symbol, pool: pos.poolAddress,
+        phase: 'GMGN_EXIT', atMs: Date.now(), exitTime, reason, pnlPct: finalPnlPercent,
+        grossUsd: finalPnlUsd, modeledFeeUsd: feeUsd,
+        netUsd,
+        netUsdSlippageStress: netUsd === null ? null :
+          netUsd - Math.max(0, pos.stakeUsd + finalPnlUsd) * (1 - PAPER_STRESS_PROCEEDS_MULTIPLIER),
+        quoteStatus: sellRouteData ? 'GMGN_QUOTE' : isTerminalLoss ? 'TERMINAL_LOSS' : 'NO_EXECUTABLE_QUOTE',
+      });
+    }
 
     // Kuotasi Router Swap AMM asli untuk Simulasi Price 2 ($5) pada saat exit (tanpa auto-buy/eksekusi on-chain)
     let simRouterStakeUsd: number | undefined;
@@ -4500,6 +4553,7 @@ export class FlashSyndicateRunner {
   public async stop(): Promise<void> {
     if (!this.isRunning) return;
     this.isRunning = false;
+    this.pumpSwapPaper?.stop();
     for (const audit of this.pendingAdaptiveEntries.values()) {
       if (audit.enteredAtMs || audit.phase === 'CANCELLED') continue;
       audit.phase = 'CANCELLED';

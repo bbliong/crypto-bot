@@ -101,6 +101,23 @@ test('Jupiter label can conceal a mismatched pool, and Adaptive retries until th
   assert.equal(f.audit().at(-1).quoteAttempts, 2);
 });
 
+test('direct paper quote runs alongside the GMGN buy and does not delay its entry', async t => {
+  const f = fixture(t);
+  let directStartedAt;
+  let resolveDirect;
+  f.runner.pumpSwapPaper = { enter: () => {
+    directStartedAt = Date.now();
+    return new Promise(resolve => { resolveDirect = resolve; });
+  } };
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush();
+  assert.equal(directStartedAt, START + 10_000);
+  assert.equal(f.quotes[0].requestedAtMs, directStartedAt);
+  assert.equal(f.runner.lanes.lane5.openPosition.entryTime, directStartedAt);
+  resolveDirect();
+  await task;
+});
+
 test('ALL_REAL keeps one immediate physical buy and a delayed Adaptive paper comparison', async t => {
   const f = fixture(t);
   f.runner.settings.dryRun = false;

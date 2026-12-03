@@ -42,8 +42,10 @@
     "dashboard:profit4": "node --import tsx scripts/serve-profit4-dashboard.mjs"
   },
   "dependencies": {
+    "@pump-fun/pump-swap-sdk": "2.2.0",
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0",
+    "bn.js": "5.2.5",
     "bs58": "^6.0.0",
     "playwright": "^1.55.0",
     "yaml": "^2.8.1"
