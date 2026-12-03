@@ -1,0 +1,2544 @@
+{
+  "scope": {
+    "sourceEntries": 346,
+    "patternCases": 69,
+    "fixed600sCohort": 117,
+    "train": 81,
+    "test": 36
+  },
+  "durations": [
+    {
+      "group": "ALL",
+      "count": 69,
+      "fallPeakToLow": {
+        "n": 69,
+        "mean": 6.598840579710145,
+        "median": 4,
+        "p25": 2,
+        "p75": 10.992,
+        "min": 0.061,
+        "max": 22.086
+      },
+      "lowToBounce": {
+        "n": 69,
+        "mean": 7.264565217391305,
+        "median": 6,
+        "p25": 4,
+        "p75": 9.834999999999999,
+        "min": 0.10200000000000001,
+        "max": 30.461000000000002
+      },
+      "entryToLow": {
+        "n": 69,
+        "mean": 15.932898550724639,
+        "median": 12,
+        "p25": 6,
+        "p75": 22,
+        "min": 0.061,
+        "max": 52
+      },
+      "entryToBounce": {
+        "n": 69,
+        "mean": 23.19746376811594,
+        "median": 20,
+        "p25": 13.792,
+        "p75": 32,
+        "min": 0.163,
+        "max": 58
+      }
+    },
+    {
+      "group": "EARLY_FAILURE",
+      "count": 7,
+      "fallPeakToLow": {
+        "n": 7,
+        "mean": 8.571428571428571,
+        "median": 6,
+        "p25": 4,
+        "p75": 12,
+        "min": 2,
+        "max": 16
+      },
+      "lowToBounce": {
+        "n": 7,
+        "mean": 6.285714285714286,
+        "median": 4,
+        "p25": 2,
+        "p75": 8,
+        "min": 2,
+        "max": 14
+      },
+      "entryToLow": {
+        "n": 7,
+        "mean": 19.142857142857142,
+        "median": 20,
+        "p25": 14,
+        "p75": 20,
+        "min": 8,
+        "max": 36
+      },
+      "entryToBounce": {
+        "n": 7,
+        "mean": 25.428571428571427,
+        "median": 22,
+        "p25": 18,
+        "p75": 24,
+        "min": 10,
+        "max": 48
+      }
+    },
+    {
+      "group": "NO_EARLY_FAILURE",
+      "count": 62,
+      "fallPeakToLow": {
+        "n": 62,
+        "mean": 6.376129032258064,
+        "median": 3.366,
+        "p25": 2,
+        "p75": 9.667,
+        "min": 0.061,
+        "max": 22.086
+      },
+      "lowToBounce": {
+        "n": 62,
+        "mean": 7.375080645161291,
+        "median": 6,
+        "p25": 4,
+        "p75": 9.778,
+        "min": 0.10200000000000001,
+        "max": 30.461000000000002
+      },
+      "entryToLow": {
+        "n": 62,
+        "mean": 15.570483870967742,
+        "median": 11.44,
+        "p25": 5.624,
+        "p75": 22,
+        "min": 0.061,
+        "max": 52
+      },
+      "entryToBounce": {
+        "n": 62,
+        "mean": 22.945564516129032,
+        "median": 19.164,
+        "p25": 12,
+        "p75": 32,
+        "min": 0.163,
+        "max": 58
+      }
+    },
+    {
+      "group": "PAPER_WIN",
+      "count": 35,
+      "fallPeakToLow": {
+        "n": 35,
+        "mean": 7.130714285714285,
+        "median": 4,
+        "p25": 2,
+        "p75": 10.992,
+        "min": 0.915,
+        "max": 22
+      },
+      "lowToBounce": {
+        "n": 35,
+        "mean": 6.28257142857143,
+        "median": 6,
+        "p25": 4,
+        "p75": 8,
+        "min": 2,
+        "max": 16
+      },
+      "entryToLow": {
+        "n": 35,
+        "mean": 18.860285714285716,
+        "median": 16,
+        "p25": 6.904,
+        "p75": 26,
+        "min": 2.029,
+        "max": 52
+      },
+      "entryToBounce": {
+        "n": 35,
+        "mean": 25.142857142857142,
+        "median": 20,
+        "p25": 12,
+        "p75": 32,
+        "min": 8,
+        "max": 58
+      }
+    }
+  ],
+  "patterns": [
+    {
+      "mint": "ANNbz8ihrihe1fc3B1Yv5mj1mUY1QqV5LkzMHv6Fnmzb",
+      "symbol": "KLM",
+      "entryTime": 1795898789435,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 32,
+        "dumpThresholdSec": 48,
+        "lowSec": 52,
+        "bounceSec": 58,
+        "fallSeconds": 20,
+        "lowToBounceSeconds": 6,
+        "entryToBounceSeconds": 58,
+        "dumpPct": 13.028180184696424,
+        "lowPnlPct": 6.292591803494085,
+        "bouncePnlPct": 14.328012202754635
+      }
+    },
+    {
+      "mint": "D8fhBzVG466T6p5mN9t5TvHJCcTbBu7ckwzfXS4aQ2Kj",
+      "symbol": "KarenBench",
+      "entryTime": 1795901132530,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 10,
+        "dumpThresholdSec": 18,
+        "lowSec": 18,
+        "bounceSec": 24,
+        "fallSeconds": 8,
+        "lowToBounceSeconds": 6,
+        "entryToBounceSeconds": 24,
+        "dumpPct": 13.260129672738618,
+        "lowPnlPct": -6.1552592328368405,
+        "bouncePnlPct": 2.0314528450067426
+      }
+    },
+    {
+      "mint": "9y232wZYt51bCPGiisnGWgVj1N9RKntcWdgnqEcN96uN",
+      "symbol": "KarenBench",
+      "entryTime": 1795901665137,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 10,
+        "dumpThresholdSec": 20,
+        "lowSec": 26,
+        "bounceSec": 36,
+        "fallSeconds": 16,
+        "lowToBounceSeconds": 10,
+        "entryToBounceSeconds": 36,
+        "dumpPct": 13.13126706244352,
+        "lowPnlPct": -4.258560649303145,
+        "bouncePnlPct": 4.1335285698491875
+      }
+    },
+    {
+      "mint": "HsZ3LZC4Jf1tRpVXADwHN4kp7nfFb2sbrEM268Z9SGPF",
+      "symbol": "Fortnite2",
+      "entryTime": 1795909588017,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 16,
+        "dumpThresholdSec": 26,
+        "lowSec": 30,
+        "bounceSec": 32,
+        "fallSeconds": 14,
+        "lowToBounceSeconds": 2,
+        "entryToBounceSeconds": 32,
+        "dumpPct": 15.965579793009411,
+        "lowPnlPct": -2.7335427444248994,
+        "bouncePnlPct": 2.214443328347704
+      }
+    },
+    {
+      "mint": "Cp9EqyELFZbbanJb1nf8PSWqx8DH3zfgMMxPkzKGL1SQ",
+      "symbol": "羊来",
+      "entryTime": 1795955309124,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 16,
+        "dumpThresholdSec": 18,
+        "lowSec": 18,
+        "bounceSec": 20,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 2,
+        "entryToBounceSeconds": 20,
+        "dumpPct": 10.275935533823965,
+        "lowPnlPct": -3.728929136691872,
+        "bouncePnlPct": 1.1309302234953522
+      }
+    },
+    {
+      "mint": "26xF5bMX9xPiokPdvwL949MzX4DtiAHXth9RGZN1VvnQ",
+      "symbol": "IBRL",
+      "entryTime": 1795961205478,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 3.008,
+        "dumpThresholdSec": 3.968,
+        "lowSec": 14,
+        "bounceSec": 18,
+        "fallSeconds": 10.992,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 18,
+        "dumpPct": 22.705259016920177,
+        "lowPnlPct": -17.262398022685122,
+        "bouncePnlPct": -12.201501099670242
+      }
+    },
+    {
+      "mint": "HhSnJn7w1jjQDJYthS6gQqy1rqSnHfgJQ4nXCMKshbBj",
+      "symbol": "Crack",
+      "entryTime": 1795965493837,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 0,
+        "dumpThresholdSec": 0.061,
+        "lowSec": 0.061,
+        "bounceSec": 0.163,
+        "fallSeconds": 0.061,
+        "lowToBounceSeconds": 0.10200000000000001,
+        "entryToBounceSeconds": 0.163,
+        "dumpPct": 46.333803527797855,
+        "lowPnlPct": -46.333803527797855,
+        "bouncePnlPct": 0
+      }
+    },
+    {
+      "mint": "2yPaim7KsSHv1RMbJ4NcBX1uH1P7xPeBDoGX6YdSJ6VA",
+      "symbol": "GINGER",
+      "entryTime": 1795971187466,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 28,
+        "dumpThresholdSec": 34,
+        "lowSec": 44,
+        "bounceSec": 56,
+        "fallSeconds": 16,
+        "lowToBounceSeconds": 12,
+        "entryToBounceSeconds": 56,
+        "dumpPct": 22.471138227417388,
+        "lowPnlPct": -6.429936347604737,
+        "bouncePnlPct": -0.05567941098735263
+      }
+    },
+    {
+      "mint": "7CUfSoCK8giqVmZemzTnX6pmn4FLMMGWC2sZvf9tVVuW",
+      "symbol": "GROKTIMUS",
+      "entryTime": 1795975060829,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 12,
+        "dumpThresholdSec": 14,
+        "lowSec": 14,
+        "bounceSec": 18,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 18,
+        "dumpPct": 16.796223178369797,
+        "lowPnlPct": -12.70216900852692,
+        "bouncePnlPct": -7.2055660964444375
+      }
+    },
+    {
+      "mint": "89DAQbEeApTiV2eC5d98L6tUir672CCZjEDZx8RSUkzT",
+      "symbol": "fuck",
+      "entryTime": 1795994079333,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 0,
+        "dumpThresholdSec": 4.208,
+        "lowSec": 9.667,
+        "bounceSec": 14.667,
+        "fallSeconds": 9.667,
+        "lowToBounceSeconds": 5,
+        "entryToBounceSeconds": 14.667,
+        "dumpPct": 24.805391728801073,
+        "lowPnlPct": -24.805391728801073,
+        "bouncePnlPct": -19.333106875014405
+      }
+    },
+    {
+      "mint": "7GQGqQxMLHiaK3C1PEodMSkYoTUTrH6ASiab4AVMYPY1",
+      "symbol": "SUMI",
+      "entryTime": 1796045649444,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 34,
+        "dumpThresholdSec": 36,
+        "lowSec": 36,
+        "bounceSec": 40,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 40,
+        "dumpPct": 10.352085616256513,
+        "lowPnlPct": 14.685104379021041,
+        "bouncePnlPct": 27.929910494471333
+      }
+    },
+    {
+      "mint": "9bqT7Skfw4xYtWzhxsnGr6ab4kbckTboXutNTmf2MC1U",
+      "symbol": "INFINITE",
+      "entryTime": 1796050694898,
+      "paperWin": false,
+      "earlyFailure": true,
+      "event": {
+        "peakSec": 8,
+        "dumpThresholdSec": 14,
+        "lowSec": 14,
+        "bounceSec": 18,
+        "fallSeconds": 6,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 18,
+        "dumpPct": 21.22285805578058,
+        "lowPnlPct": -7.758298072429715,
+        "bouncePnlPct": 0.3490495979967978
+      }
+    },
+    {
+      "mint": "FF4GMo2bXu9i8JSwBB11ARG1Vb7QrRm7tfBbfkSAsJYs",
+      "symbol": "FTCG",
+      "entryTime": 1796050876831,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 10,
+        "dumpThresholdSec": 12,
+        "lowSec": 12,
+        "bounceSec": 18,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 6,
+        "entryToBounceSeconds": 18,
+        "dumpPct": 12.012441363724557,
+        "lowPnlPct": 7.476051221657021,
+        "bouncePnlPct": 13.165287933171976
+      }
+    },
+    {
+      "mint": "HKZWhmrpyKbekE27Pxg9kZXeNKv6rAZv6KvVUqGYfAPH",
+      "symbol": "SLOP",
+      "entryTime": 1796054297364,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 12,
+        "dumpThresholdSec": 16,
+        "lowSec": 16,
+        "bounceSec": 20,
+        "fallSeconds": 4,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 20,
+        "dumpPct": 16.494012317616203,
+        "lowPnlPct": -6.533862159356996,
+        "bouncePnlPct": 0.06180082051558955
+      }
+    },
+    {
+      "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+      "symbol": "Valueless",
+      "entryTime": 1796058693968,
+      "paperWin": false,
+      "earlyFailure": true,
+      "event": {
+        "peakSec": 8,
+        "dumpThresholdSec": 18,
+        "lowSec": 20,
+        "bounceSec": 34,
+        "fallSeconds": 12,
+        "lowToBounceSeconds": 14,
+        "entryToBounceSeconds": 34,
+        "dumpPct": 14.993469716255458,
+        "lowPnlPct": -11.776410114777091,
+        "bouncePnlPct": -4.179330389166203
+      }
+    },
+    {
+      "mint": "F4nSQV1MLvApivhwBmjoAbBegdZpRZf8pthkSo6XGXUV",
+      "symbol": "OHSHIT",
+      "entryTime": 1796058946242,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 6,
+        "dumpThresholdSec": 10,
+        "lowSec": 20,
+        "bounceSec": 34,
+        "fallSeconds": 14,
+        "lowToBounceSeconds": 14,
+        "entryToBounceSeconds": 34,
+        "dumpPct": 16.382846093496607,
+        "lowPnlPct": -5.399028810786821,
+        "bouncePnlPct": 1.2734917473975926
+      }
+    },
+    {
+      "mint": "FYPqXdnNKYHcNWGvUSUfm2qCqr7FEzyskeFoUYRTJRSC",
+      "symbol": "OHSHIT",
+      "entryTime": 1796059308994,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 4,
+        "dumpThresholdSec": 6,
+        "lowSec": 6,
+        "bounceSec": 8,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 2,
+        "entryToBounceSeconds": 8,
+        "dumpPct": 16.678816857001856,
+        "lowPnlPct": -9.329639404033852,
+        "bouncePnlPct": -1.4200620427001431
+      }
+    },
+    {
+      "mint": "52SsUY66FHU1V4auJaMQgpLShhjkigdBAMb6Qp3M38RX",
+      "symbol": "RAM",
+      "entryTime": 1796060235076,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 2,
+        "dumpThresholdSec": 4,
+        "lowSec": 4,
+        "bounceSec": 10,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 6,
+        "entryToBounceSeconds": 10,
+        "dumpPct": 11.95473902385038,
+        "lowPnlPct": -4.053861457222984,
+        "bouncePnlPct": 0.9466211870278629
+      }
+    },
+    {
+      "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+      "symbol": "GPU",
+      "entryTime": 1796061994849,
+      "paperWin": false,
+      "earlyFailure": true,
+      "event": {
+        "peakSec": 6,
+        "dumpThresholdSec": 8,
+        "lowSec": 8,
+        "bounceSec": 10,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 2,
+        "entryToBounceSeconds": 10,
+        "dumpPct": 17.179477814207623,
+        "lowPnlPct": -7.25597552173628,
+        "bouncePnlPct": -1.094233371374076
+      }
+    },
+    {
+      "mint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+      "symbol": "GPU",
+      "entryTime": 1796062152105,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 30,
+        "dumpThresholdSec": 36,
+        "lowSec": 36,
+        "bounceSec": 40,
+        "fallSeconds": 6,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 40,
+        "dumpPct": 17.374122018649462,
+        "lowPnlPct": 1.7714117605782231,
+        "bouncePnlPct": 10.78889901633624
+      }
+    },
+    {
+      "mint": "3qdkfoHSTpfsMeNSPX65FEr2zDGB5rgSVJLpk5JQbCQv",
+      "symbol": "BENI",
+      "entryTime": 1796064617612,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 8,
+        "dumpThresholdSec": 12,
+        "lowSec": 22,
+        "bounceSec": 36,
+        "fallSeconds": 14,
+        "lowToBounceSeconds": 14,
+        "entryToBounceSeconds": 36,
+        "dumpPct": 17.944568800386197,
+        "lowPnlPct": -10.277819685858447,
+        "bouncePnlPct": -5.508799302599721
+      }
+    },
+    {
+      "mint": "2DLKm9xYSbUUM1AtkytyZdzLyXqv67ZJiC2MxX8VfBzh",
+      "symbol": "BENI",
+      "entryTime": 1796065094162,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 10,
+        "dumpThresholdSec": 12,
+        "lowSec": 16,
+        "bounceSec": 22,
+        "fallSeconds": 6,
+        "lowToBounceSeconds": 6,
+        "entryToBounceSeconds": 22,
+        "dumpPct": 13.99708559922379,
+        "lowPnlPct": -0.1331198995424887,
+        "bouncePnlPct": 4.908644925210903
+      }
+    },
+    {
+      "mint": "GLpEtb7wyoHyWFfFfCj8vEvv72KYYLvyeRE1vei6hjyw",
+      "symbol": "BENI",
+      "entryTime": 1796065368375,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 2,
+        "dumpThresholdSec": 3.324,
+        "lowSec": 3.324,
+        "bounceSec": 3.625,
+        "fallSeconds": 1.3239999999999998,
+        "lowToBounceSeconds": 0.30100000000000016,
+        "entryToBounceSeconds": 3.625,
+        "dumpPct": 16.342086263323765,
+        "lowPnlPct": -16.087427623404427,
+        "bouncePnlPct": -7.1854255663221345
+      }
+    },
+    {
+      "mint": "H9qBnePYwsxNjcjuvyUXGEQ5URGmniyo2cFEbzwRj36q",
+      "symbol": "Cinna",
+      "entryTime": 1796069200350,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 2,
+        "dumpThresholdSec": 3.385,
+        "lowSec": 3.385,
+        "bounceSec": 8.65,
+        "fallSeconds": 1.3849999999999998,
+        "lowToBounceSeconds": 5.265000000000001,
+        "entryToBounceSeconds": 8.65,
+        "dumpPct": 14.378796473158872,
+        "lowPnlPct": -13.711696312771815,
+        "bouncePnlPct": -6.9045407701870065
+      }
+    },
+    {
+      "mint": "DFYro6Ux6MsqPUhTKYcFCkM6ks7ytB6JuEb59vkcbgQc",
+      "symbol": "Winston",
+      "entryTime": 1796071289452,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 8,
+        "dumpThresholdSec": 12,
+        "lowSec": 12,
+        "bounceSec": 18,
+        "fallSeconds": 4,
+        "lowToBounceSeconds": 6,
+        "entryToBounceSeconds": 18,
+        "dumpPct": 16.26962339632927,
+        "lowPnlPct": -7.302115780155704,
+        "bouncePnlPct": -2.052088827510379
+      }
+    },
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "symbol": "geeg",
+      "entryTime": 1796073328455,
+      "paperWin": false,
+      "earlyFailure": true,
+      "event": {
+        "peakSec": 20,
+        "dumpThresholdSec": 26,
+        "lowSec": 36,
+        "bounceSec": 48,
+        "fallSeconds": 16,
+        "lowToBounceSeconds": 12,
+        "entryToBounceSeconds": 48,
+        "dumpPct": 16.10030035323071,
+        "lowPnlPct": -1.362746316347574,
+        "bouncePnlPct": 6.191580821873144
+      }
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "symbol": "geeg",
+      "entryTime": 1796074100515,
+      "paperWin": false,
+      "earlyFailure": true,
+      "event": {
+        "peakSec": 14,
+        "dumpThresholdSec": 18,
+        "lowSec": 20,
+        "bounceSec": 22,
+        "fallSeconds": 6,
+        "lowToBounceSeconds": 2,
+        "entryToBounceSeconds": 22,
+        "dumpPct": 19.571028331502205,
+        "lowPnlPct": 0.44424624703705007,
+        "bouncePnlPct": 6.615114784170384
+      }
+    },
+    {
+      "mint": "3tvhzrfSErFzkRe7qtFSXCFU9aUw37kQs3G9jN8EX1Zc",
+      "symbol": "geeg",
+      "entryTime": 1796074949391,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 8,
+        "dumpThresholdSec": 20,
+        "lowSec": 20,
+        "bounceSec": 28,
+        "fallSeconds": 12,
+        "lowToBounceSeconds": 8,
+        "entryToBounceSeconds": 28,
+        "dumpPct": 10.912876660582672,
+        "lowPnlPct": -2.1548993465709043,
+        "bouncePnlPct": 6.7903523523277
+      }
+    },
+    {
+      "mint": "5LbK6XNoneNifBDC1HZNJ3Fao6hM3s5GJ6M6CPEWjBAk",
+      "symbol": "ENERGY",
+      "entryTime": 1796076804639,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 3.515,
+        "dumpThresholdSec": 7.583,
+        "lowSec": 7.583,
+        "bounceSec": 17.361,
+        "fallSeconds": 4.068,
+        "lowToBounceSeconds": 9.778,
+        "entryToBounceSeconds": 17.361,
+        "dumpPct": 23.814288012844553,
+        "lowPnlPct": -19.771616979734073,
+        "bouncePnlPct": -15.701411763952667
+      }
+    },
+    {
+      "mint": "2cu9ZQWfdHedXec9ZkKeELym9SCmy6W6Voxy9ncgUK8g",
+      "symbol": "ISHI-GO",
+      "entryTime": 1796077601131,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 4,
+        "dumpThresholdSec": 5.624,
+        "lowSec": 5.624,
+        "bounceSec": 15.869,
+        "fallSeconds": 1.6239999999999997,
+        "lowToBounceSeconds": 10.245000000000001,
+        "entryToBounceSeconds": 15.869,
+        "dumpPct": 23.340409729302326,
+        "lowPnlPct": -20.382291133750886,
+        "bouncePnlPct": -12.878214641207853
+      }
+    },
+    {
+      "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+      "symbol": "ISHI-GO",
+      "entryTime": 1796078010067,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 22,
+        "dumpThresholdSec": 24,
+        "lowSec": 24,
+        "bounceSec": 32,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 8,
+        "entryToBounceSeconds": 32,
+        "dumpPct": 23.814999196477636,
+        "lowPnlPct": -6.800413844186792,
+        "bouncePnlPct": -1.3457761444783944
+      }
+    },
+    {
+      "mint": "A9iEKzJUJYA8cFk6s9185BDtAwvLYt2QsfvNDr8ZTaiJ",
+      "symbol": "🟢",
+      "entryTime": 1796081659968,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 28,
+        "dumpThresholdSec": 30,
+        "lowSec": 30,
+        "bounceSec": 34,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 34,
+        "dumpPct": 25.61026658369403,
+        "lowPnlPct": -8.350719919834704,
+        "bouncePnlPct": -3.4471772821539237
+      }
+    },
+    {
+      "mint": "gPENdXBVMYNZB5riAgTpqRGTNtuzSkr1tHDNxudyK37",
+      "symbol": "RASMR",
+      "entryTime": 1796082152574,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 14,
+        "dumpThresholdSec": 20,
+        "lowSec": 22,
+        "bounceSec": 28,
+        "fallSeconds": 8,
+        "lowToBounceSeconds": 6,
+        "entryToBounceSeconds": 28,
+        "dumpPct": 20.964871979331935,
+        "lowPnlPct": -13.064608210755546,
+        "bouncePnlPct": -7.764485157017187
+      }
+    },
+    {
+      "mint": "GBaE5p1SF7Ghm4MxPQaWYMJUv2sv2V8KQqcwQ2BZnneF",
+      "symbol": "jack",
+      "entryTime": 1796094698208,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 2,
+        "dumpThresholdSec": 4.122,
+        "lowSec": 4.122,
+        "bounceSec": 13.792,
+        "fallSeconds": 2.122,
+        "lowToBounceSeconds": 9.67,
+        "entryToBounceSeconds": 13.792,
+        "dumpPct": 22.719342153135248,
+        "lowPnlPct": -21.216166982105523,
+        "bouncePnlPct": -15.770517107305649
+      }
+    },
+    {
+      "mint": "HxxmMhax2sP1QtW5ba7MoXcDe5oZv4XhuBB8t59Dmvam",
+      "symbol": "SHT",
+      "entryTime": 1796095773295,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 26,
+        "dumpThresholdSec": 44,
+        "lowSec": 46,
+        "bounceSec": 54,
+        "fallSeconds": 20,
+        "lowToBounceSeconds": 8,
+        "entryToBounceSeconds": 54,
+        "dumpPct": 12.220416727086524,
+        "lowPnlPct": 131.9209521202759,
+        "bouncePnlPct": 146.53584224657374
+      }
+    },
+    {
+      "mint": "4E25xdUrQ8FQp2uVyuX2FEPh4N5wBvu5ywFKxogG2KKq",
+      "symbol": "jack",
+      "entryTime": 1796098477368,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 10,
+        "dumpThresholdSec": 12,
+        "lowSec": 24.325,
+        "bounceSec": 29.632,
+        "fallSeconds": 14.325,
+        "lowToBounceSeconds": 5.307000000000002,
+        "entryToBounceSeconds": 29.632,
+        "dumpPct": 26.30292777357768,
+        "lowPnlPct": -24.664409946539756,
+        "bouncePnlPct": -14.789063896223054
+      }
+    },
+    {
+      "mint": "5etzZuBVHYkJrZgqsnrbQDhAmdvxSeMiMQRJ9Riu5FpX",
+      "symbol": "jack",
+      "entryTime": 1796099056921,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 0,
+        "dumpThresholdSec": 3.7,
+        "lowSec": 6,
+        "bounceSec": 18,
+        "fallSeconds": 6,
+        "lowToBounceSeconds": 12,
+        "entryToBounceSeconds": 18,
+        "dumpPct": 21.21678435502483,
+        "lowPnlPct": -21.21678435502483,
+        "bouncePnlPct": -14.290910541152613
+      }
+    },
+    {
+      "mint": "4fVAhDdTaPsrgiBmUTTSxtguNmEZ9aZvxHQNwCw9jYae",
+      "symbol": "jack",
+      "entryTime": 1796102103016,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 6,
+        "dumpThresholdSec": 10,
+        "lowSec": 10,
+        "bounceSec": 26,
+        "fallSeconds": 4,
+        "lowToBounceSeconds": 16,
+        "entryToBounceSeconds": 26,
+        "dumpPct": 13.122163983155232,
+        "lowPnlPct": -7.277449082143706,
+        "bouncePnlPct": -1.9222397525670676
+      }
+    },
+    {
+      "mint": "tQRPTxfHwvNXqXULhQqeTfPtuWiVrg9cy35NdjytQ83",
+      "symbol": "KRUSTY",
+      "entryTime": 1796104412891,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 0,
+        "dumpThresholdSec": 3.874,
+        "lowSec": 3.874,
+        "bounceSec": 10,
+        "fallSeconds": 3.874,
+        "lowToBounceSeconds": 6.1259999999999994,
+        "entryToBounceSeconds": 10,
+        "dumpPct": 14.761377076983994,
+        "lowPnlPct": -14.761377076983994,
+        "bouncePnlPct": -9.90258867757956
+      }
+    },
+    {
+      "mint": "tLFSBo3jJnL2ycKVU6fEnR7ecX5LjjftZkuogmP3Zzj",
+      "symbol": "snowfall",
+      "entryTime": 1796117322497,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 8,
+        "dumpThresholdSec": 26,
+        "lowSec": 26,
+        "bounceSec": 32,
+        "fallSeconds": 18,
+        "lowToBounceSeconds": 6,
+        "entryToBounceSeconds": 32,
+        "dumpPct": 10.822895917497766,
+        "lowPnlPct": -2.064855011109279,
+        "bouncePnlPct": 3.689172039908284
+      }
+    },
+    {
+      "mint": "73t583c5g5moAaDNyo8NTQWZNXpoWo4Yxy6CYQ5GRpUg",
+      "symbol": "LB01",
+      "entryTime": 1796119268821,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 0,
+        "dumpThresholdSec": 2.029,
+        "lowSec": 2.029,
+        "bounceSec": 10,
+        "fallSeconds": 2.029,
+        "lowToBounceSeconds": 7.971,
+        "entryToBounceSeconds": 10,
+        "dumpPct": 12.743248000093853,
+        "lowPnlPct": -12.743248000093853,
+        "bouncePnlPct": -4.514956030963235
+      }
+    },
+    {
+      "mint": "844DznQUffUvjZ9GkVXDhQTPi9GzHmX6SV62A35r7usE",
+      "symbol": "BAG",
+      "entryTime": 1796131052964,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 0,
+        "dumpThresholdSec": 3.366,
+        "lowSec": 3.366,
+        "bounceSec": 9.036,
+        "fallSeconds": 3.366,
+        "lowToBounceSeconds": 5.67,
+        "entryToBounceSeconds": 9.036,
+        "dumpPct": 24.92199502288409,
+        "lowPnlPct": -24.92199502288409,
+        "bouncePnlPct": -18.93218682586414
+      }
+    },
+    {
+      "mint": "7ruP6eqGc7h5u6gf3VZe6abp1eM79LCbtXywfRPVq5tR",
+      "symbol": "페페",
+      "entryTime": 1796132182795,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 0,
+        "dumpThresholdSec": 1.489,
+        "lowSec": 1.489,
+        "bounceSec": 21.205,
+        "fallSeconds": 1.489,
+        "lowToBounceSeconds": 19.715999999999998,
+        "entryToBounceSeconds": 21.205,
+        "dumpPct": 20.97211827929891,
+        "lowPnlPct": -20.97211827929891,
+        "bouncePnlPct": -15.051103784387788
+      }
+    },
+    {
+      "mint": "7o9qLyBLEzB4baMh8HeELjku1kJ318WR2iofZAeVMY5R",
+      "symbol": "SPERM",
+      "entryTime": 1796138236671,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 4,
+        "dumpThresholdSec": 6,
+        "lowSec": 6,
+        "bounceSec": 8,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 2,
+        "entryToBounceSeconds": 8,
+        "dumpPct": 25.81157477650602,
+        "lowPnlPct": -22.352121127073588,
+        "bouncePnlPct": -17.15695287129989
+      }
+    },
+    {
+      "mint": "9PYNbVLCFbvNXdKAUUgfg5Wa2GAxosRmqqxLZ3CvL1cn",
+      "symbol": "Kota",
+      "entryTime": 1796139093697,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 4,
+        "dumpThresholdSec": 9.367,
+        "lowSec": 9.367,
+        "bounceSec": 12,
+        "fallSeconds": 5.367000000000001,
+        "lowToBounceSeconds": 2.632999999999999,
+        "entryToBounceSeconds": 12,
+        "dumpPct": 21.75111365680883,
+        "lowPnlPct": -19.05518957936514,
+        "bouncePnlPct": -14.703764525997688
+      }
+    },
+    {
+      "mint": "F4MwgoozUUiUCwHwcdnS6rKLCfifdibP8W4RQNk1rkTn",
+      "symbol": "TUMBLEDORE",
+      "entryTime": 1796142049777,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 2,
+        "dumpThresholdSec": 4,
+        "lowSec": 4,
+        "bounceSec": 8,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 8,
+        "dumpPct": 22.986249412998248,
+        "lowPnlPct": -21.691193425652067,
+        "bouncePnlPct": -17.155437302526376
+      }
+    },
+    {
+      "mint": "C6N8b2i7xQL2agxQBRt6k4PDZFDNQc84corogruAQoML",
+      "symbol": "TOY",
+      "entryTime": 1796147313334,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 5.014,
+        "dumpThresholdSec": 7.344,
+        "lowSec": 7.344,
+        "bounceSec": 14,
+        "fallSeconds": 2.33,
+        "lowToBounceSeconds": 6.656,
+        "entryToBounceSeconds": 14,
+        "dumpPct": 22.664129319950266,
+        "lowPnlPct": -19.592820539989,
+        "bouncePnlPct": -15.326503027074367
+      }
+    },
+    {
+      "mint": "3DJpiP8uNtbtGef23i4zTnCczNLGaeTYdnTj2SmThaoA",
+      "symbol": "TOY",
+      "entryTime": 1796147687817,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 0,
+        "dumpThresholdSec": 5.617,
+        "lowSec": 5.617,
+        "bounceSec": 18,
+        "fallSeconds": 5.617,
+        "lowToBounceSeconds": 12.383,
+        "entryToBounceSeconds": 18,
+        "dumpPct": 18.849444060071242,
+        "lowPnlPct": -18.849444060071242,
+        "bouncePnlPct": -14.380297886932558
+      }
+    },
+    {
+      "mint": "5WK8M5QNGi6E8DoaYigQqZuA6bJaD9UKoMo7JLBztGBp",
+      "symbol": "CLAUDIA",
+      "entryTime": 1796149398377,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 8,
+        "dumpThresholdSec": 10,
+        "lowSec": 12,
+        "bounceSec": 20,
+        "fallSeconds": 4,
+        "lowToBounceSeconds": 8,
+        "entryToBounceSeconds": 20,
+        "dumpPct": 26.860183749622035,
+        "lowPnlPct": -18.026686156679972,
+        "bouncePnlPct": -12.679135754723447
+      }
+    },
+    {
+      "mint": "J88GGMN7d1pDfwo4Z8sfwMugavQgbB36e7Ge8TZVgT1Y",
+      "symbol": "DRAFT",
+      "entryTime": 1796157976849,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 18,
+        "dumpThresholdSec": 20,
+        "lowSec": 20,
+        "bounceSec": 24,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 24,
+        "dumpPct": 20.134910195322743,
+        "lowPnlPct": 0.6125673488937444,
+        "bouncePnlPct": 6.672764261234176
+      }
+    },
+    {
+      "mint": "CKbYVSNUJAHQXjMTyTU754SVnNn4C57WL4qTB26DivDZ",
+      "symbol": "stonker",
+      "entryTime": 1796161122692,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 4,
+        "dumpThresholdSec": 6,
+        "lowSec": 6,
+        "bounceSec": 12,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 6,
+        "entryToBounceSeconds": 12,
+        "dumpPct": 14.32542001430388,
+        "lowPnlPct": -11.796004753580004,
+        "bouncePnlPct": -3.0137542756511593
+      }
+    },
+    {
+      "mint": "FEgNBAwi52tfpGFixUdCCTQsBaBweejURy7tyoNpRGe1",
+      "symbol": "FOMOGUY",
+      "entryTime": 1796163989608,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 18,
+        "dumpThresholdSec": 26,
+        "lowSec": 40,
+        "bounceSec": 48,
+        "fallSeconds": 22,
+        "lowToBounceSeconds": 8,
+        "entryToBounceSeconds": 48,
+        "dumpPct": 19.415677044181855,
+        "lowPnlPct": -13.340409825147958,
+        "bouncePnlPct": -7.976657428462253
+      }
+    },
+    {
+      "mint": "EDWnxzfhHvrnj1t18UrjuN8eQ47X2kMq6uZ7KGAXoYse",
+      "symbol": "2027",
+      "entryTime": 1796165482968,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 20,
+        "dumpThresholdSec": 24,
+        "lowSec": 42.086,
+        "bounceSec": 50,
+        "fallSeconds": 22.086,
+        "lowToBounceSeconds": 7.9140000000000015,
+        "entryToBounceSeconds": 50,
+        "dumpPct": 24.919413556652316,
+        "lowPnlPct": -11.583363075317099,
+        "bouncePnlPct": -6.871339582955294
+      }
+    },
+    {
+      "mint": "FfdEEJvr5oSdeVSNpucCSiYGHHgKuYBTYrdqmptA4WXw",
+      "symbol": "SANTAHAT",
+      "entryTime": 1796166016708,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 8,
+        "dumpThresholdSec": 10.997,
+        "lowSec": 10.997,
+        "bounceSec": 16.292,
+        "fallSeconds": 2.997,
+        "lowToBounceSeconds": 5.295000000000002,
+        "entryToBounceSeconds": 16.292,
+        "dumpPct": 27.436476163864832,
+        "lowPnlPct": -22.917436804382785,
+        "bouncePnlPct": -18.866409402798734
+      }
+    },
+    {
+      "mint": "Hzen4YLZGFUh8iqHZxyrcUYnD8uZ26b8t2u7sb1fvH7u",
+      "symbol": "BUFFETT",
+      "entryTime": 1796168150454,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 2,
+        "dumpThresholdSec": 3.885,
+        "lowSec": 3.885,
+        "bounceSec": 9.546,
+        "fallSeconds": 1.8849999999999998,
+        "lowToBounceSeconds": 5.661,
+        "entryToBounceSeconds": 9.546,
+        "dumpPct": 21.804552692757085,
+        "lowPnlPct": -18.45952120330745,
+        "bouncePnlPct": -12.12359687823854
+      }
+    },
+    {
+      "mint": "HB6ZaNwZu2XyqwnDhpAnTJZJozQk7BWcsgqmaVjkFabJ",
+      "symbol": "BUFFETT",
+      "entryTime": 1796169097196,
+      "paperWin": false,
+      "earlyFailure": true,
+      "event": {
+        "peakSec": 8,
+        "dumpThresholdSec": 12,
+        "lowSec": 22,
+        "bounceSec": 24,
+        "fallSeconds": 14,
+        "lowToBounceSeconds": 2,
+        "entryToBounceSeconds": 24,
+        "dumpPct": 13.300942350862444,
+        "lowPnlPct": -6.697258059864753,
+        "bouncePnlPct": 1.3005277971941398
+      }
+    },
+    {
+      "mint": "G4VM2PDyCe5svKSA21z8TQV3JbBLkgjqvJyJrVMBGqk3",
+      "symbol": "BUFFETT",
+      "entryTime": 1796176405341,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 16,
+        "dumpThresholdSec": 28,
+        "lowSec": 28,
+        "bounceSec": 32,
+        "fallSeconds": 12,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 32,
+        "dumpPct": 10.777997916717597,
+        "lowPnlPct": -6.331578787720749,
+        "bouncePnlPct": 0.3020992579812809
+      }
+    },
+    {
+      "mint": "75u6p9JDd8HJ2twBKrF4GNC2Fpc7G2v9gWqnNiaTFcdL",
+      "symbol": "VYTH",
+      "entryTime": 1796215998002,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 6,
+        "dumpThresholdSec": 7.219,
+        "lowSec": 7.219,
+        "bounceSec": 17.998,
+        "fallSeconds": 1.2190000000000003,
+        "lowToBounceSeconds": 10.779,
+        "entryToBounceSeconds": 17.998,
+        "dumpPct": 24.51259485011755,
+        "lowPnlPct": -20.41707964344748,
+        "bouncePnlPct": -6.149337157960932
+      }
+    },
+    {
+      "mint": "7LJDPg7bCFKAf6qs6qJ4G6y9q9aW3Nu16V3vajmoWcnr",
+      "symbol": "ดุบ่",
+      "entryTime": 1796216668966,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 30,
+        "dumpThresholdSec": 34,
+        "lowSec": 40,
+        "bounceSec": 52,
+        "fallSeconds": 10,
+        "lowToBounceSeconds": 12,
+        "entryToBounceSeconds": 52,
+        "dumpPct": 26.791596776803562,
+        "lowPnlPct": -9.571546950495014,
+        "bouncePnlPct": -2.8115395684081057
+      }
+    },
+    {
+      "mint": "EjrMxPcfgdv7FYQA4aFiYwHeaLNiEy5FzwKGTV3QuSo5",
+      "symbol": "BPROP",
+      "entryTime": 1796216968675,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 0,
+        "dumpThresholdSec": 1.864,
+        "lowSec": 1.864,
+        "bounceSec": 32.325,
+        "fallSeconds": 1.864,
+        "lowToBounceSeconds": 30.461000000000002,
+        "entryToBounceSeconds": 32.325,
+        "dumpPct": 23.892908058991836,
+        "lowPnlPct": -23.892908058991836,
+        "bouncePnlPct": -19.926031616870578
+      }
+    },
+    {
+      "mint": "CpmCRsiz4g5hRKnKmSv32SLriaLrN8z9t3EG5TZ47YQp",
+      "symbol": "Galcremie",
+      "entryTime": 1796221882277,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 10,
+        "dumpThresholdSec": 12.488,
+        "lowSec": 12.488,
+        "bounceSec": 22.723,
+        "fallSeconds": 2.4879999999999995,
+        "lowToBounceSeconds": 10.235,
+        "entryToBounceSeconds": 22.723,
+        "dumpPct": 24.249752749049016,
+        "lowPnlPct": -15.846918867880177,
+        "bouncePnlPct": -10.28025426756043
+      }
+    },
+    {
+      "mint": "B6Gmywk5SkEn2u9j1eQ4cbcT358XyoXaYV8oZtvVuqi3",
+      "symbol": "charity",
+      "entryTime": 1796223133836,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 6,
+        "dumpThresholdSec": 9.159,
+        "lowSec": 9.159,
+        "bounceSec": 19.164,
+        "fallSeconds": 3.1590000000000007,
+        "lowToBounceSeconds": 10.005,
+        "entryToBounceSeconds": 19.164,
+        "dumpPct": 24.96539296591681,
+        "lowPnlPct": -18.8256085925258,
+        "bouncePnlPct": -12.332842322747306
+      }
+    },
+    {
+      "mint": "H24Vnxa8YQSXi45t5gCbG4SUusysSiZn1B28awXQAnFB",
+      "symbol": "ENCLAUS",
+      "entryTime": 1796228680103,
+      "paperWin": false,
+      "earlyFailure": true,
+      "event": {
+        "peakSec": 10,
+        "dumpThresholdSec": 14,
+        "lowSec": 14,
+        "bounceSec": 22,
+        "fallSeconds": 4,
+        "lowToBounceSeconds": 8,
+        "entryToBounceSeconds": 22,
+        "dumpPct": 15.325358535271805,
+        "lowPnlPct": -8.01795960019186,
+        "bouncePnlPct": -0.32217623271235674
+      }
+    },
+    {
+      "mint": "8Be5Ye5YQKjnrpEt2YNAZxRrmApnYUS9NgFi9pyytBNn",
+      "symbol": "ENCLAUS",
+      "entryTime": 1796228804698,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 0,
+        "dumpThresholdSec": 1.12,
+        "lowSec": 11.302,
+        "bounceSec": 21.302,
+        "fallSeconds": 11.302,
+        "lowToBounceSeconds": 10,
+        "entryToBounceSeconds": 21.302,
+        "dumpPct": 19.331381539624804,
+        "lowPnlPct": -19.331381539624804,
+        "bouncePnlPct": -7.409365646820709
+      }
+    },
+    {
+      "mint": "2cW4VEha9wRbw1HiqjASQbQCQR6bdD9uDK18DhY4yijH",
+      "symbol": "ishoespeed",
+      "entryTime": 1796232232466,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 2,
+        "dumpThresholdSec": 2.915,
+        "lowSec": 2.915,
+        "bounceSec": 12,
+        "fallSeconds": 0.915,
+        "lowToBounceSeconds": 9.085,
+        "entryToBounceSeconds": 12,
+        "dumpPct": 13.457020489938575,
+        "lowPnlPct": -12.304544140617358,
+        "bouncePnlPct": -7.740176436643087
+      }
+    },
+    {
+      "mint": "ENDZYff7XkR8CZ33FwR5cox4yFdn4QscdFYNzVdPXhmQ",
+      "symbol": "wINU",
+      "entryTime": 1796246854975,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 4.513,
+        "dumpThresholdSec": 13.934,
+        "lowSec": 13.934,
+        "bounceSec": 18,
+        "fallSeconds": 9.421,
+        "lowToBounceSeconds": 4.066000000000001,
+        "entryToBounceSeconds": 18,
+        "dumpPct": 18.62450119125706,
+        "lowPnlPct": -13.71610228352499,
+        "bouncePnlPct": -8.012827867016025
+      }
+    },
+    {
+      "mint": "8Lr3SUEyqbT64yyQBcRaG38JABBbVFgZ6zC1ETpfan5r",
+      "symbol": "AGI",
+      "entryTime": 1796250882954,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 2,
+        "dumpThresholdSec": 4,
+        "lowSec": 4,
+        "bounceSec": 8,
+        "fallSeconds": 2,
+        "lowToBounceSeconds": 4,
+        "entryToBounceSeconds": 8,
+        "dumpPct": 13.668298142993073,
+        "lowPnlPct": -11.113510686382266,
+        "bouncePnlPct": -5.848271690888551
+      }
+    },
+    {
+      "mint": "2QF5GUxknM8MZ3A4cU2jGeT48gcBuAmU29X4JtgayN56",
+      "symbol": "MoonMan",
+      "entryTime": 1796253346765,
+      "paperWin": true,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 4,
+        "dumpThresholdSec": 6.904,
+        "lowSec": 6.904,
+        "bounceSec": 12,
+        "fallSeconds": 2.904,
+        "lowToBounceSeconds": 5.096,
+        "entryToBounceSeconds": 12,
+        "dumpPct": 11.95752193027133,
+        "lowPnlPct": -11.853211515995765,
+        "bouncePnlPct": -6.341141453579569
+      }
+    },
+    {
+      "mint": "3Ni6UMuTNYAiJRAVU8tYMz5ARMgv6UkSf3RGN4XYxBZb",
+      "symbol": "Omni",
+      "entryTime": 1796259072725,
+      "paperWin": false,
+      "earlyFailure": false,
+      "event": {
+        "peakSec": 10,
+        "dumpThresholdSec": 11.44,
+        "lowSec": 11.44,
+        "bounceSec": 21.275,
+        "fallSeconds": 1.4399999999999995,
+        "lowToBounceSeconds": 9.834999999999999,
+        "entryToBounceSeconds": 21.275,
+        "dumpPct": 17.494441406521013,
+        "lowPnlPct": -15.418131796820688,
+        "bouncePnlPct": -8.43084915574991
+      }
+    }
+  ],
+  "flowWindows": [
+    {
+      "mint": "FF4GMo2bXu9i8JSwBB11ARG1Vb7QrRm7tfBbfkSAsJYs",
+      "symbol": "FTCG",
+      "earlyFailure": false,
+      "paperWin": true,
+      "phase": "FALL",
+      "durationSec": 2,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 12.42661202299999,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 2.2756251569999932,
+          "sellSol": 1.1711385690000071,
+          "uniqueBuyers": 2,
+          "uniqueSellers": 2
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 4.205078266000001,
+          "sellSol": 0.000467951999993943,
+          "uniqueBuyers": 17,
+          "uniqueSellers": 1
+        }
+      }
+    },
+    {
+      "mint": "FF4GMo2bXu9i8JSwBB11ARG1Vb7QrRm7tfBbfkSAsJYs",
+      "symbol": "FTCG",
+      "earlyFailure": false,
+      "paperWin": true,
+      "phase": "BOUNCE",
+      "durationSec": 6,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 1.4823178110000015,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 5.328518867000014,
+          "sellSol": 5.203216749999996,
+          "uniqueBuyers": 9,
+          "uniqueSellers": 5
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 11.75663730799998,
+          "sellSol": 7.547804222999986,
+          "uniqueBuyers": 40,
+          "uniqueSellers": 13
+        }
+      }
+    },
+    {
+      "mint": "HKZWhmrpyKbekE27Pxg9kZXeNKv6rAZv6KvVUqGYfAPH",
+      "symbol": "SLOP",
+      "earlyFailure": false,
+      "paperWin": true,
+      "phase": "FALL",
+      "durationSec": 4,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 10.505348165000001,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 1.0867034759999967,
+          "sellSol": 3.0175665319999894,
+          "uniqueBuyers": 3,
+          "uniqueSellers": 4
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 7.079960928999981,
+          "sellSol": 2.004458435999993,
+          "uniqueBuyers": 26,
+          "uniqueSellers": 7
+        }
+      }
+    },
+    {
+      "mint": "HKZWhmrpyKbekE27Pxg9kZXeNKv6rAZv6KvVUqGYfAPH",
+      "symbol": "SLOP",
+      "earlyFailure": false,
+      "paperWin": true,
+      "phase": "BOUNCE",
+      "durationSec": 4,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 3.3176432430000062,
+          "sellSol": 0.549438037999991,
+          "uniqueBuyers": 4,
+          "uniqueSellers": 1
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 1.372935936999994,
+          "sellSol": 1.6001694730000082,
+          "uniqueBuyers": 6,
+          "uniqueSellers": 9
+        }
+      }
+    },
+    {
+      "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+      "symbol": "Valueless",
+      "earlyFailure": true,
+      "paperWin": false,
+      "phase": "FALL",
+      "durationSec": 12,
+      "roles": {
+        "WHALE": {
+          "buySol": 1.022778082000002,
+          "sellSol": 13.20091356200001,
+          "uniqueBuyers": 1,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 12.720355144999985,
+          "sellSol": 10.10159316399998,
+          "uniqueBuyers": 17,
+          "uniqueSellers": 12
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 15.415527592999993,
+          "sellSol": 14.295892437999996,
+          "uniqueBuyers": 67,
+          "uniqueSellers": 17
+        }
+      }
+    },
+    {
+      "mint": "C2betVQo9LcVPNGtoW5VGR4uBgnFikRoEvyTVFSEtbE8",
+      "symbol": "Valueless",
+      "earlyFailure": true,
+      "paperWin": false,
+      "phase": "BOUNCE",
+      "durationSec": 14,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 3.1363468249999897,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 12.020991677000069,
+          "sellSol": 7.799639004000014,
+          "uniqueBuyers": 21,
+          "uniqueSellers": 11
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 23.235080929999924,
+          "sellSol": 19.89728270899998,
+          "uniqueBuyers": 83,
+          "uniqueSellers": 29
+        }
+      }
+    },
+    {
+      "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+      "symbol": "GPU",
+      "earlyFailure": true,
+      "paperWin": false,
+      "phase": "FALL",
+      "durationSec": 2,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 12.094556592999993,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 1.359166772000009,
+          "sellSol": 0.9616477430000003,
+          "uniqueBuyers": 2,
+          "uniqueSellers": 1
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 4.29305302399996,
+          "sellSol": 3.1729688779999776,
+          "uniqueBuyers": 15,
+          "uniqueSellers": 3
+        }
+      }
+    },
+    {
+      "mint": "6zFzEf5bfDLsy6sYjEnhAYiHG3ZyFmpF3EWC2x3stnwL",
+      "symbol": "GPU",
+      "earlyFailure": true,
+      "paperWin": false,
+      "phase": "BOUNCE",
+      "durationSec": 2,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 1.4965746620000004,
+          "sellSol": 0,
+          "uniqueBuyers": 2,
+          "uniqueSellers": 0
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 1.8920162450000078,
+          "sellSol": 0.0004828990000049771,
+          "uniqueBuyers": 7,
+          "uniqueSellers": 1
+        }
+      }
+    },
+    {
+      "mint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+      "symbol": "GPU",
+      "earlyFailure": false,
+      "paperWin": true,
+      "phase": "FALL",
+      "durationSec": 6,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 10.521637530999996,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 1.5622615709999934,
+          "sellSol": 2.2566032130000195,
+          "uniqueBuyers": 3,
+          "uniqueSellers": 2
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 14.115182037999986,
+          "sellSol": 12.372766541999965,
+          "uniqueBuyers": 45,
+          "uniqueSellers": 15
+        }
+      }
+    },
+    {
+      "mint": "4JFtTndxHV96qWMPDEYraKoJJhngbM6eqiTe51oMuhkK",
+      "symbol": "GPU",
+      "earlyFailure": false,
+      "paperWin": true,
+      "phase": "BOUNCE",
+      "durationSec": 4,
+      "roles": {
+        "WHALE": {
+          "buySol": 0.9109170720000037,
+          "sellSol": 0,
+          "uniqueBuyers": 1,
+          "uniqueSellers": 0
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 2.4503632760000045,
+          "sellSol": 0.4823197799999974,
+          "uniqueBuyers": 4,
+          "uniqueSellers": 1
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 9.059731040000017,
+          "sellSol": 8.303553160000021,
+          "uniqueBuyers": 27,
+          "uniqueSellers": 12
+        }
+      }
+    },
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "symbol": "geeg",
+      "earlyFailure": true,
+      "paperWin": false,
+      "phase": "FALL",
+      "durationSec": 16,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 15.743087296999988,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 15.152364884999969,
+          "sellSol": 11.024068050999986,
+          "uniqueBuyers": 17,
+          "uniqueSellers": 9
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 25.34472946700005,
+          "sellSol": 22.855331934000034,
+          "uniqueBuyers": 88,
+          "uniqueSellers": 25
+        }
+      }
+    },
+    {
+      "mint": "Fp19Kgs5TiFagrtQRp7oCaFd7NFptbNiUofYrEsNnDee",
+      "symbol": "geeg",
+      "earlyFailure": true,
+      "paperWin": false,
+      "phase": "BOUNCE",
+      "durationSec": 12,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 2.89929068699999,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 8.913346774000004,
+          "sellSol": 6.973631393000005,
+          "uniqueBuyers": 14,
+          "uniqueSellers": 7
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 18.512703631000036,
+          "sellSol": 15.64649506800005,
+          "uniqueBuyers": 69,
+          "uniqueSellers": 23
+        }
+      }
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "symbol": "geeg",
+      "earlyFailure": true,
+      "paperWin": false,
+      "phase": "FALL",
+      "durationSec": 6,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 13.32273778599999,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 7.429479409000024,
+          "sellSol": 6.7017702220000075,
+          "uniqueBuyers": 11,
+          "uniqueSellers": 6
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 7.932752122000011,
+          "sellSol": 6.542335501000039,
+          "uniqueBuyers": 38,
+          "uniqueSellers": 9
+        }
+      }
+    },
+    {
+      "mint": "6PAXQrwZ3cdhgM6dkLHsRZrjRJuCMUchisdZPRgkDh1H",
+      "symbol": "geeg",
+      "earlyFailure": true,
+      "paperWin": false,
+      "phase": "BOUNCE",
+      "durationSec": 2,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 1.8020762419999983,
+          "sellSol": 0.8794308639999997,
+          "uniqueBuyers": 2,
+          "uniqueSellers": 1
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 5.068097348999984,
+          "sellSol": 3.383494908999978,
+          "uniqueBuyers": 16,
+          "uniqueSellers": 5
+        }
+      }
+    },
+    {
+      "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+      "symbol": "ISHI-GO",
+      "earlyFailure": false,
+      "paperWin": true,
+      "phase": "FALL",
+      "durationSec": 2,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 24.754984662000027,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 1
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 2.3264575890000003,
+          "sellSol": 0,
+          "uniqueBuyers": 2,
+          "uniqueSellers": 0
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 5.281100445000021,
+          "sellSol": 1.382807836000012,
+          "uniqueBuyers": 15,
+          "uniqueSellers": 4
+        }
+      }
+    },
+    {
+      "mint": "4EH4jDgaAafTjywgA5Dhzy8ZrgzjWLkTM1797e6f9p7f",
+      "symbol": "ISHI-GO",
+      "earlyFailure": false,
+      "paperWin": true,
+      "phase": "BOUNCE",
+      "durationSec": 8,
+      "roles": {
+        "WHALE": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "LEAD": {
+          "buySol": 0,
+          "sellSol": 0,
+          "uniqueBuyers": 0,
+          "uniqueSellers": 0
+        },
+        "KNOWN_BUNDLER": {
+          "buySol": 8.762278862000016,
+          "sellSol": 5.182934003000014,
+          "uniqueBuyers": 12,
+          "uniqueSellers": 5
+        },
+        "OTHER_UNCLASSIFIED": {
+          "buySol": 11.076341717000048,
+          "sellSol": 11.205819033000068,
+          "uniqueBuyers": 44,
+          "uniqueSellers": 14
+        }
+      }
+    }
+  ],
+  "waitingScenarios": [
+    {
+      "delaySeconds": 0,
+      "mode": "DELAY_ONLY",
+      "train": {
+        "tokens": 81,
+        "entered": 81,
+        "skipped": 0,
+        "rugs": 24,
+        "unsupported": 0,
+        "netUsd": -4.2831877083093515,
+        "feeUsd": 2.9281193735636375,
+        "skips": {}
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 36,
+        "skipped": 0,
+        "rugs": 6,
+        "unsupported": 0,
+        "netUsd": 1.9671196455571447,
+        "feeUsd": 1.3996306657639837,
+        "skips": {}
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 117,
+        "skipped": 0,
+        "rugs": 30,
+        "unsupported": 0,
+        "netUsd": -2.3160680627522057,
+        "feeUsd": 4.327750039327619,
+        "skips": {}
+      }
+    },
+    {
+      "delaySeconds": 5,
+      "mode": "DELAY_ONLY",
+      "train": {
+        "tokens": 81,
+        "entered": 80,
+        "skipped": 1,
+        "rugs": 23,
+        "unsupported": 0,
+        "netUsd": -5.262100576449557,
+        "feeUsd": 2.906501943726119,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 1
+        }
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 34,
+        "skipped": 2,
+        "rugs": 4,
+        "unsupported": 0,
+        "netUsd": 1.6735835939793962,
+        "feeUsd": 1.3570926877978964,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 2
+        }
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 114,
+        "skipped": 3,
+        "rugs": 27,
+        "unsupported": 0,
+        "netUsd": -3.5885169824701606,
+        "feeUsd": 4.263594631524013,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 3
+        }
+      }
+    },
+    {
+      "delaySeconds": 10,
+      "mode": "DELAY_ONLY",
+      "train": {
+        "tokens": 81,
+        "entered": 76,
+        "skipped": 5,
+        "rugs": 19,
+        "unsupported": 0,
+        "netUsd": -3.08421864366999,
+        "feeUsd": 2.8216451408262255,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 5
+        }
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 34,
+        "skipped": 2,
+        "rugs": 4,
+        "unsupported": 0,
+        "netUsd": 2.3104063680017366,
+        "feeUsd": 1.3570926877978964,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 2
+        }
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 110,
+        "skipped": 7,
+        "rugs": 23,
+        "unsupported": 0,
+        "netUsd": -0.7738122756682534,
+        "feeUsd": 4.1787378286241195,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 7
+        }
+      }
+    },
+    {
+      "delaySeconds": 15,
+      "mode": "DELAY_ONLY",
+      "train": {
+        "tokens": 81,
+        "entered": 73,
+        "skipped": 8,
+        "rugs": 18,
+        "unsupported": 0,
+        "netUsd": -3.011156518993165,
+        "feeUsd": 2.7160137142867065,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 8
+        }
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 34,
+        "skipped": 2,
+        "rugs": 4,
+        "unsupported": 0,
+        "netUsd": 1.7136732576437506,
+        "feeUsd": 1.3570926877978964,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 2
+        }
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 107,
+        "skipped": 10,
+        "rugs": 22,
+        "unsupported": 0,
+        "netUsd": -1.2974832613494145,
+        "feeUsd": 4.0731064020846,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 10
+        }
+      }
+    },
+    {
+      "delaySeconds": 20,
+      "mode": "DELAY_ONLY",
+      "train": {
+        "tokens": 81,
+        "entered": 72,
+        "skipped": 9,
+        "rugs": 17,
+        "unsupported": 0,
+        "netUsd": -2.8016134373391544,
+        "feeUsd": 2.6944695966396477,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 9
+        }
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 34,
+        "skipped": 2,
+        "rugs": 5,
+        "unsupported": 0,
+        "netUsd": 0.5849053528870877,
+        "feeUsd": 1.3358354623643702,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 2
+        }
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 106,
+        "skipped": 11,
+        "rugs": 22,
+        "unsupported": 0,
+        "netUsd": -2.216708084452067,
+        "feeUsd": 4.030305059004017,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 11
+        }
+      }
+    },
+    {
+      "delaySeconds": 30,
+      "mode": "DELAY_ONLY",
+      "train": {
+        "tokens": 81,
+        "entered": 67,
+        "skipped": 14,
+        "rugs": 12,
+        "unsupported": 0,
+        "netUsd": -0.565182016395889,
+        "feeUsd": 2.5886832659737538,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 14
+        }
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 32,
+        "skipped": 4,
+        "rugs": 4,
+        "unsupported": 0,
+        "netUsd": 0.7631161482268878,
+        "feeUsd": 1.2724096265044438,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 4
+        }
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 99,
+        "skipped": 18,
+        "rugs": 16,
+        "unsupported": 0,
+        "netUsd": 0.19793413183099834,
+        "feeUsd": 3.861092892478196,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 18
+        }
+      }
+    },
+    {
+      "delaySeconds": 5,
+      "mode": "RECHECK",
+      "train": {
+        "tokens": 81,
+        "entered": 74,
+        "skipped": 7,
+        "rugs": 23,
+        "unsupported": 0,
+        "netUsd": -6.087318929950144,
+        "feeUsd": 2.6504984924226735,
+        "skips": {
+          "PRICE_RECHECK": 6,
+          "NO_ROUTE_BEFORE_BUY": 1
+        }
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 29,
+        "skipped": 7,
+        "rugs": 4,
+        "unsupported": 0,
+        "netUsd": 1.0577092965463537,
+        "feeUsd": 1.1453536077063469,
+        "skips": {
+          "PRICE_RECHECK": 5,
+          "NO_ROUTE_BEFORE_BUY": 2
+        }
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 103,
+        "skipped": 14,
+        "rugs": 27,
+        "unsupported": 0,
+        "netUsd": -5.029609633403788,
+        "feeUsd": 3.795852100129019,
+        "skips": {
+          "PRICE_RECHECK": 11,
+          "NO_ROUTE_BEFORE_BUY": 3
+        }
+      }
+    },
+    {
+      "delaySeconds": 10,
+      "mode": "RECHECK",
+      "train": {
+        "tokens": 81,
+        "entered": 64,
+        "skipped": 17,
+        "rugs": 17,
+        "unsupported": 0,
+        "netUsd": -2.9641406313458605,
+        "feeUsd": 2.3519570360584976,
+        "skips": {
+          "PRICE_RECHECK": 12,
+          "NO_ROUTE_BEFORE_BUY": 5
+        }
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 24,
+        "skipped": 12,
+        "rugs": 4,
+        "unsupported": 0,
+        "netUsd": 0.6710244307027659,
+        "feeUsd": 0.9330052404771776,
+        "skips": {
+          "PRICE_RECHECK": 10,
+          "NO_ROUTE_BEFORE_BUY": 2
+        }
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 88,
+        "skipped": 29,
+        "rugs": 21,
+        "unsupported": 0,
+        "netUsd": -2.2931162006430945,
+        "feeUsd": 3.2849622765356736,
+        "skips": {
+          "PRICE_RECHECK": 22,
+          "NO_ROUTE_BEFORE_BUY": 7
+        }
+      }
+    },
+    {
+      "delaySeconds": 15,
+      "mode": "RECHECK",
+      "train": {
+        "tokens": 81,
+        "entered": 51,
+        "skipped": 30,
+        "rugs": 14,
+        "unsupported": 0,
+        "netUsd": -2.3891604850346684,
+        "feeUsd": 1.8622525251080335,
+        "skips": {
+          "PRICE_RECHECK": 22,
+          "NO_ROUTE_BEFORE_BUY": 8
+        }
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 21,
+        "skipped": 15,
+        "rugs": 4,
+        "unsupported": 0,
+        "netUsd": -0.22840590394659763,
+        "feeUsd": 0.8053676430908996,
+        "skips": {
+          "PRICE_RECHECK": 13,
+          "NO_ROUTE_BEFORE_BUY": 2
+        }
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 72,
+        "skipped": 45,
+        "rugs": 18,
+        "unsupported": 0,
+        "netUsd": -2.6175663889812655,
+        "feeUsd": 2.6676201681989316,
+        "skips": {
+          "PRICE_RECHECK": 35,
+          "NO_ROUTE_BEFORE_BUY": 10
+        }
+      }
+    },
+    {
+      "delaySeconds": 20,
+      "mode": "RECHECK",
+      "train": {
+        "tokens": 81,
+        "entered": 46,
+        "skipped": 35,
+        "rugs": 11,
+        "unsupported": 0,
+        "netUsd": -1.0361211141456863,
+        "feeUsd": 1.7143694060925416,
+        "skips": {
+          "PRICE_RECHECK": 26,
+          "NO_ROUTE_BEFORE_BUY": 9
+        }
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 20,
+        "skipped": 16,
+        "rugs": 4,
+        "unsupported": 0,
+        "netUsd": -0.7180298537590722,
+        "feeUsd": 0.7623879374588532,
+        "skips": {
+          "PRICE_RECHECK": 14,
+          "NO_ROUTE_BEFORE_BUY": 2
+        }
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 66,
+        "skipped": 51,
+        "rugs": 15,
+        "unsupported": 0,
+        "netUsd": -1.7541509679047587,
+        "feeUsd": 2.476757343551393,
+        "skips": {
+          "PRICE_RECHECK": 40,
+          "NO_ROUTE_BEFORE_BUY": 11
+        }
+      }
+    },
+    {
+      "delaySeconds": 30,
+      "mode": "RECHECK",
+      "train": {
+        "tokens": 81,
+        "entered": 35,
+        "skipped": 46,
+        "rugs": 5,
+        "unsupported": 0,
+        "netUsd": 0.6127289357760562,
+        "feeUsd": 1.3752599929344769,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 14,
+          "PRICE_RECHECK": 32
+        }
+      },
+      "test": {
+        "tokens": 36,
+        "entered": 19,
+        "skipped": 17,
+        "rugs": 3,
+        "unsupported": 0,
+        "netUsd": 0.4197077154758189,
+        "feeUsd": 0.7414246953025538,
+        "skips": {
+          "PRICE_RECHECK": 13,
+          "NO_ROUTE_BEFORE_BUY": 4
+        }
+      },
+      "all": {
+        "tokens": 117,
+        "entered": 54,
+        "skipped": 63,
+        "rugs": 8,
+        "unsupported": 0,
+        "netUsd": 1.032436651251876,
+        "feeUsd": 2.1166846882370303,
+        "skips": {
+          "NO_ROUTE_BEFORE_BUY": 18,
+          "PRICE_RECHECK": 45
+        }
+      }
+    }
+  ],
+  "selectedOnTrain": {
+    "delaySeconds": 30,
+    "mode": "RECHECK",
+    "train": {
+      "tokens": 81,
+      "entered": 35,
+      "skipped": 46,
+      "rugs": 5,
+      "unsupported": 0,
+      "netUsd": 0.6127289357760562,
+      "feeUsd": 1.3752599929344769,
+      "skips": {
+        "NO_ROUTE_BEFORE_BUY": 14,
+        "PRICE_RECHECK": 32
+      }
+    },
+    "test": {
+      "tokens": 36,
+      "entered": 19,
+      "skipped": 17,
+      "rugs": 3,
+      "unsupported": 0,
+      "netUsd": 0.4197077154758189,
+      "feeUsd": 0.7414246953025538,
+      "skips": {
+        "PRICE_RECHECK": 13,
+        "NO_ROUTE_BEFORE_BUY": 4
+      }
+    },
+    "all": {
+      "tokens": 117,
+      "entered": 54,
+      "skipped": 63,
+      "rugs": 8,
+      "unsupported": 0,
+      "netUsd": 1.032436651251876,
+      "feeUsd": 2.1166846882370303,
+      "skips": {
+        "NO_ROUTE_BEFORE_BUY": 18,
+        "PRICE_RECHECK": 45
+      }
+    }
+  },
+  "method": {
+    "clock": "Additional wait relative to historical final-buy/position-open time. This approximates waiting after all prior checks and quote success, not the earlier WS gate event.",
+    "pattern": "First >=10% fall from observed running peak, then >=5% rebound within 60s after historical entry.",
+    "recheck": "Skip if down >=10%, up >=15%, or after >=10% dump has not both regained 98% of original quote and rebounded 5%. Uses observations available by fresh-quote arrival, before the simulated buy.",
+    "fees": "$0.50 stake, dashboard 1% buy/sell plus historical SOL gas; next quote after 2s latency, +1% entry premium on delayed buy, -1% sell buffer.",
+    "guards": "Original guard flags retained; time limits start at delayed entry and original pool-age cap still applies."
+  },
+  "limitations": [
+    "The WS/security gate passes earlier than original entry because quote/pool-index work follows. Exact gate-pass time is not a trade field; this is an additional-delay proxy, not exact replay from WS-confirmation time.",
+    "Price history before original entry is incomplete. Decline/bounce durations refer to after original entry.",
+    "Detailed wallet flow phases exist only for older on-chain audited cases; not for the five new examples. OTHER_UNCLASSIFIED does not mean human buyers.",
+    "The same held-out cohort has been used for earlier exploratory analyses; no new forward validation is claimed.",
+    "Per-token replay retains guard flags but does not recompute the whole entry/filter portfolio or global inter-token post-rug state.",
+    "No waiting rule is applied to the live worker."
+  ],
+  "provenance": {
+    "datasetSha256": "8e6fac6aaf5c8606a7a71b6ec6cd45398b24ab0c63fe40c1c1bfdc8526d5db8d",
+    "flowSha256": "69fb2269390c559ce4873368d230cfb7be7634c3b4e5d721f70a867885dab539",
+    "scriptSha256": "79ea8483fb9b7906f080a7133fe596b7dc0e30c6461717aeefeb5abc01e89f95"
+  }
+}

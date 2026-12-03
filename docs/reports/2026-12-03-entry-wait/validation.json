@@ -1,0 +1,12 @@
+{
+  "deterministicReplay": true,
+  "commonTokenCohort": 117,
+  "patternCases": 69,
+  "flowTokens": 8,
+  "unsupportedScenarios": 0,
+  "sourceSha256": {
+    "scripts/research-entry-wait.mjs": "79ea8483fb9b7906f080a7133fe596b7dc0e30c6461717aeefeb5abc01e89f95",
+    "data/research/2026-12-03-recent-stop-loss/dataset.json": "8e6fac6aaf5c8606a7a71b6ec6cd45398b24ab0c63fe40c1c1bfdc8526d5db8d",
+    "docs/reports/2026-12-01-lead-whale-audit/rugpull-fund-flow-analysis.json": "69fb2269390c559ce4873368d230cfb7be7634c3b4e5d721f70a867885dab539"
+  }
+}
