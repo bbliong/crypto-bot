@@ -1,0 +1,11 @@
+{
+  "unitTestsPassed": 7,
+  "deterministicReplay": true,
+  "unsupportedTestCases": 0,
+  "sourceSha256": {
+    "scripts/research-token-cycle-core.mjs": "898605992f70d0b6c521173e9a19359c1e0850875ba7a131509af6c6d7b6dbe9",
+    "scripts/research-token-cycles.mjs": "195cb503b27bac902c1e22f79bacff3a34e9c60b5d327aa498e77ae6d45a8f76",
+    "scripts/test-research-token-cycles.mjs": "5b56db005662e55bbc5d3d3982f4b4a113cc2eb325392b46ba1ff795cc1077bf",
+    "data/research/2026-12-03-recent-stop-loss/dataset.json": "8e6fac6aaf5c8606a7a71b6ec6cd45398b24ab0c63fe40c1c1bfdc8526d5db8d"
+  }
+}
