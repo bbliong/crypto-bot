@@ -35,6 +35,7 @@ function fixture(t, quoteHook) {
     quotes.push({ requestedAtMs: Date.now(), input });
     const price = quotes.length === 1 ? 0.1 : 0.2;
     const result = { ok: true, status: 200, latencyMs: 0, resolvedPairAddress: 'TEST_PAIR',
+      routeData: { quote: { routePlan: [{ swapInfo: { ammKey: 'TEST_PAIR', label: 'Pump.fun Amm' } }] } },
       impliedPriceUsd: price, quote: { outDecimals: 6, outAmount: String(5 / price * 1e6), exchange: 'PumpSwap' } };
     return quoteHook ? quoteHook(result, quotes.length, tracker) : result;
   } };
@@ -81,6 +82,23 @@ test('LP removed while the fresh quote is pending cancels Adaptive without consu
   assert.equal(f.runner.lanes.lane5.openPosition, null);
   assert.equal(JSON.stringify(f.runner.guardStore.state), guardBefore);
   assert.equal(f.audit().at(-1).reason, 'POOL_REMOVED_DURING_WAIT');
+});
+
+test('Jupiter label can conceal a mismatched pool, and Adaptive retries until the actual pool matches', async t => {
+  const f = fixture(t, (result, attempt) => {
+    result.quote.exchange = 'jupiter';
+    if (attempt === 1) result.routeData.quote.routePlan[0].swapInfo.ammKey = 'METEORA_POOL';
+    return result;
+  });
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush();
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.audit().at(-1).lastQuoteRoute.pools[0], 'METEORA_POOL');
+  assert.equal(f.audit().at(-1).firstValidQuoteAtMs, undefined);
+  t.mock.timers.tick(2_500); await flush(); await task;
+  assert.equal(f.runner.lanes.lane5.openPosition.poolAddress, 'TEST_PAIR');
+  assert.equal(f.audit().at(-1).firstValidQuoteAtMs, START + 12_500);
+  assert.equal(f.audit().at(-1).quoteAttempts, 2);
 });
 
 test('ALL_REAL keeps one immediate physical buy and a delayed Adaptive paper comparison', async t => {

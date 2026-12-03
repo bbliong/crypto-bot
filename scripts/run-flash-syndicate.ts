@@ -13,6 +13,7 @@ import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-aud
 import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
 import { AdaptiveGuardStore, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason } from './flash-adaptive-entry-wait.mjs';
+import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
 import { SHADOW_AMM_POLL_MS, POST_EXIT_SHADOW, shouldStartPostExitShadow, shadowRotationMatches, shadowEntryFromTransaction, appendShadowPrice, shadowPriceHistory, saveShadowCheckpoint, loadShadowCheckpoint } from './flash-shadow-lifecycle.mjs';
 
 export interface FlashLaneDefinition {
@@ -69,6 +70,12 @@ interface AdaptiveEntryWaitAudit {
   recheckedAtMs?: number;
   quoteRequestedAtMs?: number;
   quoteReceivedAtMs?: number;
+  firstQuoteRequestedAtMs?: number;
+  firstQuoteReceivedAtMs?: number;
+  firstValidQuoteAtMs?: number;
+  quoteAttempts?: number;
+  lastQuoteRoute?: ReturnType<typeof describeSwapRoute>;
+  lastQuotePriceUsd?: number | null;
   enteredAtMs?: number;
   signalToEntryMs?: number;
   recordedAtMs?: number;
@@ -3355,25 +3362,40 @@ export class FlashSyndicateRunner {
     const requestBuyRoute = async () => {
       if (adaptiveWait) {
         adaptiveWait.quoteRequestedAtMs = Date.now();
+        adaptiveWait.firstQuoteRequestedAtMs ??= adaptiveWait.quoteRequestedAtMs;
+        adaptiveWait.quoteAttempts = (adaptiveWait.quoteAttempts || 0) + 1;
         adaptiveWait.quoteReceivedAtMs = undefined;
+        adaptiveWait.lastQuoteRoute = undefined;
+        adaptiveWait.lastQuotePriceUsd = undefined;
         emitWait?.('QUOTE_REQUESTED');
       }
       const route = await getBrowserBuySwapRoute(this.page!, mint, wallet, stakeUsd,
         this.solPriceUsd, this.settings.buySlippagePercent, 3, preferredPairAddress);
       if (adaptiveWait) {
         adaptiveWait.quoteReceivedAtMs = Date.now();
+        adaptiveWait.firstQuoteReceivedAtMs ??= adaptiveWait.quoteReceivedAtMs;
+        adaptiveWait.lastQuoteRoute = describeSwapRoute(route, 'BUY', mint);
+        adaptiveWait.lastQuotePriceUsd = route.impliedPriceUsd ?? null;
+        if (adaptiveWait.lastQuoteRoute.usable && !wrongBuyPool(route)) {
+          adaptiveWait.firstValidQuoteAtMs ??= adaptiveWait.quoteReceivedAtMs;
+        }
         emitWait?.('QUOTE_RECEIVED');
       }
       return route;
     };
+    const wrongBuyPool = (route: Awaited<ReturnType<typeof getBrowserBuySwapRoute>>) => {
+      if (!route.ok || !route.quote) return false;
+      const actual = describeSwapRoute(route, 'BUY', mint);
+      if (preferredPairAddress) return !matchesRequestedPool(actual, preferredPairAddress);
+      // Retain the existing anti-decoy rule when no specific PumpSwap pool is known.
+      return [actual.exchange, ...actual.hops.map(hop => hop.dex)]
+        .some(dex => String(dex || '').toLowerCase().includes('meteora'));
+    };
     let buyRoute = await requestBuyRoute();
-
-    const isMeteoraRoute = (r: typeof buyRoute) =>
-      Boolean(r.ok && r.quote && String(r.quote.exchange || '').toLowerCase().includes('meteora'));
 
     for (
       let decoyRetry = 0;
-      decoyRetry < 8 && isMeteoraRoute(buyRoute);
+      decoyRetry < 8 && wrongBuyPool(buyRoute);
       decoyRetry++
     ) {
       if (this.wsPoolTrackers.get(mint)?.removed) {
@@ -3393,7 +3415,7 @@ export class FlashSyndicateRunner {
       buyRoute = await requestBuyRoute();
     }
 
-    if (isMeteoraRoute(buyRoute)) {
+    if (wrongBuyPool(buyRoute)) {
       if (adaptiveWait) adaptiveWait.reason = 'DECOY_POOL_MISMATCH';
       this.logActivity(
         `⛔ [DECOY POOL GUARD] ${mint.slice(0, 8)} rute beli masih diarahkan ke ${buyRoute.quote?.exchange} setelah 8x retry (anti-decoy markup) — batal entry`
@@ -3410,7 +3432,8 @@ export class FlashSyndicateRunner {
       return;
     }
 
-    if (!buyRoute.ok || !buyRoute.quote) {
+    const actualBuyRoute = describeSwapRoute(buyRoute, 'BUY', mint);
+    if (!buyRoute.ok || !buyRoute.quote || !actualBuyRoute.usable) {
       if (adaptiveWait) adaptiveWait.reason = `BUY_QUOTE_FAILED: ${buyRoute.error || 'NO_ROUTE'}`;
       this.logActivity(`❌ [BUY QUOTE FAILED] Gagal mendapatkan kuotasi beli AMM: ${buyRoute.error || 'Unknown error'}`);
       return;
@@ -3471,7 +3494,7 @@ export class FlashSyndicateRunner {
         mint,
         symbol,
         tokenName: tokenName || symbol,
-        poolAddress: buyRoute.resolvedPairAddress || undefined,
+        poolAddress: actualBuyRoute.pools.length === 1 ? actualBuyRoute.pools[0] : undefined,
         poolCreatedAtMs: poolCreatedAtMs || Date.now(),
         entryTime: openedAtMs,
         entryPriceSol,
@@ -4090,6 +4113,27 @@ export class FlashSyndicateRunner {
     }
   }
 
+  private async quoteExitRoute(pos: FlashPosition, wallet: string, amount: string) {
+    const page = this.page!;
+    return selectSellQuote({
+      mint: pos.mint,
+      pool: pos.poolAddress,
+      primary: () => getBrowserSellSwapRoute(page, pos.mint, wallet, amount,
+        pos.decimals, this.settings.sellSlippagePercent, 1, pos.poolAddress),
+      fallback: () => getBrowserSellSwapRoute(page, pos.mint, wallet, amount,
+        pos.decimals, this.settings.sellSlippagePercent, 1, undefined, true),
+      record: (phase, route) => {
+        if (!pos.adaptiveEntryWait) return;
+        try {
+          appendFileSync(join(this.dataDir, 'adaptive-exit-routes.jsonl'), JSON.stringify({
+            id: pos.adaptiveEntryWait.id, mint: pos.mint, phase,
+            observedAtMs: Date.now(), expectedPool: pos.poolAddress, ...route,
+          }) + '\n');
+        } catch {}
+      },
+    });
+  }
+
   private async finalizePositionExit(
     laneId: string,
     pos: FlashPosition,
@@ -4126,16 +4170,7 @@ export class FlashSyndicateRunner {
     } else if (this.page && !this.page.isClosed()) {
       try {
         const t0 = Date.now();
-        const sellRoute = await getBrowserSellSwapRoute(
-          this.page,
-          pos.mint,
-          wallet,
-          pos.rawBaseUnits,
-          pos.decimals,
-          this.settings.sellSlippagePercent,
-          2,
-          pos.poolAddress
-        );
+        const sellRoute = await this.quoteExitRoute(pos, wallet, pos.rawBaseUnits);
         const latency = Date.now() - t0;
         if (sellRoute.ok && sellRoute.quote) {
           const solOut = Number(sellRoute.quote.outAmount || 0) / 1e9;
@@ -4199,16 +4234,7 @@ export class FlashSyndicateRunner {
           }
         }
         if (!routeDataToUse) {
-          const freshRoute = await getBrowserSellSwapRoute(
-            this.page,
-            pos.mint,
-            wallet,
-            sellAmountRaw,
-            pos.decimals,
-            this.settings.sellSlippagePercent,
-            3,
-            pos.poolAddress
-          );
+          const freshRoute = await this.quoteExitRoute(pos, wallet, sellAmountRaw);
           if (freshRoute.ok) {
             routeDataToUse = freshRoute.routeData;
           } else if (isDeadPoolErr(freshRoute.error || '')) {

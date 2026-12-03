@@ -245,10 +245,11 @@ export async function getBrowserSellSwapRoute(
   tokenDecimals: number = 6,
   slippage: number = 20,
   maxRetries: number = 5,
-  pairAddress?: string
+  pairAddress?: string,
+  autoRoute = false
 ): Promise<SwapRouteResult> {
   if (page.isClosed()) return { status: 499, latencyMs: 0, ok: false, error: 'PAGE_CLOSED' };
-  const resolvedPairAddress = pairAddress || await resolveBiggestPoolAddress(page, mint);
+  const resolvedPairAddress = autoRoute ? undefined : pairAddress || await resolveBiggestPoolAddress(page, mint);
   let lastResult: SwapRouteResult = { status: null, latencyMs: 0, ok: false, error: 'NOT_ATTEMPTED' };
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
