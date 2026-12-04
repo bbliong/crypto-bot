@@ -1,0 +1,76 @@
+export const TRIAL_TP_PERCENT = 25;
+export const TRIAL_HOLD_MS = 600_000;
+export const TRIAL_STAKE_USD = 0.5;
+export const QUOTE_CAP = 0.10;
+export const CANDLE_FRESH_MS = 10_000;
+export const ENTRY_QUOTE_MS = 20_000;
+export const ARMS = ['BASELINE', 'QUOTE_CAP_10'];
+
+export function closedCandles(raw, now) {
+  const points = new Map();
+  for (const candle of Array.isArray(raw) ? raw : []) {
+    const time = Number(candle.time) + 1000;
+    const price = Number(candle.close);
+    if (Number.isFinite(time) && time <= now && Number.isFinite(price) && price > 0) points.set(time, { time, price });
+  }
+  return [...points.values()].sort((a, b) => a.time - b.time);
+}
+
+export function recoveryAnchor(raw, referenceAt, now) {
+  const points = closedCandles(raw, now).filter(p => p.time >= referenceAt - 60_000 && p.time < referenceAt);
+  const last = points.at(-1);
+  if (points.length < 2 || referenceAt - last.time > CANDLE_FRESH_MS) return { status: 'INITIAL_CHART_UNAVAILABLE' };
+  let peak = points[0];
+  let low = null;
+  for (const point of points.slice(1)) {
+    if (point.price >= peak.price) { peak = point; low = null; }
+    else if (!low || point.price < low.price) low = point;
+  }
+  const drop = low ? 1 - low.price / peak.price : 0;
+  if (drop <= 0.25) return { status: 'DROP_NOT_OVER_25', drop };
+  const scales = raw.filter(c => Number(c.time) + 1000 >= referenceAt - 60_000 && Number(c.time) + 1000 < referenceAt)
+    .map(c => Number(c.close) * Number(c.amount) / Number(c.volume))
+    .filter(s => Number.isFinite(s) && s > 0).sort((a,b) => a-b);
+  const supply = scales[Math.floor(scales.length / 2)];
+  if (!supply) return { status: 'SUPPLY_UNAVAILABLE', drop };
+  return { status: 'ELIGIBLE', drop, supply, peak, low, last };
+}
+
+export function observeRecovery(watch, point, now) {
+  if (point.time <= watch.last.time) return null;
+  watch.last = point;
+  if (!watch.low) {
+    if (point.price >= watch.peak.price) watch.peak = point;
+    else if (point.price < watch.peak.price * 0.75) watch.low = point;
+    return null;
+  }
+  if (point.price < watch.low.price) watch.low = point;
+  const target = (watch.peak.price + watch.low.price) / 2;
+  if (point.price < target || now - point.time > CANDLE_FRESH_MS) return null;
+  const signal = { observedAt: now, candleAt: point.time, target, peak: watch.peak, low: watch.low };
+  watch.peak = point;
+  watch.low = null;
+  return signal;
+}
+
+export function quoteDecision(arm, quoteMcap, reference, signal, quoteAt, poolMatches) {
+  if (quoteAt > signal.observedAt + ENTRY_QUOTE_MS) return 'QUOTE_WINDOW_EXPIRED';
+  if (quoteMcap < signal.target) return 'BELOW_RECOVERY_LEVEL';
+  if (arm !== 'QUOTE_CAP_10') return 'ACCEPT';
+  if (!reference || quoteAt - reference.time > CANDLE_FRESH_MS || reference.time > quoteAt) return 'CANDLE_STALE';
+  if (poolMatches === false) return 'CHART_POOL_DIFFERS';
+  return quoteMcap > reference.price * (1 + QUOTE_CAP) ? 'QUOTE_ABOVE_CAP' : 'ACCEPT';
+}
+
+export function paperSellDecision(position, outLamports, at) {
+  const pnlPercent = 100 * (Number(outLamports) / Number(position.inLamports) - 1);
+  const reason = at >= position.at + TRIAL_HOLD_MS ? 'TIMEOUT_600S'
+    : pnlPercent >= TRIAL_TP_PERCENT ? 'TAKE_PROFIT_25'
+    : pnlPercent <= position.stopLossPercent ? 'STOP_LOSS_ADAPTIVE' : null;
+  return { reason, pnlPercent };
+}
+
+export function isNoLiquidity(result) {
+  if (![200, 400, 404, 422].includes(result.status) || result.ok) return false;
+  return /no route|little pool hit|zero liquidity|no external pool|insufficient liquidity/i.test(result.error ?? '');
+}
