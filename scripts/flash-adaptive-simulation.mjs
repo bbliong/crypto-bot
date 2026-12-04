@@ -38,10 +38,10 @@ export function buildFullTradeTimeline(trade, allShadows) {
   for (const s of rawPost) {
     const holdSec = Math.round(Number(s.sec || 0) - offsetSec);
     if (holdSec <= prevSec) continue;
-    let pnlPct = Number(s.pnlPct);
-    if (!Number.isFinite(pnlPct) && trade.entryPriceUsd > 0 && Number(s.priceUsd) > 0) {
-      pnlPct = ((Number(s.priceUsd) - trade.entryPriceUsd) / trade.entryPriceUsd) * 100;
-    }
+    const shadowBase = rawPost === shadow.ammSnapshots ? shadow.firstAmmPriceUsd : shadow.firstPriceUsd;
+    const priceUsd = Number(s.priceUsd) > 0 ? Number(s.priceUsd)
+      : shadowBase > 0 && Number.isFinite(s.pnlPct) ? shadowBase * (1 + s.pnlPct / 100) : NaN;
+    const pnlPct = trade.entryPriceUsd > 0 ? (priceUsd / trade.entryPriceUsd - 1) * 100 : NaN;
     if (!Number.isFinite(pnlPct)) continue;
     merged.push({ sec: holdSec, pnlPct: +pnlPct.toFixed(2) });
     prevSec = holdSec;
