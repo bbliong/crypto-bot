@@ -116,7 +116,9 @@ function snapshot(finished = false, paused = false) {
     postExit ? '# Paper Adaptive · re-entry dan pemantauan quote beli' : '# Paper Adaptive · batas quote 10%', '',
     `Periode ${wib.format(start)} – ${wib.format(end)} WIB.`,
     `Status ${{ FINISHED: 'Selesai', PAUSED: 'Dijeda', DRAINING: 'Masih memantau token tersisa', RUNNING: 'Berjalan' }[summary.status]}. Pembaruan ${wib.format(summary.updatedAt)} WIB.`, '',
-    `Kandidat Adaptive ${summary.adaptiveCandidates}, drop >25% dengan data cukup ${summary.eligible},`,
+    postExit
+      ? `Posisi Adaptive yang sudah ditutup ${summary.adaptiveCandidates}, pantauan dengan data chart ${summary.eligible},`
+      : `Kandidat Adaptive ${summary.adaptiveCandidates}, drop >25% dengan data cukup ${summary.eligible},`,
     `data awal belum cukup ${summary.unavailable}, sinyal pemulihan ${summary.signals},`,
     `quote di atas batas ${summary.cappedQuotesRejected}, pasangan dengan dua exit ${summary.pairedCloses}.`, '',
     '| Varian | Entry | Terbuka | Ditutup | Menang bersih | Stop loss | Rug | Kotor USD | Bersih USD | Bersih pada pasangan USD |',
