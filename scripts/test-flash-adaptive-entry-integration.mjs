@@ -115,6 +115,71 @@ test('Adaptive paper recovery uses its valid SELL quote and preserves the exit a
   assert.equal(lane.closedTrades[0].adaptiveDumpRecovery.chartPool, 'OTHER_CHART_POOL');
 });
 
+test('paper Adaptive waits 2.5s for a second SELL quote and skips SL when it recovers', async t => {
+  const f = fixture(t);
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  const pos = f.runner.lanes.lane5.openPosition;
+  f.runner.adaptivePolicy.stopLossPercent = -15;
+  const quotes = [];
+  f.runner.quoteExitRoute = async () => {
+    quotes.push(Date.now());
+    const ratio = quotes.length === 1 ? 0.82 : 0.91;
+    return { ok: true, status: 200, latencyMs: 0, quote: { outAmount: String(Math.round(pos.stakeSol * ratio * 1e9)) } };
+  };
+  const check = f.runner.confirmAdaptivePaperStop(pos);
+  await flush();
+  t.mock.timers.tick(2499); await flush();
+  assert.equal(quotes.length, 1);
+  t.mock.timers.tick(1); await check;
+  assert.deepEqual(quotes, [pos.entryTime, pos.entryTime + 2500]);
+  assert.equal(f.runner.lanes.lane5.openPosition, pos);
+});
+
+test('paper Adaptive exits on two low SELL quotes, and a hard SL needs one', async t => {
+  const f = fixture(t);
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  const pos = f.runner.lanes.lane5.openPosition;
+  f.runner.adaptivePolicy.stopLossPercent = -15;
+  const route = ratio => ({ ok: true, status: 200, latencyMs: 0,
+    quote: { outAmount: String(Math.round(pos.stakeSol * ratio * 1e9)) } });
+  const exits = [];
+  f.runner.closeLanePosition = (...args) => { exits.push(args); };
+  let second = false;
+  const secondQuote = route(0.81);
+  f.runner.quoteExitRoute = async () => second ? secondQuote : route(0.83);
+  const check = f.runner.confirmAdaptivePaperStop(pos);
+  await flush();
+  second = true;
+  t.mock.timers.tick(2500); await check;
+  assert.equal(exits[0][1], 'STOP_LOSS');
+  assert.equal(exits[0].at(-1), secondQuote);
+
+  t.mock.timers.tick(2500);
+  const hardQuote = route(0.72);
+  f.runner.quoteExitRoute = async () => hardQuote;
+  await f.runner.confirmAdaptivePaperStop(pos);
+  assert.equal(exits.length, 2);
+  assert.equal(exits[1].at(-1), hardQuote);
+});
+
+test('paper Adaptive applies an early TP to the next same-name token after a closed rug', async t => {
+  const f = fixture(t);
+  f.runner.observeAdaptivePaperName({ mint: 'PREVIOUS', tokenName: '  TEST  token ', entryTime: START - 20, exitTime: START - 1,
+    exitReason: 'RUGPULL_EMERGENCY_LP_REMOVE' });
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  const pos = f.runner.lanes.lane5.openPosition;
+  const other = { ok: true, status: 200, latencyMs: 0, quote: { outAmount: String(Math.round(pos.stakeSol * 1.28 * 1e9)) } };
+  const exits = [];
+  f.runner.closeLanePosition = (...args) => { exits.push(args); };
+  await f.runner.checkAdaptivePaperSellQuote(pos, pos, other);
+  assert.deepEqual(pos.adaptiveSameNamePaperTp, { previousMint: 'PREVIOUS', previousExitAt: START - 1, takeProfitPercent: 25 });
+  assert.equal(exits[0][1], 'TAKE_PROFIT_SAME_NAME_25');
+  assert.equal(exits[0].at(-1), other);
+});
+
 test('Jupiter label can conceal a mismatched pool, and Adaptive retries until the actual pool matches', async t => {
   const f = fixture(t, (result, attempt) => {
     result.quote.exchange = 'jupiter';

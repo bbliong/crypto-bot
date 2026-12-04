@@ -10,12 +10,17 @@ export const ARMS = ['BASELINE', 'QUOTE_CAP_10'];
 export const PROFIT_LOCK_ARM = 'QUOTE_CAP_10_TP50_LOCK20';
 export const SAME_NAME_EXIT_POLICY = { takeProfitPercent: 50, profitLock: { armAt: 25, floor: 20 } };
 
+export function sameNameKey(value) {
+  const key = symbolKey(value)?.replace(/\s+/g, ' ');
+  return key && key !== 'syndicate token' && key !== 'unknown token' ? key : null;
+}
+
 export function priorSameNameRugs(trades) {
   const latest = new Map();
   const rugs = new Map();
   for (const row of [...trades].sort((a, b) => a.entryTime - b.entryTime)) {
-    const key = symbolKey(row.tokenName)?.replace(/\s+/g, ' ');
-    if (!key || key === 'syndicate token' || key === 'unknown token' || !Number.isFinite(row.entryTime)) continue;
+    const key = sameNameKey(row.tokenName);
+    if (!key || !Number.isFinite(row.entryTime)) continue;
     const distinct = (latest.get(key) ?? []).filter(prev => prev.mint !== row.mint);
     const previous = distinct[0];
     if (previous && previous.exitTime <= row.entryTime && previous.exitReason?.startsWith('RUGPULL_')) {

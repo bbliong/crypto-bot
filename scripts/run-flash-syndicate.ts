@@ -14,6 +14,8 @@ import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
 import { AdaptiveGuardStore, assignEntryGuard, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason, poolEntryAgeBlockReason } from './flash-adaptive-entry-wait.mjs';
 import { DUMP_RECOVERY_EXIT, dumpRecoveryForEntry } from './flash-dump-recovery.mjs';
+import { ADAPTIVE_PAPER_CONFIRM_MS, ADAPTIVE_PAPER_HARD_SL, SAME_NAME_PAPER_TP, adaptivePaperStopDecision } from './flash-adaptive-paper-exits.mjs';
+import { isNoLiquidity, sameNameKey } from './flash-recovery-quote-trial.mjs';
 import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
 import { createPumpSwapReader, FlashPumpSwapPaper, PAPER_STRESS_PROCEEDS_MULTIPLIER, readPumpSwapPoolBirth } from './flash-pumpswap-paper.mjs';
 import { SHADOW_AMM_POLL_MS, POST_EXIT_SHADOW, shouldStartPostExitShadow, shadowRotationMatches, shadowEntryFromTransaction, hasPumpSwapTradeLogs, appendShadowPrice, shadowPriceHistory, saveShadowCheckpoint, loadShadowCheckpoint } from './flash-shadow-lifecycle.mjs';
@@ -194,6 +196,14 @@ export interface PriceSnapshot {
   source: 'AMM' | 'WS'; // AMM = real swap quote, WS = fallback dari GMGN token_stat
 }
 
+interface AdaptivePaperNameRecord {
+  mint: string;
+  tokenName?: string;
+  entryTime: number;
+  exitTime?: number;
+  exitReason?: string;
+}
+
 export interface FlashPosition {
   laneId: string;
   mint: string;
@@ -239,6 +249,7 @@ export interface FlashPosition {
   adaptiveGuard?: any;
   adaptiveEntryWait?: AdaptiveEntryWaitAudit;
   adaptiveDumpRecovery?: NonNullable<ReturnType<typeof dumpRecoveryForEntry>> & { chartPool?: string };
+  adaptiveSameNamePaperTp?: { previousMint: string; previousExitAt: number; takeProfitPercent: number };
   adaptivePolicyEntry?: TradePolicySnapshot;
   adaptivePolicyTimeline?: TradePolicySnapshot[];
 }
@@ -325,6 +336,7 @@ export interface FlashTradeRecord {
   adaptiveGuard?: any;
   adaptiveEntryWait?: AdaptiveEntryWaitAudit;
   adaptiveDumpRecovery?: FlashPosition['adaptiveDumpRecovery'];
+  adaptiveSameNamePaperTp?: FlashPosition['adaptiveSameNamePaperTp'];
   adaptivePolicyEntry?: TradePolicySnapshot;
   adaptivePolicyExit?: TradePolicySnapshot;
   adaptivePolicyTimeline?: TradePolicySnapshot[];
@@ -577,6 +589,9 @@ export class FlashSyndicateRunner {
   private shadowRejectedWatches = new Map<string, ShadowRejectedWatch>();
   private shadowActorEntries = new Map<string, any>();
   private pendingAdaptiveEntries = new Map<string, AdaptiveEntryWaitAudit>();
+  private adaptivePaperNames = new Map<string, AdaptivePaperNameRecord>();
+  private adaptivePaperStopPending = new WeakSet<FlashPosition>();
+  private adaptivePaperStopRetryAt = new WeakMap<FlashPosition, number>();
   private pumpSwapPaper?: FlashPumpSwapPaper;
   private lastShadowCheckpointAt = 0;
   private shadowActorCache = new Map<string, MonitoredSyndicateWallet>();
@@ -649,9 +664,13 @@ export class FlashSyndicateRunner {
             this.enteredMints.add(t.mint);
             this.actuallyTradedMints.add(t.mint);
           }
+          if (t.laneId === 'lane5' && t.dryRun === true && !t.isRealTrade) this.observeAdaptivePaperName(t);
         }
       } catch {}
     }
+
+    const openAdaptive = this.lanes.lane5.openPosition;
+    if (openAdaptive && !openAdaptive.isRealBuy) this.observeAdaptivePaperName(openAdaptive);
 
     if (options.onceSeconds && options.onceSeconds > 0) {
       this.onceTimeoutTimer = setTimeout(() => {
@@ -791,6 +810,7 @@ export class FlashSyndicateRunner {
     this.logActivity(`Target Dev: ${this.settings.targetDevWallet}`);
     this.logActivity(`Mode: ${this.settings.dryRun ? '🧪 DRY-RUN (Semua 3 Lane Paralel Simulasi AMM)' : `⚡ REAL AUTO-BUY (On-Chain di ${this.settings.activeRealLane.toUpperCase()})`} | Modal: $${stakeUsd.toFixed(2)} USD/entry`);
     this.logActivity(`⏳ [ADAPTIVE ENTRY WAIT ACTIVE] Lane 5: tunggu ${ADAPTIVE_ENTRY_WAIT_MS / 1000}s sejak rules lolos, cek ulang dan quote baru sebelum entry. Audit: adaptive-entry-waits.jsonl`, 'lane5');
+    this.logActivity(`🛡️ [ADAPTIVE PAPER EXITS ACTIVE] Mode A · dua quote SL selang ${ADAPTIVE_PAPER_CONFIRM_MS / 1000}s · hard SL ${ADAPTIVE_PAPER_HARD_SL}% · TP +${SAME_NAME_PAPER_TP}% setelah rugpull token senama.`, 'lane5');
     this.pumpSwapPaper = new FlashPumpSwapPaper({
       read: createPumpSwapReader(getSolanaRpcUrl(), DEFAULT_SWAP_WALLET),
       record: event => this.recordAdaptivePaper(event),
@@ -3339,6 +3359,103 @@ export class FlashSyndicateRunner {
     } catch {}
   }
 
+  private observeAdaptivePaperName(trade: AdaptivePaperNameRecord): void {
+    const key = sameNameKey(trade.tokenName);
+    if (!key || !Number.isFinite(trade.entryTime)) return;
+    const latest = this.adaptivePaperNames.get(key);
+    if (!latest || trade.entryTime >= latest.entryTime) {
+      this.adaptivePaperNames.set(key, { mint: trade.mint, entryTime: trade.entryTime,
+        exitTime: trade.exitTime, exitReason: trade.exitReason });
+    }
+  }
+
+  private recordAdaptivePaperExit(pos: FlashPosition, phase: string, detail: object): void {
+    try {
+      appendFileSync(join(this.dataDir, 'adaptive-paper-exit-guards.jsonl'), JSON.stringify({
+        mint: pos.mint, symbol: pos.symbol, entryTime: pos.entryTime, at: Date.now(), phase, ...detail,
+      }) + '\n');
+    } catch {}
+  }
+
+  private usesAdaptivePaperExits(pos: FlashPosition): boolean {
+    return this.settings.dryRun && !pos.isRealBuy && pos.laneId === 'lane5' && pos.poolMode === 'MODE_A';
+  }
+
+  private canEvaluateAdaptivePaperExit(pos: FlashPosition): boolean {
+    const now = Date.now();
+    return this.isRunning && this.usesAdaptivePaperExits(pos) && this.isOpenRecoveryPosition(pos) &&
+      now < pos.entryTime + effectiveHoldSeconds(this.adaptivePolicy.hardTimeoutSeconds, pos.adaptiveGuard) * 1000 &&
+      now < (pos.poolCreatedAtMs ?? pos.entryTime) + this.adaptivePolicy.maxPoolAgeSeconds * 1000;
+  }
+
+  private adaptivePaperQuoteReading(pos: FlashPosition, quote: SwapRouteResult) {
+    const route = describeSwapRoute(quote, 'SELL', pos.mint);
+    const proceeds = Number(route.outAmount) / 1e9;
+    return {
+      pnlPercent: route.usable && proceeds > 0 && pos.stakeSol > 0 ? (proceeds / pos.stakeSol - 1) * 100 : null,
+      noLiquidity: isNoLiquidity(quote), httpStatus: quote.status, error: quote.error, pools: route.pools,
+    };
+  }
+
+  private closeAdaptivePaperWithQuote(pos: FlashPosition, reason: string, quote: SwapRouteResult): void {
+    if (!this.canEvaluateAdaptivePaperExit(pos)) return;
+    if (this.lanes.lane5.openPosition === pos) {
+      void this.closeLanePosition('lane5', reason, undefined, undefined, undefined, quote);
+    } else {
+      void this.closeDetachedPosition(pos, reason, undefined, undefined, undefined, quote);
+    }
+  }
+
+  private async confirmAdaptivePaperStop(pos: FlashPosition): Promise<void> {
+    if (!this.canEvaluateAdaptivePaperExit(pos) || !this.page || this.page.isClosed() ||
+      this.adaptivePaperStopPending.has(pos) || Date.now() < (this.adaptivePaperStopRetryAt.get(pos) ?? 0)) return;
+    this.adaptivePaperStopPending.add(pos);
+    const softStop = this.adaptivePolicy.stopLossPercent;
+    try {
+      const firstQuote = await this.quoteExitRoute(pos, pos.wallet, pos.rawBaseUnits);
+      if (!this.canEvaluateAdaptivePaperExit(pos)) return;
+      const first = this.adaptivePaperQuoteReading(pos, firstQuote);
+      const firstDecision = adaptivePaperStopDecision(first, undefined, softStop);
+      this.recordAdaptivePaperExit(pos, 'SL_FIRST_QUOTE', { ...first, softStop, decision: firstDecision });
+      if (firstDecision === 'HARD_STOP') return this.closeAdaptivePaperWithQuote(pos, 'STOP_LOSS', firstQuote);
+      if (firstDecision === 'RECOVERED') return;
+
+      await new Promise(resolve => setTimeout(resolve, ADAPTIVE_PAPER_CONFIRM_MS));
+      if (!this.canEvaluateAdaptivePaperExit(pos) || !this.page || this.page.isClosed()) return;
+      const secondQuote = await this.quoteExitRoute(pos, pos.wallet, pos.rawBaseUnits);
+      if (!this.canEvaluateAdaptivePaperExit(pos)) return;
+      const second = this.adaptivePaperQuoteReading(pos, secondQuote);
+      const decision = adaptivePaperStopDecision(first, second, softStop);
+      this.recordAdaptivePaperExit(pos, 'SL_SECOND_QUOTE', { ...second, softStop, decision });
+      if (decision === 'NO_ROUTE') this.closeAdaptivePaperWithQuote(pos, 'LP_DEAD_NO_ROUTE', secondQuote);
+      if (decision === 'CONFIRMED' || decision === 'HARD_STOP') this.closeAdaptivePaperWithQuote(pos, 'STOP_LOSS', secondQuote);
+    } catch (err: any) {
+      this.recordAdaptivePaperExit(pos, 'SL_QUOTE_ERROR', { error: err?.message });
+    } finally {
+      this.adaptivePaperStopRetryAt.set(pos, Date.now() + ADAPTIVE_PAPER_CONFIRM_MS);
+      this.adaptivePaperStopPending.delete(pos);
+    }
+  }
+
+  private async checkAdaptivePaperSellQuote(pos: FlashPosition, refPos: FlashPosition, observedQuote?: SwapRouteResult): Promise<void> {
+    if (!this.canEvaluateAdaptivePaperExit(pos) || !this.page || this.page.isClosed()) return;
+    const sameOrder = pos.wallet === refPos.wallet && pos.rawBaseUnits === refPos.rawBaseUnits &&
+      pos.decimals === refPos.decimals;
+    const target = pos.adaptiveSameNamePaperTp?.takeProfitPercent;
+    const quote = sameOrder ? observedQuote : target ? await this.quoteExitRoute(pos, pos.wallet, pos.rawBaseUnits) : undefined;
+    if (!quote || !this.canEvaluateAdaptivePaperExit(pos)) return;
+    const reading = this.adaptivePaperQuoteReading(pos, quote);
+    const pnl = reading.pnlPercent;
+    if (pnl == null) return;
+    if (target != null && pnl >= target) {
+      this.recordAdaptivePaperExit(pos, 'SAME_NAME_TP_HIT', { ...reading, target });
+      this.closeAdaptivePaperWithQuote(pos, 'TAKE_PROFIT_SAME_NAME_25', quote);
+    } else if (pnl <= ADAPTIVE_PAPER_HARD_SL) {
+      this.recordAdaptivePaperExit(pos, 'SL_HARD_QUOTE', reading);
+      this.closeAdaptivePaperWithQuote(pos, 'STOP_LOSS', quote);
+    }
+  }
+
   private async revalidateAdaptiveEntry(mint: string, classification: string): Promise<string | undefined> {
     const tracker = this.wsPoolTrackers.get(mint);
     if (!tracker) return 'WS_TRACKER_UNAVAILABLE';
@@ -3654,6 +3771,13 @@ export class FlashSyndicateRunner {
       const openedAtMs = Date.now();
       const entryPolicy = laneId === 'lane5' ? captureTradePolicy(this.adaptivePolicy, openedAtMs) : undefined;
       const adaptiveGuard = laneId === 'lane5' ? this.guardStore.enter({ mint, symbol, entryTime: openedAtMs }) : undefined;
+      const paperAdaptive = laneId === 'lane5' && this.settings.dryRun;
+      const previous = this.adaptivePaperNames.get(sameNameKey(tokenName || symbol) ?? '');
+      const adaptiveSameNamePaperTp = paperAdaptive && poolMode === 'MODE_A' && previous &&
+        previous.mint !== mint && previous.exitTime != null && previous.exitTime <= openedAtMs &&
+        previous.exitReason?.startsWith('RUGPULL_')
+        ? { previousMint: previous.mint, previousExitAt: previous.exitTime, takeProfitPercent: SAME_NAME_PAPER_TP }
+        : undefined;
       if (adaptiveWait) {
         adaptiveWait.enteredAtMs = openedAtMs;
         adaptiveWait.signalToEntryMs = openedAtMs - adaptiveWait.rulesPassedAtMs;
@@ -3689,8 +3813,11 @@ export class FlashSyndicateRunner {
         poolMode,
         ...(adaptiveGuard ? { adaptiveGuard } : {}),
         ...(adaptiveWait ? { adaptiveEntryWait: { ...adaptiveWait } } : {}),
+        ...(adaptiveSameNamePaperTp ? { adaptiveSameNamePaperTp } : {}),
         ...(entryPolicy ? { adaptivePolicyEntry: entryPolicy, adaptivePolicyTimeline: [entryPolicy] } : {}),
       };
+      if (paperAdaptive) this.observeAdaptivePaperName(lane.openPosition);
+      if (adaptiveSameNamePaperTp) this.recordAdaptivePaperExit(lane.openPosition, 'SAME_NAME_TP_ARMED', adaptiveSameNamePaperTp);
       openedPositions.push(lane.openPosition);
       this.actuallyTradedMints.add(mint);
       this.retriggerableDevMints.delete(mint);
@@ -3700,7 +3827,8 @@ export class FlashSyndicateRunner {
       lane.investedCash = stakeUsd;
       lane.availableCash = Math.max(0, lane.availableCash - stakeUsd);
 
-      this.logActivity(`🎯 [${def.name}] Posisi Terbuka: ${symbol} | Modal: $${stakeUsd.toFixed(2)} | TP: +${def.tpPercent}% | Entry: ${classification}`, laneId);
+      const takeProfitPercent = Math.min(def.tpPercent, adaptiveSameNamePaperTp?.takeProfitPercent ?? Infinity);
+      this.logActivity(`🎯 [${def.name}] Posisi Terbuka: ${symbol} | Modal: $${stakeUsd.toFixed(2)} | TP: +${takeProfitPercent}% | Entry: ${classification}`, laneId);
     }
 
     // Simulasi Price 2 ($5.00) via Router Swap AMM asli di background (0ms latency impact ke Price 1, tanpa auto-buy on-chain)
@@ -4089,8 +4217,11 @@ export class FlashSyndicateRunner {
           }
         }
         if (this.settings.dryRun) {
-          await Promise.allSettled(matchingTargets.filter(pos => pos.adaptiveDumpRecovery)
-            .map(pos => this.checkDumpRecoveryExit(pos, refPos, validSellQuote)));
+          await Promise.allSettled(matchingTargets.filter(pos => pos.adaptiveDumpRecovery || this.usesAdaptivePaperExits(pos))
+            .map(async pos => {
+              if (pos.adaptiveDumpRecovery) await this.checkDumpRecoveryExit(pos, refPos, validSellQuote);
+              await this.checkAdaptivePaperSellQuote(pos, refPos, validSellQuote);
+            }));
         }
       } catch {}
 
@@ -4228,7 +4359,14 @@ export class FlashSyndicateRunner {
         this.logActivity(`🛡️ [${def.name}${isDetached ? ' BG' : ''}] SHAKEOUT WATCH 6s AKTIF (${pnlPercent.toFixed(1)}% <= ${def.stopLossPercent}%${sniperNote}). Memantau serapan bundler/rebound...`, pos.laneId);
         return null;
       }
+    } else if (this.usesAdaptivePaperExits(pos) && pnlPercent <= ADAPTIVE_PAPER_HARD_SL) {
+      this.recordAdaptivePaperExit(pos, 'SL_HARD_WS', { pnlPercent });
+      return 'STOP_LOSS';
     } else if (pnlPercent <= def.stopLossPercent) {
+      if (this.usesAdaptivePaperExits(pos) && this.page && !this.page.isClosed()) {
+        void this.confirmAdaptivePaperStop(pos);
+        return null;
+      }
       this.logActivity(`🛑 [${def.name}${isDetached ? ' BG' : ''}] STOP LOSS TRIGGERED (${pnlPercent.toFixed(1)}% <= ${def.stopLossPercent}%). Menghentikan kerugian.`, pos.laneId);
       return 'STOP_LOSS';
     }
@@ -4355,6 +4493,7 @@ export class FlashSyndicateRunner {
       adaptiveGuard: pos.adaptiveGuard ? structuredClone(pos.adaptiveGuard) : undefined,
       adaptiveEntryWait: pos.adaptiveEntryWait ? { ...pos.adaptiveEntryWait } : undefined,
       adaptiveDumpRecovery: pos.adaptiveDumpRecovery,
+      adaptiveSameNamePaperTp: pos.adaptiveSameNamePaperTp,
       adaptivePolicyEntry: pos.adaptivePolicyEntry,
       adaptivePolicyExit: captureTradePolicy(this.adaptivePolicy, exitTime),
       adaptivePolicyTimeline: (pos.adaptivePolicyTimeline || []).map(p => ({ ...p })),
@@ -4617,6 +4756,7 @@ export class FlashSyndicateRunner {
 
     this.persistMultiLaneState();
     if (laneId === 'lane5') {
+      if (!isRealLane) this.observeAdaptivePaperName(record);
       this.guardStore.exit(record);
       if (record.pnlPercent <= -99 && this.guardStore.config.enabled) this.logActivity(`🛡️ [ADAPTIVE GUARD ARMED] Rugpull ${record.symbol} (${record.mint.slice(0,8)}): entry berikutnya dibatasi ${this.guardStore.config.postRugSeconds}s`, laneId);
       this.triggerAutoPromoteAsync(`POST_TRADE:${pos.symbol}`);
