@@ -1,3 +1,5 @@
+import { symbolKey } from './flash-metadata.mjs';
+
 export const TRIAL_TP_PERCENT = 25;
 export const TRIAL_HOLD_MS = 600_000;
 export const TRIAL_STAKE_USD = 0.5;
@@ -5,6 +7,24 @@ export const QUOTE_CAP = 0.10;
 export const CANDLE_FRESH_MS = 10_000;
 export const ENTRY_QUOTE_MS = 20_000;
 export const ARMS = ['BASELINE', 'QUOTE_CAP_10'];
+export const PROFIT_LOCK_ARM = 'QUOTE_CAP_10_TP50_LOCK20';
+export const SAME_NAME_EXIT_POLICY = { takeProfitPercent: 50, profitLock: { armAt: 25, floor: 20 } };
+
+export function priorSameNameRugs(trades) {
+  const latest = new Map();
+  const rugs = new Map();
+  for (const row of [...trades].sort((a, b) => a.entryTime - b.entryTime)) {
+    const key = symbolKey(row.tokenName)?.replace(/\s+/g, ' ');
+    if (!key || key === 'syndicate token' || key === 'unknown token' || !Number.isFinite(row.entryTime)) continue;
+    const distinct = (latest.get(key) ?? []).filter(prev => prev.mint !== row.mint);
+    const previous = distinct[0];
+    if (previous && previous.exitTime <= row.entryTime && previous.exitReason?.startsWith('RUGPULL_')) {
+      rugs.set(row, { mint: previous.mint, exitAt: previous.exitTime, reason: previous.exitReason });
+    }
+    latest.set(key, [row, ...distinct.slice(0, 1)]);
+  }
+  return rugs;
+}
 
 export function closedCandles(raw, now) {
   const points = new Map();
@@ -75,10 +95,15 @@ export function quoteDecision(arm, quoteMcap, reference, signal, quoteAt, poolMa
 
 export function paperSellDecision(position, outLamports, at) {
   const pnlPercent = 100 * (Number(outLamports) / Number(position.inLamports) - 1);
+  const { takeProfitPercent = TRIAL_TP_PERCENT, profitLock } = position;
   const reason = at >= position.at + TRIAL_HOLD_MS ? 'TIMEOUT_600S'
-    : pnlPercent >= TRIAL_TP_PERCENT ? 'TAKE_PROFIT_25'
-    : pnlPercent <= position.stopLossPercent ? 'STOP_LOSS_ADAPTIVE' : null;
-  return { reason, pnlPercent };
+    : pnlPercent >= takeProfitPercent ? `TAKE_PROFIT_${takeProfitPercent}`
+    : pnlPercent <= position.stopLossPercent ? 'STOP_LOSS_ADAPTIVE'
+    : profitLock && position.lockArmed && pnlPercent <= profitLock.floor ? `PROFIT_LOCK_${profitLock.floor}` : null;
+  return {
+    reason, pnlPercent,
+    ...(profitLock && { lockArmed: Boolean(position.lockArmed || (!reason && pnlPercent >= profitLock.armAt)) }),
+  };
 }
 
 export function isNoLiquidity(result) {

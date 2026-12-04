@@ -5,8 +5,9 @@ import { chromium } from 'playwright';
 import { DEFAULT_SWAP_WALLET, getBrowserBuySwapRoute, getBrowserSellSwapRoute } from '../src/browser-swap-route.ts';
 import { describeSwapRoute, matchesRequestedPool } from './flash-swap-route-audit.mjs';
 import {
-  ARMS, CANDLE_FRESH_MS, ENTRY_QUOTE_MS, TRIAL_STAKE_USD, closedCandles, isNoLiquidity,
-  observeRecovery, paperSellDecision, postExitRecoveryAnchor, quoteDecision, rateLimitKind, recoveryAnchor,
+  ARMS, CANDLE_FRESH_MS, ENTRY_QUOTE_MS, PROFIT_LOCK_ARM, SAME_NAME_EXIT_POLICY, TRIAL_STAKE_USD,
+  closedCandles, isNoLiquidity, observeRecovery, paperSellDecision, postExitRecoveryAnchor, priorSameNameRugs,
+  quoteDecision, rateLimitKind, recoveryAnchor,
 } from './flash-recovery-quote-trial.mjs';
 
 const [startText, endText, ...options] = process.argv.slice(2);
@@ -76,6 +77,23 @@ function atomicWrite(file, body) {
   renameSync(tmp, file);
 }
 
+function armStats(watches, name) {
+  const arms = watches.map(w => w.arms[name]).filter(Boolean);
+  const closed = arms.filter(a => a.exit).map(a => a.exit);
+  return {
+    entered: arms.filter(a => a.position).length,
+    open: arms.filter(a => a.position && !a.exit).length,
+    waiting: arms.filter(a => !a.position && !a.endReason).length,
+    closed: closed.length,
+    wins: closed.filter(x => x.netUsd > 0).length,
+    stops: closed.filter(x => x.reason === 'STOP_LOSS_ADAPTIVE').length,
+    rugs: closed.filter(x => x.reason === 'NO_SELL_ROUTE_2X').length,
+    locks: closed.filter(x => x.reason === 'PROFIT_LOCK_20').length,
+    grossUsd: closed.reduce((sum,x) => sum + x.grossUsd, 0),
+    netUsd: closed.reduce((sum,x) => sum + x.netUsd, 0),
+  };
+}
+
 function snapshot(finished = false, paused = false) {
   const watches = Object.values(state.watches);
   const eligible = watches.filter(w => w.status === 'ELIGIBLE');
@@ -83,21 +101,20 @@ function snapshot(finished = false, paused = false) {
   const pairedNetUsd = Object.fromEntries(ARMS.map(arm => [
     arm, pairedCloses.reduce((sum, w) => sum + w.arms[arm].exit.netUsd, 0),
   ]));
-  const stats = Object.fromEntries(ARMS.map(name => {
-    const arms = eligible.map(w => w.arms[name]);
-    const closed = arms.filter(a => a.exit).map(a => a.exit);
-    return [name, {
-      entered: arms.filter(a => a.position).length,
-      open: arms.filter(a => a.position && !a.exit).length,
-      waiting: arms.filter(a => !a.position && !a.endReason).length,
-      closed: closed.length,
-      wins: closed.filter(x => x.netUsd > 0).length,
-      stops: closed.filter(x => x.reason === 'STOP_LOSS_ADAPTIVE').length,
-      rugs: closed.filter(x => x.reason === 'NO_SELL_ROUTE_2X').length,
-      grossUsd: closed.reduce((sum,x) => sum + x.grossUsd, 0),
-      netUsd: closed.reduce((sum,x) => sum + x.netUsd, 0),
-    }];
-  }));
+  const stats = Object.fromEntries(ARMS.map(name => [name, armStats(eligible, name)]));
+  const lockWatches = watches.filter(w => w.arms[PROFIT_LOCK_ARM]);
+  const lockPairs = lockWatches.filter(w => w.arms.QUOTE_CAP_10.exit && w.arms[PROFIT_LOCK_ARM].exit);
+  const sameNameRug = postExit ? {
+    identified: watches.filter(w => w.sameNameRug).length,
+    enrolled: lockWatches.length,
+    closedPairs: lockPairs.length,
+    control: armStats(lockWatches, 'QUOTE_CAP_10'),
+    lock: armStats(lockWatches, PROFIT_LOCK_ARM),
+    pairedNetUsd: {
+      control: armStats(lockPairs, 'QUOTE_CAP_10').netUsd,
+      lock: armStats(lockPairs, PROFIT_LOCK_ARM).netUsd,
+    },
+  } : null;
   const summary = {
     status: finished ? 'FINISHED' : paused ? 'PAUSED' : Date.now() >= end ? 'DRAINING' : 'RUNNING',
     start, end, startedAt: state.startedAt, updatedAt: Date.now(),
@@ -108,7 +125,7 @@ function snapshot(finished = false, paused = false) {
     pairedEntries: eligible.filter(w => ARMS.every(arm => w.arms[arm].position)).length,
     pairedCloses: pairedCloses.length, pairedNetUsd, stats, api: state.api, backoffUntil: state.backoffUntil,
     buyMonitoring: postExit ? watches.filter(w => !w.buyRouteEndedAt).length : null,
-    buyRouteEnded: watches.filter(w => w.buyRouteEndedAt).length,
+    buyRouteEnded: watches.filter(w => w.buyRouteEndedAt).length, sameNameRug,
   };
   atomicWrite(statePath, JSON.stringify(state) + '\n');
   atomicWrite(join(trialDir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
@@ -131,6 +148,12 @@ function snapshot(finished = false, paused = false) {
       : 'P&L hanya menghitung posisi yang ditutup selama periode. Posisi terbuka dicatat terpisah.', '',
   ];
   if (postExit) lines.push(
+    '## Re-entry setelah rugpull pada token senama', '',
+    `Pasangan teridentifikasi ${sameNameRug.identified}, diikutkan ${sameNameRug.enrolled}, kedua posisi ditutup ${sameNameRug.closedPairs}.`, '',
+    '| Varian · batas quote 10% | Entry | Terbuka | Ditutup | Kunci laba | Bersih USD | Bersih pada pasangan USD |',
+    '|---|---:|---:|---:|---:|---:|---:|',
+    `| TP +25% | ${sameNameRug.control.entered} | ${sameNameRug.control.open} | ${sameNameRug.control.closed} | ${sameNameRug.control.locks} | ${sameNameRug.control.netUsd.toFixed(2)} | ${sameNameRug.pairedNetUsd.control.toFixed(2)} |`,
+    `| TP +50%, kunci +20% setelah +25% | ${sameNameRug.lock.entered} | ${sameNameRug.lock.open} | ${sameNameRug.lock.closed} | ${sameNameRug.lock.locks} | ${sameNameRug.lock.netUsd.toFixed(2)} | ${sameNameRug.pairedNetUsd.lock.toFixed(2)} |`, '',
     `Pencatatan mulai ${wib.format(state.startedAt)} WIB. Token masih dipantau ${summary.buyMonitoring}, route berakhir ${summary.buyRouteEnded}.`, '',
     '| API | Percobaan | HTTP 429 | Rate limit dari respons API | No liquidity | Error lain |',
     '|---|---:|---:|---:|---:|---:|',
@@ -170,26 +193,40 @@ function scanEntries() {
   const st = statSync(inputPath);
   const key = st.ino + ':' + st.size;
   if (key === inputKey) return false;
-  let changed = false;
+  const rows = [];
   for (const line of readFileSync(inputPath, 'utf8').split('\n')) {
     let row;
     try { row = JSON.parse(line); } catch { continue; }
-    const at = postExit
-      ? (row.laneId === 'lane5' && row.dryRun === true && !row.isRealTrade ? row.exitTime : null)
-      : (row.phase === 'ENTERED' ? row.enteredAtMs : null);
-    if (!Number.isFinite(at) || at < start || at >= end ||
-        !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(row.mint) || Object.hasOwn(state.watches, row.mint)) continue;
-    const watch = state.watches[row.mint] = {
-      mint: row.mint, symbol: row.symbol, adaptiveEntryAt: postExit ? row.entryTime : at,
-      referenceAt: postExit ? at : row.firstValidQuoteAtMs ?? at, status: 'PENDING',
-      requestedPool: postExit ? null : row.lastQuoteRoute?.requestedPool ?? row.lastQuoteRoute?.pools?.[0] ?? null,
-      nextChartAt: 0, nextBuyAt: 0, initAttempts: 0, signals: 0, rejections: 0, noBuyRoute: 0,
-      arms: Object.fromEntries(ARMS.map(arm => [arm, {}])),
-    };
-    record(postExit ? 'POST_EXIT_CANDIDATE' : 'CANDIDATE', watch, {
-      adaptiveEntryAt: watch.adaptiveEntryAt, referenceAt: watch.referenceAt, adaptiveExitReason: postExit ? row.exitReason : undefined,
-    });
-    changed = true;
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(row?.mint)) continue;
+    if (postExit ? row.laneId === 'lane5' && row.dryRun === true && !row.isRealTrade : row.phase === 'ENTERED') rows.push(row);
+  }
+  const sameName = postExit ? priorSameNameRugs(rows) : new Map();
+  let changed = false;
+  for (const row of rows) {
+    const at = postExit ? row.exitTime : row.enteredAtMs;
+    if (!Number.isFinite(at) || at < start || at >= end) continue;
+    let watch = state.watches[row.mint];
+    if (!watch) {
+      watch = state.watches[row.mint] = {
+        mint: row.mint, symbol: row.symbol, adaptiveEntryAt: postExit ? row.entryTime : at,
+        referenceAt: postExit ? at : row.firstValidQuoteAtMs ?? at, status: 'PENDING',
+        requestedPool: postExit ? null : row.lastQuoteRoute?.requestedPool ?? row.lastQuoteRoute?.pools?.[0] ?? null,
+        nextChartAt: 0, nextBuyAt: 0, initAttempts: 0, signals: 0, rejections: 0, noBuyRoute: 0,
+        arms: Object.fromEntries(ARMS.map(arm => [arm, {}])),
+      };
+      record(postExit ? 'POST_EXIT_CANDIDATE' : 'CANDIDATE', watch, {
+        adaptiveEntryAt: watch.adaptiveEntryAt, referenceAt: watch.referenceAt, adaptiveExitReason: postExit ? row.exitReason : undefined,
+      });
+      changed = true;
+    }
+    const previous = sameName.get(row);
+    if (previous && !watch.sameNameRug && watch.referenceAt === at) {
+      watch.sameNameRug = previous;
+      const enrolled = !watch.buyRouteEndedAt && waiting(watch.arms.QUOTE_CAP_10);
+      if (enrolled) watch.arms[PROFIT_LOCK_ARM] = {};
+      record('SAME_NAME_RUG_PREDECESSOR', watch, { previous, enrolled });
+      changed = true;
+    }
   }
   inputKey = key;
   return changed;
@@ -229,7 +266,6 @@ async function updateChart(watch) {
       return;
     }
     Object.assign(watch, anchor);
-    watch.arms = Object.fromEntries(ARMS.map(arm => [arm, {}]));
     record('ELIGIBLE', watch, { drop: anchor.drop, supply: anchor.supply, chartPool: pool });
     const target = watch.low ? (watch.peak.price + watch.low.price) / 2 : null;
     if (target != null && now - watch.last.time <= CANDLE_FRESH_MS && watch.last.price >= target) {
@@ -284,6 +320,12 @@ async function updateBuy(watch, settings, market) {
       feeSol: (settings.priorityFeeSol ?? 0.0001) + (settings.tipFeeSol ?? 0.0001) + 0.000025,
     };
     record('PAPER_ENTRY', watch, { arm: name, ...arm.position });
+    const lock = watch.arms[PROFIT_LOCK_ARM];
+    if (name === 'QUOTE_CAP_10' && lock && waiting(lock)) {
+      lock.position = { ...arm.position, ...SAME_NAME_EXIT_POLICY };
+      choices[PROFIT_LOCK_ARM] = 'ACCEPT';
+      record('PAPER_ENTRY', watch, { arm: PROFIT_LOCK_ARM, previous: watch.sameNameRug, ...lock.position });
+    }
   }
   record(signal ? 'BUY_QUOTE' : 'LIQUIDITY_PROBE', watch, { quoteAt: at, httpStatus: buy.status, apiCode: buy.apiCode, route,
     priceUsd: buy.impliedPriceUsd, quoteMcap, choices, poolMatches,
@@ -301,8 +343,7 @@ async function updateBuy(watch, settings, market) {
 
 async function updateSells(watch, settings) {
   const quotes = new Map();
-  for (const name of ARMS) {
-    const arm = watch.arms[name];
+  for (const [name, arm] of Object.entries(watch.arms)) {
     if (!open(arm) || arm.position.nextSellAt > Date.now()) continue;
     const pos = arm.position;
     const key = pos.tokenRaw + ':' + pos.decimals;
@@ -321,6 +362,10 @@ async function updateSells(watch, settings) {
     const loss = pos.noRoute >= 2;
     const decision = loss ? { reason: 'NO_SELL_ROUTE_2X', pnlPercent: -100 }
       : route.usable ? paperSellDecision(pos, route.outAmount, at) : null;
+    if (decision?.lockArmed && !pos.lockArmed) {
+      pos.lockArmed = true;
+      record('PROFIT_LOCK_ARMED', watch, { arm: name, quoteAt: at, pnlPercent: decision.pnlPercent, floor: pos.profitLock.floor });
+    }
     record('SELL_QUOTE', watch, { arm: name, quoteAt: at, httpStatus: result.status, apiCode: result.apiCode, route, ...decision });
     if (!decision?.reason) continue;
     const grossUsd = TRIAL_STAKE_USD * decision.pnlPercent / 100;

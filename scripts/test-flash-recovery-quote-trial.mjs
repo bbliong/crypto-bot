@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  isNoLiquidity, observeRecovery, paperSellDecision, postExitRecoveryAnchor, quoteDecision, rateLimitKind, recoveryAnchor,
+  SAME_NAME_EXIT_POLICY, isNoLiquidity, observeRecovery, paperSellDecision, postExitRecoveryAnchor,
+  priorSameNameRugs, quoteDecision, rateLimitKind, recoveryAnchor,
 } from './flash-recovery-quote-trial.mjs';
 
 const candle = (time, close) => ({ time: time - 1000, close, volume: close, amount: 1e9 });
@@ -75,4 +76,30 @@ test('an old rebound is consumed during catch-up and cannot trigger an entry wit
   assert.equal(observeRecovery(watch, { time: 12_000, price: 80 }, 30_000), null);
   assert.equal(watch.low, null);
   assert.equal(observeRecovery(watch, { time: 29_000, price: 95 }, 30_000), null);
+});
+
+test('same-name rug requires a different mint and the prior trade to have closed before entry', () => {
+  const old = { mint: 'old', tokenName: 'The  Quantum', entryTime: 10, exitTime: 20, exitReason: 'RUGPULL_EMERGENCY_LP_REMOVE' };
+  const next = { mint: 'next', tokenName: '  THE QUANTUM ', entryTime: 23, exitTime: 26, exitReason: 'STOP_LOSS' };
+  const afterNext = { ...next, mint: 'third', entryTime: 28, exitTime: 35 };
+  const overlapping = { ...next, entryTime: 19 };
+  assert.deepEqual(priorSameNameRugs([next, old]).get(next), { mint: 'old', exitAt: 20, reason: old.exitReason });
+  assert.equal(priorSameNameRugs([afterNext, next, old]).has(afterNext), false);
+  assert.equal(priorSameNameRugs([old, overlapping]).has(overlapping), false);
+  const sameMint = { ...next, mint: old.mint };
+  assert.equal(priorSameNameRugs([old, sameMint]).has(sameMint), false);
+});
+
+test('the same-name exit locks +20% only after an observed +25% and still targets +50%', () => {
+  const pos = { at: 2000, inLamports: '1000', stopLossPercent: -15, ...SAME_NAME_EXIT_POLICY };
+  assert.equal(paperSellDecision(pos, '1200', 3000).lockArmed, false);
+  const first = paperSellDecision(pos, '1250', 4000);
+  assert.equal(first.reason, null);
+  assert.equal(first.lockArmed, true);
+  const restored = JSON.parse(JSON.stringify({ ...pos, lockArmed: first.lockArmed }));
+  assert.equal(paperSellDecision(restored, '1230', 5000).reason, null);
+  assert.equal(paperSellDecision(restored, '1200', 6000).reason, 'PROFIT_LOCK_20');
+  assert.equal(paperSellDecision(restored, '1500', 6000).reason, 'TAKE_PROFIT_50');
+  assert.equal(paperSellDecision(restored, '800', 6000).reason, 'STOP_LOSS_ADAPTIVE');
+  assert.equal(paperSellDecision(restored, '1230', 602000).reason, 'TIMEOUT_600S');
 });
