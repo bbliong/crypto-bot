@@ -1,4 +1,5 @@
 import { assignEntryGuard, observeGuardExit, emptyGuardState, effectiveHoldSeconds } from './flash-adaptive-guards.mjs';
+import { DUMP_RECOVERY_EXIT } from './flash-dump-recovery.mjs';
 export function buildFullTradeTimeline(trade, allShadows) {
   const baseSnaps = Array.isArray(trade.priceSnapshots)
     ? trade.priceSnapshots.map((s) => ({ sec: Number(s.sec || 0), pnlPct: Number(s.pnlPct || 0) }))
@@ -6,6 +7,10 @@ export function buildFullTradeTimeline(trade, allShadows) {
   const exitSec = Number(trade.elapsedSeconds || 0);
   if (Number.isFinite(trade.pnlPercent) && !baseSnaps.some(s => s.sec === exitSec)) {
     baseSnaps.push({ sec: exitSec, pnlPct: trade.pnlPercent });
+  }
+  if (trade.exitReason === DUMP_RECOVERY_EXIT && trade.exitPriceUsd > 0 && Number.isFinite(trade.pnlPercent)) {
+    const observed = baseSnaps.find(s => s.sec === exitSec);
+    if (observed) Object.assign(observed, { pnlPct: trade.pnlPercent, recoveryExit: true });
   }
   baseSnaps.sort((a,b) => a.sec-b.sec);
   const lastBaseSec = baseSnaps.length ? baseSnaps[baseSnaps.length - 1].sec : (trade.elapsedSeconds || 0);
@@ -79,6 +84,7 @@ export function simulatePolicyOnTrades(items, cfg) {
       if(result) break;
       if(s.sec>=deadline && s.sec>deadline+2) break; // No quote at the intended exit: never invent a fill.
       if(item.rugSec!=null && s.sec>=item.rugSec) {result={pnl:-100,sec:item.rugSec};break;}
+      if(s.recoveryExit) {result={pnl:s.pnlPct,sec:s.sec};break;}
       peak=Math.max(peak,s.pnlPct);
       if(cfg.sl!==0 && s.pnlPct<=cfg.sl) result={pnl:s.pnlPct,sec:s.sec};
       else if(cfg.tp>0 && s.pnlPct>=cfg.tp) result={pnl:s.pnlPct,sec:s.sec};
