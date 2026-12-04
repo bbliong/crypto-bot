@@ -16,6 +16,12 @@ export function closedCandles(raw, now) {
   return [...points.values()].sort((a, b) => a.time - b.time);
 }
 
+function candleSupply(raw) {
+  const scales = raw.map(c => Number(c.close) * Number(c.amount) / Number(c.volume))
+    .filter(s => Number.isFinite(s) && s > 0).sort((a,b) => a-b);
+  return scales[Math.floor(scales.length / 2)];
+}
+
 export function recoveryAnchor(raw, referenceAt, now) {
   const points = closedCandles(raw, now).filter(p => p.time >= referenceAt - 60_000 && p.time < referenceAt);
   const last = points.at(-1);
@@ -28,12 +34,17 @@ export function recoveryAnchor(raw, referenceAt, now) {
   }
   const drop = low ? 1 - low.price / peak.price : 0;
   if (drop <= 0.25) return { status: 'DROP_NOT_OVER_25', drop };
-  const scales = raw.filter(c => Number(c.time) + 1000 >= referenceAt - 60_000 && Number(c.time) + 1000 < referenceAt)
-    .map(c => Number(c.close) * Number(c.amount) / Number(c.volume))
-    .filter(s => Number.isFinite(s) && s > 0).sort((a,b) => a-b);
-  const supply = scales[Math.floor(scales.length / 2)];
+  const supply = candleSupply(raw.filter(c => Number(c.time) + 1000 >= referenceAt - 60_000 && Number(c.time) + 1000 < referenceAt));
   if (!supply) return { status: 'SUPPLY_UNAVAILABLE', drop };
   return { status: 'ELIGIBLE', drop, supply, peak, low, last };
+}
+
+export function postExitRecoveryAnchor(raw, exitAt, now) {
+  const points = closedCandles(raw, now);
+  const last = points.findLast(p => p.time <= exitAt && exitAt - p.time <= CANDLE_FRESH_MS) ??
+    points.find(p => p.time > exitAt);
+  const supply = candleSupply(raw.filter(c => Number(c.time) + 1000 <= now));
+  return last && supply ? { status: 'ELIGIBLE', supply, peak: last, low: null, last } : null;
 }
 
 export function observeRecovery(watch, point, now) {
@@ -46,11 +57,11 @@ export function observeRecovery(watch, point, now) {
   }
   if (point.price < watch.low.price) watch.low = point;
   const target = (watch.peak.price + watch.low.price) / 2;
-  if (point.price < target || now - point.time > CANDLE_FRESH_MS) return null;
+  if (point.price < target) return null;
   const signal = { observedAt: now, candleAt: point.time, target, peak: watch.peak, low: watch.low };
   watch.peak = point;
   watch.low = null;
-  return signal;
+  return now - point.time <= CANDLE_FRESH_MS ? signal : null;
 }
 
 export function quoteDecision(arm, quoteMcap, reference, signal, quoteAt, poolMatches) {
@@ -71,6 +82,12 @@ export function paperSellDecision(position, outLamports, at) {
 }
 
 export function isNoLiquidity(result) {
+  if (rateLimitKind(result.status, result.error, result.apiCode)) return false;
   if (![200, 400, 404, 422].includes(result.status) || result.ok) return false;
   return /no route|little pool hit|zero liquidity|no external pool|insufficient liquidity/i.test(result.error ?? '');
+}
+
+export function rateLimitKind(status, message, apiCode) {
+  if (Number(status) === 429 || /HTTP[_ ]429\b/i.test(message ?? '')) return 'HTTP_429';
+  return Number(apiCode) === 429 || /too many requests|rate[ _-]?limit/i.test(message ?? '') ? 'API_RATE_LIMIT' : null;
 }

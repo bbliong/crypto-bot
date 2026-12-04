@@ -6,28 +6,38 @@ import { DEFAULT_SWAP_WALLET, getBrowserBuySwapRoute, getBrowserSellSwapRoute } 
 import { describeSwapRoute, matchesRequestedPool } from './flash-swap-route-audit.mjs';
 import {
   ARMS, CANDLE_FRESH_MS, ENTRY_QUOTE_MS, TRIAL_STAKE_USD, closedCandles, isNoLiquidity,
-  observeRecovery, paperSellDecision, quoteDecision, recoveryAnchor,
+  observeRecovery, paperSellDecision, postExitRecoveryAnchor, quoteDecision, rateLimitKind, recoveryAnchor,
 } from './flash-recovery-quote-trial.mjs';
 
-const [startText, endText, dataDir = join(process.cwd(), 'data/follower-flash')] = process.argv.slice(2);
+const [startText, endText, ...options] = process.argv.slice(2);
+const postExit = options.includes('--post-exit');
+const dataDir = options.find(option => option !== '--post-exit') ?? join(process.cwd(), 'data/follower-flash');
 const start = Number(startText);
 const end = Number(endText);
 if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start) {
-  throw new Error('Usage: run-flash-recovery-quote-trial.mjs START_MS END_MS [DATA_DIR]');
+  throw new Error('Usage: run-flash-recovery-quote-trial.mjs START_MS END_MS [DATA_DIR] [--post-exit]');
 }
 
-const trialDir = join(dataDir, 'recovery-quote-trials', String(start));
+const trialDir = join(dataDir, postExit ? 'reentry-quote-trials' : 'recovery-quote-trials', String(start));
 mkdirSync(trialDir, { recursive: true });
 const statePath = join(trialDir, 'state.json');
 const auditPath = join(trialDir, 'events.jsonl');
-const entryPath = join(dataDir, 'adaptive-entry-waits.jsonl');
+const inputPath = join(dataDir, postExit ? 'trades.jsonl' : 'adaptive-entry-waits.jsonl');
 const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : { start, end, watches: {} };
 if (state.start !== start || state.end !== end) throw new Error('Trial date range does not match checkpoint');
+state.startedAt ??= Date.now();
+state.backoffUntil ??= 0;
+state.api ??= Object.fromEntries(['buy', 'sell', 'chart'].map(name => [
+  name, { requests: 0, http429: 0, apiRateLimits: 0, otherErrors: 0, noLiquidity: 0 },
+]));
+for (const watch of Object.values(state.watches)) {
+  watch.arms ??= Object.fromEntries(ARMS.map(arm => [arm, {}]));
+}
 
 const wib = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'long', timeStyle: 'medium' });
 const chartPollMs = 4_000;
 const quotePollMs = 4_000;
-const idleProbeMs = 45_000;
+const idleProbeMs = postExit ? 10_000 : 45_000;
 let page;
 let browser;
 let inputKey;
@@ -44,13 +54,29 @@ function record(phase, watch, extra = {}) {
   }) + '\n', 'utf8');
 }
 
+function recordApiResult(kind, watch, result) {
+  const stats = state.api[kind];
+  stats.requests++;
+  if (result.ok) return;
+  const limit = rateLimitKind(result.status, result.error, result.apiCode);
+  if (limit) {
+    stats[limit === 'HTTP_429' ? 'http429' : 'apiRateLimits']++;
+    if (postExit) state.backoffUntil = Math.max(state.backoffUntil, Date.now() + 30_000);
+    record('RATE_LIMIT', watch, { kind, limit, httpStatus: result.status, apiCode: result.apiCode,
+      error: result.error, backoffUntil: state.backoffUntil });
+  } else if (isNoLiquidity(result)) stats.noLiquidity++;
+  else stats.otherErrors++;
+}
+
+const canRequest = () => Date.now() >= state.backoffUntil;
+
 function atomicWrite(file, body) {
   const tmp = file + '.tmp';
   writeFileSync(tmp, body, 'utf8');
   renameSync(tmp, file);
 }
 
-function snapshot(finished = false) {
+function snapshot(finished = false, paused = false) {
   const watches = Object.values(state.watches);
   const eligible = watches.filter(w => w.status === 'ELIGIBLE');
   const pairedCloses = eligible.filter(w => ARMS.every(arm => w.arms[arm].exit));
@@ -73,20 +99,23 @@ function snapshot(finished = false) {
     }];
   }));
   const summary = {
-    status: finished ? 'FINISHED' : 'RUNNING', start, end, updatedAt: Date.now(),
+    status: finished ? 'FINISHED' : paused ? 'PAUSED' : Date.now() >= end ? 'DRAINING' : 'RUNNING',
+    start, end, startedAt: state.startedAt, updatedAt: Date.now(),
     adaptiveCandidates: watches.length, eligible: eligible.length,
     unavailable: watches.filter(w => !['ELIGIBLE', 'DROP_NOT_OVER_25'].includes(w.status)).length,
     signals: eligible.reduce((sum,w) => sum + w.signals, 0),
     cappedQuotesRejected: eligible.reduce((sum,w) => sum + w.rejections, 0),
     pairedEntries: eligible.filter(w => ARMS.every(arm => w.arms[arm].position)).length,
-    pairedCloses: pairedCloses.length, pairedNetUsd, stats,
+    pairedCloses: pairedCloses.length, pairedNetUsd, stats, api: state.api, backoffUntil: state.backoffUntil,
+    buyMonitoring: postExit ? watches.filter(w => !w.buyRouteEndedAt).length : null,
+    buyRouteEnded: watches.filter(w => w.buyRouteEndedAt).length,
   };
   atomicWrite(statePath, JSON.stringify(state) + '\n');
   atomicWrite(join(trialDir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
   const lines = [
-    '# Paper Adaptive · batas quote 10%', '',
+    postExit ? '# Paper Adaptive · re-entry dan pemantauan quote beli' : '# Paper Adaptive · batas quote 10%', '',
     `Periode ${wib.format(start)} – ${wib.format(end)} WIB.`,
-    `Status ${finished ? 'Selesai' : 'Berjalan'}. Pembaruan ${wib.format(summary.updatedAt)} WIB.`, '',
+    `Status ${{ FINISHED: 'Selesai', PAUSED: 'Dijeda', DRAINING: 'Masih memantau token tersisa', RUNNING: 'Berjalan' }[summary.status]}. Pembaruan ${wib.format(summary.updatedAt)} WIB.`, '',
     `Kandidat Adaptive ${summary.adaptiveCandidates}, drop >25% dengan data cukup ${summary.eligible},`,
     `data awal belum cukup ${summary.unavailable}, sinyal pemulihan ${summary.signals},`,
     `quote di atas batas ${summary.cappedQuotesRejected}, pasangan dengan dua exit ${summary.pairedCloses}.`, '',
@@ -96,8 +125,16 @@ function snapshot(finished = false) {
       const s = stats[arm];
       return `| ${arm} | ${s.entered} | ${s.open} | ${s.closed} | ${s.wins} | ${s.stops} | ${s.rugs} | ${s.grossUsd.toFixed(2)} | ${s.netUsd.toFixed(2)} | ${pairedNetUsd[arm].toFixed(2)} |`;
     }),
-    '', 'P&L hanya menghitung posisi yang ditutup selama periode. Posisi terbuka dicatat terpisah.', '',
+    '', postExit ? 'P&L menghitung re-entry yang sudah ditutup. Entri baru berakhir di batas periode, lalu quote beli berlanjut untuk token yang route-nya masih hidup.'
+      : 'P&L hanya menghitung posisi yang ditutup selama periode. Posisi terbuka dicatat terpisah.', '',
   ];
+  if (postExit) lines.push(
+    `Pencatatan mulai ${wib.format(state.startedAt)} WIB. Token masih dipantau ${summary.buyMonitoring}, route berakhir ${summary.buyRouteEnded}.`, '',
+    '| API | Percobaan | HTTP 429 | Rate limit dari respons API | No liquidity | Error lain |',
+    '|---|---:|---:|---:|---:|---:|',
+    ...Object.entries(summary.api).map(([name, x]) =>
+      `| ${name} | ${x.requests} | ${x.http429} | ${x.apiRateLimits} | ${x.noLiquidity} | ${x.otherErrors} |`), '',
+  );
   atomicWrite(join(trialDir, 'report.md'), lines.join('\n'));
 }
 
@@ -117,29 +154,39 @@ async function loadCandles(mint, limit) {
     const response = await fetch(url, { credentials: 'include', signal: AbortSignal.timeout(2500) });
     if (!response.ok) throw new Error('CHART_HTTP_' + response.status);
     const body = await response.json();
+    if (Number(body?.code) === 429) throw new Error('CHART_API_RATE_LIMIT');
+    if (body?.code && !Array.isArray(body?.data?.list) && (body.msg || body.message)) {
+      throw new Error(String(body.msg || body.message));
+    }
     if (!Array.isArray(body?.data?.list)) throw new Error('CHART_DATA_UNAVAILABLE');
     return { candles: body.data.list, pool: body.data._debug_tpool?.pool_address ?? body._debug_tpool?.pool_address ?? null };
   }, { address: mint, limit });
 }
 
 function scanEntries() {
-  if (!existsSync(entryPath)) return false;
-  const st = statSync(entryPath);
+  if (!existsSync(inputPath)) return false;
+  const st = statSync(inputPath);
   const key = st.ino + ':' + st.size;
   if (key === inputKey) return false;
   let changed = false;
-  for (const line of readFileSync(entryPath, 'utf8').split('\n')) {
+  for (const line of readFileSync(inputPath, 'utf8').split('\n')) {
     let row;
     try { row = JSON.parse(line); } catch { continue; }
-    if (row.phase !== 'ENTERED' || !Number.isFinite(row.enteredAtMs) || row.enteredAtMs < start || row.enteredAtMs >= end ||
+    const at = postExit
+      ? (row.laneId === 'lane5' && row.dryRun === true && !row.isRealTrade ? row.exitTime : null)
+      : (row.phase === 'ENTERED' ? row.enteredAtMs : null);
+    if (!Number.isFinite(at) || at < start || at >= end ||
         !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(row.mint) || Object.hasOwn(state.watches, row.mint)) continue;
     const watch = state.watches[row.mint] = {
-      mint: row.mint, symbol: row.symbol, adaptiveEntryAt: row.enteredAtMs,
-      referenceAt: row.firstValidQuoteAtMs ?? row.enteredAtMs, status: 'PENDING',
-      requestedPool: row.lastQuoteRoute?.requestedPool ?? row.lastQuoteRoute?.pools?.[0] ?? null,
+      mint: row.mint, symbol: row.symbol, adaptiveEntryAt: postExit ? row.entryTime : at,
+      referenceAt: postExit ? at : row.firstValidQuoteAtMs ?? at, status: 'PENDING',
+      requestedPool: postExit ? null : row.lastQuoteRoute?.requestedPool ?? row.lastQuoteRoute?.pools?.[0] ?? null,
       nextChartAt: 0, nextBuyAt: 0, initAttempts: 0, signals: 0, rejections: 0, noBuyRoute: 0,
+      arms: Object.fromEntries(ARMS.map(arm => [arm, {}])),
     };
-    record('CANDIDATE', watch, { adaptiveEntryAt: watch.adaptiveEntryAt, referenceAt: watch.referenceAt });
+    record(postExit ? 'POST_EXIT_CANDIDATE' : 'CANDIDATE', watch, {
+      adaptiveEntryAt: watch.adaptiveEntryAt, referenceAt: watch.referenceAt, adaptiveExitReason: postExit ? row.exitReason : undefined,
+    });
     changed = true;
   }
   inputKey = key;
@@ -148,6 +195,8 @@ function scanEntries() {
 
 const waiting = arm => !arm.position && !arm.endReason;
 const open = arm => arm.position && !arm.exit;
+const hasWaiting = watch => Object.values(watch.arms).some(waiting);
+const followBuys = watch => postExit ? !watch.buyRouteEndedAt : watch.status === 'ELIGIBLE' && hasWaiting(watch);
 
 function refreshSignal(watch, signal) {
   watch.signal = signal;
@@ -164,7 +213,13 @@ async function updateChart(watch) {
   watch.chartPool = pool;
   if (watch.status === 'PENDING') {
     watch.initAttempts++;
-    const anchor = recoveryAnchor(candles, watch.referenceAt, now);
+    const anchor = postExit
+      ? postExitRecoveryAnchor(candles, watch.referenceAt, now)
+      : recoveryAnchor(candles, watch.referenceAt, now);
+    if (!anchor) {
+      watch.nextChartAt = now + 15_000;
+      return;
+    }
     if (anchor.status !== 'ELIGIBLE') {
       if (anchor.status !== 'DROP_NOT_OVER_25' && watch.initAttempts < 3) return;
       watch.status = anchor.status;
@@ -174,8 +229,8 @@ async function updateChart(watch) {
     Object.assign(watch, anchor);
     watch.arms = Object.fromEntries(ARMS.map(arm => [arm, {}]));
     record('ELIGIBLE', watch, { drop: anchor.drop, supply: anchor.supply, chartPool: pool });
-    const target = (watch.peak.price + watch.low.price) / 2;
-    if (now - watch.last.time <= CANDLE_FRESH_MS && watch.last.price >= target) {
+    const target = watch.low ? (watch.peak.price + watch.low.price) / 2 : null;
+    if (target != null && now - watch.last.time <= CANDLE_FRESH_MS && watch.last.price >= target) {
       refreshSignal(watch, { observedAt: now, candleAt: watch.last.time, target, peak: watch.peak, low: watch.low });
       watch.peak = watch.last;
       watch.low = null;
@@ -191,23 +246,29 @@ async function updateChart(watch) {
 
 async function updateBuy(watch, settings, market) {
   const now = Date.now();
-  if (watch.nextBuyAt > now || !(market.solPriceUsd > 0)) return;
-  const signal = watch.signal && now <= watch.signal.observedAt + ENTRY_QUOTE_MS ? watch.signal : null;
+  if (watch.nextBuyAt > now) return;
+  if (!(market.solPriceUsd > 0)) {
+    watch.nextBuyAt = now + idleProbeMs;
+    return;
+  }
+  const signal = now < end && hasWaiting(watch) && watch.signal && now <= watch.signal.observedAt + ENTRY_QUOTE_MS
+    ? watch.signal : null;
   watch.nextBuyAt = now + (signal ? quotePollMs : idleProbeMs);
   const buy = await getBrowserBuySwapRoute(await getPage(), watch.mint, DEFAULT_SWAP_WALLET,
     TRIAL_STAKE_USD, market.solPriceUsd, settings.buySlippagePercent ?? 15, 1, watch.requestedPool ?? undefined);
   const at = Date.now();
-  if (at >= end) return;
+  recordApiResult('buy', watch, buy);
+  if (at >= end && !postExit) return;
   const route = describeSwapRoute(buy, 'BUY', watch.mint);
   const hasWrongPool = Boolean(watch.requestedPool && route.pools.length && !matchesRequestedPool(route, watch.requestedPool));
   const valid = route.usable && !hasWrongPool && Number.isFinite(buy.impliedPriceUsd) && buy.impliedPriceUsd > 0 &&
     /^[0-9]+$/.test(buy.quote?.inAmount ?? '') && Number(buy.quote.inAmount) > 0;
   const poolMatches = watch.chartPool && route.pools.length ? route.pools.includes(watch.chartPool) : null;
-  const quoteMcap = valid ? buy.impliedPriceUsd * watch.supply : null;
+  const quoteMcap = valid && watch.supply ? buy.impliedPriceUsd * watch.supply : null;
   const choices = {};
   for (const name of ARMS) {
     const arm = watch.arms[name];
-    if (!waiting(arm) || !signal) continue;
+    if (!waiting(arm) || !signal || at >= end) continue;
     choices[name] = valid ? quoteDecision(name, quoteMcap, watch.last, signal, at, poolMatches)
       : hasWrongPool ? 'BUY_POOL_DIFFERS' : 'NO_VALID_BUY_QUOTE';
     if (choices[name] === 'QUOTE_ABOVE_CAP') watch.rejections++;
@@ -222,13 +283,15 @@ async function updateBuy(watch, settings, market) {
     };
     record('PAPER_ENTRY', watch, { arm: name, ...arm.position });
   }
-  record(signal ? 'BUY_QUOTE' : 'LIQUIDITY_PROBE', watch, { quoteAt: at, route, quoteMcap, choices, poolMatches,
-    candleAt: watch.last.time, candleMcap: watch.last.price, chartPool: watch.chartPool,
-    premiumPercent: quoteMcap == null ? null : 100 * (quoteMcap / watch.last.price - 1) });
+  record(signal ? 'BUY_QUOTE' : 'LIQUIDITY_PROBE', watch, { quoteAt: at, httpStatus: buy.status, apiCode: buy.apiCode, route,
+    priceUsd: buy.impliedPriceUsd, quoteMcap, choices, poolMatches,
+    candleAt: watch.last?.time, candleMcap: watch.last?.price, chartPool: watch.chartPool,
+    premiumPercent: quoteMcap == null || !watch.last ? null : 100 * (quoteMcap / watch.last.price - 1) });
   if (valid) watch.noBuyRoute = 0;
   else if (isNoLiquidity(buy)) watch.noBuyRoute++;
   else watch.noBuyRoute = 0;
   if (watch.noBuyRoute >= 2) {
+    watch.buyRouteEndedAt = at;
     for (const arm of Object.values(watch.arms)) if (waiting(arm)) arm.endReason = 'NO_BUY_ROUTE_2X';
     record('BUY_MONITOR_ENDED', watch, { reason: 'NO_BUY_ROUTE_2X' });
   }
@@ -242,19 +305,21 @@ async function updateSells(watch, settings) {
     const pos = arm.position;
     const key = pos.tokenRaw + ':' + pos.decimals;
     if (!quotes.has(key)) {
+      if (!canRequest()) return;
       const result = await getBrowserSellSwapRoute(await getPage(), watch.mint, DEFAULT_SWAP_WALLET,
         pos.tokenRaw, pos.decimals, settings.sellSlippagePercent ?? 20, 1, undefined, true);
       quotes.set(key, { result, at: Date.now() });
+      recordApiResult('sell', watch, result);
     }
     const { result, at } = quotes.get(key);
-    if (at >= end) return;
+    if (at >= end && !postExit) return;
     pos.nextSellAt = at + quotePollMs;
     const route = describeSwapRoute(result, 'SELL', watch.mint);
     pos.noRoute = isNoLiquidity(result) ? pos.noRoute + 1 : 0;
     const loss = pos.noRoute >= 2;
     const decision = loss ? { reason: 'NO_SELL_ROUTE_2X', pnlPercent: -100 }
       : route.usable ? paperSellDecision(pos, route.outAmount, at) : null;
-    record('SELL_QUOTE', watch, { arm: name, quoteAt: at, route, ...decision });
+    record('SELL_QUOTE', watch, { arm: name, quoteAt: at, httpStatus: result.status, apiCode: result.apiCode, route, ...decision });
     if (!decision?.reason) continue;
     const grossUsd = TRIAL_STAKE_USD * decision.pnlPercent / 100;
     const solUsdAtEntry = TRIAL_STAKE_USD / (Number(pos.inLamports) / 1e9);
@@ -265,28 +330,33 @@ async function updateSells(watch, settings) {
 }
 
 function dueAt(w) {
-  if (w.status === 'PENDING') return w.nextChartAt;
-  if (w.status !== 'ELIGIBLE') return Infinity;
   const arms = Object.values(w.arms);
   const sellAt = Math.min(...arms.filter(open).map(a => a.position.nextSellAt));
-  return Math.min(sellAt, arms.some(waiting) ? Math.min(w.nextChartAt, w.nextBuyAt) : Infinity);
+  const buyAt = followBuys(w) ? w.nextBuyAt : Infinity;
+  const needsChart = Date.now() < end && (
+    (w.status === 'PENDING' && !w.buyRouteEndedAt) || (w.status === 'ELIGIBLE' && hasWaiting(w))
+  );
+  return Math.min(sellAt, buyAt, needsChart ? w.nextChartAt : Infinity);
 }
 
 async function advance(watch, settings, market) {
-  if (Date.now() >= end) return;
+  if (!canRequest() || (!postExit && Date.now() >= end)) return;
   try {
     if (watch.status === 'ELIGIBLE') await updateSells(watch, settings);
-    if ((watch.status === 'PENDING' || Object.values(watch.arms ?? {}).some(waiting)) && watch.nextChartAt <= Date.now()) {
+    if (canRequest() && Date.now() < end && !watch.buyRouteEndedAt &&
+        (watch.status === 'PENDING' || (watch.status === 'ELIGIBLE' && hasWaiting(watch))) && watch.nextChartAt <= Date.now()) {
       try {
         await updateChart(watch);
+        recordApiResult('chart', watch, { ok: true });
         watch.chartErrors = 0;
       } catch (err) {
+        recordApiResult('chart', watch, { ok: false, error: err.message });
         watch.chartErrors = (watch.chartErrors ?? 0) + 1;
-        if (watch.status === 'PENDING' && watch.chartErrors >= 3) watch.status = 'INITIAL_CHART_UNAVAILABLE';
+        if (!postExit && watch.status === 'PENDING' && watch.chartErrors >= 3) watch.status = 'INITIAL_CHART_UNAVAILABLE';
         record('CHART_ERROR', watch, { error: err.message, status: watch.status });
       }
     }
-    if (Date.now() < end && watch.status === 'ELIGIBLE' && Object.values(watch.arms).some(waiting)) {
+    if (canRequest() && (postExit || Date.now() < end) && followBuys(watch)) {
       await updateBuy(watch, settings, market);
     }
   } catch (err) {
@@ -300,28 +370,29 @@ async function advance(watch, settings, market) {
 async function main() {
   process.once('SIGTERM', () => { stopped = true; });
   process.once('SIGINT', () => { stopped = true; });
-  if (Date.now() < end) {
+  const shouldRun = () => Date.now() < end || (postExit && Object.values(state.watches).some(w => Number.isFinite(dueAt(w))));
+  if (shouldRun()) {
     await getPage();
-    console.log('Paper recovery quote cap ready', wib.format(start), '–', wib.format(end), 'WIB');
-    record('TRIAL_STARTED_OR_RESUMED', null, { start, end, stakeUsd: TRIAL_STAKE_USD });
+    console.log(postExit ? 'Paper re-entry ready' : 'Paper recovery quote cap ready', wib.format(start), '–', wib.format(end), 'WIB');
+    record('TRIAL_STARTED_OR_RESUMED', null, { start, end, postExit, stakeUsd: TRIAL_STAKE_USD });
   }
   snapshot();
   let nextHeartbeatAt = 0;
-  while (!stopped && Date.now() < end) {
-    const changed = scanEntries();
+  while (!stopped && shouldRun()) {
+    const changed = Date.now() < end && scanEntries();
     const market = localConfig('flash-multi-lane-state.json');
     const settings = localConfig('flash-settings.json');
-    const due = Object.values(state.watches).filter(w => dueAt(w) <= Date.now())
-      .sort((a,b) => dueAt(a) - dueAt(b)).slice(0,3);
+    const due = canRequest() ? Object.values(state.watches).filter(w => dueAt(w) <= Date.now())
+      .sort((a,b) => dueAt(a) - dueAt(b)).slice(0, postExit ? 1 : 3) : [];
     await Promise.all(due.map(w => advance(w, settings, market)));
     if (changed || due.length || Date.now() >= nextHeartbeatAt) {
       snapshot();
       nextHeartbeatAt = Date.now() + 30_000;
     }
-    if (!stopped && Date.now() < end) await delay(Math.min(1000, end - Date.now()));
+    if (!stopped && shouldRun()) await delay(Date.now() < end ? Math.min(1000, end - Date.now()) : 1000);
   }
-  const finished = Date.now() >= end;
-  snapshot(finished);
+  const finished = Date.now() >= end && !shouldRun();
+  snapshot(finished, !finished && stopped);
   record(finished ? 'TRIAL_FINISHED' : 'TRIAL_PAUSED', null, { start, end });
   if (finished) console.log('Paper recovery quote cap finished', wib.format(end), 'WIB');
 }

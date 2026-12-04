@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isNoLiquidity, observeRecovery, paperSellDecision, quoteDecision, recoveryAnchor } from './flash-recovery-quote-trial.mjs';
+import {
+  isNoLiquidity, observeRecovery, paperSellDecision, postExitRecoveryAnchor, quoteDecision, rateLimitKind, recoveryAnchor,
+} from './flash-recovery-quote-trial.mjs';
 
 const candle = (time, close) => ({ time: time - 1000, close, volume: close, amount: 1e9 });
 
@@ -52,4 +54,25 @@ test('rate limits and network failures are not liquidity loss', () => {
   assert.equal(isNoLiquidity({ status: 408, error: 'BROWSER_EVAL_TIMEOUT' }), false);
   assert.equal(isNoLiquidity({ status: 200, ok: true, error: 'no route' }), false);
   assert.equal(isNoLiquidity({ status: 200, ok: false, error: 'no route' }), true);
+  assert.equal(isNoLiquidity({ status: 200, apiCode: 429, ok: false, error: 'no route' }), false);
+  assert.equal(rateLimitKind(null, 'CHART_HTTP_429'), 'HTTP_429');
+  assert.equal(rateLimitKind(200, 'Try again later', 429), 'API_RATE_LIMIT');
+});
+
+test('post-exit trading needs a fresh correction even if a larger decline occurred before the original sale', () => {
+  const points = [candle(65_000, 160), candle(66_000, 100), candle(69_000, 105), candle(71_000, 70)];
+  const anchor = postExitRecoveryAnchor(points, 70_000, 72_000);
+  assert.equal(anchor.peak.price, 105);
+  assert.equal(anchor.low, null);
+  assert.equal(observeRecovery(anchor, { time: 71_000, price: 70 }, 72_000), null);
+  assert.equal(observeRecovery(anchor, { time: 72_000, price: 90 }, 72_500).target, 87.5);
+});
+
+test('an old rebound is consumed during catch-up and cannot trigger an entry with a later high', () => {
+  const peak = { time: 10_000, price: 100 };
+  const low = { time: 11_000, price: 60 };
+  const watch = { peak, low, last: low };
+  assert.equal(observeRecovery(watch, { time: 12_000, price: 80 }, 30_000), null);
+  assert.equal(watch.low, null);
+  assert.equal(observeRecovery(watch, { time: 29_000, price: 95 }, 30_000), null);
 });

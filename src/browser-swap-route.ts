@@ -6,6 +6,7 @@ export interface SwapRouteResult {
   latencyMs: number;
   ok: boolean;
   error?: string | null;
+  apiCode?: number | string | null;
   routeData?: any;
   resolvedPairAddress?: string | null;
   quote?: {
@@ -181,6 +182,7 @@ export async function getBrowserBuySwapRoute(
               latencyMs: latency,
               ok: false,
               error: body?.msg || body?.message || `HTTP_${res.status}`,
+              apiCode: body?.code ?? null,
               routeData: body?.data ?? null,
               resolvedPairAddress: resolvedPair ?? null,
             };
@@ -322,6 +324,7 @@ export async function getBrowserSellSwapRoute(
               latencyMs: latency,
               ok: false,
               error: body?.msg || body?.message || `HTTP_${res.status}`,
+              apiCode: body?.code ?? null,
               routeData: body?.data ?? null,
               resolvedPairAddress: resolvedPair ?? null,
             };
