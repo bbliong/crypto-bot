@@ -6,6 +6,7 @@ import { DEFAULT_SWAP_WALLET, getBrowserBuySwapRoute, getBrowserSellSwapRoute } 
 import { describeSwapRoute, matchesRequestedPool } from './flash-swap-route-audit.mjs';
 import {
   ARMS, CANDLE_FRESH_MS, ENTRY_QUOTE_MS, PROFIT_LOCK_ARM, SAME_NAME_EXIT_POLICY, TRIAL_STAKE_USD,
+  RECOVERY_CONFIRMED_ARM, RECOVERY_EXIT_POLICY, confirmedRecoverySellDecision,
   closedCandles, isNoLiquidity, observeRecovery, paperSellDecision, postExitRecoveryAnchor, priorSameNameRugs,
   quoteDecision, rateLimitKind, recoveryAnchor,
 } from './flash-recovery-quote-trial.mjs';
@@ -86,7 +87,7 @@ function armStats(watches, name) {
     waiting: arms.filter(a => !a.position && !a.endReason).length,
     closed: closed.length,
     wins: closed.filter(x => x.netUsd > 0).length,
-    stops: closed.filter(x => x.reason === 'STOP_LOSS_ADAPTIVE').length,
+    stops: closed.filter(x => x.reason.startsWith('STOP_LOSS_')).length,
     rugs: closed.filter(x => x.reason === 'NO_SELL_ROUTE_2X').length,
     locks: closed.filter(x => x.reason === 'PROFIT_LOCK_20').length,
     grossUsd: closed.reduce((sum,x) => sum + x.grossUsd, 0),
@@ -102,6 +103,17 @@ function snapshot(finished = false, paused = false) {
     arm, pairedCloses.reduce((sum, w) => sum + w.arms[arm].exit.netUsd, 0),
   ]));
   const stats = Object.fromEntries(ARMS.map(name => [name, armStats(eligible, name)]));
+  const confirmedWatches = eligible.filter(w => w.arms[RECOVERY_CONFIRMED_ARM]);
+  const confirmedPairs = confirmedWatches.filter(w => w.arms.QUOTE_CAP_10.exit && w.arms[RECOVERY_CONFIRMED_ARM].exit);
+  const confirmedStops = {
+    policy: RECOVERY_EXIT_POLICY,
+    stats: armStats(confirmedWatches, RECOVERY_CONFIRMED_ARM),
+    closedPairs: confirmedPairs.length,
+    pairedNetUsd: {
+      control: armStats(confirmedPairs, 'QUOTE_CAP_10').netUsd,
+      confirmed: armStats(confirmedPairs, RECOVERY_CONFIRMED_ARM).netUsd,
+    },
+  };
   const lockWatches = watches.filter(w => w.arms[PROFIT_LOCK_ARM]);
   const lockPairs = lockWatches.filter(w => w.arms.QUOTE_CAP_10.exit && w.arms[PROFIT_LOCK_ARM].exit);
   const sameNameRug = postExit ? {
@@ -125,7 +137,7 @@ function snapshot(finished = false, paused = false) {
     pairedEntries: eligible.filter(w => ARMS.every(arm => w.arms[arm].position)).length,
     pairedCloses: pairedCloses.length, pairedNetUsd, stats, api: state.api, backoffUntil: state.backoffUntil,
     buyMonitoring: postExit ? watches.filter(w => !w.buyRouteEndedAt).length : null,
-    buyRouteEnded: watches.filter(w => w.buyRouteEndedAt).length, sameNameRug,
+    buyRouteEnded: watches.filter(w => w.buyRouteEndedAt).length, sameNameRug, confirmedStops,
   };
   atomicWrite(statePath, JSON.stringify(state) + '\n');
   atomicWrite(join(trialDir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
@@ -147,6 +159,12 @@ function snapshot(finished = false, paused = false) {
     '', postExit ? 'P&L menghitung re-entry yang sudah ditutup. Entri baru berakhir di batas periode, lalu quote beli berlanjut untuk token yang route-nya masih hidup.'
       : 'P&L hanya menghitung posisi yang ditutup selama periode. Posisi terbuka dicatat terpisah.', '',
   ];
+  lines.push(
+    '## Pemulihan 50% dengan konfirmasi SL', '',
+    'Entry sesudah drop >25% dan pemulihan 50%, batas quote 10%, TP +25%, konfirmasi SL 2,5 detik, hard SL −25%.',
+    `Posisi ${confirmedStops.stats.entered}, terbuka ${confirmedStops.stats.open}, ditutup ${confirmedStops.stats.closed}, laba bersih $${confirmedStops.stats.netUsd.toFixed(2)}.`,
+    `Pasangan selesai ${confirmedStops.closedPairs}. Bersih pembanding $${confirmedStops.pairedNetUsd.control.toFixed(2)}, dengan konfirmasi $${confirmedStops.pairedNetUsd.confirmed.toFixed(2)}.`, '',
+  );
   if (postExit) lines.push(
     '## Re-entry setelah rugpull pada token senama', '',
     `Pasangan teridentifikasi ${sameNameRug.identified}, diikutkan ${sameNameRug.enrolled}, kedua posisi ditutup ${sameNameRug.closedPairs}.`, '',
@@ -320,6 +338,12 @@ async function updateBuy(watch, settings, market) {
       feeSol: (settings.priorityFeeSol ?? 0.0001) + (settings.tipFeeSol ?? 0.0001) + 0.000025,
     };
     record('PAPER_ENTRY', watch, { arm: name, ...arm.position });
+    if (name === 'QUOTE_CAP_10') {
+      const confirmed = watch.arms[RECOVERY_CONFIRMED_ARM] = {
+        position: { ...arm.position, takeProfitPercent: 25, exitPolicy: { ...RECOVERY_EXIT_POLICY } },
+      };
+      record('PAPER_ENTRY', watch, { arm: RECOVERY_CONFIRMED_ARM, previous: watch.sameNameRug, ...confirmed.position });
+    }
     const lock = watch.arms[PROFIT_LOCK_ARM];
     if (name === 'QUOTE_CAP_10' && lock && waiting(lock)) {
       lock.position = { ...arm.position, ...SAME_NAME_EXIT_POLICY };
@@ -361,7 +385,16 @@ async function updateSells(watch, settings) {
     pos.noRoute = isNoLiquidity(result) ? pos.noRoute + 1 : 0;
     const loss = pos.noRoute >= 2;
     const decision = loss ? { reason: 'NO_SELL_ROUTE_2X', pnlPercent: -100 }
-      : route.usable ? paperSellDecision(pos, route.outAmount, at) : null;
+      : route.usable ? (pos.exitPolicy?.version === RECOVERY_EXIT_POLICY.version
+        ? confirmedRecoverySellDecision(pos, route.outAmount, at)
+        : paperSellDecision(pos, route.outAmount, at)) : null;
+    if (decision && Object.hasOwn(decision, 'slConfirmation')) {
+      if (decision.slPhase) record(decision.slPhase, watch, {
+        arm: name, quoteAt: at, pnlPercent: decision.pnlPercent, first: pos.slConfirmation ?? decision.slConfirmation,
+      });
+      pos.slConfirmation = decision.slConfirmation;
+      if (decision.nextSellAt) pos.nextSellAt = decision.nextSellAt;
+    }
     if (decision?.lockArmed && !pos.lockArmed) {
       pos.lockArmed = true;
       record('PROFIT_LOCK_ARMED', watch, { arm: name, quoteAt: at, pnlPercent: decision.pnlPercent, floor: pos.profitLock.floor });
@@ -422,6 +455,8 @@ async function main() {
     await getPage();
     console.log(postExit ? 'Paper re-entry ready' : 'Paper recovery quote cap ready', wib.format(start), '–', wib.format(end), 'WIB');
     record('TRIAL_STARTED_OR_RESUMED', null, { start, end, postExit, stakeUsd: TRIAL_STAKE_USD });
+    record('RECOVERY_EXIT_POLICY_ACTIVE', null, { arm: RECOVERY_CONFIRMED_ARM, policy: RECOVERY_EXIT_POLICY });
+    console.log('Recovery 50% paper exits active', RECOVERY_EXIT_POLICY.version, 'SL confirmation 2500ms, hard SL -25%, TP +25%');
   }
   snapshot();
   let nextHeartbeatAt = 0;

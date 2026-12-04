@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SAME_NAME_EXIT_POLICY, isNoLiquidity, observeRecovery, paperSellDecision, postExitRecoveryAnchor,
+  SAME_NAME_EXIT_POLICY, RECOVERY_EXIT_POLICY, confirmedRecoverySellDecision,
+  isNoLiquidity, observeRecovery, paperSellDecision, postExitRecoveryAnchor,
   priorSameNameRugs, quoteDecision, rateLimitKind, recoveryAnchor,
 } from './flash-recovery-quote-trial.mjs';
 
@@ -102,4 +103,30 @@ test('the same-name exit locks +20% only after an observed +25% and still target
   assert.equal(paperSellDecision(restored, '1500', 6000).reason, 'TAKE_PROFIT_50');
   assert.equal(paperSellDecision(restored, '800', 6000).reason, 'STOP_LOSS_ADAPTIVE');
   assert.equal(paperSellDecision(restored, '1230', 602000).reason, 'TIMEOUT_600S');
+});
+
+test('recovery stop confirmation survives a checkpoint and cancels when the sell quote recovers', () => {
+  const position = { at: 1000, inLamports: '1000', stopLossPercent: -15, exitPolicy: RECOVERY_EXIT_POLICY };
+  const first = confirmedRecoverySellDecision(position, '800', 2000);
+  assert.equal(first.reason, null);
+  assert.equal(first.nextSellAt, 4500);
+  const restored = JSON.parse(JSON.stringify({ ...position, slConfirmation: first.slConfirmation }));
+  assert.equal(confirmedRecoverySellDecision(restored, '800', 4499).reason, null);
+  assert.equal(confirmedRecoverySellDecision(restored, '800', 4500).reason, 'STOP_LOSS_CONFIRMED');
+  const recovered = confirmedRecoverySellDecision(restored, '900', 4500);
+  assert.equal(recovered.reason, null);
+  assert.equal(recovered.slPhase, 'SL_RECOVERED');
+  assert.equal(recovered.slConfirmation, null);
+  const later = confirmedRecoverySellDecision({ ...restored, slConfirmation: null }, '800', 6000);
+  assert.equal(later.nextSellAt, 8500);
+});
+
+test('recovery hard stop, take profit and hold timeout preempt pending soft-stop confirmation', () => {
+  const position = { at: 1000, inLamports: '1000', stopLossPercent: -15, exitPolicy: RECOVERY_EXIT_POLICY,
+    slConfirmation: { at: 2000, pnlPercent: -20 } };
+  assert.equal(confirmedRecoverySellDecision(position, '750', 2100).reason, 'STOP_LOSS_HARD_25');
+  assert.equal(confirmedRecoverySellDecision({ ...position, stopLossPercent: -30 }, '700', 2100).reason, 'STOP_LOSS_HARD_25');
+  assert.equal(confirmedRecoverySellDecision(position, '1250', 2100).reason, 'TAKE_PROFIT_25');
+  assert.equal(confirmedRecoverySellDecision(position, '800', 601000).reason, 'TIMEOUT_600S');
+  assert.equal(paperSellDecision(position, '800', 2100).reason, 'STOP_LOSS_ADAPTIVE');
 });

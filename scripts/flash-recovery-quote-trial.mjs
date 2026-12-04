@@ -9,6 +9,8 @@ export const ENTRY_QUOTE_MS = 20_000;
 export const ARMS = ['BASELINE', 'QUOTE_CAP_10'];
 export const PROFIT_LOCK_ARM = 'QUOTE_CAP_10_TP50_LOCK20';
 export const SAME_NAME_EXIT_POLICY = { takeProfitPercent: 50, profitLock: { armAt: 25, floor: 20 } };
+export const RECOVERY_CONFIRMED_ARM = 'QUOTE_CAP_10_CONFIRMED_SL';
+export const RECOVERY_EXIT_POLICY = { version: 'recovery-confirmed-sl-v1', stopConfirmMs: 2500, hardStopPercent: -25 };
 
 export function sameNameKey(value) {
   const key = symbolKey(value)?.replace(/\s+/g, ' ');
@@ -109,6 +111,27 @@ export function paperSellDecision(position, outLamports, at) {
     reason, pnlPercent,
     ...(profitLock && { lockArmed: Boolean(position.lockArmed || (!reason && pnlPercent >= profitLock.armAt)) }),
   };
+}
+
+export function confirmedRecoverySellDecision(position, outLamports, at) {
+  const decision = paperSellDecision({ ...position, stopLossPercent: -Infinity }, outLamports, at);
+  const { stopConfirmMs, hardStopPercent } = position.exitPolicy;
+  if (decision.reason) return { ...decision, slConfirmation: null };
+  if (decision.pnlPercent <= hardStopPercent) {
+    return { ...decision, reason: 'STOP_LOSS_HARD_25', slConfirmation: null };
+  }
+  if (decision.pnlPercent > position.stopLossPercent) {
+    return { ...decision, slConfirmation: null, slPhase: position.slConfirmation ? 'SL_RECOVERED' : null };
+  }
+  const first = position.slConfirmation;
+  if (!first) {
+    return { ...decision, slConfirmation: { at, pnlPercent: decision.pnlPercent }, slPhase: 'SL_FIRST_QUOTE',
+      nextSellAt: at + stopConfirmMs };
+  }
+  if (at < first.at + stopConfirmMs) {
+    return { ...decision, slConfirmation: first, nextSellAt: first.at + stopConfirmMs };
+  }
+  return { ...decision, reason: 'STOP_LOSS_CONFIRMED', slConfirmation: null, slPhase: 'SL_SECOND_QUOTE' };
 }
 
 export function isNoLiquidity(result) {
