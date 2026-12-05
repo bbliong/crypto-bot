@@ -1,5 +1,12 @@
 {
   "enableD1": false,
+  "reentry": {
+    "enabled": true,
+    "maxPerMint": 2,
+    "minPostExitGainPct": 15,
+    "windowSeconds": 180,
+    "stakeFactor": 1.0
+  },
   "devHoldingBand": {
     "enabled": true,
     "minExclusive": 55,
