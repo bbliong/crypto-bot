@@ -4,7 +4,7 @@ import { getMint, getTransferFeeConfig, NATIVE_MINT } from '@solana/spl-token';
 import { OnlinePumpAmmSdk, PUMP_AMM_PROGRAM_ID, buyQuoteInput, sellBaseInput } from '@pump-fun/pump-swap-sdk';
 import BN from 'bn.js';
 import bs58 from 'bs58';
-import { effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
+import { positionHoldSeconds, positionHoldExitReason } from './flash-dev-holding-band.mjs';
 
 // Paper sensitivity only. Keep pricing from the SDK and account for a 1% worse
 // token fill and a 1% worse SOL fill as an approximate two-leg haircut.
@@ -57,8 +57,9 @@ export function preEntryDump(samples, pool, entryAtMs) {
 }
 
 export function directExitReason({ position, now, policy, pnlPct, recovery, spotSol }) {
-  const holdSeconds = effectiveHoldSeconds(policy.hardTimeoutSeconds, position.guard);
-  if (now >= position.entryAtMs + holdSeconds * 1000) return holdExitReason(policy.hardTimeoutSeconds, position.guard);
+  const holdPosition = { ...position, adaptiveGuard: position.guard };
+  const holdSeconds = positionHoldSeconds(policy.hardTimeoutSeconds, holdPosition);
+  if (now >= position.entryAtMs + holdSeconds * 1000) return positionHoldExitReason(policy.hardTimeoutSeconds, holdPosition);
   if (now >= position.poolCreatedAtMs + policy.maxPoolAgeSeconds * 1000) return 'POOL_AGE_CAP';
   if (pnlPct >= policy.tpPercent) return 'TAKE_PROFIT';
   if (policy.trailingTriggerPercent > 0 && policy.trailingDistancePercent > 0 &&
@@ -199,12 +200,16 @@ export class FlashPumpSwapPaper {
       const dump = preEntryDump(samples, pool, entryAtMs);
       const recovery = !audit.scenario && dump && dump.targetSol > entryPriceSol ? dump : null;
       const modeledFeeSol = .000005 + Math.max(0, Number(priorityFeeSol) || 0);
+      const bandFields = tracker.devHoldingBand ? { entryClass: tracker.devHoldingBand.entryClass,
+        devHoldingPct: tracker.devHoldingBand.devHoldingPct, devHoldingBand: { ...tracker.devHoldingBand } } : {};
       const position = {
         id, mint, pool, amount, entryAtMs, entryPriceSol, solUsd, inLamports, stakeUsd, guard,
+        ...bandFields,
         poolCreatedAtMs: tracker.poolCreatedAtMs, modeledFeeSol, peakPnlPct: 0,
         mark, recovery, recoveryClosed: !recovery, busy: false, missing: 0,
       };
       mark('DIRECT_BUY_QUOTED', {
+        ...bandFields,
         entryAtMs, requestedAtMs, quoteLatencyMs: entryAtMs - requestedAtMs,
         signalToEntryMs: entryAtMs - audit.rulesPassedAtMs, solUsd, stakeUsd, inLamports,
         tokenOutRaw: amount, decimals: state.decimals, entryPriceSol, entryPriceUsd: entryPriceSol * solUsd,
@@ -262,7 +267,7 @@ export class FlashPumpSwapPaper {
     } catch (error) {
       if (!this.positions.has(p.id)) return;
       const policy = this.policy();
-      const deadline = Math.min(p.entryAtMs + effectiveHoldSeconds(policy.hardTimeoutSeconds, p.guard) * 1000,
+      const deadline = Math.min(p.entryAtMs + positionHoldSeconds(policy.hardTimeoutSeconds, { ...p, adaptiveGuard: p.guard }) * 1000,
         p.poolCreatedAtMs + policy.maxPoolAgeSeconds * 1000);
       if (p.forcedExit || Date.now() >= deadline) {
         this.finish(p, 'DIRECT_SELL_QUOTE_UNAVAILABLE', null, error?.message);

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setImmediate as flush } from 'node:timers/promises';
 import { FlashSyndicateRunner } from './run-flash-syndicate.ts';
+import { DEV_HOLDING_BAND_DEFAULTS as bandDefaults, positionHoldSeconds } from './flash-dev-holding-band.mjs';
 
 const START = 1_800_000_000_000;
 function fixture(t, quoteHook) {
@@ -330,4 +331,196 @@ test('a policy loaded during restart preserves the open snapshot and the archive
   assert.deepEqual(restored.lanes.lane5.openPosition.behaviorState, state);
   assert.equal(restored.behaviorHistory.series('NEXT', 'test', Date.now() + 1).seriesPos, 3);
   assert.equal(restored.behaviorHistory.series('NEXT', 'test', Date.now() + 1).prevSeriesOutcome, null);
+});
+
+function bandFixture(t, pct = 61.4, config = { devHoldingBand: bandDefaults }) {
+  const f = fixture(t);
+  if (config !== null) writeFileSync(join(f.dataDir, 'adaptive-behavior-config.json'), JSON.stringify(config));
+  delete f.runner.checkTokenSecurityOnce; // Exercise the production GMGN security parser.
+  f.security = { dev: {}, holders: [], bundler: { bundler_count: 4 },
+    stat: { creator_hold_rate: pct, creator_created_count: 2 } };
+  const evaluate = f.runner.page.evaluate;
+  f.runner.page.evaluate = async (callback, input) => {
+    if (input?.m) return f.security;
+    const result = await evaluate(callback, input);
+    if (input?.inputLamports && result.quote) {
+      result.quote.outAmount = String(Math.floor(Number(input.inputLamports) / 1e9 * f.runner.solPriceUsd / result.impliedPriceUsd * 1e6));
+    }
+    return result;
+  };
+  f.tracker.leadMmBuySol = 0;
+  f.shadows = [];
+  f.runner.startShadowRejectedWatch = params => f.shadows.push(params);
+  f.runner.triggerAutoPromoteAsync = () => {};
+  f.gate = () => f.runner.checkTokenSecurity('TEST_MINT', f.tracker.poolCreatedAtMs, f.tracker);
+  return f;
+}
+
+for (const [pct, expected] of [[55, 'NORMAL'], [61.4, 'BAND'], [70, 'BAND'], [70.1, 'REJECT'], [100, 'REJECT']]) {
+  test(`production pre-entry security gate classifies ${pct}% as ${expected}`, async t => {
+    const f = bandFixture(t, pct);
+    const security = await f.gate();
+    assert.equal(security.safe, expected !== 'REJECT');
+    if (expected === 'REJECT') assert.match(security.reason, /DEV_HOLDING_EXCESSIVE/);
+    assert.equal(Boolean(f.tracker.devHoldingBand), expected === 'BAND');
+    if (expected === 'BAND') assert.equal(f.tracker.devHoldingBand.devHoldingPct, pct);
+  });
+}
+
+for (const [label, config] of [['missing file', null], ['missing key', { enableD1: true }],
+  ['disabled', { devHoldingBand: { ...bandDefaults, enabled: false } }]]) {
+  test(`61.4% keeps the legacy rejection with ${label}`, async t => {
+    const f = bandFixture(t, 61.4, config);
+    assert.match((await f.gate()).reason, /DEV_HOLDING_EXCESSIVE/);
+    assert.equal(f.tracker.devHoldingBand, undefined);
+  });
+}
+
+for (const source of ['fractional rate', 'creator token balance', 'holder balance']) {
+  test(`exactly 55% from ${source} stays normal despite floating-point conversion`, async t => {
+    const f = bandFixture(t, 0);
+    if (source === 'fractional rate') f.security.stat.creator_hold_rate = 0.55;
+    if (source === 'creator token balance') f.security.dev.creator_token_balance = '550000000';
+    if (source === 'holder balance') f.security.holders = [{ address: 'creator', is_creator: true, balance: '550000000' }];
+    const result = await f.runner.checkTokenSecurityOnce('TEST_MINT', f.tracker);
+    assert.equal(result.safe, true);
+    assert.equal(result.devPct, 55);
+    assert.equal(f.tracker.devHoldingBand, undefined);
+  });
+}
+
+test('band entry halves the actual quote/order stake, persists its class through restart and trades.jsonl', async t => {
+  const f = bandFixture(t);
+  assert.equal((await f.gate()).safe, true);
+  f.runner.settings.dryRun = false;
+  f.runner.settings.activeRealLane = 'lane5';
+  let order;
+  f.runner.liveAdapter.submitSwapOrder = async (_page, input) => { order = input; return { ok: false, error: 'TEST_ONLY' }; };
+  const task = f.enter();
+  await flush();
+  assert.equal(f.quotes.length, 0);
+  t.mock.timers.tick(9_999); await flush();
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  t.mock.timers.tick(1); await flush(); await task;
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.ok(order);
+  assert.equal(pos.stakeUsd, 2.5);
+  assert.equal(order.amountBaseUnits, String(Math.floor(pos.stakeSol * 1e9)));
+  assert.equal(f.quotes[0].input.inputLamports, String(Math.floor(2.5 / f.runner.solPriceUsd * 1e9)));
+  assert.equal(pos.entryClass, 'DEV_HOLDING_BAND');
+  assert.equal(pos.devHoldingPct, 61.4);
+  assert.equal(pos.behaviorState.selectedClass, 'DEV_HOLDING_BAND');
+  assert.equal(pos.behaviorState.entryClass, pos.entryClass);
+  assert.equal(pos.behaviorState.devHoldingPct, 61.4);
+  assert.equal(pos.behaviorState.effectiveParams.stakeUsd, 2.5);
+  assert.equal(pos.behaviorState.effectiveParams.hardTimeoutSeconds, 60);
+  assert.equal(pos.behaviorState.effectiveParams.tpPercent, f.runner.adaptivePolicy.tpPercent);
+  assert.equal(pos.behaviorState.effectiveParams.stopLossPercent, f.runner.adaptivePolicy.stopLossPercent);
+  for (const id of ['lane1', 'lane2', 'lane3', 'lane4']) assert.equal(f.runner.lanes[id].openPosition, null);
+
+  // Reloading policy must not erase or lengthen the persisted band cap.
+  writeFileSync(join(f.dataDir, 'flash-adaptive-policy.json'), '{"hardTimeoutSeconds":500}');
+  const restarted = new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true });
+  assert.deepEqual(restarted.lanes.lane5.openPosition.devHoldingBand, pos.devHoldingBand);
+  assert.equal(positionHoldSeconds(restarted.adaptivePolicy.hardTimeoutSeconds, restarted.lanes.lane5.openPosition), 60);
+  const quote = { ok: true, quote: { outAmount: String(Math.floor(pos.stakeSol * 1e9)) }, impliedPriceUsd: pos.entryPriceUsd };
+  await f.runner.closeLanePosition('lane5', 'TEST_EXIT', pos.entryPriceUsd, 0, 0, quote);
+  const saved = JSON.parse(readFileSync(join(f.dataDir, 'trades.jsonl'), 'utf8').trim());
+  assert.equal(saved.entryClass, 'DEV_HOLDING_BAND');
+  assert.equal(saved.devHoldingPct, 61.4);
+  assert.deepEqual(saved.devHoldingBand, pos.devHoldingBand);
+  assert.deepEqual(saved.behaviorState, pos.behaviorState);
+  assert.equal(saved.stakeUsd, 2.5);
+});
+
+test('normal 55% entry retains the full stake and all fixed lanes', async t => {
+  const f = bandFixture(t, 55);
+  assert.equal((await f.gate()).safe, true);
+  const task = f.enter(); await flush();
+  t.mock.timers.tick(10_000); await flush(); await task;
+  for (const lane of Object.values(f.runner.lanes)) assert.equal(lane.openPosition.stakeUsd, 5);
+  assert.equal(f.runner.lanes.lane5.openPosition.entryClass, undefined);
+});
+
+test('band does not bypass the burner-dev trap', async t => {
+  const f = bandFixture(t);
+  f.security.stat.creator_created_count = 1;
+  f.security.bundler.bundler_count = 0;
+  const result = await f.gate();
+  assert.equal(result.safe, false);
+  assert.match(result.reason, /SINGLE_TOKEN_BURNER_DEV_TRAP/);
+  assert.doesNotMatch(result.reason, /DEV_HOLDING_EXCESSIVE/);
+});
+
+test('band without a WS wave remains rejected by the WS gate', async t => {
+  const f = bandFixture(t);
+  // Security prefetch passes the band; the expired WS gate must still reject.
+  await f.runner.checkTokenSecurityOnce('TEST_MINT', f.tracker);
+  f.tracker.addBuySol = 0;
+  f.tracker.uniqueBuyers.clear();
+  f.tracker.poolCreatedAtMs = START - 121_000;
+  const result = await f.gate();
+  assert.equal(result.safe, false);
+  assert.match(result.reason, /ABORTED_OR_NO_BUNDLER_WAVE/);
+});
+
+for (const reason of ['BUNDLER_WAVE_NO_LONGER_CONFIRMED', 'POOL_REMOVED_DURING_WAIT', 'POLICY_NO_LONGER_ELIGIBLE']) {
+  test(`band cancellation preserves ${reason} and starts the existing shadow watch`, async t => {
+    const f = bandFixture(t);
+    await f.gate();
+    const task = f.enter(); await flush();
+    if (reason === 'BUNDLER_WAVE_NO_LONGER_CONFIRMED') f.tracker.uniqueBuyers.clear();
+    if (reason === 'POOL_REMOVED_DURING_WAIT') f.tracker.removed = true;
+    if (reason === 'POLICY_NO_LONGER_ELIGIBLE') f.runner.adaptivePolicy.allowModeA = false;
+    t.mock.timers.tick(10_000); await flush(); await task;
+    assert.equal(f.runner.lanes.lane5.openPosition, null);
+    assert.equal(f.audit().at(-1).reason, reason);
+    assert.equal(f.shadows.at(-1).rejectReason, reason);
+  });
+}
+
+test('band config is captured per signal and reloaded for the next tracker', async t => {
+  const f = bandFixture(t);
+  await f.gate();
+  writeFileSync(join(f.dataDir, 'adaptive-behavior-config.json'), '{"devHoldingBand":{"enabled":false}}');
+  assert.equal((await f.gate()).safe, true);
+  const nextTracker = { ...f.tracker, devHoldingBandConfig: undefined, devHoldingBand: undefined };
+  assert.match((await f.runner.checkTokenSecurityOnce('TEST_MINT', nextTracker)).reason, /DEV_HOLDING_EXCESSIVE/);
+});
+
+test('security recheck still rejects a band token whose dev holding rises above 70%', async t => {
+  const f = bandFixture(t);
+  await f.gate();
+  const task = f.enter(); await flush();
+  f.security.stat.creator_hold_rate = 70.1;
+  t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.match(f.audit().at(-1).reason, /DEV_HOLDING_EXCESSIVE/);
+  assert.match(f.shadows.at(-1).rejectReason, /DEV_HOLDING_EXCESSIVE/);
+});
+
+test('shorter policy hold wins; a later longer policy cannot remove the band cap', async t => {
+  const f = bandFixture(t);
+  writeFileSync(join(f.dataDir, 'flash-adaptive-policy.json'), '{"hardTimeoutSeconds":45}');
+  f.runner.loadAdaptivePolicy(false);
+  await f.gate();
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.behaviorState.effectiveParams.hardTimeoutSeconds, 45);
+  assert.equal(f.runner.evaluatePositionExitTick(pos, pos.entryPriceUsd, pos.entryTime + 45_000, false), 'TIMEOUT_45S');
+  writeFileSync(join(f.dataDir, 'flash-adaptive-policy.json'), '{"hardTimeoutSeconds":500}');
+  f.runner.loadAdaptivePolicy(false);
+  assert.equal(f.runner.evaluatePositionExitTick(pos, pos.entryPriceUsd, pos.entryTime + 60_000, true), 'DEV_HOLDING_BAND_CAP_60S');
+});
+
+test('the direct PumpSwap paper comparison also receives the reduced band stake', async t => {
+  const f = bandFixture(t);
+  await f.gate();
+  let direct;
+  f.runner.pumpSwapPaper = { enter: async input => { direct = input; } };
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(direct.stakeUsd, 2.5);
+  assert.equal(direct.tracker.devHoldingBand.devHoldingPct, 61.4);
 });

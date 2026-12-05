@@ -1,4 +1,5 @@
-import { assignEntryGuard, observeGuardExit, emptyGuardState, effectiveHoldSeconds } from './flash-adaptive-guards.mjs';
+import { assignEntryGuard, observeGuardExit, emptyGuardState } from './flash-adaptive-guards.mjs';
+import { positionHoldSeconds } from './flash-dev-holding-band.mjs';
 import { DUMP_RECOVERY_EXIT } from './flash-dump-recovery.mjs';
 export function buildFullTradeTimeline(trade, allShadows) {
   const baseSnaps = Array.isArray(trade.priceSnapshots)
@@ -77,7 +78,7 @@ export function simulatePolicyOnTrades(items, cfg) {
     const guard=assignEntryGuard(state,t,config);
     let result=null;
     if(item.fixedOutcome) result={pnl:t.pnlPercent,sec:(t.exitTime-t.entryTime)/1000};
-    const deadline=Math.max(0,Math.min(effectiveHoldSeconds(cfg.maxHold>0?cfg.maxHold:Infinity,guard),
+    const deadline=Math.max(0,Math.min(positionHoldSeconds(cfg.maxHold>0?cfg.maxHold:Infinity,{...t,adaptiveGuard:guard}),
       cfg.maxPoolAge>0?cfg.maxPoolAge-(item.poolAgeAtEntrySec||0):Infinity));
     let peak=0;
     for(const s of item.snaps) {

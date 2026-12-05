@@ -1,0 +1,10 @@
+{
+  "enableD1": false,
+  "devHoldingBand": {
+    "enabled": true,
+    "minExclusive": 55,
+    "maxInclusive": 70,
+    "stakeFactor": 0.5,
+    "timeoutCapSeconds": 60
+  }
+}
