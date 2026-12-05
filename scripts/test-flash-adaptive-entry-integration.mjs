@@ -308,3 +308,26 @@ test('D1 rechecks a predecessor that finishes while the fresh BUY quote is in fl
   assert.equal(f.audit().at(-1).reason, 'D1_PREV_SERIES_RUG_CEPAT');
   assert.equal(f.runner.lanes.lane5.openPosition, null);
 });
+
+test('a policy loaded during restart preserves the open snapshot and the archived predecessor', async t => {
+  const f = fixture(t);
+  f.tracker.creatorId = 'gmgn-creator';
+  writeFileSync(join(f.dataDir, '..', 'follower-dev-watcher-state.json'), JSON.stringify({
+    active: true, target: { mint: 'OTHER_MINT', devWallet: 'wrong-wallet' },
+  }));
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  const state = f.runner.lanes.lane5.openPosition.behaviorState;
+  assert.equal(state.creatorId, 'gmgn-creator');
+  assert.equal(state.creatorSource, 'GMGN');
+
+  writeFileSync(join(f.dataDir, 'flash-adaptive-policy.json'), '{"regime":"TEST_RELOAD"}');
+  const archive = join(f.dataDir, 'archive');
+  mkdirSync(archive);
+  writeFileSync(join(archive, 'trades.jsonl'), JSON.stringify({ laneId: 'lane5', symbol: 'TEST',
+    mint: 'ARCHIVED', entryTime: START - 100_000, exitTime: START - 90_000, pnlPercent: -100 }) + '\n');
+  const restored = new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true });
+  assert.deepEqual(restored.lanes.lane5.openPosition.behaviorState, state);
+  assert.equal(restored.behaviorHistory.series('NEXT', 'test', Date.now() + 1).seriesPos, 3);
+  assert.equal(restored.behaviorHistory.series('NEXT', 'test', Date.now() + 1).prevSeriesOutcome, null);
+});

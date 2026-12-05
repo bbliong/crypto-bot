@@ -649,8 +649,12 @@ export class FlashSyndicateRunner {
 
     this.loadAdaptivePolicy(false);
     // Bootstrap once from disk, never scan archives on the entry/quote path.
-    for (const trade of storedFlashTrades(this.dataDir)) this.behaviorHistory.observe(trade);
-    this.behaviorHistory.restoreD1Skips(this.dataDir);
+    try {
+      for (const trade of storedFlashTrades(this.dataDir)) this.behaviorHistory.observe(trade);
+      this.behaviorHistory.restoreD1Skips(this.dataDir);
+    } catch (error) {
+      console.warn('[ADAPTIVE BEHAVIOR] Histori startup tidak lengkap:', error);
+    }
     this.initLanes();
     if (this.lanes.lane5.openPosition) this.behaviorHistory.observe(this.lanes.lane5.openPosition);
 
@@ -2286,8 +2290,9 @@ export class FlashSyndicateRunner {
         let detectedCreator: string = res.dev?.creator_address || res.stat?.creator || '';
 
         if (tracker?.mint === mint) {
-          const creator = detectedCreator || res.holders?.find((h: any) =>
-            h?.is_creator === true || h?.maker_token_tags?.includes('creator'))?.address;
+          const holders = Array.isArray(res.holders) ? res.holders : [];
+          const creator = detectedCreator || holders.find((h: any) =>
+            h?.is_creator === true || (Array.isArray(h?.maker_token_tags) && h.maker_token_tags.includes('creator')))?.address;
           if (typeof creator === 'string' && creator) tracker.creatorId = creator;
         }
 
@@ -2593,7 +2598,8 @@ export class FlashSyndicateRunner {
         this.lanes.lane5.description = desc;
       }
 
-      if (changed) {
+      // initLanes still needs the on-disk positions during the initial policy load.
+      if (changed && this.lanes.lane5) {
         const observedAtMs = Date.now();
         const adaptivePositions = [this.lanes.lane5?.openPosition, ...this.detachedPositions.filter(p => p.laneId === 'lane5')];
         for (const pos of adaptivePositions) {
@@ -4086,7 +4092,10 @@ export class FlashSyndicateRunner {
               if (symbolKey(metadata?.symbol)) {
                 pos.symbol = metadata.symbol;
                 pos.tokenName = metadata.name || metadata.symbol;
-                if (pos.laneId === 'lane5') this.guardStore.resolveSymbol(mint, metadata.symbol);
+                if (pos.laneId === 'lane5') {
+                  this.guardStore.resolveSymbol(mint, metadata.symbol);
+                  this.behaviorHistory.observe(pos);
+                }
               }
             }).catch(() => {});
           }

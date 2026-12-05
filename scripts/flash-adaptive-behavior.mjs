@@ -16,7 +16,7 @@ export function d1Enabled(dataDir) {
 export function creatorForMint(dataDir, mint, gmgnCreator) {
   try {
     const watcher = JSON.parse(readFileSync(join(dataDir, '..', 'follower-dev-watcher-state.json'), 'utf8'));
-    if (watcher.active && watcher.target?.mint === mint && watcher.target.devWallet) {
+    if (watcher.active && watcher.target?.mint === mint && typeof watcher.target.devWallet === 'string' && watcher.target.devWallet.trim()) {
       return { creatorId: watcher.target.devWallet, creatorSource: 'DEV_WATCHER' };
     }
   } catch { /* The independent watcher may be absent or mid-write. */ }
@@ -29,7 +29,7 @@ export function creatorForMint(dataDir, mint, gmgnCreator) {
 // the existing sampler can use another lane as the reference for pnlPct/sec.
 function shape(trade, cutoffMs) {
   let peak = 0, low = 0, last = 0, samples = 0;
-  for (const point of trade.priceSnapshots ?? []) {
+  for (const point of Array.isArray(trade.priceSnapshots) ? trade.priceSnapshots : []) {
     if (!point || point.source === 'WS') continue;
     const at = point.observedAtMs ?? (trade.entryTime + point.sec * 1000);
     if (!(at > trade.entryTime && at <= cutoffMs)) continue;
@@ -150,7 +150,7 @@ export class BehaviorHistory {
     const dominantYesterday = dominant(counts[1]);
     const regimeFlag = !dominantToday || !dominantYesterday ? 'UNKNOWN'
       : dominantToday === dominantYesterday ? 'SAME' : 'CHANGED';
-    return { capturedAtMs: atMs, ...creator, creatorStatsIntraday: stats,
+    return { classifierVersion: 'local-v1', capturedAtMs: atMs, ...creator, creatorStatsIntraday: stats,
       ...this.series(mint, symbol, atMs), dominantToday, dominantYesterday, regimeFlag };
   }
 }
