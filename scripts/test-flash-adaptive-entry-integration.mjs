@@ -254,3 +254,57 @@ test('shutdown persists a cancellation and pending Adaptive never requests a quo
   assert.equal(f.audit().at(-1).reason, 'RUNNER_STOPPED');
   assert.equal(f.audit().filter(a => a.phase === 'CANCELLED').length, 1);
 });
+
+function seedFastRug(f) {
+  f.runner.behaviorHistory.observe({ laneId: 'lane5', mint: 'EARLIER', symbol: 'test',
+    entryTime: START - 30_000, exitTime: START - 9_000, pnlPercent: -100 });
+}
+
+test('D1 from separate config skips only Adaptive, before a real order or guard consumption', async t => {
+  const f = fixture(t);
+  writeFileSync(join(f.dataDir, 'adaptive-behavior-config.json'), '{"enableD1":true}');
+  seedFastRug(f);
+  f.runner.settings.dryRun = false;
+  f.runner.settings.activeRealLane = 'lane5';
+  f.runner.liveAdapter.submitSwapOrder = async () => assert.fail('D1 submitted a real order');
+  const before = structuredClone(f.runner.guardStore.state);
+  await f.enter();
+  assert.ok(f.runner.lanes.lane4.openPosition);
+  assert.equal(f.quotes.length, 1);
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.deepEqual(f.runner.guardStore.state, before);
+  assert.equal(f.audit().at(-1).reason, 'D1_PREV_SERIES_RUG_CEPAT');
+  assert.equal(f.audit().at(-1).phase, 'CANCELLED');
+
+  function next(history) { return history.series('NEXT', 'TEST', START + 60_000); }
+  assert.deepEqual(next(f.runner.behaviorHistory),
+    { seriesKey: 'test', seriesPos: 3, prevSeriesOutcome: null, prevSeriesPnl: null });
+  const restarted = new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true });
+  restarted.behaviorHistory.observe({ laneId: 'lane5', mint: 'EARLIER', symbol: 'test',
+    entryTime: START - 30_000, exitTime: START - 9_000, pnlPercent: -100 });
+  assert.deepEqual(next(restarted.behaviorHistory), next(f.runner.behaviorHistory));
+});
+
+test('D1 defaults off even when a policy contains enableD1', async t => {
+  const f = fixture(t);
+  seedFastRug(f);
+  f.runner.adaptivePolicy.enableD1 = true;
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(f.audit().at(-1).phase, 'ENTERED');
+  assert.equal(f.runner.lanes.lane5.openPosition.behaviorState.prevSeriesOutcome, 'RUG_CEPAT');
+});
+
+test('D1 rechecks a predecessor that finishes while the fresh BUY quote is in flight', async t => {
+  let resolve;
+  const f = fixture(t, quote => new Promise(r => { resolve = () => r(quote); }));
+  writeFileSync(join(f.dataDir, 'adaptive-behavior-config.json'), '{"enableD1":true}');
+  const previous = { laneId: 'lane5', mint: 'EARLIER', symbol: 'test', entryTime: START - 5_000 };
+  f.runner.behaviorHistory.observe(previous);
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush();
+  f.runner.behaviorHistory.observe({ ...previous, exitTime: Date.now(), pnlPercent: -100 });
+  resolve(); await task;
+  assert.equal(f.audit().at(-1).reason, 'D1_PREV_SERIES_RUG_CEPAT');
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+});

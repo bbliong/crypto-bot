@@ -5,6 +5,14 @@ import { symbolKey } from './flash-metadata.mjs';
 const DAY_MS = 86_400_000;
 const wibDay = ms => Math.floor((ms + 7 * 3_600_000) / DAY_MS);
 
+export const D1_REJECTION = 'D1_PREV_SERIES_RUG_CEPAT';
+
+export function d1Enabled(dataDir) {
+  try {
+    return JSON.parse(readFileSync(join(dataDir, 'adaptive-behavior-config.json'), 'utf8')).enableD1 === true;
+  } catch { return false; }
+}
+
 export function creatorForMint(dataDir, mint, gmgnCreator) {
   try {
     const watcher = JSON.parse(readFileSync(join(dataDir, '..', 'follower-dev-watcher-state.json'), 'utf8'));
@@ -85,6 +93,23 @@ export class BehaviorHistory {
       outcome: closed ? trade.behaviorOutcome ?? classifyOutcome(trade) : null,
       pnl: closed && Number.isFinite(trade.pnlPercent) ? trade.pnlPercent : null,
     });
+  }
+
+  observeD1Skip(audit) {
+    if (audit.phase !== 'CANCELLED' || audit.reason !== D1_REJECTION || this.tokens.has(audit.mint)) return;
+    // The skipped mint becomes the predecessor with an unknown outcome.
+    // Otherwise a single fast rug could veto every subsequent mint in the series.
+    this.observe({ laneId: 'lane5', mint: audit.mint, symbol: audit.symbol, entryTime: audit.recordedAtMs });
+  }
+
+  restoreD1Skips(dataDir) {
+    let lines;
+    try { lines = readFileSync(join(dataDir, 'adaptive-entry-waits.jsonl'), 'utf8').split('\n'); }
+    catch (error) { if (error.code === 'ENOENT') return; throw error; }
+    for (const line of lines) {
+      if (!line.includes(D1_REJECTION)) continue;
+      try { this.observeD1Skip(JSON.parse(line)); } catch { /* Partial audit line. */ }
+    }
   }
 
   series(mint, symbol, atMs) {

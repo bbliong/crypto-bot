@@ -12,7 +12,7 @@ import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-audit.mjs';
 import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
 import { AdaptiveGuardStore, storedFlashTrades, assignEntryGuard, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
-import { BehaviorHistory, classifyOutcome, creatorForMint, updateShape } from './flash-adaptive-behavior.mjs';
+import { BehaviorHistory, D1_REJECTION, d1Enabled, classifyOutcome, creatorForMint, updateShape } from './flash-adaptive-behavior.mjs';
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason, poolEntryAgeBlockReason } from './flash-adaptive-entry-wait.mjs';
 import { DUMP_RECOVERY_EXIT, dumpRecoveryForEntry } from './flash-dump-recovery.mjs';
 import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
@@ -83,6 +83,7 @@ interface AdaptiveEntryWaitAudit {
   lastQuoteRoute?: ReturnType<typeof describeSwapRoute>;
   lastQuotePriceUsd?: number | null;
   routeAuditVersion?: number;
+  d1Enabled?: boolean;
   enteredAtMs?: number;
   signalToEntryMs?: number;
   recordedAtMs?: number;
@@ -649,6 +650,7 @@ export class FlashSyndicateRunner {
     this.loadAdaptivePolicy(false);
     // Bootstrap once from disk, never scan archives on the entry/quote path.
     for (const trade of storedFlashTrades(this.dataDir)) this.behaviorHistory.observe(trade);
+    this.behaviorHistory.restoreD1Skips(this.dataDir);
     this.initLanes();
     if (this.lanes.lane5.openPosition) this.behaviorHistory.observe(this.lanes.lane5.openPosition);
 
@@ -3332,6 +3334,9 @@ export class FlashSyndicateRunner {
         observedAgeSeconds: Number.isFinite(poolAgeSeconds) ? poolAgeSeconds : null, gateSeconds, maxPoolAgeSeconds };
     }
     if (reason) return reason;
+    if (audit.d1Enabled && this.behaviorHistory.series(audit.mint, audit.symbol, Date.now()).prevSeriesOutcome === 'RUG_CEPAT') {
+      return D1_REJECTION;
+    }
     if (this.lanes.lane5.openPosition?.isRealBuy) return 'LANE_REAL_BUSY';
     for (const event of this.shadowActorEntries.values()) {
       if (shadowRotationMatches({ mint: audit.mint, originEntryAtMs: audit.rulesPassedAtMs }, event)) return `${event.role}_NEW_TOKEN_DURING_WAIT`;
@@ -3340,6 +3345,7 @@ export class FlashSyndicateRunner {
   }
 
   private recordAdaptiveEntryWait(audit: AdaptiveEntryWaitAudit): void {
+    this.behaviorHistory.observeD1Skip(audit);
     appendFileSync(join(this.dataDir, 'adaptive-entry-waits.jsonl'), JSON.stringify(audit) + '\n', 'utf8');
     if (['WAITING', 'ENTERED', 'CANCELLED'].includes(audit.phase || '')) {
       const age = audit.ageAtRejection;
@@ -3385,7 +3391,7 @@ export class FlashSyndicateRunner {
     const tracker = this.wsPoolTrackers.get(mint);
     const pool = tracker?.pumpSwapPoolAddress;
     const audit: AdaptiveEntryWaitAudit = {
-      id: `${control.id}:pool-age`, mint, symbol, rulesPassedAtMs, delayMs, scenario: 'PUMPSWAP_POOL_AGE',
+      id: `${control.id}:pool-age`, mint, symbol, rulesPassedAtMs, delayMs, scenario: 'PUMPSWAP_POOL_AGE', d1Enabled: control.d1Enabled,
     };
     const context = { controlId: control.id, controlReason: control.reason,
       controlAgeAtRejection: oldAge, controlRecordedAtMs: control.recordedAtMs, pool };
@@ -3473,7 +3479,7 @@ export class FlashSyndicateRunner {
     const tasks: Promise<any>[] = [];
     if (targetLaneIds.includes('lane5') && !this.pendingAdaptiveEntries.has(mint)) {
       const audit: AdaptiveEntryWaitAudit = { id: `${mint}:${rulesPassedAtMs}`, mint, symbol,
-        rulesPassedAtMs, delayMs: ADAPTIVE_ENTRY_WAIT_MS, routeAuditVersion: 1 };
+        rulesPassedAtMs, delayMs: ADAPTIVE_ENTRY_WAIT_MS, routeAuditVersion: 1, d1Enabled: d1Enabled(this.dataDir) };
       this.pendingAdaptiveEntries.set(mint, audit);
       const check = () => this.adaptiveWaitBlockReason(audit, poolMode, classification);
       tasks.push(runAdaptiveEntryWait({
