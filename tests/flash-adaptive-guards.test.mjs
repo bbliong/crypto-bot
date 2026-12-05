@@ -21,6 +21,26 @@ test('unknown symbols never merge and wins or shadows do not arm',()=>{
  const s=emptyGuardState();for(const mint of ['a','b']) assert.equal(assignEntryGuard(s,{mint,symbol:'SYNDICATE',entryTime:1},cfg).firstSymbol,true);
  observeGuardExit(s,{mint:'a',exitTime:2,pnlPercent:10,exitReason:'EMERGENCY_LP_REMOVE'});assert.equal(s.pendingPostRug,null);
 });
+test('every reentry ordinal ignores first-symbol caps but still consumes a pending post-rug cap', () => {
+ for (const symbol of ['QSCRIBE', 'SYNDICATE']) for (const entryClass of ['REENTRY_1', 'REENTRY_2']) {
+  const state = emptyGuardState();
+  const trade = { mint: 'QSCRIBE_MINT', symbol, entryClass, entryTime: 1000 };
+  const first = assignEntryGuard(state, trade, cfg);
+  assert.equal(first.firstSymbol, false);
+  assert.equal(first.postRug, false);
+  assert.equal(first.capSeconds, null);
+  assert.equal(effectiveHoldSeconds(240, first), 240);
+  observeGuardExit(state, { mint: 'OTHER_RUG', pnlPercent: -100, exitTime: 2000 });
+  const trigger = structuredClone(state.pendingPostRug);
+  const afterRug = assignEntryGuard(state, { ...trade, entryTime: 70_000 }, cfg);
+  assert.equal(afterRug.firstSymbol, false);
+  assert.equal(afterRug.postRug, true);
+  assert.deepEqual(afterRug.trigger, trigger);
+  assert.equal(afterRug.capSeconds, 60);
+  assert.equal(effectiveHoldSeconds(240, afterRug), 60);
+  assert.equal(state.pendingPostRug, null);
+ }
+});
 test('restart preserves seen symbols and pending trigger',()=>{
  const dir=mkdtempSync(join(tmpdir(),'guards-'));
  try {atomicJson(join(dir,'adaptive-guard-config.json'),cfg);

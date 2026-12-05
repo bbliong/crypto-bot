@@ -12,6 +12,13 @@ daily or at policy reload. Mint remains the token identity. Unknown symbols are
 kept separate by mint and conservatively capped at 90 seconds; a later resolved
 symbol is registered. The assigned cap stays attached to the position.
 
+`REENTRY_n` continuations bypass the first-symbol guard: they neither wait for
+the parent's 90-second window nor receive a new first-symbol hold cap. The
+parent's post-rug window and any pending 60-second post-rug guard still apply.
+The active policy pool-age cap, pause switch, per-mint reentry limit, exit-relative
+gain threshold and reentry window still gate every continuation; a rugged mint
+remains blocked permanently.
+
 A pending post-rug guard is consumed by one opened Adaptive position. A rug on
 that trade rearms it. Shadow removal after an already profitable exit does not
 arm a guard. A concurrent position opened before an observed rug is not changed

@@ -3825,7 +3825,8 @@ export class FlashSyndicateRunner {
 
       const openedAtMs = Date.now();
       const entryPolicy = laneId === 'lane5' ? captureTradePolicy(this.adaptivePolicy, openedAtMs) : undefined;
-      const adaptiveGuard = laneId === 'lane5' ? this.guardStore.enter({ mint, symbol, entryTime: openedAtMs }) : undefined;
+      const adaptiveGuard = laneId === 'lane5'
+        ? this.guardStore.enter({ mint, symbol, entryTime: openedAtMs, ...reentryFields }) : undefined;
       const behaviorState = entryPolicy ? {
         ...this.behaviorHistory.snapshot(mint, symbol, openedAtMs,
           creatorForMint(this.dataDir, mint, entryTracker?.creatorId)),

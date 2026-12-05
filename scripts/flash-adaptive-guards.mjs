@@ -32,7 +32,8 @@ export function emptyGuardState() { return { version: 1, seenSymbols: {}, seenMi
 export function assignEntryGuard(state, trade, config) {
   if (!config.enabled) return { enabled: false };
   const key = symbolKey(trade.symbol);
-  const firstSymbol = key ? !state.seenSymbols[key] : !state.seenMints[trade.mint];
+  const isReentry = /^REENTRY_\d+$/.test(trade.entryClass || '');
+  const firstSymbol = !isReentry && (key ? !state.seenSymbols[key] : !state.seenMints[trade.mint]);
   const trigger = state.pendingPostRug;
   const capSeconds = Math.min(firstSymbol ? config.firstSymbolSeconds : Infinity, trigger ? config.postRugSeconds : Infinity);
   const guard = { enabled: true, assignedAtMs: trade.entryTime, symbolKey: key, firstSymbol,

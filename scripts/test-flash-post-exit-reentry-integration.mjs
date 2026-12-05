@@ -271,13 +271,43 @@ test('config is read per exit; a change affects the next exit, not an armed cand
   assert.equal(f.watch().reentry, null);
 });
 
-for (const guard of ['firstSymbol', 'postRug']) {
-  test(`reentry respects the active ${guard} hold window without changing the persisted guard`, async t => {
+test('QSCRIBE regression: position-one profitable exit reenters before its first-symbol window and 100s pool cap', async t => {
+  const f = fixture(t, { guards: true, symbol: 'QSCRIBE', seriesStake: seriesStakeConfig });
+  f.runner.adaptivePolicy.maxPoolAgeSeconds = 100;
+  await f.enter();
+  const parent = f.runner.lanes.lane5.openPosition;
+  assert.equal(parent.behaviorState.seriesPos, 1);
+  assert.equal(parent.adaptiveGuard.firstSymbol, true);
+  const firstSymbolUntil = parent.entryTime + 90_000;
+  const poolCapAt = parent.poolCreatedAtMs + 100_000;
+  assert.ok(firstSymbolUntil + 10_000 > poolCapAt); // The old wait could never leave time for a BUY.
+  await f.tick(20_000);
+  const closed = await f.close(20, 'TP');
+  assert.ok(closed.pnlPercent > 0);
+  f.market.price = closed.exitPriceUsd * 1.16;
+  f.runner.recordShadowPriceTick(f.watch(), f.market.price);
+  await f.tick(9999);
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  await f.tick(1);
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.entryClass, 'REENTRY_1');
+  assert.ok(pos.entryTime < firstSymbolUntil);
+  assert.ok(pos.entryTime < poolCapAt);
+  assert.equal(pos.adaptiveGuard.firstSymbol, false);
+  assert.equal(pos.adaptiveGuard.postRug, false);
+  assert.equal(pos.adaptiveGuard.capSeconds, null);
+  assert.equal(pos.behaviorState.seriesPos, 1);
+  assert.equal(pos.behaviorState.seriesStakeFactor, 1);
+  assert.equal(pos.behaviorState.effectiveParams.stakeUsd, 5);
+  assert.equal(f.audit().at(-1).phase, 'ENTERED');
+});
+
+test('reentry respects the parent post-rug window without changing the persisted guard', async t => {
     const f = fixture(t, { guards: true });
-    if (guard === 'postRug') f.runner.guardStore.state.pendingPostRug = { mint: 'OTHER', exitTime: START - 1000 };
+    f.runner.guardStore.state.pendingPostRug = { mint: 'OTHER', exitTime: START - 1000 };
     await f.enter();
     const pos = f.runner.lanes.lane5.openPosition;
-    const until = pos.entryTime + (guard === 'firstSymbol' ? 90 : 60) * 1000;
+    const until = pos.entryTime + 60_000;
     await f.close();
     const state = structuredClone(f.runner.guardStore.state);
     await f.trigger();
@@ -286,12 +316,51 @@ for (const guard of ['firstSymbol', 'postRug']) {
     await f.tick(until - Date.now());
     await f.trigger();
     assert.equal(f.runner.lanes.lane5.openPosition.entryClass, 'REENTRY_1');
+    assert.equal(f.runner.lanes.lane5.openPosition.adaptiveGuard.firstSymbol, false);
+});
+
+test('REENTRY_1 and REENTRY_2 never acquire a first-symbol cap even with unresolved or missing symbol state', async t => {
+  const f = fixture(t, { guards: true, symbol: 'SYNDICATE' });
+  await f.enter();
+  for (let number = 1; number <= 2; number++) {
+    await f.close();
+    f.runner.guardStore.state.seenSymbols = {};
+    f.runner.guardStore.state.seenMints = {};
+    await f.trigger();
+    const pos = f.runner.lanes.lane5.openPosition;
+    assert.equal(pos.entryClass, `REENTRY_${number}`);
+    assert.equal(pos.adaptiveGuard.firstSymbol, false);
+    assert.equal(pos.adaptiveGuard.capSeconds, null);
+    assert.equal(positionHoldSeconds(240, pos), 240);
+  }
+});
+
+for (const block of ['pause', 'pool-age cap', 'maxPerMint', 'window', 'gain', 'rugged mint', 'post-rug']) {
+  test(`first-symbol exemption still retains ${block} before reentry`, async t => {
+    const f = fixture(t, { guards: true, config: { ...REENTRY_DEFAULTS, windowSeconds: 20 } });
+    await f.enter();
+    const parent = f.runner.lanes.lane5.openPosition;
+    await f.close();
+    if (block === 'pause') f.runner.adaptivePolicy.pauseEntries = true;
+    if (block === 'pool-age cap') f.runner.adaptivePolicy.maxPoolAgeSeconds = 1;
+    if (block === 'maxPerMint') f.runner.reentryHistory.observe({ laneId: 'lane5', mint: MINT, entryClass: 'REENTRY_2' });
+    if (block === 'window') await f.tick(20_001);
+    if (block === 'rugged mint') f.runner.reentryHistory.observe({ laneId: 'lane5', mint: MINT, pnlPercent: -100 });
+    if (block === 'post-rug') f.runner.guardStore.state.pendingPostRug = { mint: 'OTHER_RUG', exitTime: Date.now() };
+    const before = structuredClone(f.runner.guardStore.state);
+    const count = f.runner.reentryHistory.get(MINT).count;
+    await f.trigger(block === 'gain' ? 14.99 : 20);
+    assert.ok(Date.now() < parent.entryTime + 90_000);
+    assert.equal(f.runner.lanes.lane5.openPosition, null);
+    assert.equal(f.runner.reentryHistory.get(MINT).count, count);
+    assert.deepEqual(f.runner.guardStore.state, before);
+    assert.equal(f.audit().filter(row => /^REENTRY_/.test(row.entryClass || '') && row.phase === 'QUOTE_REQUESTED').length, 0);
   });
 }
 
 for (const mutation of ['pause', 'open', 'detached', 'LP', 'rotation', 'cap', 'security']) {
   test(`reentry cancels for ${mutation} during quote, without buying or consuming a guard`, async t => {
-    const f = fixture(t, { guards: false });
+    const f = fixture(t, { guards: true });
     await f.enter(); await f.close();
     const state = structuredClone(f.runner.guardStore.state);
     if (mutation === 'security') {

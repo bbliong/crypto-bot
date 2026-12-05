@@ -61,12 +61,20 @@ test('max two, green continues; a losing reentry does not extend and a rug stops
   assert.equal(createReentryCandidate(first, first, REENTRY_DEFAULTS, rugHistory), null);
 });
 
-test('hold guard, pending post-rug, pause and open positions veto triggers without consuming entries', () => {
-  const { input, history } = fixture({}, { ...trade,
+test('first-symbol window never vetoes reentry, including a position-one parent', () => {
+  const { input, candidate } = fixture({}, { ...trade, behaviorState: { seriesPos: 1 },
     adaptiveGuard: { enabled: true, firstSymbol: true, capSeconds: 90 } });
+  assert.equal(candidate.guardUntilMs, 0);
+  assert.equal(reentryBlockReason(input), undefined);
+});
+
+test('parent post-rug, pending post-rug, pause and open positions veto triggers without consuming entries', () => {
+  const { input, history } = fixture({}, { ...trade,
+    adaptiveGuard: { enabled: true, firstSymbol: true, postRug: true, capSeconds: 60 } });
   assert.equal(reentryBlockReason(input), 'REENTRY_GUARD_ACTIVE');
-  assert.equal(reentryBlockReason({ ...input, nowMs: 91_000 }), undefined);
-  assert.equal(reentryBlockReason({ ...input, nowMs: 91_000, postRugUntilMs: 100_000 }), 'REENTRY_GUARD_ACTIVE');
+  assert.equal(reentryBlockReason({ ...input, nowMs: 60_999 }), 'REENTRY_GUARD_ACTIVE');
+  assert.equal(reentryBlockReason({ ...input, nowMs: 61_000 }), undefined);
+  assert.equal(reentryBlockReason({ ...input, nowMs: 61_000, postRugUntilMs: 100_000 }), 'REENTRY_GUARD_ACTIVE');
   assert.equal(reentryBlockReason({ ...input, pauseEntries: true }), 'REENTRY_PAUSED');
   assert.equal(reentryBlockReason({ ...input, hasOpenPosition: true }), 'REENTRY_MINT_BUSY');
   for (const watch of [{ removed: true }, { lpRemovalObserved: true }, { ammNoRouteCount: 1 }]) {

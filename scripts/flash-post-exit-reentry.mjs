@@ -53,7 +53,9 @@ export function createReentryCandidate(trade, position, config, history) {
       trade.exitReason === 'RUNNER_SHUTDOWN' || isReentryRug(trade) ||
       (reentryNumber(trade) > 0 && trade.pnlPercent <= 0)) return null;
   const guard = position.adaptiveGuard;
-  const guardUntilMs = guard?.enabled && (guard.firstSymbol || guard.postRug) && guard.capSeconds > 0
+  // Continuations never inherit the parent's first-symbol window. Only its
+  // post-rug window may delay the next entry.
+  const guardUntilMs = guard?.enabled && guard.postRug && guard.capSeconds > 0
     ? position.entryTime + guard.capSeconds * 1000 : 0;
   return {
     config: { ...config }, number: state.count + 1,
