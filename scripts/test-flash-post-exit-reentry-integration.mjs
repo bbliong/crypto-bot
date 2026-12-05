@@ -1,0 +1,325 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setImmediate as flush } from 'node:timers/promises';
+import { FlashSyndicateRunner } from './run-flash-syndicate.ts';
+import { REENTRY_DEFAULTS } from './flash-post-exit-reentry.mjs';
+import { DEV_HOLDING_BAND_DEFAULTS, positionHoldSeconds } from './flash-dev-holding-band.mjs';
+
+const START = 1_800_000_000_000;
+const MINT = 'REENTRY_MINT';
+function fixture(t, { config = REENTRY_DEFAULTS, band = false, guards = false } = {}) {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: START });
+  const root = mkdtempSync(join(tmpdir(), 'reentry-integration-'));
+  const dataDir = join(root, 'follower-flash');
+  mkdirSync(dataDir);
+  const configure = reentry => writeFileSync(join(dataDir, 'adaptive-behavior-config.json'),
+    JSON.stringify({ enableD1: false, reentry, devHoldingBand: DEV_HOLDING_BAND_DEFAULTS }));
+  configure(config);
+  const runner = new FlashSyndicateRunner({ dataDir, dryRun: true, stakeUsd: 5 });
+  const logs = [];
+  runner.logActivity = (...args) => logs.push(args);
+  runner.isRunning = true;
+  runner.settings.enabled = true;
+  runner.guardStore.config.enabled = guards;
+  runner.adaptivePolicy.allowModeA = true;
+  runner.adaptivePolicy.pauseEntries = false;
+  runner.adaptivePolicy.maxPoolAgeSeconds = 1000;
+  runner.adaptivePolicy.wsGateMaxPoolAgeSeconds = 120;
+  runner.startPositionMonitoring = () => {};
+  runner.startPriceSnapshotPoller = () => {};
+  runner.ensureTokenSubscribed = async () => {};
+  runner.triggerAutoPromoteAsync = () => {};
+  runner.checkTokenSecurityOnce = async () => ({ safe: true });
+  const tracker = { mint: MINT, poolCreatedAtMs: START - 8000, initLpPct: 50, currentLpPct: 20,
+    initPostLeadMm: false, isPumpSwap: true, pumpSwapPoolAddress: 'TEST_PAIR', removed: false,
+    addBuySol: 25, addSellSol: 0, leadMmBuySol: 0, buyCount: 1, sellCount: 0,
+    uniqueBuyers: new Set(Array.from({ length: 18 }, (_, i) => `${i}`)), syndicateBundlers: new Set(), seenHashes: new Set(),
+    ...(band ? { devHoldingBand: { ...DEV_HOLDING_BAND_DEFAULTS, entryClass: 'DEV_HOLDING_BAND', devHoldingPct: 61.4 } } : {}),
+  };
+  runner.wsPoolTrackers.set(MINT, tracker);
+  const quotes = [];
+  const market = { price: 0.1, hook: null };
+  const page = { isClosed: () => false, evaluate: async (_cb, input) => {
+    if (typeof input === 'string') return { status: 200, code: 0, address: 'TEST_PAIR' };
+    const stake = Number(input.inputLamports) / 1e9 * runner.solPriceUsd;
+    const result = { ok: true, status: 200, latencyMs: 0, resolvedPairAddress: 'TEST_PAIR',
+      routeData: { quote: { routePlan: [{ swapInfo: { ammKey: 'TEST_PAIR', label: 'Pump.fun Amm' } }] } },
+      impliedPriceUsd: market.price,
+      quote: { outDecimals: 6, outAmount: String(Math.floor(stake / market.price * 1e6)), exchange: 'PumpSwap' } };
+    quotes.push({ at: Date.now(), input, result });
+    return market.hook ? market.hook(result, input) : result;
+  } };
+  runner.page = page;
+  const tick = async ms => { t.mock.timers.tick(ms); await flush(); };
+  const enter = async (allowRealOrder = true) => {
+    const task = runner.executeParallelEntry(MINT, 'TEST', 8, 8, 'WS CONFIRMED', 'Test', tracker.poolCreatedAtMs,
+      'MODE_A', ['lane5'], Date.now(), allowRealOrder);
+    await tick(10_000); await task;
+    // Production releases the original tracker after all entry branches finish.
+    runner.wsPoolTrackers.delete(MINT);
+    assert.ok(runner.lanes.lane5.openPosition);
+  };
+  const close = async (pct = 20, reason = 'DUMP_RECOVERY_70') => {
+    const pos = runner.lanes.lane5.openPosition;
+    delete pos.simRawBaseUnits;
+    const exitPrice = pos.entryPriceUsd * (1 + pct / 100);
+    market.price = exitPrice;
+    const quote = { ok: true, impliedPriceUsd: exitPrice, quote: { outAmount: String(Math.round(pos.stakeSol * (1 + pct / 100) * 1e9)) } };
+    await runner.closeLanePosition('lane5', reason, exitPrice, pct, pos.stakeSol * pct / 100, quote);
+    await flush();
+    return runner.lanes.lane5.closedTrades[0];
+  };
+  const watch = () => runner.shadowRejectedWatches.get(MINT);
+  const trigger = async (gain = 20) => {
+    const w = watch();
+    market.price = w.reentry.exitPriceUsd * (1 + gain / 100);
+    const task = runner.maybeReenterFromShadow(w, market.price);
+    await tick(10_000); await task;
+  };
+  const audit = () => readFileSync(join(dataDir, 'adaptive-entry-waits.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  t.after(async () => {
+    runner.isRunning = false;
+    await flush();
+    for (const w of runner.shadowRejectedWatches.values()) {
+      clearInterval(w.ammPoller); clearTimeout(w.timer);
+    }
+    rmSync(root, { recursive: true, force: true });
+  });
+  return { runner, dataDir, logs, market, quotes, tracker, page, enter, close, watch, trigger, tick, configure, audit };
+}
+
+test('production WS shadow trigger waits, buys once, and persists parent markers in state and trades', async t => {
+  const f = fixture(t);
+  await f.enter();
+  const parent = await f.close();
+  const w = f.watch();
+  assert.equal(w.reentry.number, 1);
+  assert.equal(w.reentry.parentExitReason, 'DUMP_RECOVERY_70');
+  f.market.price = parent.exitPriceUsd * 1.2;
+  const before = f.quotes.length;
+  f.runner.recordShadowPriceTick(w, f.market.price);
+  f.runner.recordShadowPriceTick(w, f.market.price); // Duplicate frames cannot duplicate buys.
+  await f.tick(9999);
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  await f.tick(1);
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.entryClass, 'REENTRY_1');
+  assert.equal(pos.stakeUsd, 5);
+  assert.equal(pos.parentPnl, parent.pnlPercent);
+  assert.equal(pos.parentExitReason, parent.exitReason);
+  assert.equal(pos.behaviorState.parentPnl, parent.pnlPercent);
+  assert.equal(pos.behaviorState.entryClass, 'REENTRY_1');
+  assert.equal(pos.behaviorState.selectedClass, 'REENTRY_1');
+  // The regular 10s shadow AMM poll is independent of the one fresh entry quote.
+  assert.ok(f.quotes.length - before <= 2);
+  assert.equal(f.audit().filter(row => row.entryClass === 'REENTRY_1' && row.phase === 'QUOTE_REQUESTED').length, 1);
+  assert.equal(f.audit().at(-1).entryClass, 'REENTRY_1');
+  assert.equal(f.audit().at(-1).phase, 'ENTERED');
+  for (const id of ['lane1', 'lane2', 'lane3', 'lane4']) assert.equal(f.runner.lanes[id].openPosition, null);
+  const restarted = new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true });
+  assert.equal(restarted.reentryHistory.get(MINT).count, 1);
+  assert.deepEqual(restarted.lanes.lane5.openPosition.behaviorState, pos.behaviorState);
+  const saved = await f.close();
+  assert.equal(saved.entryClass, 'REENTRY_1');
+  const archive = readFileSync(join(f.dataDir, 'trades.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(archive.at(-1).parentExitReason, parent.exitReason);
+  assert.equal(archive.at(-1).parentPnl, parent.pnlPercent);
+  assert.ok(f.logs.some(([line]) => line.includes('[REENTRY_1]')));
+});
+
+test('production AMM shadow poll also triggers continuation without a WS tick', async t => {
+  const f = fixture(t);
+  await f.enter(); await f.close();
+  f.market.price = f.watch().reentry.exitPriceUsd * 1.2;
+  await f.tick(10_000); // AMM shadow poll sees the gain.
+  assert.equal(f.runner.pendingAdaptiveEntries.size, 1);
+  await f.tick(10_000);
+  assert.equal(f.runner.lanes.lane5.openPosition.entryClass, 'REENTRY_1');
+});
+
+test('green reentry extends until maxPerMint; count survives restart and all archives', async t => {
+  const f = fixture(t);
+  await f.enter(); await f.close(); await f.trigger();
+  await f.close(10, 'TIMEOUT_45S');
+  assert.equal(f.watch().reentry.number, 2);
+  await f.trigger();
+  assert.equal(f.runner.lanes.lane5.openPosition.entryClass, 'REENTRY_2');
+  await f.close();
+  assert.equal(f.watch().reentry, null);
+  const restored = new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true });
+  assert.equal(restored.reentryHistory.get(MINT).count, 2);
+  f.runner.recordShadowPriceTick(f.watch(), 1000);
+  await f.tick(20_000);
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+});
+
+for (const [pct, reason] of [[-100, 'RUGPULL_EMERGENCY_LP_REMOVE'], [-50, 'STOP_LOSS'],
+  [10, 'LP_REMOVE'], [10, 'NO_ROUTE']]) {
+  test(`no continuation after ${pct}% / ${reason}`, async t => {
+    const f = fixture(t);
+    await f.enter(); await f.close(pct, reason);
+    assert.equal(f.watch()?.reentry ?? null, null);
+    assert.equal(f.runner.reentryHistory.get(MINT).blocked, true);
+    assert.equal(new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true }).reentryHistory.get(MINT).blocked, true);
+  });
+}
+
+test('reentry rug stops the mint forever even if an old shadow checkpoint is restored', async t => {
+  const f = fixture(t);
+  await f.enter(); await f.close();
+  const old = structuredClone(f.watch().reentry);
+  await f.trigger(); await f.close(-100, 'RUGPULL_EMERGENCY_LP_REMOVE');
+  assert.equal(f.watch().reentry, null);
+  f.watch().reentry = old;
+  const restored = new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true });
+  f.runner.reentryHistory = restored.reentryHistory;
+  await f.trigger(400);
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+});
+
+test('expired window never buys, including when expiry occurs during the 10s wait', async t => {
+  const f = fixture(t, { config: { ...REENTRY_DEFAULTS, windowSeconds: 5 } });
+  await f.enter(); await f.close();
+  await f.trigger();
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.audit().at(-1).reason, 'REENTRY_WINDOW_EXPIRED');
+});
+
+for (const config of [undefined, { enabled: false }]) {
+  test(`missing/disabled configuration keeps exits final (${JSON.stringify(config)})`, async t => {
+    const f = fixture(t);
+    f.configure(config);
+    await f.enter(); await f.close();
+    assert.equal(f.watch().reentry, null);
+    f.runner.recordShadowPriceTick(f.watch(), 1000);
+    await f.tick(20_000);
+    assert.equal(f.runner.lanes.lane5.openPosition, null);
+  });
+}
+
+test('config is read per exit; a change affects the next exit, not an armed candidate', async t => {
+  const f = fixture(t);
+  await f.enter(); await f.close();
+  f.configure({ enabled: false });
+  await f.trigger();
+  assert.equal(f.runner.lanes.lane5.openPosition.entryClass, 'REENTRY_1');
+  await f.close();
+  assert.equal(f.watch().reentry, null);
+});
+
+for (const guard of ['firstSymbol', 'postRug']) {
+  test(`reentry respects the active ${guard} hold window without changing the persisted guard`, async t => {
+    const f = fixture(t, { guards: true });
+    if (guard === 'postRug') f.runner.guardStore.state.pendingPostRug = { mint: 'OTHER', exitTime: START - 1000 };
+    await f.enter();
+    const pos = f.runner.lanes.lane5.openPosition;
+    const until = pos.entryTime + (guard === 'firstSymbol' ? 90 : 60) * 1000;
+    await f.close();
+    const state = structuredClone(f.runner.guardStore.state);
+    await f.trigger();
+    assert.equal(f.runner.lanes.lane5.openPosition, null);
+    assert.deepEqual(f.runner.guardStore.state, state);
+    await f.tick(until - Date.now());
+    await f.trigger();
+    assert.equal(f.runner.lanes.lane5.openPosition.entryClass, 'REENTRY_1');
+  });
+}
+
+for (const mutation of ['pause', 'open', 'detached', 'LP', 'rotation', 'cap', 'security']) {
+  test(`reentry cancels for ${mutation} during quote, without buying or consuming a guard`, async t => {
+    const f = fixture(t, { guards: false });
+    await f.enter(); await f.close();
+    const state = structuredClone(f.runner.guardStore.state);
+    if (mutation === 'security') {
+      f.runner.checkTokenSecurityOnce = async () => ({ safe: false, reason: 'TEST_SECURITY' });
+    } else {
+      f.market.hook = result => {
+        if (mutation === 'pause') f.runner.adaptivePolicy.pauseEntries = true;
+        if (mutation === 'open') f.runner.lanes.lane4.openPosition = { mint: MINT };
+        if (mutation === 'detached') f.runner.detachedPositions.push({ mint: MINT });
+        if (mutation === 'LP') f.watch().lpRemovalObserved = true;
+        if (mutation === 'rotation') f.runner.finalizeShadowRejectedWatch(MINT, 'DEV_NEW_TOKEN');
+        if (mutation === 'cap') f.runner.adaptivePolicy.maxPoolAgeSeconds = 1;
+        return result;
+      };
+    }
+    await f.trigger();
+    assert.equal(f.runner.lanes.lane5.openPosition, null);
+    assert.equal(f.runner.reentryHistory.get(MINT).count, 0);
+    assert.deepEqual(f.runner.guardStore.state, state);
+    assert.ok(f.audit().some(row => row.entryClass === 'REENTRY_1' && row.phase === 'CANCELLED'));
+  });
+}
+
+test('fresh BUY below the threshold cancels a WS trigger', async t => {
+  const f = fixture(t);
+  await f.enter(); await f.close();
+  f.market.hook = result => ({ ...result, impliedPriceUsd: 0.12 });
+  await f.trigger();
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.audit().at(-1).reason, 'REENTRY_GAIN_NOT_REACHED');
+});
+
+test('reentry uses active exit policy and multiplies normal stake, band factor and reentry factor', async t => {
+  const f = fixture(t, { band: true, config: { ...REENTRY_DEFAULTS, stakeFactor: 0.8 } });
+  await f.enter(); await f.close();
+  writeFileSync(join(f.dataDir, 'flash-adaptive-policy.json'), JSON.stringify({
+    tpPercent: 175, stopLossPercent: -22, hardTimeoutSeconds: 500, trailingTriggerPercent: 80, trailingDistancePercent: 20,
+  }));
+  f.runner.loadAdaptivePolicy(false);
+  f.runner.settings.stakeUsd = 10;
+  // Exercise the real security recheck for a band token after its original tracker was discarded.
+  delete f.runner.checkTokenSecurityOnce;
+  const evaluate = f.page.evaluate;
+  f.page.evaluate = (cb, input) => input?.m ? { dev: {}, holders: [], bundler: { bundler_count: 4 },
+    stat: { creator_hold_rate: 61.4, creator_created_count: 2 } } : evaluate(cb, input);
+  await f.trigger();
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.entryClass, 'REENTRY_1');
+  assert.equal(pos.devHoldingBand.entryClass, 'DEV_HOLDING_BAND');
+  assert.equal(pos.behaviorState.selectedClass, 'DEV_HOLDING_BAND');
+  assert.equal(pos.stakeUsd, 10 * 0.5 * 0.8);
+  assert.equal(pos.behaviorState.effectiveParams.tpPercent, 175);
+  assert.equal(pos.behaviorState.effectiveParams.stopLossPercent, -22);
+  assert.equal(pos.behaviorState.effectiveParams.trailingTriggerPercent, 80);
+  assert.equal(positionHoldSeconds(500, pos), 60);
+  const trade = await f.close();
+  assert.equal(trade.entryClass, 'REENTRY_1');
+  assert.equal(trade.devHoldingBand.entryClass, 'DEV_HOLDING_BAND');
+});
+
+test('shadow candidate survives restart and can enter with no original WS tracker', async t => {
+  const f = fixture(t);
+  await f.enter(); await f.close();
+  f.runner.persistShadowState(true);
+  for (const w of f.runner.shadowRejectedWatches.values()) clearInterval(w.ammPoller);
+  const restarted = new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true });
+  for (const key of ['page', 'logActivity', 'startPositionMonitoring', 'startPriceSnapshotPoller', 'ensureTokenSubscribed', 'checkTokenSecurityOnce']) {
+    restarted[key] = f.runner[key];
+  }
+  restarted.settings.enabled = true;
+  restarted.isRunning = true;
+  restarted.restoreShadowWatches();
+  await flush();
+  const w = restarted.shadowRejectedWatches.get(MINT);
+  assert.ok(w.reentry);
+  f.market.price = w.reentry.exitPriceUsd * 1.2;
+  const task = restarted.maybeReenterFromShadow(w, f.market.price);
+  await f.tick(10_000); await task;
+  assert.equal(restarted.lanes.lane5.openPosition.entryClass, 'REENTRY_1');
+  for (const watch of restarted.shadowRejectedWatches.values()) clearInterval(watch.ammPoller);
+});
+
+test('paper-only origin cannot submit real orders on reentry, even with ALL_REAL enabled later', async t => {
+  const f = fixture(t);
+  await f.enter(false); await f.close();
+  f.runner.settings.dryRun = false;
+  f.runner.settings.activeRealLane = 'ALL_REAL';
+  f.runner.liveAdapter.submitSwapOrder = async () => assert.fail('paper-only reentry submitted real BUY');
+  await f.trigger();
+  assert.equal(f.runner.lanes.lane5.openPosition.entryClass, 'REENTRY_1');
+  assert.equal(f.runner.lanes.lane5.openPosition.allowRealOrder, false);
+});

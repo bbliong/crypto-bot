@@ -64,7 +64,7 @@ export function createReentryCandidate(trade, position, config, history) {
     // Preserve the band even when dev holdings fall before the next entry.
     devHoldingBand: position.devHoldingBand ? { ...position.devHoldingBand } : undefined,
     creatorId: position.behaviorState?.creatorId,
-    allowRealOrder: !position.entryClassification?.includes('PUMPSWAP MIGRATED'),
+    allowRealOrder: position.allowRealOrder !== false,
   };
 }
 

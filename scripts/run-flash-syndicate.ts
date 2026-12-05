@@ -14,6 +14,7 @@ import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
 import { AdaptiveGuardStore, storedFlashTrades, assignEntryGuard } from './flash-adaptive-guards.mjs';
 import { BehaviorHistory, D1_REJECTION, d1Enabled, classifyOutcome, creatorForMint, updateShape } from './flash-adaptive-behavior.mjs';
 import { DEV_HOLDING_BAND, readDevHoldingBandConfig, classifyDevHoldingBand, positionHoldSeconds, positionHoldExitReason } from './flash-dev-holding-band.mjs';
+import { ReentryHistory, readReentryConfig, createReentryCandidate, reentryBlockReason } from './flash-post-exit-reentry.mjs';
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason, poolEntryAgeBlockReason } from './flash-adaptive-entry-wait.mjs';
 import { DUMP_RECOVERY_EXIT, dumpRecoveryForEntry } from './flash-dump-recovery.mjs';
 import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
@@ -62,6 +63,7 @@ interface TradePolicySnapshot extends Partial<AdaptiveLanePolicy> {
 }
 
 interface AdaptiveEntryWaitAudit {
+  entryClass?: string;
   id: string;
   mint: string;
   symbol: string;
@@ -243,8 +245,12 @@ export interface FlashPosition {
   behaviorState?: ReturnType<BehaviorHistory['snapshot']> & {
     selectedClass: string; effectiveParams: Record<string, unknown>;
     entryClass?: string; devHoldingPct?: number;
+    parentExitReason?: string; parentPnl?: number;
   };
   entryClass?: string;
+  parentExitReason?: string;
+  parentPnl?: number;
+  allowRealOrder?: boolean;
   devHoldingPct?: number;
   devHoldingBand?: NonNullable<ReturnType<typeof classifyDevHoldingBand>>;
   shapeSoFar?: Record<number, string | null>;
@@ -278,6 +284,8 @@ interface WsPoolTracker {
 }
 
 interface ShadowRejectedWatch {
+  reentry?: ReturnType<typeof createReentryCandidate>;
+  reentryPriceUsd?: number;
   mint: string;
   symbol: string;
   poolCreatedAtMs: number;
@@ -315,6 +323,12 @@ interface ShadowRejectedWatch {
   endContext?: any;
 }
 
+interface ReentryAttempt {
+  watch: ShadowRejectedWatch;
+  candidate: NonNullable<ReturnType<typeof createReentryCandidate>>;
+  tracker: WsPoolTracker;
+}
+
 export interface FlashTradeRecord {
   laneId: string;
   laneName: string;
@@ -339,6 +353,8 @@ export interface FlashTradeRecord {
   reclaimRentDone?: boolean;
   behaviorState?: FlashPosition['behaviorState'];
   entryClass?: FlashPosition['entryClass'];
+  parentExitReason?: string;
+  parentPnl?: number;
   devHoldingPct?: FlashPosition['devHoldingPct'];
   devHoldingBand?: FlashPosition['devHoldingBand'];
   behaviorOutcome?: string | null;
@@ -626,6 +642,7 @@ export class FlashSyndicateRunner {
   private metadataStore: any;
   private guardStore: any;
   private behaviorHistory = new BehaviorHistory();
+  private reentryHistory = new ReentryHistory();
   private liveAdapter: FollowerLiveAdapter = new FollowerLiveAdapter();
   private currentWallet: string | null = null;
   private currentBalanceSol: number | null = null;
@@ -660,12 +677,16 @@ export class FlashSyndicateRunner {
     this.loadAdaptivePolicy(false);
     // Bootstrap once from disk, never scan archives on the entry/quote path.
     try {
-      for (const trade of storedFlashTrades(this.dataDir)) this.behaviorHistory.observe(trade);
+      for (const trade of storedFlashTrades(this.dataDir)) {
+        this.behaviorHistory.observe(trade);
+        this.reentryHistory.observe(trade);
+      }
       this.behaviorHistory.restoreD1Skips(this.dataDir);
     } catch (error) {
       console.warn('[ADAPTIVE BEHAVIOR] Histori startup tidak lengkap:', error);
     }
     this.initLanes();
+    if (this.lanes.lane5.openPosition) this.reentryHistory.observe(this.lanes.lane5.openPosition);
     if (this.lanes.lane5.openPosition) this.behaviorHistory.observe(this.lanes.lane5.openPosition);
 
     // Prime enteredMints from trades.jsonl jika sudah ada
@@ -1333,6 +1354,7 @@ export class FlashSyndicateRunner {
     firstPriceUsdRef?: number;
     originEntryAtMs?: number;
     restored?: any;
+    reentry?: ReturnType<typeof createReentryCandidate>;
   }): void {
     const { mint, symbol, poolCreatedAtMs, rejectReason, initLpPct, tracker, firstPriceUsdRef } = params;
     if (this.shadowRejectedWatches.has(mint)) return;
@@ -1379,6 +1401,7 @@ export class FlashSyndicateRunner {
       originEntryAtMs: params.originEntryAtMs,
       wsSampleCount: 0, ammSampleCount: 0, lastAmmAtMs: null,
       lpRemovalObserved: Boolean(tracker?.removed),
+      ...(params.reentry ? { reentry: params.reentry } : {}),
     };
     if (params.restored) {
       Object.assign(watch, params.restored, { timer, ammPoller: null, ammInFlight: false,
@@ -1437,6 +1460,7 @@ export class FlashSyndicateRunner {
           watch.ammSnapshots.push(snapshot);
           if (watch.ammSnapshots.length > 150) watch.ammSnapshots.shift();
           if (watch.firstPriceUsd === null) this.recordShadowPriceTick(watch, p);
+          void this.maybeReenterFromShadow(watch, p);
         } else {
           const errStr = (route.error || '').toLowerCase();
           const isNoLiq =
@@ -1486,6 +1510,7 @@ export class FlashSyndicateRunner {
     if (watch.firstPriceUsd === null) watch.firstPriceUsd = priceUsd;
     if (priceUsd > watch.peakPriceUsd) watch.peakPriceUsd = priceUsd;
     watch.lastPriceUsd = priceUsd;
+    void this.maybeReenterFromShadow(watch, priceUsd);
 
     const sec = Math.max(0, Math.floor((Date.now() - watch.poolCreatedAtMs) / 1000));
     if (sec - watch.lastSnapSec >= 2) {
@@ -1497,6 +1522,64 @@ export class FlashSyndicateRunner {
       watch.priceSnapshots.push(snapshot);
       if (watch.priceSnapshots.length > 300) watch.priceSnapshots.shift();
       this.persistShadowState();
+    }
+  }
+
+  private reentryWaitBlockReason(attempt: ReentryAttempt, priceUsd = attempt.watch.reentryPriceUsd): string | undefined {
+    const { watch, candidate } = attempt;
+    if (!this.isRunning || !this.settings.enabled) return 'RUNNER_STOPPED_OR_DISABLED';
+    if (!this.page || this.page.isClosed()) return 'BROWSER_UNAVAILABLE';
+    if (this.shadowRejectedWatches.get(watch.mint) !== watch || watch.reentry !== candidate) return 'REENTRY_SHADOW_ENDED';
+    if (!this.isLane5Eligible(candidate.poolMode, false)) return 'POLICY_NO_LONGER_ELIGIBLE';
+    if (this.lanes.lane5.openPosition?.isRealBuy || this.closingLanes.has('lane5') ||
+        this.closingDetachedKeys.has(`lane5:${watch.mint}`)) return 'LANE_REAL_OR_EXIT_BUSY';
+    const pendingRug = this.guardStore.config.enabled && this.guardStore.state.pendingPostRug;
+    const reason = reentryBlockReason({ candidate, state: this.reentryHistory.get(watch.mint),
+      nowMs: Date.now(), priceUsd, watch, hasOpenPosition: this.isMintCurrentlyOpen(watch.mint),
+      pauseEntries: this.adaptivePolicy.pauseEntries,
+      postRugUntilMs: pendingRug ? pendingRug.exitTime + this.guardStore.config.postRugSeconds * 1000 : 0 });
+    if (reason) return reason;
+    // Continuation uses the active pool cap, not the original new-pool WS gate.
+    if (Date.now() - watch.poolCreatedAtMs >= this.adaptivePolicy.maxPoolAgeSeconds * 1000) return 'ADAPTIVE_POOL_AGE_CAP';
+  }
+
+  private async maybeReenterFromShadow(watch: ShadowRejectedWatch, priceUsd: number): Promise<void> {
+    watch.reentryPriceUsd = priceUsd;
+    const candidate = watch.reentry;
+    if (watch.rejectReason !== POST_EXIT_SHADOW || !candidate || this.pendingAdaptiveEntries.has(watch.mint)) return;
+    const tracker: WsPoolTracker = {
+      ...watch, creatorId: candidate.creatorId, isPumpSwap: true, initPostLeadMm: false, leadMmBuySol: 0,
+      pumpSwapPoolAddress: candidate.poolAddress,
+      devHoldingBand: candidate.devHoldingBand ? { ...candidate.devHoldingBand } : undefined,
+      devHoldingBandConfig: candidate.devHoldingBand,
+    };
+    const attempt = { watch, candidate, tracker };
+    if (this.reentryWaitBlockReason(attempt)) return;
+    const entryClass = `REENTRY_${candidate.number}`;
+    const audit: AdaptiveEntryWaitAudit = { id: `${watch.mint}:${entryClass}:${Date.now()}`,
+      mint: watch.mint, symbol: watch.symbol, entryClass, rulesPassedAtMs: Date.now(),
+      delayMs: ADAPTIVE_ENTRY_WAIT_MS, routeAuditVersion: 1, d1Enabled: false };
+    this.pendingAdaptiveEntries.set(watch.mint, audit);
+    this.logActivity(`🔁 [${entryClass}] ${watch.symbol} naik dari exit; cek ulang setelah 10s.`, 'lane5');
+    try {
+      await runAdaptiveEntryWait({ audit,
+        check: () => this.reentryWaitBlockReason(attempt),
+        record: (event: AdaptiveEntryWaitAudit) => this.recordAdaptiveEntryWait(event),
+        revalidate: async () => {
+          const security = await this.checkTokenSecurityOnce(watch.mint, tracker);
+          return security.safe ? undefined : security.reason || 'SECURITY_RECHECK_FAILED';
+        },
+        enter: async (_wait: AdaptiveEntryWaitAudit, emit: (phase: string, reason?: string) => void) => {
+          await this.executeQuotedEntry(watch.mint, watch.symbol, 0, 0, entryClass,
+            candidate.tokenName, watch.poolCreatedAtMs, candidate.poolMode, ['lane5'], audit, emit,
+            candidate.allowRealOrder, attempt);
+          return audit.enteredAtMs !== undefined;
+        },
+      });
+    } finally {
+      this.pendingAdaptiveEntries.delete(watch.mint);
+      this.persistShadowState(true);
+      this.persistMultiLaneState();
     }
   }
 
@@ -3578,15 +3661,20 @@ export class FlashSyndicateRunner {
     targetLaneIds: Array<'lane1' | 'lane2' | 'lane3' | 'lane4' | 'lane5'> = ['lane1', 'lane2', 'lane3', 'lane4', 'lane5'],
     adaptiveWait?: AdaptiveEntryWaitAudit,
     emitWait?: (phase: string, reason?: string) => void,
-    allowRealOrder: boolean = true
+    allowRealOrder: boolean = true,
+    reentryAttempt?: ReentryAttempt
   ): Promise<void> {
     if (!this.enteredMints.has(mint)) {
       this.enteredMints.add(mint);
     }
     const wallet = this.currentWallet || DEFAULT_SWAP_WALLET;
+    const entryTracker = reentryAttempt?.tracker ?? this.wsPoolTrackers.get(mint);
     const devHoldingBand = targetLaneIds.length === 1 && targetLaneIds[0] === 'lane5'
-      ? this.wsPoolTrackers.get(mint)?.devHoldingBand : undefined;
-    const stakeUsd = (this.settings.stakeUsd || 5.0) * (devHoldingBand?.stakeFactor ?? 1);
+      ? entryTracker?.devHoldingBand : undefined;
+    const reentry = reentryAttempt?.candidate;
+    const reentryFields = reentry ? { entryClass: `REENTRY_${reentry.number}`,
+      parentExitReason: reentry.parentExitReason, parentPnl: reentry.parentPnl } : {};
+    const stakeUsd = (this.settings.stakeUsd || 5.0) * (devHoldingBand?.stakeFactor ?? 1) * (reentry?.config.stakeFactor ?? 1);
     const stakeSol = Number((stakeUsd / (this.solPriceUsd > 0 ? this.solPriceUsd : 140.0)).toFixed(5));
 
     this.logActivity(`⚡ [PARALLEL ENTRY] Meminta kuotasi swap BUY AMM untuk ${targetLaneIds.join(', ')}... [Tipe: ${classification}]`);
@@ -3597,9 +3685,11 @@ export class FlashSyndicateRunner {
       return;
     }
 
-    const preferredPairAddress = this.wsPoolTrackers.get(mint)?.pumpSwapPoolAddress;
+    const preferredPairAddress = entryTracker?.pumpSwapPoolAddress;
+    const checkEntry = () => reentryAttempt ? this.reentryWaitBlockReason(reentryAttempt)
+      : this.adaptiveWaitBlockReason(adaptiveWait!, poolMode, classification);
     if (adaptiveWait) {
-      const reason = this.adaptiveWaitBlockReason(adaptiveWait, poolMode, classification);
+      const reason = checkEntry();
       if (reason) { adaptiveWait.reason = reason; return; }
     }
     const requestBuyRoute = async () => {
@@ -3652,7 +3742,7 @@ export class FlashSyndicateRunner {
       }
       await new Promise((r) => setTimeout(r, 2500));
       if (adaptiveWait) {
-        const reason = this.adaptiveWaitBlockReason(adaptiveWait, poolMode, classification);
+        const reason = checkEntry();
         if (reason) { adaptiveWait.reason = reason; return; }
       }
       buyRoute = await requestBuyRoute();
@@ -3689,9 +3779,9 @@ export class FlashSyndicateRunner {
     const entryPriceSol = stakeSol / (tokenAmount > 0 ? tokenAmount : 1);
 
     if (adaptiveWait) {
-      const tracker = this.wsPoolTrackers.get(mint);
-      const reason = this.adaptiveWaitBlockReason(adaptiveWait, poolMode, classification) ||
-        (!classification.includes('PUMPSWAP MIGRATED') && tracker &&
+      const tracker = entryTracker;
+      const reason = checkEntry() || (reentryAttempt && this.reentryWaitBlockReason(reentryAttempt, entryPriceUsd)) ||
+        (!reentryAttempt && !classification.includes('PUMPSWAP MIGRATED') && tracker &&
           (tracker.addBuySol < 8 || tracker.uniqueBuyers.size < 18 || tracker.addBuySol - tracker.addSellSol < 3)
           ? 'BUNDLER_WAVE_NO_LONGER_CONFIRMED' : undefined);
       if (reason) { adaptiveWait.reason = reason; return; }
@@ -3729,9 +3819,10 @@ export class FlashSyndicateRunner {
       const adaptiveGuard = laneId === 'lane5' ? this.guardStore.enter({ mint, symbol, entryTime: openedAtMs }) : undefined;
       const behaviorState = entryPolicy ? {
         ...this.behaviorHistory.snapshot(mint, symbol, openedAtMs,
-          creatorForMint(this.dataDir, mint, this.wsPoolTrackers.get(mint)?.creatorId)),
-        selectedClass: devHoldingBand ? DEV_HOLDING_BAND : 'CURRENT_POLICY',
+          creatorForMint(this.dataDir, mint, entryTracker?.creatorId)),
+        selectedClass: devHoldingBand ? DEV_HOLDING_BAND : reentryFields.entryClass || 'CURRENT_POLICY',
         ...(devHoldingBand ? { entryClass: DEV_HOLDING_BAND, devHoldingPct: devHoldingBand.devHoldingPct } : {}),
+        ...reentryFields,
         effectiveParams: { regime: this.adaptivePolicy.regime, tpPercent: def.tpPercent,
           trailingTriggerPercent: def.trailingTriggerPercent, trailingDistancePercent: def.trailingDistancePercent,
           stopLossPercent: def.stopLossPercent, hardTimeoutSeconds: positionHoldSeconds(def.hardTimeoutSeconds, { adaptiveGuard, devHoldingBand }),
@@ -3772,12 +3863,19 @@ export class FlashSyndicateRunner {
         entryClassification: classification,
         poolMode,
         ...(devHoldingBand ? { entryClass: DEV_HOLDING_BAND, devHoldingPct: devHoldingBand.devHoldingPct, devHoldingBand: { ...devHoldingBand } } : {}),
+        ...reentryFields,
+        ...(allowRealOrder ? {} : { allowRealOrder: false }),
         ...(behaviorState ? { behaviorState, shapeSoFar: { 10: null, 30: null, 60: null } } : {}),
         ...(adaptiveGuard ? { adaptiveGuard } : {}),
         ...(adaptiveWait ? { adaptiveEntryWait: { ...adaptiveWait } } : {}),
         ...(entryPolicy ? { adaptivePolicyEntry: entryPolicy, adaptivePolicyTimeline: [entryPolicy] } : {}),
       };
       if (behaviorState) this.behaviorHistory.observe(lane.openPosition);
+      if (laneId === 'lane5') this.reentryHistory.observe(lane.openPosition);
+      if (reentryAttempt) {
+        reentryAttempt.watch.reentry = null;
+        this.persistShadowState(true);
+      }
       if (devHoldingBand) {
         this.logActivity(`🧪 [${DEV_HOLDING_BAND}] ${symbol} | Dev ${devHoldingBand.devHoldingPct.toFixed(1)}% | Stake x${devHoldingBand.stakeFactor} | Hold maks ${positionHoldSeconds(def.hardTimeoutSeconds, lane.openPosition)}s`, laneId);
       }
@@ -4448,6 +4546,8 @@ export class FlashSyndicateRunner {
     if (pos.behaviorState) updateShape(pos, exitTime);
     const policyAudit = laneId === 'lane5' ? {
       ...(pos.devHoldingBand ? { entryClass: pos.entryClass, devHoldingPct: pos.devHoldingPct, devHoldingBand: pos.devHoldingBand } : {}),
+      ...(pos.parentExitReason !== undefined ? { entryClass: pos.entryClass,
+        parentExitReason: pos.parentExitReason, parentPnl: pos.parentPnl } : {}),
       behaviorState: pos.behaviorState, shapeSoFar: pos.shapeSoFar,
       adaptiveGuard: pos.adaptiveGuard ? structuredClone(pos.adaptiveGuard) : undefined,
       adaptiveEntryWait: pos.adaptiveEntryWait ? { ...pos.adaptiveEntryWait } : undefined,
@@ -4674,6 +4774,7 @@ export class FlashSyndicateRunner {
     if (laneId === 'lane5') {
       record.behaviorOutcome = classifyOutcome(record);
       this.behaviorHistory.observe(record);
+      this.reentryHistory.observe(record);
     }
 
     // Update Statistik Lane Masing-Masing
@@ -4695,8 +4796,10 @@ export class FlashSyndicateRunner {
     const stillOpenElsewhere =
       Object.values(this.lanes).some((l) => l.openPosition?.mint === pos.mint) ||
       this.detachedPositions.some((d) => d.mint === pos.mint);
-    if (shouldStartPostExitShadow({ reason, pnlPercent: finalPnlPercent, exitPriceUsd: finalPriceUsd,
-      isRealTrade: isRealLane, laneId, stillOpenElsewhere }) && !this.shadowRejectedWatches.has(pos.mint)) {
+    const reentryCandidate = laneId === 'lane5'
+      ? createReentryCandidate(record, pos, readReentryConfig(this.dataDir), this.reentryHistory) : null;
+    if ((reentryCandidate || shouldStartPostExitShadow({ reason, pnlPercent: finalPnlPercent, exitPriceUsd: finalPriceUsd,
+      isRealTrade: isRealLane, laneId, stillOpenElsewhere })) && !this.shadowRejectedWatches.has(pos.mint)) {
       this.startShadowRejectedWatch({
         mint: pos.mint,
         symbol: pos.symbol,
@@ -4706,6 +4809,7 @@ export class FlashSyndicateRunner {
         initLpPct: this.wsPoolTrackers.get(pos.mint)?.initLpPct || 0,
         tracker: this.wsPoolTrackers.get(pos.mint),
         firstPriceUsdRef: pos.entryPriceUsd,
+        reentry: reentryCandidate,
       });
       this.logActivity(`👁️ [POST-EXIT SHADOW] Paper/exit ${pos.symbol} (${pos.mint.slice(0, 8)}...) — WS berlanjut sampai pool mati / Dev atau Lead masuk token lain; AMM tiap ${SHADOW_AMM_POLL_MS / 1000}s.`);
     }
@@ -4720,6 +4824,19 @@ export class FlashSyndicateRunner {
     this.persistMultiLaneState();
     if (laneId === 'lane5') {
       this.guardStore.exit(record);
+      const watch = this.shadowRejectedWatches.get(pos.mint);
+      if (watch && (watch.rejectReason === POST_EXIT_SHADOW || reentryCandidate)) {
+        if (reentryCandidate && watch.rejectReason !== POST_EXIT_SHADOW) {
+          watch.rejectReason = POST_EXIT_SHADOW;
+          watch.originEntryAtMs = pos.entryTime;
+          if (watch.timer) clearTimeout(watch.timer);
+          watch.timer = null;
+        }
+        watch.reentry = reentryCandidate;
+        // A new parent requires a new post-exit price; do not reuse an old peak.
+        watch.reentryPriceUsd = undefined;
+        this.persistShadowState(true);
+      }
       if (record.pnlPercent <= -99 && this.guardStore.config.enabled) this.logActivity(`🛡️ [ADAPTIVE GUARD ARMED] Rugpull ${record.symbol} (${record.mint.slice(0,8)}): entry berikutnya dibatasi ${this.guardStore.config.postRugSeconds}s`, laneId);
       this.triggerAutoPromoteAsync(`POST_TRADE:${pos.symbol}`);
     }
