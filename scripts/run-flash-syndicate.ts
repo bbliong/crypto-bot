@@ -4019,6 +4019,12 @@ export class FlashSyndicateRunner {
     }
   }
 
+  private positionPoolAgeExitCapSeconds(pos: FlashPosition, policyCap: number): number {
+    const reentryCap = pos.behaviorState?.reentryPoolAgeCapSeconds;
+    return pos.laneId === 'lane5' && typeof reentryCap === 'number' && Number.isFinite(reentryCap) && reentryCap > 0
+      ? reentryCap : policyCap;
+  }
+
   private startPositionMonitoring(): void {
     if (this.positionMonitorTimer) clearInterval(this.positionMonitorTimer);
 
@@ -4041,7 +4047,7 @@ export class FlashSyndicateRunner {
           ? positionHoldSeconds(def.hardTimeoutSeconds, pos)
           : (isModeBRunner ? (laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds);
         const maxPoolAgeExit = laneId === 'lane5'
-          ? (this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
+          ? this.positionPoolAgeExitCapSeconds(pos, this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
           : (isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15));
 
         if (laneId === 'lane5' && (pos.devHoldingBand || (pos.adaptiveGuard?.enabled && pos.adaptiveGuard.capSeconds)) && elapsedSec >= effectiveHardTimeout) {
@@ -4090,7 +4096,7 @@ export class FlashSyndicateRunner {
           ? positionHoldSeconds(def.hardTimeoutSeconds, pos)
           : (isModeBRunner ? (pos.laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds);
         const maxPoolAgeExit = pos.laneId === 'lane5'
-          ? (this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
+          ? this.positionPoolAgeExitCapSeconds(pos, this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
           : (isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15));
 
         if (pos.laneId === 'lane5' && (pos.devHoldingBand || (pos.adaptiveGuard?.enabled && pos.adaptiveGuard.capSeconds)) && elapsedSec >= effectiveHardTimeout) {
@@ -4321,7 +4327,7 @@ export class FlashSyndicateRunner {
     const now = Date.now();
     const policy = this.adaptivePolicy;
     if (now >= pos.entryTime + positionHoldSeconds(policy.hardTimeoutSeconds, pos) * 1000 ||
-      now >= (pos.poolCreatedAtMs ?? pos.entryTime) + policy.maxPoolAgeSeconds * 1000) return;
+      now >= (pos.poolCreatedAtMs ?? pos.entryTime) + this.positionPoolAgeExitCapSeconds(pos, policy.maxPoolAgeSeconds) * 1000) return;
 
     if (this.lanes.lane5.openPosition === pos) {
       void this.closeLanePosition('lane5', DUMP_RECOVERY_EXIT, undefined, undefined, undefined, quote);
