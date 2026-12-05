@@ -10,13 +10,13 @@ import { DEV_HOLDING_BAND_DEFAULTS, positionHoldSeconds } from './flash-dev-hold
 
 const START = 1_800_000_000_000;
 const MINT = 'REENTRY_MINT';
-function fixture(t, { config = REENTRY_DEFAULTS, band = false, guards = false } = {}) {
+function fixture(t, { config = REENTRY_DEFAULTS, band = false, guards = false, seriesStake, symbol = 'TEST' } = {}) {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: START });
   const root = mkdtempSync(join(tmpdir(), 'reentry-integration-'));
   const dataDir = join(root, 'follower-flash');
   mkdirSync(dataDir);
   const configure = reentry => writeFileSync(join(dataDir, 'adaptive-behavior-config.json'),
-    JSON.stringify({ enableD1: false, reentry, devHoldingBand: DEV_HOLDING_BAND_DEFAULTS }));
+    JSON.stringify({ enableD1: false, reentry, devHoldingBand: DEV_HOLDING_BAND_DEFAULTS, seriesStake }));
   configure(config);
   const runner = new FlashSyndicateRunner({ dataDir, dryRun: true, stakeUsd: 5 });
   const logs = [];
@@ -55,7 +55,7 @@ function fixture(t, { config = REENTRY_DEFAULTS, band = false, guards = false } 
   runner.page = page;
   const tick = async ms => { t.mock.timers.tick(ms); await flush(); };
   const enter = async (allowRealOrder = true) => {
-    const task = runner.executeParallelEntry(MINT, 'TEST', 8, 8, 'WS CONFIRMED', 'Test', tracker.poolCreatedAtMs,
+    const task = runner.executeParallelEntry(MINT, symbol, 8, 8, 'WS CONFIRMED', 'Test', tracker.poolCreatedAtMs,
       'MODE_A', ['lane5'], Date.now(), allowRealOrder);
     await tick(10_000); await task;
     // Production releases the original tracker after all entry branches finish.
@@ -90,6 +90,67 @@ function fixture(t, { config = REENTRY_DEFAULTS, band = false, guards = false } 
   });
   return { runner, dataDir, logs, market, quotes, tracker, page, enter, close, watch, trigger, tick, configure, audit };
 }
+
+const seriesStakeConfig = { enabled: true, firstPositionFactor: 0.5 };
+for (const [label, options, previousCount, ordinal, factor, stake] of [
+  ['first fresh position', {}, 0, 1, 0.5, 2.5],
+  ['second fresh position', {}, 1, 2, 1, 5],
+  ['later fresh position', {}, 2, 3, 1, 5],
+  ['unknown series', { symbol: 'SYNDICATE' }, 0, null, 1, 5],
+  ['disabled config', { seriesStake: { ...seriesStakeConfig, enabled: false } }, 0, 1, 1, 5],
+  ['missing config', { seriesStake: undefined }, 0, 1, 1, 5],
+  ['BAND first position', { band: true }, 0, 1, 0.5, 1.25],
+  ['custom first factor', { seriesStake: { ...seriesStakeConfig, firstPositionFactor: 0.3 } }, 0, 1, 0.3, 1.5],
+]) {
+  test(`series stake: ${label} scales the BUY quote/order and persists the effective stake`, async t => {
+    const f = fixture(t, { seriesStake: seriesStakeConfig, ...options });
+    for (let i = 0; i < previousCount; i++) f.runner.behaviorHistory.observe({
+      laneId: 'lane5', mint: `PREVIOUS_${i}`, symbol: 'TEST', entryTime: START - (i + 1) * 100_000,
+      exitTime: START - (i + 1) * 100_000 + 10_000, pnlPercent: 20,
+    });
+    f.runner.settings.dryRun = false;
+    f.runner.settings.activeRealLane = 'lane5';
+    let order;
+    f.runner.liveAdapter.submitSwapOrder = async (_page, input) => {
+      order = input;
+      return { ok: false, error: 'TEST_ONLY' };
+    };
+    await f.enter();
+    const pos = f.runner.lanes.lane5.openPosition;
+    assert.equal(pos.behaviorState.seriesPos, ordinal);
+    assert.equal(pos.behaviorState.seriesStakeFactor, factor);
+    assert.equal(pos.stakeUsd, stake);
+    assert.equal(pos.behaviorState.effectiveParams.stakeUsd, stake);
+    assert.equal(f.quotes[0].input.inputLamports, String(Math.floor(stake / f.runner.solPriceUsd * 1e9)));
+    assert.equal(pos.tokenAmount, Number(f.quotes[0].result.quote.outAmount) / 1e6);
+    assert.ok(Math.abs(pos.tokenAmount * pos.entryPriceUsd - stake) < 0.000001);
+    assert.equal(order.amountBaseUnits, String(Math.floor(pos.stakeSol * 1e9)));
+    const restored = new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true });
+    assert.deepEqual(restored.lanes.lane5.openPosition.behaviorState, pos.behaviorState);
+    await f.close();
+    const saved = JSON.parse(readFileSync(join(f.dataDir, 'trades.jsonl'), 'utf8').trim());
+    assert.equal(saved.behaviorState.seriesStakeFactor, factor);
+    assert.equal(saved.behaviorState.effectiveParams.stakeUsd, stake);
+    assert.equal(saved.stakeUsd, stake);
+  });
+}
+
+test('series stake exempts REENTRY_1 and REENTRY_2 even when their series position remains one', async t => {
+  const f = fixture(t, { seriesStake: seriesStakeConfig, band: true,
+    config: { ...REENTRY_DEFAULTS, stakeFactor: 0.8 } });
+  await f.enter();
+  assert.equal(f.runner.lanes.lane5.openPosition.stakeUsd, 5 * 0.5 * 0.5);
+  for (let number = 1; number <= 2; number++) {
+    await f.close();
+    await f.trigger();
+    const pos = f.runner.lanes.lane5.openPosition;
+    assert.equal(pos.entryClass, `REENTRY_${number}`);
+    assert.equal(pos.behaviorState.seriesPos, 1);
+    assert.equal(pos.behaviorState.seriesStakeFactor, 1);
+    assert.equal(pos.stakeUsd, 5 * 0.5 * 0.8);
+    assert.equal(pos.behaviorState.effectiveParams.stakeUsd, 5 * 0.5 * 0.8);
+  }
+});
 
 test('production WS shadow trigger waits, buys once, and persists parent markers in state and trades', async t => {
   const f = fixture(t);

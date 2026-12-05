@@ -1,5 +1,9 @@
 {
   "enableD1": false,
+  "seriesStake": {
+    "enabled": true,
+    "firstPositionFactor": 0.5
+  },
   "reentry": {
     "enabled": true,
     "maxPerMint": 2,

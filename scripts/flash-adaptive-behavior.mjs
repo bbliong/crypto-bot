@@ -13,6 +13,17 @@ export function d1Enabled(dataDir) {
   } catch { return false; }
 }
 
+// Read for each fresh entry. Missing, disabled or invalid config keeps full stake.
+export function seriesStakeFactor(dataDir, seriesPos, isReentry = false) {
+  if (isReentry || seriesPos !== 1) return 1;
+  try {
+    const config = JSON.parse(readFileSync(join(dataDir, 'adaptive-behavior-config.json'), 'utf8')).seriesStake;
+    if (config?.enabled !== true) return 1;
+    const factor = config.firstPositionFactor ?? 0.5;
+    return typeof factor === 'number' && Number.isFinite(factor) && factor > 0 && factor <= 1 ? factor : 1;
+  } catch { return 1; }
+}
+
 export function creatorForMint(dataDir, mint, gmgnCreator) {
   try {
     const watcher = JSON.parse(readFileSync(join(dataDir, '..', 'follower-dev-watcher-state.json'), 'utf8'));

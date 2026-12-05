@@ -12,7 +12,7 @@ import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-audit.mjs';
 import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
 import { AdaptiveGuardStore, storedFlashTrades, assignEntryGuard } from './flash-adaptive-guards.mjs';
-import { BehaviorHistory, D1_REJECTION, d1Enabled, classifyOutcome, creatorForMint, updateShape } from './flash-adaptive-behavior.mjs';
+import { BehaviorHistory, D1_REJECTION, d1Enabled, classifyOutcome, creatorForMint, updateShape, seriesStakeFactor } from './flash-adaptive-behavior.mjs';
 import { DEV_HOLDING_BAND, readDevHoldingBandConfig, classifyDevHoldingBand, positionHoldSeconds, positionHoldExitReason } from './flash-dev-holding-band.mjs';
 import { ReentryHistory, readReentryConfig, createReentryCandidate, reentryBlockReason } from './flash-post-exit-reentry.mjs';
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason, poolEntryAgeBlockReason } from './flash-adaptive-entry-wait.mjs';
@@ -246,6 +246,7 @@ export interface FlashPosition {
     selectedClass: string; effectiveParams: Record<string, unknown>;
     entryClass?: string; devHoldingPct?: number;
     parentExitReason?: string; parentPnl?: number;
+    seriesStakeFactor: number;
   };
   entryClass?: string;
   parentExitReason?: string;
@@ -3544,7 +3545,8 @@ export class FlashSyndicateRunner {
       enter: async () => {
         const entryAtMs = await paper.enter({
           audit, check, tracker: { ...tracker, poolCreatedAtMs: birth.createdAtMs },
-          stakeUsd: (this.settings.stakeUsd || 5) * (tracker.devHoldingBand?.stakeFactor ?? 1),
+          stakeUsd: (this.settings.stakeUsd || 5) * (tracker.devHoldingBand?.stakeFactor ?? 1) *
+            seriesStakeFactor(this.dataDir, this.behaviorHistory.series(mint, symbol, Date.now()).seriesPos),
           guard: assignEntryGuard(structuredClone(this.guardStore.state),
             { mint, symbol, entryTime: Date.now() }, this.guardStore.config),
           priorityFeeSol: this.settings.priorityFeeSol,
@@ -3620,7 +3622,8 @@ export class FlashSyndicateRunner {
           const comparison = this.settings.dryRun && this.pumpSwapPaper
             ? this.pumpSwapPaper.enter({
               audit, tracker: directTracker, check,
-              stakeUsd: (this.settings.stakeUsd || 5) * (directTracker?.devHoldingBand?.stakeFactor ?? 1),
+              stakeUsd: (this.settings.stakeUsd || 5) * (directTracker?.devHoldingBand?.stakeFactor ?? 1) *
+                seriesStakeFactor(this.dataDir, this.behaviorHistory.series(mint, symbol, Date.now()).seriesPos),
               guard: assignEntryGuard(structuredClone(this.guardStore.state),
                 { mint, symbol, entryTime: Date.now() }, this.guardStore.config),
               priorityFeeSol: this.settings.priorityFeeSol,
@@ -3675,7 +3678,12 @@ export class FlashSyndicateRunner {
     const reentry = reentryAttempt?.candidate;
     const reentryFields = reentry ? { entryClass: `REENTRY_${reentry.number}`,
       parentExitReason: reentry.parentExitReason, parentPnl: reentry.parentPnl } : {};
-    const stakeUsd = (this.settings.stakeUsd || 5.0) * (devHoldingBand?.stakeFactor ?? 1) * (reentry?.config.stakeFactor ?? 1);
+    // Freeze the series decision before quoting so stake and recorded ordinal agree.
+    const entrySeries = targetLaneIds.length === 1 && targetLaneIds[0] === 'lane5'
+      ? this.behaviorHistory.series(mint, symbol, Date.now()) : undefined;
+    const appliedSeriesStakeFactor = seriesStakeFactor(this.dataDir, entrySeries?.seriesPos, !!reentry);
+    const stakeUsd = (this.settings.stakeUsd || 5.0) * (devHoldingBand?.stakeFactor ?? 1) *
+      (reentry?.config.stakeFactor ?? 1) * appliedSeriesStakeFactor;
     const stakeSol = Number((stakeUsd / (this.solPriceUsd > 0 ? this.solPriceUsd : 140.0)).toFixed(5));
 
     this.logActivity(`⚡ [PARALLEL ENTRY] Meminta kuotasi swap BUY AMM untuk ${targetLaneIds.join(', ')}... [Tipe: ${classification}]`);
@@ -3821,6 +3829,8 @@ export class FlashSyndicateRunner {
       const behaviorState = entryPolicy ? {
         ...this.behaviorHistory.snapshot(mint, symbol, openedAtMs,
           creatorForMint(this.dataDir, mint, entryTracker?.creatorId)),
+        ...entrySeries,
+        seriesStakeFactor: appliedSeriesStakeFactor,
         selectedClass: devHoldingBand ? DEV_HOLDING_BAND : reentryFields.entryClass || 'CURRENT_POLICY',
         ...(devHoldingBand ? { entryClass: DEV_HOLDING_BAND, devHoldingPct: devHoldingBand.devHoldingPct } : {}),
         ...reentryFields,

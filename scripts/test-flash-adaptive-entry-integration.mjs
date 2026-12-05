@@ -524,3 +524,30 @@ test('the direct PumpSwap paper comparison also receives the reduced band stake'
   assert.equal(direct.stakeUsd, 2.5);
   assert.equal(direct.tracker.devHoldingBand.devHoldingPct, 61.4);
 });
+
+test('series stake only reduces lane5 while fixed lanes retain full stake', async t => {
+  const f = fixture(t);
+  writeFileSync(join(f.dataDir, 'adaptive-behavior-config.json'), JSON.stringify({
+    seriesStake: { enabled: true, firstPositionFactor: 0.5 },
+  }));
+  let direct;
+  f.runner.pumpSwapPaper = { enter: async input => { direct = input; } };
+  const task = f.enter(); await flush();
+  t.mock.timers.tick(10_000); await flush(); await task;
+  for (const id of ['lane1', 'lane2', 'lane3', 'lane4']) assert.equal(f.runner.lanes[id].openPosition.stakeUsd, 5);
+  assert.equal(f.runner.lanes.lane5.openPosition.stakeUsd, 2.5);
+  assert.equal(f.runner.lanes.lane5.openPosition.behaviorState.seriesStakeFactor, 0.5);
+  assert.equal(direct.stakeUsd, 2.5);
+});
+
+test('the direct PumpSwap comparison multiplies BAND and first-series stake factors', async t => {
+  const f = bandFixture(t, 61.4, { devHoldingBand: bandDefaults,
+    seriesStake: { enabled: true, firstPositionFactor: 0.5 } });
+  await f.gate();
+  let direct;
+  f.runner.pumpSwapPaper = { enter: async input => { direct = input; } };
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(direct.stakeUsd, 1.25);
+  assert.equal(f.runner.lanes.lane5.openPosition.stakeUsd, 1.25);
+});

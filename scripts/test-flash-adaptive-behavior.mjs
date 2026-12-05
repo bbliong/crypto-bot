@@ -1,9 +1,38 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BehaviorHistory, classifyOutcome, updateShape } from './flash-adaptive-behavior.mjs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { BehaviorHistory, classifyOutcome, updateShape, seriesStakeFactor } from './flash-adaptive-behavior.mjs';
 
 const now = Date.parse('2026-12-05T00:15:00+07:00');
 const day = 86_400_000;
+
+test('series stake reloads config and only scales a known first fresh position', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'series-stake-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const put = config => writeFileSync(join(dir, 'adaptive-behavior-config.json'), JSON.stringify(config));
+  assert.equal(seriesStakeFactor(dir, 1), 1);
+  for (const config of [{}, { seriesStake: null }, { seriesStake: { enabled: false, firstPositionFactor: 0.5 } }]) {
+    put(config);
+    assert.equal(seriesStakeFactor(dir, 1), 1);
+  }
+  put({ seriesStake: { enabled: true, firstPositionFactor: 0.5 } });
+  assert.equal(seriesStakeFactor(dir, 1), 0.5);
+  for (const pos of [2, 3, 100, null, undefined, '1', 0]) assert.equal(seriesStakeFactor(dir, pos), 1);
+  assert.equal(seriesStakeFactor(dir, 1, true), 1);
+  put({ seriesStake: { enabled: true, firstPositionFactor: 0.3 } });
+  assert.equal(seriesStakeFactor(dir, 1), 0.3);
+  put({ seriesStake: { enabled: true } });
+  assert.equal(seriesStakeFactor(dir, 1), 0.5);
+  for (const factor of [0, -0.5, 1.5, '0.5']) {
+    put({ seriesStake: { enabled: true, firstPositionFactor: factor } });
+    assert.equal(seriesStakeFactor(dir, 1), 1);
+  }
+  writeFileSync(join(dir, 'adaptive-behavior-config.json'), '{');
+  assert.equal(seriesStakeFactor(dir, 1), 1);
+});
+
 function trade(mint, offset, pnlPercent, creatorId = 'A') {
   const entryTime = now + offset;
   return { laneId: 'lane5', mint, symbol: 'ABC', entryTime, exitTime: entryTime + 20_000,
