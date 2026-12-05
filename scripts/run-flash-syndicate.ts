@@ -2350,6 +2350,9 @@ export class FlashSyndicateRunner {
           }
         }
 
+        // Fractional API rates/balances can produce 55.00000000000001 for exactly 55%.
+        // Normalize only the new gate; disabled/missing config retains legacy behavior.
+        if (bandConfig) devHoldingPct = Math.round(devHoldingPct * 1e9) / 1e9;
         const maxDevPct = this.settings.maxDevHoldingPercent ?? 55.0;
         const band = classifyDevHoldingBand(devHoldingPct, bandConfig);
         const rejectLimit = bandConfig && devHoldingPct > bandConfig.maxInclusive ? bandConfig.maxInclusive : maxDevPct;

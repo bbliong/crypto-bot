@@ -376,6 +376,19 @@ for (const [label, config] of [['missing file', null], ['missing key', { enableD
   });
 }
 
+for (const source of ['fractional rate', 'creator token balance', 'holder balance']) {
+  test(`exactly 55% from ${source} stays normal despite floating-point conversion`, async t => {
+    const f = bandFixture(t, 0);
+    if (source === 'fractional rate') f.security.stat.creator_hold_rate = 0.55;
+    if (source === 'creator token balance') f.security.dev.creator_token_balance = '550000000';
+    if (source === 'holder balance') f.security.holders = [{ address: 'creator', is_creator: true, balance: '550000000' }];
+    const result = await f.runner.checkTokenSecurityOnce('TEST_MINT', f.tracker);
+    assert.equal(result.safe, true);
+    assert.equal(result.devPct, 55);
+    assert.equal(f.tracker.devHoldingBand, undefined);
+  });
+}
+
 test('band entry halves the actual quote/order stake, persists its class through restart and trades.jsonl', async t => {
   const f = bandFixture(t);
   assert.equal((await f.gate()).safe, true);
