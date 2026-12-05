@@ -567,6 +567,7 @@ if (cmd === 'report') {
     } : null,
   }, null, 2));
 } else if (cmd === 'apply') {
+  checkManualLock();
   const payload = JSON.parse(process.argv[3] || '{}');
   const next = applyPolicyUpdate(payload);
   console.log('✅ Applied Lane 5 adaptive policy:', next.regime, '|', next.updatedAtWib);

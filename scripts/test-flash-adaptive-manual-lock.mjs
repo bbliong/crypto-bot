@@ -33,6 +33,10 @@ test('manual lock protects both CLI writers and leaves policy and history byte-i
       assert.equal(readFileSync(history, 'utf8'), '{}\n');
     }
   }
+  writeFileSync(lock, '{"locked":true}');
+  const invalid = invoke('apply', 'invalid JSON');
+  assert.equal(invalid.status, 2);
+  assert.match(invalid.stderr, /ADAPTIVE MANUAL LOCK.*apply/);
   const withoutWrites = () => assert.match(invoke('auto-promote').stderr, /Insufficient clean trades/);
   rmSync(lock);
   withoutWrites();
