@@ -323,3 +323,60 @@ test('paper-only origin cannot submit real orders on reentry, even with ALL_REAL
   assert.equal(f.runner.lanes.lane5.openPosition.entryClass, 'REENTRY_1');
   assert.equal(f.runner.lanes.lane5.openPosition.allowRealOrder, false);
 });
+
+test('pause and another open lane block the trigger; the candidate remains until both clear', async t => {
+  const f = fixture(t);
+  await f.enter(); await f.close();
+  f.runner.adaptivePolicy.pauseEntries = true;
+  await f.trigger();
+  assert.equal(f.runner.pendingAdaptiveEntries.size, 0);
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  f.runner.adaptivePolicy.pauseEntries = false;
+  f.runner.lanes.lane4.openPosition = { mint: MINT };
+  await f.trigger();
+  assert.equal(f.runner.pendingAdaptiveEntries.size, 0);
+  f.runner.lanes.lane4.openPosition = null;
+  await f.trigger();
+  assert.equal(f.runner.lanes.lane5.openPosition.entryClass, 'REENTRY_1');
+});
+
+test('two no-liquidity AMM polls end shadow and cancel any continuation', async t => {
+  const f = fixture(t);
+  await f.enter(); await f.close();
+  f.market.hook = () => ({ ok: false, error: 'no route' });
+  await f.tick(10_000);
+  assert.equal(f.watch().ammNoRouteCount, 1);
+  await f.trigger();
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.watch(), undefined);
+  const record = JSON.parse(readFileSync(join(f.dataDir, 'rejected-watches.jsonl'), 'utf8').trim());
+  assert.equal(record.endReason, 'AMM_NO_ROUTE_2X');
+});
+
+test('a rug on a different mint does not activate D1 or skip the next normal entry', async t => {
+  const f = fixture(t);
+  f.runner.behaviorHistory.observe({ laneId: 'lane5', mint: 'PREV_RUG', symbol: 'TEST',
+    entryTime: START - 20_000, exitTime: START - 10_000, pnlPercent: -100 });
+  f.runner.reentryHistory.observe({ laneId: 'lane5', mint: 'PREV_RUG', pnlPercent: -100 });
+  await f.enter();
+  assert.equal(f.runner.lanes.lane5.openPosition.behaviorState.prevSeriesOutcome, 'RUG_CEPAT');
+  await f.close(); await f.trigger();
+  assert.equal(f.runner.lanes.lane5.openPosition.entryClass, 'REENTRY_1');
+});
+
+test('a recent pending post-rug window delays reentry and its 60s hold starts at actual entry', async t => {
+  const f = fixture(t, { guards: true });
+  await f.enter();
+  await f.tick(90_000); // Finish the parent's first-symbol guard.
+  await f.close();
+  f.runner.guardStore.state.pendingPostRug = { mint: 'OTHER_RUG', exitTime: Date.now() };
+  await f.trigger();
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  await f.tick(50_000);
+  await f.trigger();
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.entryClass, 'REENTRY_1');
+  assert.equal(pos.adaptiveGuard.postRug, true);
+  assert.equal(pos.adaptiveGuard.assignedAtMs, pos.entryTime);
+  assert.equal(positionHoldSeconds(500, pos), 60);
+});

@@ -1544,11 +1544,12 @@ export class FlashSyndicateRunner {
   }
 
   private async maybeReenterFromShadow(watch: ShadowRejectedWatch, priceUsd: number): Promise<void> {
-    watch.reentryPriceUsd = priceUsd;
     const candidate = watch.reentry;
-    if (watch.rejectReason !== POST_EXIT_SHADOW || !candidate || this.pendingAdaptiveEntries.has(watch.mint)) return;
+    if (watch.rejectReason !== POST_EXIT_SHADOW || !candidate) return;
+    watch.reentryPriceUsd = priceUsd;
+    if (this.pendingAdaptiveEntries.has(watch.mint)) return;
     const tracker: WsPoolTracker = {
-      ...watch, creatorId: candidate.creatorId, isPumpSwap: true, initPostLeadMm: false, leadMmBuySol: 0,
+      ...watch, creatorId: candidate.creatorId, initPostLeadMm: false, leadMmBuySol: 0,
       pumpSwapPoolAddress: candidate.poolAddress,
       devHoldingBand: candidate.devHoldingBand ? { ...candidate.devHoldingBand } : undefined,
       devHoldingBandConfig: candidate.devHoldingBand,
