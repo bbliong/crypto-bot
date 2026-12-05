@@ -11,8 +11,9 @@ import { scanEmptyTokenAccounts, reclaimRentForMint, burnAndCloseTokenAccount } 
 import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-audit.mjs';
 import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
-import { AdaptiveGuardStore, storedFlashTrades, assignEntryGuard, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
+import { AdaptiveGuardStore, storedFlashTrades, assignEntryGuard } from './flash-adaptive-guards.mjs';
 import { BehaviorHistory, D1_REJECTION, d1Enabled, classifyOutcome, creatorForMint, updateShape } from './flash-adaptive-behavior.mjs';
+import { DEV_HOLDING_BAND, readDevHoldingBandConfig, classifyDevHoldingBand, positionHoldSeconds, positionHoldExitReason } from './flash-dev-holding-band.mjs';
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason, poolEntryAgeBlockReason } from './flash-adaptive-entry-wait.mjs';
 import { DUMP_RECOVERY_EXIT, dumpRecoveryForEntry } from './flash-dump-recovery.mjs';
 import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
@@ -241,7 +242,11 @@ export interface FlashPosition {
   simEntryPriceUsd?: number;
   behaviorState?: ReturnType<BehaviorHistory['snapshot']> & {
     selectedClass: string; effectiveParams: Record<string, unknown>;
+    entryClass?: string; devHoldingPct?: number;
   };
+  entryClass?: string;
+  devHoldingPct?: number;
+  devHoldingBand?: NonNullable<ReturnType<typeof classifyDevHoldingBand>>;
   shapeSoFar?: Record<number, string | null>;
   adaptiveGuard?: any;
   adaptiveEntryWait?: AdaptiveEntryWaitAudit;
@@ -251,6 +256,8 @@ export interface FlashPosition {
 }
 
 interface WsPoolTracker {
+  devHoldingBandConfig?: ReturnType<typeof readDevHoldingBandConfig>;
+  devHoldingBand?: NonNullable<ReturnType<typeof classifyDevHoldingBand>>;
   creatorId?: string;
   mint: string;
   poolCreatedAtMs: number;
@@ -331,6 +338,9 @@ export interface FlashTradeRecord {
   isRealTrade?: boolean;
   reclaimRentDone?: boolean;
   behaviorState?: FlashPosition['behaviorState'];
+  entryClass?: FlashPosition['entryClass'];
+  devHoldingPct?: FlashPosition['devHoldingPct'];
+  devHoldingBand?: FlashPosition['devHoldingBand'];
   behaviorOutcome?: string | null;
   shapeSoFar?: FlashPosition['shapeSoFar'];
   adaptiveGuard?: any;
@@ -1972,6 +1982,7 @@ export class FlashSyndicateRunner {
         const isLateEntry = Boolean(sec.lateGateOnly) || triggerLateForFixed;
         const normalTargets = this.resolveTargetLanes(poolMode, false, isLateEntry);
         if (normalTargets.length === 0) {
+          this.watchRejectedDevHoldingBand(mint, resolvedSymbol, 'POLICY_NO_LONGER_ELIGIBLE');
           this.logActivity(`⏸️ [ALL LANES SKIPPED] ${resolvedSymbol} (${mint.slice(0, 8)}... | ${poolMode}, late=${isLateEntry}) ditahan oleh Regime ${this.adaptivePolicy.regime}`, 'lane5');
           return;
         }
@@ -2268,6 +2279,11 @@ export class FlashSyndicateRunner {
     tracker?: WsPoolTracker
   ): Promise<{ safe: boolean; reason?: string; devPct?: number; trapDetected?: boolean }> {
     if (!this.page || this.page.isClosed()) return { safe: true };
+    if (tracker && tracker.devHoldingBandConfig === undefined) {
+      tracker.devHoldingBandConfig = readDevHoldingBandConfig(this.dataDir);
+    }
+    // The exception needs the WS signal context so fixed lanes cannot inherit it.
+    const bandConfig = tracker ? tracker.devHoldingBandConfig : null;
     try {
       const devWallet = this.settings.targetDevWallet;
       const res = await this.page.evaluate(async ({ m, devAddr }) => {
@@ -2285,7 +2301,7 @@ export class FlashSyndicateRunner {
       }, { m: mint, devAddr: devWallet });
 
       if (res) {
-        // 1. Cek Kepemilikan Dev Asli (Anti Quick-Dump Filter: Maks 55%)
+        // 1. The configured band admits only Lane 5; all other security gates still run.
         let devHoldingPct = 0;
         let detectedCreator: string = res.dev?.creator_address || res.stat?.creator || '';
 
@@ -2335,13 +2351,17 @@ export class FlashSyndicateRunner {
         }
 
         const maxDevPct = this.settings.maxDevHoldingPercent ?? 55.0;
-        if (devHoldingPct > maxDevPct) {
+        const band = classifyDevHoldingBand(devHoldingPct, bandConfig);
+        const rejectLimit = bandConfig && devHoldingPct > bandConfig.maxInclusive ? bandConfig.maxInclusive : maxDevPct;
+        if ((bandConfig && devHoldingPct > bandConfig.maxInclusive) || (devHoldingPct > maxDevPct && !band)) {
           return {
             safe: false,
-            reason: `DEV_HOLDING_EXCESSIVE (${devHoldingPct.toFixed(1)}% > ${maxDevPct}% max limit - high quick dump risk)`,
+            reason: `DEV_HOLDING_EXCESSIVE (${devHoldingPct.toFixed(1)}% > ${rejectLimit}% max limit - high quick dump risk)`,
             devPct: devHoldingPct
           };
         }
+        // Keep the risk class through rechecks even if holdings subsequently drop.
+        if (tracker && band) tracker.devHoldingBand = band;
 
         // 2. Guard Anti Single-Token Burner Dev Trap (Koin Boneka Jebakan Rugpull Sekali Pakai)
         // Memeriksa apakah creator adalah dompet burner sekali pakai (tanpa riwayat token sebelumnya & tanpa kehadiran sindikat)
@@ -3307,6 +3327,7 @@ export class FlashSyndicateRunner {
       const isLateEntry = Boolean(sec.lateGateOnly) || triggerLateForFixed;
       const normalTargets = this.resolveTargetLanes(poolMode, false, isLateEntry);
       if (normalTargets.length === 0) {
+        this.watchRejectedDevHoldingBand(mint, finalSym, 'POLICY_NO_LONGER_ELIGIBLE');
         this.logActivity(`⏸️ [ALL LANES SKIPPED] ${finalSym} (${mint.slice(0, 8)}... | ${poolMode}, late=${isLateEntry}) ditahan oleh Regime ${this.adaptivePolicy.regime}`, 'lane5');
         return;
       }
@@ -3353,6 +3374,7 @@ export class FlashSyndicateRunner {
   private recordAdaptiveEntryWait(audit: AdaptiveEntryWaitAudit): void {
     this.behaviorHistory.observeD1Skip(audit);
     appendFileSync(join(this.dataDir, 'adaptive-entry-waits.jsonl'), JSON.stringify(audit) + '\n', 'utf8');
+    if (audit.phase === 'CANCELLED') this.watchRejectedDevHoldingBand(audit.mint, audit.symbol, audit.reason || 'ENTRY_NOT_OPENED');
     if (['WAITING', 'ENTERED', 'CANCELLED'].includes(audit.phase || '')) {
       const age = audit.ageAtRejection;
       const rejectedAt = audit.phase === 'CANCELLED' && audit.cancelledFromPhase
@@ -3361,6 +3383,13 @@ export class FlashSyndicateRunner {
       this.logActivity(`⏳ [ADAPTIVE ENTRY WAIT ${audit.phase}] ${audit.symbol} (${audit.mint.slice(0, 8)}) | sinyal=${new Date(audit.rulesPassedAtMs).toISOString()} | tunda=${audit.delayMs / 1000}s${audit.signalToEntryMs !== undefined ? ` | sinyal→entry=${(audit.signalToEntryMs / 1000).toFixed(3)}s` : ''}${audit.reason ? ` | ${audit.reason}` : ''}${rejectedAt}${limits}`, 'lane5');
     }
     this.persistMultiLaneState();
+  }
+
+  private watchRejectedDevHoldingBand(mint: string, symbol: string, reason: string): void {
+    const tracker = this.wsPoolTrackers.get(mint);
+    if (!tracker?.devHoldingBand) return;
+    this.startShadowRejectedWatch({ mint, symbol, poolCreatedAtMs: tracker.poolCreatedAtMs,
+      rejectReason: reason, initLpPct: tracker.initLpPct, tracker });
   }
 
   private recordAdaptivePaper(event: object): void {
@@ -3428,7 +3457,7 @@ export class FlashSyndicateRunner {
       enter: async () => {
         const entryAtMs = await paper.enter({
           audit, check, tracker: { ...tracker, poolCreatedAtMs: birth.createdAtMs },
-          stakeUsd: this.settings.stakeUsd || 5,
+          stakeUsd: (this.settings.stakeUsd || 5) * (tracker.devHoldingBand?.stakeFactor ?? 1),
           guard: assignEntryGuard(structuredClone(this.guardStore.state),
             { mint, symbol, entryTime: Date.now() }, this.guardStore.config),
           priorityFeeSol: this.settings.priorityFeeSol,
@@ -3481,6 +3510,13 @@ export class FlashSyndicateRunner {
   ): Promise<void> {
     // Capture the signal before either branch performs a quote. Fixed lanes
     // continue immediately; both branches retain the WS tracker until finished.
+    if (this.wsPoolTrackers.get(mint)?.devHoldingBand) {
+      targetLaneIds = targetLaneIds.filter(id => id === 'lane5');
+      if (!targetLaneIds.length) {
+        this.watchRejectedDevHoldingBand(mint, symbol, 'POLICY_NO_LONGER_ELIGIBLE');
+        return;
+      }
+    }
     const fixed = targetLaneIds.filter(id => id !== 'lane5');
     const tasks: Promise<any>[] = [];
     if (targetLaneIds.includes('lane5') && !this.pendingAdaptiveEntries.has(mint)) {
@@ -3497,7 +3533,7 @@ export class FlashSyndicateRunner {
           const comparison = this.settings.dryRun && this.pumpSwapPaper
             ? this.pumpSwapPaper.enter({
               audit, tracker: directTracker, check,
-              stakeUsd: this.settings.stakeUsd || 5,
+              stakeUsd: (this.settings.stakeUsd || 5) * (directTracker?.devHoldingBand?.stakeFactor ?? 1),
               guard: assignEntryGuard(structuredClone(this.guardStore.state),
                 { mint, symbol, entryTime: Date.now() }, this.guardStore.config),
               priorityFeeSol: this.settings.priorityFeeSol,
@@ -3545,7 +3581,9 @@ export class FlashSyndicateRunner {
       this.enteredMints.add(mint);
     }
     const wallet = this.currentWallet || DEFAULT_SWAP_WALLET;
-    const stakeUsd = this.settings.stakeUsd || 5.0;
+    const devHoldingBand = targetLaneIds.length === 1 && targetLaneIds[0] === 'lane5'
+      ? this.wsPoolTrackers.get(mint)?.devHoldingBand : undefined;
+    const stakeUsd = (this.settings.stakeUsd || 5.0) * (devHoldingBand?.stakeFactor ?? 1);
     const stakeSol = Number((stakeUsd / (this.solPriceUsd > 0 ? this.solPriceUsd : 140.0)).toFixed(5));
 
     this.logActivity(`⚡ [PARALLEL ENTRY] Meminta kuotasi swap BUY AMM untuk ${targetLaneIds.join(', ')}... [Tipe: ${classification}]`);
@@ -3689,10 +3727,11 @@ export class FlashSyndicateRunner {
       const behaviorState = entryPolicy ? {
         ...this.behaviorHistory.snapshot(mint, symbol, openedAtMs,
           creatorForMint(this.dataDir, mint, this.wsPoolTrackers.get(mint)?.creatorId)),
-        selectedClass: 'CURRENT_POLICY',
+        selectedClass: devHoldingBand ? DEV_HOLDING_BAND : 'CURRENT_POLICY',
+        ...(devHoldingBand ? { entryClass: DEV_HOLDING_BAND, devHoldingPct: devHoldingBand.devHoldingPct } : {}),
         effectiveParams: { regime: this.adaptivePolicy.regime, tpPercent: def.tpPercent,
           trailingTriggerPercent: def.trailingTriggerPercent, trailingDistancePercent: def.trailingDistancePercent,
-          stopLossPercent: def.stopLossPercent, hardTimeoutSeconds: effectiveHoldSeconds(def.hardTimeoutSeconds, adaptiveGuard),
+          stopLossPercent: def.stopLossPercent, hardTimeoutSeconds: positionHoldSeconds(def.hardTimeoutSeconds, { adaptiveGuard, devHoldingBand }),
           maxPoolAgeSeconds: this.adaptivePolicy.maxPoolAgeSeconds, stakeUsd,
           wsGateMaxPoolAgeSeconds: Math.max(35, Math.min(180, Number(this.adaptivePolicy.wsGateMaxPoolAgeSeconds) || 35)) },
       } : undefined;
@@ -3729,17 +3768,21 @@ export class FlashSyndicateRunner {
         distributionWaitSeconds: waitedSeconds,
         entryClassification: classification,
         poolMode,
+        ...(devHoldingBand ? { entryClass: DEV_HOLDING_BAND, devHoldingPct: devHoldingBand.devHoldingPct, devHoldingBand: { ...devHoldingBand } } : {}),
         ...(behaviorState ? { behaviorState, shapeSoFar: { 10: null, 30: null, 60: null } } : {}),
         ...(adaptiveGuard ? { adaptiveGuard } : {}),
         ...(adaptiveWait ? { adaptiveEntryWait: { ...adaptiveWait } } : {}),
         ...(entryPolicy ? { adaptivePolicyEntry: entryPolicy, adaptivePolicyTimeline: [entryPolicy] } : {}),
       };
       if (behaviorState) this.behaviorHistory.observe(lane.openPosition);
+      if (devHoldingBand) {
+        this.logActivity(`🧪 [${DEV_HOLDING_BAND}] ${symbol} | Dev ${devHoldingBand.devHoldingPct.toFixed(1)}% | Stake x${devHoldingBand.stakeFactor} | Hold maks ${positionHoldSeconds(def.hardTimeoutSeconds, lane.openPosition)}s`, laneId);
+      }
       openedPositions.push(lane.openPosition);
       this.actuallyTradedMints.add(mint);
       this.retriggerableDevMints.delete(mint);
       if (laneId === 'lane5' && adaptiveGuard?.enabled) {
-        this.logActivity(`🛡️ [ADAPTIVE ENTRY GUARD] ${symbol} (${mint.slice(0,8)}) | First=${adaptiveGuard.firstSymbol} | PostRug=${adaptiveGuard.postRug} | Hold efektif=${effectiveHoldSeconds(def.hardTimeoutSeconds, adaptiveGuard)}s`, laneId);
+        this.logActivity(`🛡️ [ADAPTIVE ENTRY GUARD] ${symbol} (${mint.slice(0,8)}) | First=${adaptiveGuard.firstSymbol} | PostRug=${adaptiveGuard.postRug} | Hold efektif=${positionHoldSeconds(def.hardTimeoutSeconds, lane.openPosition)}s`, laneId);
       }
       lane.investedCash = stakeUsd;
       lane.availableCash = Math.max(0, lane.availableCash - stakeUsd);
@@ -3879,14 +3922,14 @@ export class FlashSyndicateRunner {
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
         const isModeBRunner = pos.poolMode === 'MODE_B' && (laneId === 'lane1' || laneId === 'lane2' || laneId === 'lane4');
         const effectiveHardTimeout = laneId === 'lane5'
-          ? effectiveHoldSeconds(def.hardTimeoutSeconds, pos.adaptiveGuard)
+          ? positionHoldSeconds(def.hardTimeoutSeconds, pos)
           : (isModeBRunner ? (laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds);
         const maxPoolAgeExit = laneId === 'lane5'
           ? (this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
           : (isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15));
 
-        if (laneId === 'lane5' && pos.adaptiveGuard?.enabled && pos.adaptiveGuard.capSeconds && elapsedSec >= effectiveHardTimeout) {
-          void this.closeLanePosition(laneId, holdExitReason(def.hardTimeoutSeconds, pos.adaptiveGuard), pos.currentPriceUsd || pos.entryPriceUsd);
+        if (laneId === 'lane5' && (pos.devHoldingBand || (pos.adaptiveGuard?.enabled && pos.adaptiveGuard.capSeconds)) && elapsedSec >= effectiveHardTimeout) {
+          void this.closeLanePosition(laneId, positionHoldExitReason(def.hardTimeoutSeconds, pos), pos.currentPriceUsd || pos.entryPriceUsd);
           continue;
         }
 
@@ -3910,7 +3953,7 @@ export class FlashSyndicateRunner {
 
         // Hard Timeout Exit (baik berdasarkan durasi hold maupun batas umur pool total agar selalu keluar sebelum zona rug)
         if (elapsedSec >= effectiveHardTimeout || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
-          const reasonTag = elapsedSec >= effectiveHardTimeout ? holdExitReason(def.hardTimeoutSeconds, pos.adaptiveGuard) : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
+          const reasonTag = elapsedSec >= effectiveHardTimeout ? positionHoldExitReason(def.hardTimeoutSeconds, pos) : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
           this.logActivity(`⏰ [${def.name}] ${reasonTag} TERCAPAI (hold=${elapsedSec}s, pool=${poolAgeSec}s)! Wajib sell 100% mendahului rug.`, laneId);
           const currentPrice = pos.currentPriceUsd || pos.peakPriceUsd || pos.entryPriceUsd;
           const pnlPercent = ((currentPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
@@ -3928,14 +3971,14 @@ export class FlashSyndicateRunner {
         const poolAgeSec = pos.poolCreatedAtMs ? Math.floor((now - pos.poolCreatedAtMs) / 1000) : elapsedSec;
         const isModeBRunner = pos.poolMode === 'MODE_B' && (pos.laneId === 'lane1' || pos.laneId === 'lane2' || pos.laneId === 'lane4');
         const effectiveHardTimeout = pos.laneId === 'lane5'
-          ? effectiveHoldSeconds(def.hardTimeoutSeconds, pos.adaptiveGuard)
+          ? positionHoldSeconds(def.hardTimeoutSeconds, pos)
           : (isModeBRunner ? (pos.laneId === 'lane2' ? 90 : 60) : def.hardTimeoutSeconds);
         const maxPoolAgeExit = pos.laneId === 'lane5'
           ? (this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
           : (isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15));
 
-        if (pos.laneId === 'lane5' && pos.adaptiveGuard?.enabled && pos.adaptiveGuard.capSeconds && elapsedSec >= effectiveHardTimeout) {
-          void this.closeDetachedPosition(pos, holdExitReason(def.hardTimeoutSeconds, pos.adaptiveGuard), pos.currentPriceUsd || pos.entryPriceUsd);
+        if (pos.laneId === 'lane5' && (pos.devHoldingBand || (pos.adaptiveGuard?.enabled && pos.adaptiveGuard.capSeconds)) && elapsedSec >= effectiveHardTimeout) {
+          void this.closeDetachedPosition(pos, positionHoldExitReason(def.hardTimeoutSeconds, pos), pos.currentPriceUsd || pos.entryPriceUsd);
           continue;
         }
 
@@ -3957,7 +4000,7 @@ export class FlashSyndicateRunner {
         }
 
         if (elapsedSec >= effectiveHardTimeout || (pos.poolCreatedAtMs && poolAgeSec >= maxPoolAgeExit)) {
-          const reasonTag = elapsedSec >= effectiveHardTimeout ? holdExitReason(def.hardTimeoutSeconds, pos.adaptiveGuard) : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
+          const reasonTag = elapsedSec >= effectiveHardTimeout ? positionHoldExitReason(def.hardTimeoutSeconds, pos) : `POOL_AGE_CAP_${maxPoolAgeExit}S`;
           this.logActivity(`⏰ [${def.name} BG] ${reasonTag} TERCAPAI untuk ${pos.symbol} (hold=${elapsedSec}s, pool=${poolAgeSec}s)! Mengecek kuotasi exit AMM...`, pos.laneId);
           const currentPrice = pos.currentPriceUsd || pos.peakPriceUsd || pos.entryPriceUsd;
           const pnlPercent = ((currentPrice - pos.entryPriceUsd) / pos.entryPriceUsd) * 100;
@@ -4161,7 +4204,7 @@ export class FlashSyndicateRunner {
 
     const now = Date.now();
     const policy = this.adaptivePolicy;
-    if (now >= pos.entryTime + effectiveHoldSeconds(policy.hardTimeoutSeconds, pos.adaptiveGuard) * 1000 ||
+    if (now >= pos.entryTime + positionHoldSeconds(policy.hardTimeoutSeconds, pos) * 1000 ||
       now >= (pos.poolCreatedAtMs ?? pos.entryTime) + policy.maxPoolAgeSeconds * 1000) return;
 
     if (this.lanes.lane5.openPosition === pos) {
@@ -4197,8 +4240,8 @@ export class FlashSyndicateRunner {
       }
     }
 
-    if (pos.laneId === 'lane5' && pos.adaptiveGuard?.enabled && elapsedSec >= effectiveHoldSeconds(def.hardTimeoutSeconds, pos.adaptiveGuard)) {
-      return holdExitReason(def.hardTimeoutSeconds, pos.adaptiveGuard);
+    if (pos.laneId === 'lane5' && (pos.devHoldingBand || pos.adaptiveGuard?.enabled) && elapsedSec >= positionHoldSeconds(def.hardTimeoutSeconds, pos)) {
+      return positionHoldExitReason(def.hardTimeoutSeconds, pos);
     }
 
     if (pnlPercent >= def.tpPercent) {
@@ -4401,6 +4444,7 @@ export class FlashSyndicateRunner {
     const exitTime = Date.now();
     if (pos.behaviorState) updateShape(pos, exitTime);
     const policyAudit = laneId === 'lane5' ? {
+      ...(pos.devHoldingBand ? { entryClass: pos.entryClass, devHoldingPct: pos.devHoldingPct, devHoldingBand: pos.devHoldingBand } : {}),
       behaviorState: pos.behaviorState, shapeSoFar: pos.shapeSoFar,
       adaptiveGuard: pos.adaptiveGuard ? structuredClone(pos.adaptiveGuard) : undefined,
       adaptiveEntryWait: pos.adaptiveEntryWait ? { ...pos.adaptiveEntryWait } : undefined,

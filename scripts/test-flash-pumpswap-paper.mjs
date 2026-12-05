@@ -2,6 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FlashPumpSwapPaper, preEntryDump, directExitReason } from './flash-pumpswap-paper.mjs';
 import { selectSellQuote } from './flash-swap-route-audit.mjs';
+import { DEV_HOLDING_BAND_DEFAULTS, classifyDevHoldingBand } from './flash-dev-holding-band.mjs';
+
+test('the direct comparison retains the band cap independently of the symbol guard', () => {
+  const position = { entryAtMs: 1_000, poolCreatedAtMs: 0, guard: { enabled: false },
+    devHoldingBand: classifyDevHoldingBand(61.4, DEV_HOLDING_BAND_DEFAULTS) };
+  const policy = { hardTimeoutSeconds: 295, maxPoolAgeSeconds: 640, tpPercent: 60, stopLossPercent: -20 };
+  const signal = { position, policy, now: 60_999, pnlPct: 0 };
+  assert.equal(directExitReason(signal), undefined);
+  assert.equal(directExitReason({ ...signal, now: 61_000 }), 'DEV_HOLDING_BAND_CAP_60S');
+  assert.equal(directExitReason({ ...signal, now: 46_000, policy: { ...policy, hardTimeoutSeconds: 45 } }), 'TIMEOUT_45S');
+});
 
 test('pre-dump baseline only uses observations from this pool known at entry', () => {
   const points = [
