@@ -11,7 +11,8 @@ import { scanEmptyTokenAccounts, reclaimRentForMint, burnAndCloseTokenAccount } 
 import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-audit.mjs';
 import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
-import { AdaptiveGuardStore, assignEntryGuard, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
+import { AdaptiveGuardStore, storedFlashTrades, assignEntryGuard, effectiveHoldSeconds, holdExitReason } from './flash-adaptive-guards.mjs';
+import { BehaviorHistory, D1_REJECTION, d1Enabled, classifyOutcome, creatorForMint, updateShape } from './flash-adaptive-behavior.mjs';
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason, poolEntryAgeBlockReason } from './flash-adaptive-entry-wait.mjs';
 import { DUMP_RECOVERY_EXIT, dumpRecoveryForEntry } from './flash-dump-recovery.mjs';
 import { describeSwapRoute, matchesRequestedPool, selectSellQuote } from './flash-swap-route-audit.mjs';
@@ -82,6 +83,7 @@ interface AdaptiveEntryWaitAudit {
   lastQuoteRoute?: ReturnType<typeof describeSwapRoute>;
   lastQuotePriceUsd?: number | null;
   routeAuditVersion?: number;
+  d1Enabled?: boolean;
   enteredAtMs?: number;
   signalToEntryMs?: number;
   recordedAtMs?: number;
@@ -188,6 +190,7 @@ export interface FlashSettings {
 }
 
 export interface PriceSnapshot {
+  observedAtMs?: number;
   sec: number;        // detik sejak entry (0, 2, 4, 6, ...)
   priceUsd: number;   // harga swap SELL real dari AMM (bukan WS tick)
   pnlPct: number;     // PnL % relatif terhadap entryPriceUsd
@@ -236,6 +239,10 @@ export interface FlashPosition {
   simStakeUsd?: number;            // Simulasi Price 2 (default $5) via Router Swap AMM asli (tanpa auto-buy)
   simRawBaseUnits?: string;
   simEntryPriceUsd?: number;
+  behaviorState?: ReturnType<BehaviorHistory['snapshot']> & {
+    selectedClass: string; effectiveParams: Record<string, unknown>;
+  };
+  shapeSoFar?: Record<number, string | null>;
   adaptiveGuard?: any;
   adaptiveEntryWait?: AdaptiveEntryWaitAudit;
   adaptiveDumpRecovery?: NonNullable<ReturnType<typeof dumpRecoveryForEntry>> & { chartPool?: string };
@@ -244,6 +251,7 @@ export interface FlashPosition {
 }
 
 interface WsPoolTracker {
+  creatorId?: string;
   mint: string;
   poolCreatedAtMs: number;
   initLpPct: number;
@@ -322,6 +330,9 @@ export interface FlashTradeRecord {
   dryRun: boolean;
   isRealTrade?: boolean;
   reclaimRentDone?: boolean;
+  behaviorState?: FlashPosition['behaviorState'];
+  behaviorOutcome?: string | null;
+  shapeSoFar?: FlashPosition['shapeSoFar'];
   adaptiveGuard?: any;
   adaptiveEntryWait?: AdaptiveEntryWaitAudit;
   adaptiveDumpRecovery?: FlashPosition['adaptiveDumpRecovery'];
@@ -604,6 +615,7 @@ export class FlashSyndicateRunner {
 
   private metadataStore: any;
   private guardStore: any;
+  private behaviorHistory = new BehaviorHistory();
   private liveAdapter: FollowerLiveAdapter = new FollowerLiveAdapter();
   private currentWallet: string | null = null;
   private currentBalanceSol: number | null = null;
@@ -636,7 +648,15 @@ export class FlashSyndicateRunner {
     if (options.stakeUsd !== undefined) this.settings.stakeUsd = options.stakeUsd;
 
     this.loadAdaptivePolicy(false);
+    // Bootstrap once from disk, never scan archives on the entry/quote path.
+    try {
+      for (const trade of storedFlashTrades(this.dataDir)) this.behaviorHistory.observe(trade);
+      this.behaviorHistory.restoreD1Skips(this.dataDir);
+    } catch (error) {
+      console.warn('[ADAPTIVE BEHAVIOR] Histori startup tidak lengkap:', error);
+    }
     this.initLanes();
+    if (this.lanes.lane5.openPosition) this.behaviorHistory.observe(this.lanes.lane5.openPosition);
 
     // Prime enteredMints from trades.jsonl jika sudah ada
     const tradesPath = join(this.dataDir, 'trades.jsonl');
@@ -2269,6 +2289,13 @@ export class FlashSyndicateRunner {
         let devHoldingPct = 0;
         let detectedCreator: string = res.dev?.creator_address || res.stat?.creator || '';
 
+        if (tracker?.mint === mint) {
+          const holders = Array.isArray(res.holders) ? res.holders : [];
+          const creator = detectedCreator || holders.find((h: any) =>
+            h?.is_creator === true || (Array.isArray(h?.maker_token_tags) && h.maker_token_tags.includes('creator')))?.address;
+          if (typeof creator === 'string' && creator) tracker.creatorId = creator;
+        }
+
         // Indikator A: Dari creator_token_balance (terhadap total supply standar 1 Milyar)
         if (res.dev?.creator_token_balance) {
           const bal = Number(res.dev.creator_token_balance);
@@ -2571,7 +2598,8 @@ export class FlashSyndicateRunner {
         this.lanes.lane5.description = desc;
       }
 
-      if (changed) {
+      // initLanes still needs the on-disk positions during the initial policy load.
+      if (changed && this.lanes.lane5) {
         const observedAtMs = Date.now();
         const adaptivePositions = [this.lanes.lane5?.openPosition, ...this.detachedPositions.filter(p => p.laneId === 'lane5')];
         for (const pos of adaptivePositions) {
@@ -3312,6 +3340,9 @@ export class FlashSyndicateRunner {
         observedAgeSeconds: Number.isFinite(poolAgeSeconds) ? poolAgeSeconds : null, gateSeconds, maxPoolAgeSeconds };
     }
     if (reason) return reason;
+    if (audit.d1Enabled && this.behaviorHistory.series(audit.mint, audit.symbol, Date.now()).prevSeriesOutcome === 'RUG_CEPAT') {
+      return D1_REJECTION;
+    }
     if (this.lanes.lane5.openPosition?.isRealBuy) return 'LANE_REAL_BUSY';
     for (const event of this.shadowActorEntries.values()) {
       if (shadowRotationMatches({ mint: audit.mint, originEntryAtMs: audit.rulesPassedAtMs }, event)) return `${event.role}_NEW_TOKEN_DURING_WAIT`;
@@ -3320,6 +3351,7 @@ export class FlashSyndicateRunner {
   }
 
   private recordAdaptiveEntryWait(audit: AdaptiveEntryWaitAudit): void {
+    this.behaviorHistory.observeD1Skip(audit);
     appendFileSync(join(this.dataDir, 'adaptive-entry-waits.jsonl'), JSON.stringify(audit) + '\n', 'utf8');
     if (['WAITING', 'ENTERED', 'CANCELLED'].includes(audit.phase || '')) {
       const age = audit.ageAtRejection;
@@ -3365,7 +3397,7 @@ export class FlashSyndicateRunner {
     const tracker = this.wsPoolTrackers.get(mint);
     const pool = tracker?.pumpSwapPoolAddress;
     const audit: AdaptiveEntryWaitAudit = {
-      id: `${control.id}:pool-age`, mint, symbol, rulesPassedAtMs, delayMs, scenario: 'PUMPSWAP_POOL_AGE',
+      id: `${control.id}:pool-age`, mint, symbol, rulesPassedAtMs, delayMs, scenario: 'PUMPSWAP_POOL_AGE', d1Enabled: control.d1Enabled,
     };
     const context = { controlId: control.id, controlReason: control.reason,
       controlAgeAtRejection: oldAge, controlRecordedAtMs: control.recordedAtMs, pool };
@@ -3453,7 +3485,7 @@ export class FlashSyndicateRunner {
     const tasks: Promise<any>[] = [];
     if (targetLaneIds.includes('lane5') && !this.pendingAdaptiveEntries.has(mint)) {
       const audit: AdaptiveEntryWaitAudit = { id: `${mint}:${rulesPassedAtMs}`, mint, symbol,
-        rulesPassedAtMs, delayMs: ADAPTIVE_ENTRY_WAIT_MS, routeAuditVersion: 1 };
+        rulesPassedAtMs, delayMs: ADAPTIVE_ENTRY_WAIT_MS, routeAuditVersion: 1, d1Enabled: d1Enabled(this.dataDir) };
       this.pendingAdaptiveEntries.set(mint, audit);
       const check = () => this.adaptiveWaitBlockReason(audit, poolMode, classification);
       tasks.push(runAdaptiveEntryWait({
@@ -3654,6 +3686,16 @@ export class FlashSyndicateRunner {
       const openedAtMs = Date.now();
       const entryPolicy = laneId === 'lane5' ? captureTradePolicy(this.adaptivePolicy, openedAtMs) : undefined;
       const adaptiveGuard = laneId === 'lane5' ? this.guardStore.enter({ mint, symbol, entryTime: openedAtMs }) : undefined;
+      const behaviorState = entryPolicy ? {
+        ...this.behaviorHistory.snapshot(mint, symbol, openedAtMs,
+          creatorForMint(this.dataDir, mint, this.wsPoolTrackers.get(mint)?.creatorId)),
+        selectedClass: 'CURRENT_POLICY',
+        effectiveParams: { regime: this.adaptivePolicy.regime, tpPercent: def.tpPercent,
+          trailingTriggerPercent: def.trailingTriggerPercent, trailingDistancePercent: def.trailingDistancePercent,
+          stopLossPercent: def.stopLossPercent, hardTimeoutSeconds: effectiveHoldSeconds(def.hardTimeoutSeconds, adaptiveGuard),
+          maxPoolAgeSeconds: this.adaptivePolicy.maxPoolAgeSeconds, stakeUsd,
+          wsGateMaxPoolAgeSeconds: Math.max(35, Math.min(180, Number(this.adaptivePolicy.wsGateMaxPoolAgeSeconds) || 35)) },
+      } : undefined;
       if (adaptiveWait) {
         adaptiveWait.enteredAtMs = openedAtMs;
         adaptiveWait.signalToEntryMs = openedAtMs - adaptiveWait.rulesPassedAtMs;
@@ -3687,10 +3729,12 @@ export class FlashSyndicateRunner {
         distributionWaitSeconds: waitedSeconds,
         entryClassification: classification,
         poolMode,
+        ...(behaviorState ? { behaviorState, shapeSoFar: { 10: null, 30: null, 60: null } } : {}),
         ...(adaptiveGuard ? { adaptiveGuard } : {}),
         ...(adaptiveWait ? { adaptiveEntryWait: { ...adaptiveWait } } : {}),
         ...(entryPolicy ? { adaptivePolicyEntry: entryPolicy, adaptivePolicyTimeline: [entryPolicy] } : {}),
       };
+      if (behaviorState) this.behaviorHistory.observe(lane.openPosition);
       openedPositions.push(lane.openPosition);
       this.actuallyTradedMints.add(mint);
       this.retriggerableDevMints.delete(mint);
@@ -4035,9 +4079,10 @@ export class FlashSyndicateRunner {
           if (!pos.priceSnapshots) pos.priceSnapshots = [];
           const lastSnap = pos.priceSnapshots[pos.priceSnapshots.length - 1];
           if (!lastSnap || lastSnap.sec < elapsedSec) {
-            pos.priceSnapshots.push(snap);
+            pos.priceSnapshots.push(pos.behaviorState ? { ...snap, observedAtMs: Date.now() } : snap);
             pos.lastSnapshotSec = elapsedSec;
           }
+          if (pos.behaviorState) updateShape(pos, Date.now());
           if (priceSource === 'AMM') {
             pos.currentPriceUsd = realPrice;
           }
@@ -4047,7 +4092,10 @@ export class FlashSyndicateRunner {
               if (symbolKey(metadata?.symbol)) {
                 pos.symbol = metadata.symbol;
                 pos.tokenName = metadata.name || metadata.symbol;
-                if (pos.laneId === 'lane5') this.guardStore.resolveSymbol(mint, metadata.symbol);
+                if (pos.laneId === 'lane5') {
+                  this.guardStore.resolveSymbol(mint, metadata.symbol);
+                  this.behaviorHistory.observe(pos);
+                }
               }
             }).catch(() => {});
           }
@@ -4351,7 +4399,9 @@ export class FlashSyndicateRunner {
     const lane = this.lanes[laneId];
     const def = LANES[laneId];
     const exitTime = Date.now();
+    if (pos.behaviorState) updateShape(pos, exitTime);
     const policyAudit = laneId === 'lane5' ? {
+      behaviorState: pos.behaviorState, shapeSoFar: pos.shapeSoFar,
       adaptiveGuard: pos.adaptiveGuard ? structuredClone(pos.adaptiveGuard) : undefined,
       adaptiveEntryWait: pos.adaptiveEntryWait ? { ...pos.adaptiveEntryWait } : undefined,
       adaptiveDumpRecovery: pos.adaptiveDumpRecovery,
@@ -4573,6 +4623,11 @@ export class FlashSyndicateRunner {
         simRouterPnlUsd: Number((simRouterPnlUsd || 0).toFixed(2)),
       } : {}),
     };
+
+    if (laneId === 'lane5') {
+      record.behaviorOutcome = classifyOutcome(record);
+      this.behaviorHistory.observe(record);
+    }
 
     // Update Statistik Lane Masing-Masing
     lane.totalTrades++;

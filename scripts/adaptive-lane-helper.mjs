@@ -388,6 +388,20 @@ function selectPromotedCandidate(top5Candidates, rugsUnder220s) {
   return { selected: best, reason: 'TOP1_DEFAULT' };
 }
 
+function checkManualLock() {
+  const path = join(FLASH_DIR, 'adaptive-manual-lock.json');
+  let message;
+  try {
+    if (JSON.parse(readFileSync(path, 'utf8'))?.locked !== true) return;
+    message = 'locked=true';
+  } catch (error) {
+    if (error.code === 'ENOENT') return;
+    message = 'gagal membaca lock: ' + error.message;
+  }
+  console.error(`[ADAPTIVE MANUAL LOCK] ${cmd} ditolak (${message}). Policy dan history tidak ditulis.`);
+  process.exit(2);
+}
+
 /** Simpan policy Lane 5 ke disk + catat audit history. */
 function applyPolicyUpdate(payload) {
   const now = Date.now();
@@ -400,6 +414,7 @@ function applyPolicyUpdate(payload) {
     nextReviewWib: fmtWib(now + 15 * 60 * 1000),
     updatedBy: payload.updatedBy || 'Antigravity AI (15m Adaptive Supervisor)',
   };
+  checkManualLock();
   writeFileSync(POLICY_FILE, JSON.stringify(next, null, 2) + '\n', 'utf8');
   appendFileSync(HISTORY_FILE, JSON.stringify({
     regime: next.regime,
@@ -552,12 +567,14 @@ if (cmd === 'report') {
     } : null,
   }, null, 2));
 } else if (cmd === 'apply') {
+  checkManualLock();
   const payload = JSON.parse(process.argv[3] || '{}');
   const next = applyPolicyUpdate(payload);
   console.log('✅ Applied Lane 5 adaptive policy:', next.regime, '|', next.updatedAtWib);
 } else if (cmd === 'auto-promote') {
   const args = process.argv.slice(3);
   const dryRun = args.includes('--dry-run');
+  if (!dryRun) checkManualLock();
   const triggerIdx = args.indexOf('--trigger');
   const triggerLabel = triggerIdx >= 0 && args[triggerIdx + 1] ? args[triggerIdx + 1] : 'POST_TRADE_AUTO';
   const trades = readJsonl(TRADES_FILE);
