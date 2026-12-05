@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setImmediate as flush } from 'node:timers/promises';
@@ -9,8 +9,10 @@ import { FlashSyndicateRunner } from './run-flash-syndicate.ts';
 const START = 1_800_000_000_000;
 function fixture(t, quoteHook) {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: START });
-  const dataDir = mkdtempSync(join(tmpdir(), 'adaptive-entry-test-'));
-  t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+  const root = mkdtempSync(join(tmpdir(), 'adaptive-entry-test-'));
+  const dataDir = join(root, 'follower-flash');
+  mkdirSync(dataDir);
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   const runner = new FlashSyndicateRunner({ dataDir, dryRun: true, stakeUsd: 5 });
   runner.logActivity = () => {};
   runner.isRunning = true;
@@ -43,7 +45,7 @@ function fixture(t, quoteHook) {
     runner.executeParallelEntry('TEST_MINT', 'TEST', 8, 8, '⚡ WS CONFIRMED (+8s)', 'Test token', tracker.poolCreatedAtMs, 'MODE_A', targets, undefined, allowRealOrder);
   const audit = () => readFileSync(join(dataDir, 'adaptive-entry-waits.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
   const agePaper = () => readFileSync(join(dataDir, 'adaptive-pool-age-paper.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
-  return { runner, tracker, quotes, enter, audit, agePaper };
+  return { runner, tracker, quotes, enter, audit, agePaper, dataDir };
 }
 
 test('fixed lanes buy immediately; Adaptive buys at least 10 seconds later using a fresh route', async t => {
@@ -69,6 +71,9 @@ test('fixed lanes buy immediately; Adaptive buys at least 10 seconds later using
   assert.equal(pos.adaptiveGuard.assignedAtMs, pos.entryTime);
   assert.equal(f.audit().at(-1).phase, 'ENTERED');
   assert.equal(f.runner.pendingAdaptiveEntries.size, 0);
+  assert.equal(pos.behaviorState.creatorId, null);
+  assert.equal(pos.behaviorState.effectiveParams.hardTimeoutSeconds, 90);
+  assert.equal(f.runner.lanes.lane1.openPosition.behaviorState, undefined);
 });
 
 test('LP removed while the fresh quote is pending cancels Adaptive without consuming hold guards', async t => {
@@ -87,6 +92,9 @@ test('LP removed while the fresh quote is pending cancels Adaptive without consu
 
 test('Adaptive paper recovery uses its valid SELL quote and preserves the exit audit', async t => {
   const f = fixture(t);
+  writeFileSync(join(f.dataDir, '..', 'follower-dev-watcher-state.json'), JSON.stringify({
+    active: true, target: { mint: 'TEST_MINT', devWallet: 'creator-at-entry', fundingWallet: 'unrelated' },
+  }));
   const evaluate = f.runner.page.evaluate;
   const candle = (time, close) => ({ time, close, amount: 10, volume: close * 1e-8 });
   f.runner.page.evaluate = (callback, input) => typeof input === 'string' ? {
@@ -110,6 +118,13 @@ test('Adaptive paper recovery uses its valid SELL quote and preserves the exit a
   await flush();
 
   assert.equal(lane.openPosition, null);
+  const saved = JSON.parse(readFileSync(join(f.dataDir, 'trades.jsonl'), 'utf8').trim());
+  assert.equal(saved.behaviorState.creatorId, 'creator-at-entry');
+  assert.equal(saved.behaviorState.creatorSource, 'DEV_WATCHER');
+  assert.deepEqual(saved.behaviorState, pos.behaviorState);
+  assert.equal(saved.behaviorState.seriesPos, 1);
+  assert.equal(saved.behaviorState.regimeFlag, 'UNKNOWN');
+  assert.equal(saved.behaviorState.selectedClass, 'CURRENT_POLICY');
   assert.equal(lane.closedTrades[0].exitReason, 'DUMP_RECOVERY_70');
   assert.equal(lane.closedTrades[0].exitPriceUsd, 0.145);
   assert.equal(lane.closedTrades[0].adaptiveDumpRecovery.chartPool, 'OTHER_CHART_POOL');
