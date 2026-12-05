@@ -13,6 +13,9 @@ export function readReentryConfig(dataDir) {
     const config = { ...REENTRY_DEFAULTS, ...raw };
     if (config.enabled !== true || !['maxPerMint', 'minPostExitGainPct', 'windowSeconds', 'stakeFactor']
       .every(key => typeof config[key] === 'number' && Number.isFinite(config[key]))) return null;
+    // Omitted/null keeps the active policy cap, including for older checkpoints.
+    if (config.maxPoolAgeSeconds != null && (typeof config.maxPoolAgeSeconds !== 'number' ||
+        !Number.isFinite(config.maxPoolAgeSeconds) || config.maxPoolAgeSeconds <= 0)) return null;
     if (!Number.isInteger(config.maxPerMint) || config.maxPerMint < 1 || config.maxPerMint > 10 ||
         config.minPostExitGainPct <= 0 || config.minPostExitGainPct > 500 ||
         config.windowSeconds <= 0 || config.windowSeconds > 1800 ||

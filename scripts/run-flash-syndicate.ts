@@ -246,6 +246,7 @@ export interface FlashPosition {
     selectedClass: string; effectiveParams: Record<string, unknown>;
     entryClass?: string; devHoldingPct?: number;
     parentExitReason?: string; parentPnl?: number;
+    reentryPoolAgeCapSeconds?: number;
     seriesStakeFactor: number;
   };
   entryClass?: string;
@@ -1540,8 +1541,9 @@ export class FlashSyndicateRunner {
       pauseEntries: this.adaptivePolicy.pauseEntries,
       postRugUntilMs: pendingRug ? pendingRug.exitTime + this.guardStore.config.postRugSeconds * 1000 : 0 });
     if (reason) return reason;
-    // Continuation uses the active pool cap, not the original new-pool WS gate.
-    if (Date.now() - watch.poolCreatedAtMs >= this.adaptivePolicy.maxPoolAgeSeconds * 1000) return 'ADAPTIVE_POOL_AGE_CAP';
+    // Continuation may use its own entry cap, independent of the new-pool WS gate.
+    const maxPoolAgeSeconds = candidate.config.maxPoolAgeSeconds ?? this.adaptivePolicy.maxPoolAgeSeconds;
+    if (Date.now() - watch.poolCreatedAtMs >= maxPoolAgeSeconds * 1000) return 'ADAPTIVE_POOL_AGE_CAP';
   }
 
   private async maybeReenterFromShadow(watch: ShadowRejectedWatch, priceUsd: number): Promise<void> {
@@ -3835,6 +3837,7 @@ export class FlashSyndicateRunner {
         selectedClass: devHoldingBand ? DEV_HOLDING_BAND : reentryFields.entryClass || 'CURRENT_POLICY',
         ...(devHoldingBand ? { entryClass: DEV_HOLDING_BAND, devHoldingPct: devHoldingBand.devHoldingPct } : {}),
         ...reentryFields,
+        ...(reentry ? { reentryPoolAgeCapSeconds: reentry.config.maxPoolAgeSeconds ?? this.adaptivePolicy.maxPoolAgeSeconds } : {}),
         effectiveParams: { regime: this.adaptivePolicy.regime, tpPercent: def.tpPercent,
           trailingTriggerPercent: def.trailingTriggerPercent, trailingDistancePercent: def.trailingDistancePercent,
           stopLossPercent: def.stopLossPercent, hardTimeoutSeconds: positionHoldSeconds(def.hardTimeoutSeconds, { adaptiveGuard, devHoldingBand }),

@@ -22,11 +22,18 @@ test('config reloads each time; missing/disabled/invalid preserve old behavior',
   assert.equal(readReentryConfig(dir), null);
   const put = value => writeFileSync(join(dir, 'adaptive-behavior-config.json'), JSON.stringify(value));
   for (const raw of [undefined, null, [], { enabled: false }, { maxPerMint: 1.5 }, { maxPerMint: 11 },
-    { minPostExitGainPct: 0 }, { windowSeconds: 1801 }, { stakeFactor: -1 }, { stakeFactor: '1' }]) {
+    { minPostExitGainPct: 0 }, { windowSeconds: 1801 }, { stakeFactor: -1 }, { stakeFactor: '1' },
+    ...[0, -1, '300', false, {}, []].map(maxPoolAgeSeconds => ({ maxPoolAgeSeconds }))]) {
     put({ reentry: raw }); assert.equal(readReentryConfig(dir), null);
   }
   put({ reentry: {} }); assert.deepEqual(readReentryConfig(dir), REENTRY_DEFAULTS);
   put({ reentry: { stakeFactor: 0.7 } }); assert.equal(readReentryConfig(dir).stakeFactor, 0.7);
+  put({ reentry: { maxPoolAgeSeconds: 300, windowSeconds: 300 } });
+  assert.deepEqual(readReentryConfig(dir), { ...REENTRY_DEFAULTS, maxPoolAgeSeconds: 300, windowSeconds: 300 });
+  put({ reentry: { maxPoolAgeSeconds: null } });
+  assert.deepEqual(readReentryConfig(dir), { ...REENTRY_DEFAULTS, maxPoolAgeSeconds: null });
+  writeFileSync(join(dir, 'adaptive-behavior-config.json'), '{"reentry":{"maxPoolAgeSeconds":1e999}}');
+  assert.equal(readReentryConfig(dir), null);
 });
 
 test('trigger is relative to actual exit price, inside the exit window', () => {

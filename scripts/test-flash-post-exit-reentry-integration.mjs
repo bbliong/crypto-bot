@@ -92,6 +92,99 @@ function fixture(t, { config = REENTRY_DEFAULTS, band = false, guards = false, s
 }
 
 const seriesStakeConfig = { enabled: true, firstPositionFactor: 0.5 };
+const poolAgeReentryConfig = { ...REENTRY_DEFAULTS, windowSeconds: 300, maxPoolAgeSeconds: 300 };
+
+test('reentry buys at pool age 150s with its 300s cap and persists the applied cap', async t => {
+  const f = fixture(t, { config: poolAgeReentryConfig });
+  f.runner.adaptivePolicy.maxPoolAgeSeconds = 100;
+  await f.enter();
+  assert.equal(f.runner.lanes.lane5.openPosition.behaviorState.reentryPoolAgeCapSeconds, undefined);
+  await f.close();
+  const w = f.watch();
+  // Existing candidates keep the configuration captured at their parent exit.
+  f.configure({ ...poolAgeReentryConfig, maxPoolAgeSeconds: 100 });
+  await f.tick(140_000 - (Date.now() - w.poolCreatedAtMs));
+  await f.trigger(15);
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.entryClass, 'REENTRY_1');
+  assert.equal((pos.entryTime - pos.poolCreatedAtMs) / 1000, 150);
+  assert.equal(pos.behaviorState.reentryPoolAgeCapSeconds, 300);
+  assert.equal(pos.behaviorState.effectiveParams.maxPoolAgeSeconds, 100); // Exit policy stays unchanged.
+  assert.equal(pos.adaptiveEntryWait.signalToEntryMs, 10_000);
+  const restored = new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true });
+  assert.equal(restored.lanes.lane5.openPosition.behaviorState.reentryPoolAgeCapSeconds, 300);
+  await f.close();
+  const saved = readFileSync(join(f.dataDir, 'trades.jsonl'), 'utf8').trim().split('\n').map(JSON.parse).at(-1);
+  assert.equal(saved.behaviorState.reentryPoolAgeCapSeconds, 300);
+});
+
+for (const ageSeconds of [300, 350]) {
+  test(`reentry rejects pool age ${ageSeconds}s with its 300s cap inside a fresh exit window`, async t => {
+    const f = fixture(t, { config: poolAgeReentryConfig });
+    f.runner.adaptivePolicy.maxPoolAgeSeconds = 100;
+    await f.enter();
+    await f.tick(ageSeconds * 1000 - (Date.now() - f.tracker.poolCreatedAtMs));
+    await f.close();
+    const w = f.watch();
+    assert.equal(Date.now() - w.reentry.parentExitTime, 0);
+    assert.equal(f.runner.reentryWaitBlockReason({ watch: w, candidate: w.reentry }, w.reentry.exitPriceUsd * 1.2),
+      'ADAPTIVE_POOL_AGE_CAP');
+    await f.trigger();
+    assert.equal(f.runner.lanes.lane5.openPosition, null);
+    assert.equal(f.audit().filter(row => row.entryClass === 'REENTRY_1').length, 0);
+    assert.equal(f.runner.reentryHistory.get(MINT).count, 0);
+  });
+}
+
+test('fresh entry at pool age 150s still rejects on policy cap 100s despite reentry cap 300s', async t => {
+  const f = fixture(t, { config: poolAgeReentryConfig });
+  f.runner.adaptivePolicy.maxPoolAgeSeconds = 100;
+  f.runner.adaptivePolicy.wsGateMaxPoolAgeSeconds = 180;
+  f.tracker.poolCreatedAtMs = Date.now() - 150_000;
+  await f.runner.executeParallelEntry(MINT, 'TEST', 150, 150, 'WS CONFIRMED', 'Test',
+    f.tracker.poolCreatedAtMs, 'MODE_A', ['lane5'], Date.now());
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.quotes.length, 0);
+  assert.equal(f.audit().at(-1).reason, 'ADAPTIVE_POOL_AGE_CAP');
+  assert.equal(f.audit().at(-1).ageAtRejection.maxPoolAgeSeconds, 100);
+});
+
+for (const [label, config] of [['omitted', REENTRY_DEFAULTS], ['null', { ...REENTRY_DEFAULTS, maxPoolAgeSeconds: null }]]) {
+  test(`reentry with ${label} cap keeps policy fallback: age 90s accepted, age 150s rejected`, async t => {
+    const f = fixture(t, { config });
+    f.runner.adaptivePolicy.maxPoolAgeSeconds = 100;
+    await f.enter(); await f.close();
+    await f.tick(80_000 - (Date.now() - f.watch().poolCreatedAtMs));
+    await f.trigger();
+    const pos = f.runner.lanes.lane5.openPosition;
+    assert.equal(pos.entryClass, 'REENTRY_1');
+    assert.equal((pos.entryTime - pos.poolCreatedAtMs) / 1000, 90);
+    assert.equal(pos.behaviorState.reentryPoolAgeCapSeconds, 100);
+    await f.close();
+    await f.tick(150_000 - (Date.now() - f.watch().poolCreatedAtMs));
+    await f.trigger();
+    assert.equal(f.runner.lanes.lane5.openPosition, null);
+    assert.equal(f.runner.reentryHistory.get(MINT).count, 1);
+  });
+}
+
+for (const phase of ['wait', 'quote']) {
+  test(`reentry rechecks its own 300s cap during ${phase}`, async t => {
+    const f = fixture(t, { config: poolAgeReentryConfig });
+    f.runner.adaptivePolicy.maxPoolAgeSeconds = 100;
+    await f.enter();
+    await f.tick(285_000 - (Date.now() - f.tracker.poolCreatedAtMs));
+    await f.close();
+    if (phase === 'quote') f.market.hook = result => { t.mock.timers.tick(5_000); return result; };
+    else await f.tick(10_000); // Cross the cap during the mandatory 10s wait.
+    await f.trigger();
+    assert.equal(f.runner.lanes.lane5.openPosition, null);
+    assert.equal(f.runner.reentryHistory.get(MINT).count, 0);
+    assert.equal(f.audit().at(-1).phase, 'CANCELLED');
+    assert.equal(f.audit().at(-1).reason, 'ADAPTIVE_POOL_AGE_CAP');
+  });
+}
+
 for (const [label, options, previousCount, ordinal, factor, stake] of [
   ['first fresh position', {}, 0, 1, 0.5, 2.5],
   ['second fresh position', {}, 1, 2, 1, 5],
