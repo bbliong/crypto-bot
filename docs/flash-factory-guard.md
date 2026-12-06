@@ -5,7 +5,8 @@ The guard is opt-in via `factoryGuard` in
 entry, including reentries. All fields in the example committed with this change
 are required. Missing files, malformed JSON, invalid wallet addresses, missing or
 nonpositive numeric limits, and disabled config turn the guard off. Existing
-positions keep their recorded limits across config changes and restarts.
+positions keep their captured factory limits across config changes and restarts;
+the policy component still follows policy reviews.
 Lane 1–4 keep their existing gates and deadlines.
 
 A creator must be explicitly resolved by the unchanged dev-watcher path or the
@@ -25,6 +26,8 @@ The actual limits come from config; these numbers describe the supplied example.
 
 `behaviorState.factoryPool` and `factoryExitCapSeconds` persist the effective
 pool-age cap at entry, and `effectiveParams.maxPoolAgeSeconds` records it too.
+`factoryPoolAgeCapSeconds` retains the configured factory bound separately, so a
+later policy increase can relax the policy component up to that bound.
 The existing common helper handles active positions, detached positions and dump
 recovery. Price ticks also enforce the factory deadline. Factory exits use
 `POOL_AGE_CAP_<n>S`. A later tighter policy fresh cap can still exit earlier.

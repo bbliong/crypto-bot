@@ -51,7 +51,8 @@ for (const [label, who, opts, expected] of [
     const state = factoryPositionState(config, who, { policyCap: 100, entryTime: 34_000, poolCreatedAtMs: 0, ...opts });
     assert.equal(state.factoryPool, expected === undefined ? undefined : true);
     assert.equal(state.factoryExitCapSeconds, expected);
-    const pos = { laneId: 'lane5', behaviorState: { ...state, reentryPoolAgeCapSeconds: opts.reentryCap } };
+    const pos = { laneId: 'lane5', entryTime: opts.entryTime ?? 34_000, poolCreatedAtMs: 0,
+      devHoldingBand: opts.devHoldingBand, behaviorState: { ...state, reentryPoolAgeCapSeconds: opts.reentryCap } };
     assert.equal(positionPoolAgeExitCapSeconds(pos, opts.policyCap ?? 100), expected ?? 100);
     assert.equal(positionPoolAgeExitCapSeconds({ ...pos, laneId: 'lane4' }, 100), 100);
     if (expected) assert.equal(positionPoolAgeExitCapSeconds(pos, 25), opts.reentryCap ? expected : 25);
@@ -102,4 +103,16 @@ test('RPC venue cache separates mints and pools; unknown/error responses are ret
   owner = METEORA_DAMM_V2_PROGRAM;
   assert.equal(await resolver.resolve('missing', 'pool3'), owner);
   assert.equal(await resolver.resolve('missing', undefined), null);
+});
+
+
+test('open factory fresh positions continue following policy reviews within their captured factory/BAND limits', () => {
+  const state = factoryPositionState(config, creator, { policyCap: 40, entryTime: 34_000, poolCreatedAtMs: 0 });
+  const pos = { laneId: 'lane5', behaviorState: state, entryTime: 34_000, poolCreatedAtMs: 0 };
+  assert.equal(state.factoryExitCapSeconds, 40); // entry audit remains unchanged
+  assert.equal(positionPoolAgeExitCapSeconds(pos, 100), 60);
+  assert.equal(positionPoolAgeExitCapSeconds(pos, 30), 30);
+  pos.devHoldingBand = { timeoutCapSeconds: 20 };
+  assert.equal(positionPoolAgeExitCapSeconds(pos, 100), 54);
+  assert.equal(state.factoryExitCapSeconds, 40);
 });

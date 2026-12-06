@@ -43,21 +43,29 @@ export function factoryStarterSkip(config, creatorId, programId, poolAgeSeconds,
 export function factoryPositionState(config, creatorId, { policyCap, reentryCap, entryTime, poolCreatedAtMs, devHoldingBand }) {
   if (!isFactoryCreator(config, creatorId)) return {};
   const isReentry = positive(reentryCap);
-  const cap = Math.min(isReentry ? reentryCap : policyCap,
-    isReentry ? config.reentryPoolAgeCapSeconds : config.freshPoolAgeCapSeconds);
+  const factoryPoolAgeCapSeconds = isReentry ? config.reentryPoolAgeCapSeconds : config.freshPoolAgeCapSeconds;
+  const cap = Math.min(isReentry ? reentryCap : policyCap, factoryPoolAgeCapSeconds);
   // BAND is a hold deadline measured from entry. Convert it to pool age before
   // comparing deadlines; min(pool-age cap, 60) would wrongly kill late reentries.
   const bandAgeCap = positive(devHoldingBand?.timeoutCapSeconds) && Number.isFinite(entryTime) && Number.isFinite(poolCreatedAtMs)
     ? (entryTime - poolCreatedAtMs) / 1000 + devHoldingBand.timeoutCapSeconds : Infinity;
-  return { factoryPool: true, factoryExitCapSeconds: Math.min(cap, bandAgeCap) };
+  return { factoryPool: true, factoryPoolAgeCapSeconds, factoryExitCapSeconds: Math.min(cap, bandAgeCap) };
 }
 
 export function positionPoolAgeExitCapSeconds(position, policyCap) {
   if (position.laneId !== 'lane5') return policyCap;
   const state = position.behaviorState;
   const base = positive(state?.reentryPoolAgeCapSeconds) ? state.reentryPoolAgeCapSeconds : policyCap;
-  return state?.factoryPool === true && positive(state.factoryExitCapSeconds)
-    ? Math.min(base, state.factoryExitCapSeconds) : base;
+  if (state?.factoryPool !== true) return base;
+  // Retain the configured bound separately from the entry-time effective cap.
+  // Policy reviews may tighten OR relax the policy component for an open fresh
+  // position; they must never remove its captured factory/BAND protection.
+  const factoryCap = positive(state.factoryPoolAgeCapSeconds) ? state.factoryPoolAgeCapSeconds : state.factoryExitCapSeconds;
+  if (!positive(factoryCap)) return base;
+  const bandAgeCap = positive(position.devHoldingBand?.timeoutCapSeconds) &&
+      Number.isFinite(position.entryTime) && Number.isFinite(position.poolCreatedAtMs)
+    ? (position.entryTime - position.poolCreatedAtMs) / 1000 + position.devHoldingBand.timeoutCapSeconds : Infinity;
+  return Math.min(base, factoryCap, bandAgeCap);
 }
 
 // Cache by mint AND pool: migration must not reuse an old venue. Cache only

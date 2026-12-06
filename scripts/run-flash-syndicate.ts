@@ -251,6 +251,7 @@ export interface FlashPosition {
     reentryPoolAgeCapSeconds?: number;
     factoryPool?: boolean;
     factoryExitCapSeconds?: number;
+    factoryPoolAgeCapSeconds?: number;
     factoryVenueProgram?: string | null;
     seriesStakeFactor: number;
   };
