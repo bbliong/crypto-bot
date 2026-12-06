@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type BrowserContext, type Page, type CDPSession } from 'playwright';
 import WebSocket from 'ws';
+import { KNOWN_AMM_PROGRAMS } from '../src/dev-wallet-watcher.js';
+import { readFactoryGuardConfig, isFactoryCreator, factoryEntryAgeBlockReason, factoryStarterSkip, factoryPositionState, positionPoolAgeExitCapSeconds, FactoryPoolVenueResolver } from './flash-factory-guard.mjs';
 import { getBrowserBuySwapRoute, getBrowserSellSwapRoute, DEFAULT_SWAP_WALLET, type SwapRouteResult } from '../src/browser-swap-route.js';
 import { FollowerLiveAdapter } from '../src/follower-live-adapter.js';
 import { scanEmptyTokenAccounts, reclaimRentForMint, burnAndCloseTokenAccount } from './solana-rent-reclaimer.mjs';
@@ -247,6 +249,9 @@ export interface FlashPosition {
     entryClass?: string; devHoldingPct?: number;
     parentExitReason?: string; parentPnl?: number;
     reentryPoolAgeCapSeconds?: number;
+    factoryPool?: boolean;
+    factoryExitCapSeconds?: number;
+    factoryVenueProgram?: string | null;
     seriesStakeFactor: number;
   };
   entryClass?: string;
@@ -612,6 +617,17 @@ export class FlashSyndicateRunner {
   private lanes: Record<string, LaneState> = {};
   private detachedPositions: FlashPosition[] = [];
   private closingDetachedKeys = new Set<string>();
+  private factoryVenueResolver = new FactoryPoolVenueResolver(async (pool: string) => {
+    const response = await fetch(getSolanaRpcUrl(), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo',
+        params: [pool, { encoding: 'base64', commitment: 'confirmed' }] }),
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) return null;
+    const body = await response.json();
+    return body.error ? null : body.result?.value?.owner ?? null;
+  }, KNOWN_AMM_PROGRAMS);
   private gmgnCreators = new Map<string, string>();
   private wsPoolTrackers = new Map<string, WsPoolTracker>();
   private shadowRejectedWatches = new Map<string, ShadowRejectedWatch>();
@@ -1543,7 +1559,12 @@ export class FlashSyndicateRunner {
       postRugUntilMs: pendingRug ? pendingRug.exitTime + this.guardStore.config.postRugSeconds * 1000 : 0 });
     if (reason) return reason;
     // Continuation may use its own entry cap, independent of the new-pool WS gate.
-    const maxPoolAgeSeconds = candidate.config.maxPoolAgeSeconds ?? this.adaptivePolicy.maxPoolAgeSeconds;
+    const factoryConfig = readFactoryGuardConfig(this.dataDir);
+    const creator = creatorForMint(this.dataDir, watch.mint,
+      attempt.tracker?.creatorId || this.gmgnCreators.get(watch.mint) || candidate.creatorId);
+    const allowance = candidate.config.maxPoolAgeSeconds ?? this.adaptivePolicy.maxPoolAgeSeconds;
+    const maxPoolAgeSeconds = isFactoryCreator(factoryConfig, creator.creatorId)
+      ? Math.min(allowance, factoryConfig.reentryPoolAgeCapSeconds) : allowance;
     if (Date.now() - watch.poolCreatedAtMs >= maxPoolAgeSeconds * 1000) return 'ADAPTIVE_POOL_AGE_CAP';
   }
 
@@ -3441,6 +3462,9 @@ export class FlashSyndicateRunner {
     const poolAgeSeconds = originAtMs ? (Date.now() - originAtMs) / 1000 : NaN;
     const gateSeconds = Math.max(35, Math.min(180, Number(this.adaptivePolicy.wsGateMaxPoolAgeSeconds) || 35));
     const maxPoolAgeSeconds = this.adaptivePolicy.maxPoolAgeSeconds;
+    const factoryAgeReason = factoryEntryAgeBlockReason(readFactoryGuardConfig(this.dataDir),
+      creatorForMint(this.dataDir, audit.mint, tracker?.creatorId || this.gmgnCreators.get(audit.mint)).creatorId, poolAgeSeconds);
+    if (factoryAgeReason) return factoryAgeReason;
     const reason = adaptiveEntryBlockReason({
       running: this.isRunning,
       enabled: this.settings.enabled,
@@ -3682,6 +3706,12 @@ export class FlashSyndicateRunner {
     const entryTracker = reentryAttempt?.tracker ?? this.wsPoolTrackers.get(mint);
     const devHoldingBand = targetLaneIds.length === 1 && targetLaneIds[0] === 'lane5'
       ? entryTracker?.devHoldingBand : undefined;
+    const factoryConfig = targetLaneIds.length === 1 && targetLaneIds[0] === 'lane5'
+      ? readFactoryGuardConfig(this.dataDir) : null;
+    const entryCreator = () => creatorForMint(this.dataDir, mint,
+      (entryTracker?.mint === mint ? entryTracker.creatorId : undefined) || this.gmgnCreators.get(mint));
+    let resolvedCreator = entryCreator();
+    let factoryVenueProgram: string | null = null;
     const reentry = reentryAttempt?.candidate;
     const reentryFields = reentry ? { entryClass: `REENTRY_${reentry.number}`,
       parentExitReason: reentry.parentExitReason, parentPnl: reentry.parentPnl } : {};
@@ -3740,7 +3770,36 @@ export class FlashSyndicateRunner {
       return [actual.exchange, ...actual.hops.map(hop => hop.dex)]
         .some(dex => String(dex || '').toLowerCase().includes('meteora'));
     };
+    const checkFactoryRoute = async (route: Awaited<ReturnType<typeof getBrowserBuySwapRoute>>) => {
+      resolvedCreator = entryCreator(); // Include enrichment that completed while quoting.
+      if (!isFactoryCreator(factoryConfig, resolvedCreator.creatorId)) return;
+      const age = () => (Date.now() - (poolCreatedAtMs ?? entryTracker?.poolCreatedAtMs ?? Date.now())) / 1000;
+      const ageReason = factoryEntryAgeBlockReason(factoryConfig, resolvedCreator.creatorId, age(), !!reentry);
+      if (ageReason) return ageReason;
+      if (reentry || !factoryConfig.starterSkipEnabled || age() > factoryConfig.starterSkipMaxPoolAgeSeconds) return;
+      const actual = describeSwapRoute(route, 'BUY', mint);
+      if (!route.ok || !actual.usable) return; // Existing quote failure path handles this.
+      // A quote's single AMM account is authoritative for the pool being bought.
+      // Multi-hop/missing accounts cannot establish a reliable starter venue.
+      factoryVenueProgram = actual.pools.length === 1
+        ? await this.factoryVenueResolver.resolve(mint, actual.pools[0]) : null;
+      if (!factoryVenueProgram) return 'FACTORY_VENUE_UNAVAILABLE';
+      if (factoryStarterSkip(factoryConfig, resolvedCreator.creatorId, factoryVenueProgram, age(), !!reentry)) {
+        return 'FACTORY_STARTER_SKIP';
+      }
+    };
+    const rejectFactoryRoute = async (route: Awaited<ReturnType<typeof getBrowserBuySwapRoute>>) => {
+      const reason = await checkFactoryRoute(route);
+      if (!reason) return false;
+      if (adaptiveWait) adaptiveWait.reason = reason;
+      this.logActivity(`⛔ [${reason}] ${symbol} (${mint.slice(0, 8)})`, 'lane5');
+      this.startShadowRejectedWatch({ mint, symbol,
+        poolCreatedAtMs: poolCreatedAtMs ?? entryTracker?.poolCreatedAtMs ?? Date.now(),
+        rejectReason: reason, initLpPct: entryTracker?.initLpPct ?? 0, tracker: entryTracker });
+      return true;
+    };
     let buyRoute = await requestBuyRoute();
+    if (await rejectFactoryRoute(buyRoute)) return;
 
     for (
       let decoyRetry = 0;
@@ -3762,6 +3821,7 @@ export class FlashSyndicateRunner {
         if (reason) { adaptiveWait.reason = reason; return; }
       }
       buyRoute = await requestBuyRoute();
+      if (await rejectFactoryRoute(buyRoute)) return;
     }
 
     if (wrongBuyPool(buyRoute)) {
@@ -3795,7 +3855,11 @@ export class FlashSyndicateRunner {
     const entryPriceSol = stakeSol / (tokenAmount > 0 ? tokenAmount : 1);
 
     if (adaptiveWait) {
+      if (await rejectFactoryRoute(buyRoute)) return;
       const tracker = entryTracker;
+      const factoryReason = factoryEntryAgeBlockReason(factoryConfig, resolvedCreator.creatorId,
+        (Date.now() - (poolCreatedAtMs ?? tracker?.poolCreatedAtMs ?? Date.now())) / 1000, !!reentry);
+      if (factoryReason) { adaptiveWait.reason = factoryReason; return; }
       const reason = checkEntry() || (reentryAttempt && this.reentryWaitBlockReason(reentryAttempt, entryPriceUsd)) ||
         (!reentryAttempt && !classification.includes('PUMPSWAP MIGRATED') && tracker &&
           (tracker.addBuySol < 8 || tracker.uniqueBuyers.size < 18 || tracker.addBuySol - tracker.addSellSol < 3)
@@ -3836,9 +3900,14 @@ export class FlashSyndicateRunner {
         ? this.guardStore.enter({ mint, symbol, entryTime: openedAtMs, ...reentryFields }) : undefined;
       const behaviorState = entryPolicy ? {
         ...this.behaviorHistory.snapshot(mint, symbol, openedAtMs,
-          creatorForMint(this.dataDir, mint,
-            (entryTracker?.mint === mint ? entryTracker.creatorId : undefined) || this.gmgnCreators.get(mint))),
+          resolvedCreator),
         ...entrySeries,
+        ...factoryPositionState(factoryConfig, resolvedCreator.creatorId, {
+          policyCap: this.adaptivePolicy.maxPoolAgeSeconds,
+          reentryCap: reentry ? reentry.config.maxPoolAgeSeconds ?? this.adaptivePolicy.maxPoolAgeSeconds : undefined,
+          entryTime: openedAtMs, poolCreatedAtMs: poolCreatedAtMs ?? entryTracker?.poolCreatedAtMs ?? openedAtMs, devHoldingBand,
+        }),
+        ...(isFactoryCreator(factoryConfig, resolvedCreator.creatorId) ? { factoryVenueProgram } : {}),
         seriesStakeFactor: appliedSeriesStakeFactor,
         selectedClass: devHoldingBand ? DEV_HOLDING_BAND : reentryFields.entryClass || 'CURRENT_POLICY',
         ...(devHoldingBand ? { entryClass: DEV_HOLDING_BAND, devHoldingPct: devHoldingBand.devHoldingPct } : {}),
@@ -3850,6 +3919,7 @@ export class FlashSyndicateRunner {
           maxPoolAgeSeconds: this.adaptivePolicy.maxPoolAgeSeconds, stakeUsd,
           wsGateMaxPoolAgeSeconds: Math.max(35, Math.min(180, Number(this.adaptivePolicy.wsGateMaxPoolAgeSeconds) || 35)) },
       } : undefined;
+      if (behaviorState?.factoryPool) behaviorState.effectiveParams.maxPoolAgeSeconds = behaviorState.factoryExitCapSeconds;
       if (adaptiveWait) {
         adaptiveWait.enteredAtMs = openedAtMs;
         adaptiveWait.signalToEntryMs = openedAtMs - adaptiveWait.rulesPassedAtMs;
@@ -4026,9 +4096,7 @@ export class FlashSyndicateRunner {
   }
 
   private positionPoolAgeExitCapSeconds(pos: FlashPosition, policyCap: number): number {
-    const reentryCap = pos.behaviorState?.reentryPoolAgeCapSeconds;
-    return pos.laneId === 'lane5' && typeof reentryCap === 'number' && Number.isFinite(reentryCap) && reentryCap > 0
-      ? reentryCap : policyCap;
+    return positionPoolAgeExitCapSeconds(pos, policyCap);
   }
 
   private startPositionMonitoring(): void {
@@ -4055,6 +4123,11 @@ export class FlashSyndicateRunner {
         const maxPoolAgeExit = laneId === 'lane5'
           ? this.positionPoolAgeExitCapSeconds(pos, this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
           : (isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15));
+
+        if (laneId === 'lane5' && pos.behaviorState?.factoryPool && poolAgeSec >= maxPoolAgeExit) {
+          void this.closeLanePosition(laneId, `POOL_AGE_CAP_${maxPoolAgeExit}S`, pos.currentPriceUsd || pos.entryPriceUsd);
+          continue;
+        }
 
         if (laneId === 'lane5' && (pos.devHoldingBand || (pos.adaptiveGuard?.enabled && pos.adaptiveGuard.capSeconds)) && elapsedSec >= effectiveHardTimeout) {
           void this.closeLanePosition(laneId, positionHoldExitReason(def.hardTimeoutSeconds, pos), pos.currentPriceUsd || pos.entryPriceUsd);
@@ -4104,6 +4177,11 @@ export class FlashSyndicateRunner {
         const maxPoolAgeExit = pos.laneId === 'lane5'
           ? this.positionPoolAgeExitCapSeconds(pos, this.adaptivePolicy.maxPoolAgeSeconds ?? (def.hardTimeoutSeconds + 15))
           : (isModeBRunner ? effectiveHardTimeout + 35 : def.hardTimeoutSeconds + (def.id === 'lane3' ? 18 : 15));
+
+        if (pos.laneId === 'lane5' && pos.behaviorState?.factoryPool && poolAgeSec >= maxPoolAgeExit) {
+          void this.closeDetachedPosition(pos, `POOL_AGE_CAP_${maxPoolAgeExit}S`, pos.currentPriceUsd || pos.entryPriceUsd);
+          continue;
+        }
 
         if (pos.laneId === 'lane5' && (pos.devHoldingBand || (pos.adaptiveGuard?.enabled && pos.adaptiveGuard.capSeconds)) && elapsedSec >= effectiveHardTimeout) {
           void this.closeDetachedPosition(pos, positionHoldExitReason(def.hardTimeoutSeconds, pos), pos.currentPriceUsd || pos.entryPriceUsd);
@@ -4366,6 +4444,11 @@ export class FlashSyndicateRunner {
         this.logActivity(`[TICK ${def.tag}] +${elapsedSec}s | ${pos.symbol} | Price: $${currentPriceUsd.toFixed(8)} | PnL: ${sign}${pnlPercent.toFixed(1)}% (${sign}$${pnlUsd.toFixed(2)}) | Peak: +${pos.peakPnlPercent.toFixed(1)}%`, pos.laneId);
         this.persistMultiLaneState();
       }
+    }
+
+    if (pos.laneId === 'lane5' && pos.behaviorState?.factoryPool) {
+      const cap = this.positionPoolAgeExitCapSeconds(pos, this.adaptivePolicy.maxPoolAgeSeconds);
+      if (now >= (pos.poolCreatedAtMs ?? pos.entryTime) + cap * 1000) return `POOL_AGE_CAP_${cap}S`;
     }
 
     if (pos.laneId === 'lane5' && (pos.devHoldingBand || pos.adaptiveGuard?.enabled) && elapsedSec >= positionHoldSeconds(def.hardTimeoutSeconds, pos)) {

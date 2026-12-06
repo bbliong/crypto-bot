@@ -714,3 +714,91 @@ test('a recent pending post-rug window delays reentry and its 60s hold starts at
   assert.equal(pos.adaptiveGuard.assignedAtMs, pos.entryTime);
   assert.equal(positionHoldSeconds(500, pos), 60);
 });
+
+const FACTORY_CREATOR = 'B78Yg9HB2aZSBPjSc77VQGzzPeBCnxwPq6SBZT9FxkYt';
+const FACTORY_CONFIG = { enabled: true, wallets: [FACTORY_CREATOR], freshPoolAgeCapSeconds: 60,
+  freshMaxEntryPoolAgeSeconds: 60, reentryPoolAgeCapSeconds: 150, starterSkipEnabled: true, starterSkipMaxPoolAgeSeconds: 60 };
+async function factoryReentryFixture(t, { band = false, detached = false, reentryAge = 110 } = {}) {
+  const f = fixture(t, { config: poolAgeReentryConfig, band });
+  const file = join(f.dataDir, 'adaptive-behavior-config.json');
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), factoryGuard: FACTORY_CONFIG }));
+  writeFileSync(join(f.dataDir, 'flash-adaptive-policy.json'), JSON.stringify({ maxPoolAgeSeconds: 100, hardTimeoutSeconds: 240 }));
+  f.runner.loadAdaptivePolicy(false);
+  f.tracker.creatorId = FACTORY_CREATOR;
+  f.runner.factoryVenueResolver.readOwner = async () => 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA';
+  await f.enter();
+  assert.equal(f.runner.lanes.lane5.openPosition.behaviorState.factoryExitCapSeconds, 60);
+  await f.close();
+  await f.tick(reentryAge * 1000 - 10_000 - (Date.now() - f.watch().poolCreatedAtMs));
+  await f.trigger();
+  const pos = f.runner.lanes.lane5.openPosition;
+  if (pos) {
+    delete pos.simRawBaseUnits;
+    f.runner.quoteExitRoute = async () => ({ ok: true, impliedPriceUsd: pos.entryPriceUsd,
+      quote: { outAmount: String(Math.round(pos.stakeSol * 1e9)) } });
+    if (detached) { f.runner.lanes.lane5.openPosition = null; f.runner.detachedPositions.push(pos); }
+  }
+  return { ...f, pos };
+}
+
+for (const detached of [false, true]) {
+  for (const band of [false, true]) {
+    test(`factory reentry (${detached ? 'detached' : 'active'}, BAND=${band}) survives policy 100 and exits at 150`, async t => {
+      const f = await factoryReentryFixture(t, { band, detached });
+      const pos = f.pos;
+      assert.ok(pos);
+      assert.equal(pos.behaviorState.creatorId, FACTORY_CREATOR);
+      assert.equal(pos.entryClass, 'REENTRY_1');
+      assert.equal(pos.behaviorState.factoryPool, true);
+      assert.equal(pos.behaviorState.factoryExitCapSeconds, 150);
+      assert.equal(pos.behaviorState.reentryPoolAgeCapSeconds, 300);
+      assert.equal(f.runner.positionPoolAgeExitCapSeconds(pos, 100), 150);
+      assert.equal(Boolean(pos.devHoldingBand), band);
+      assert.equal(f.runner.evaluatePositionExitTick(pos, pos.entryPriceUsd, pos.poolCreatedAtMs + 149_999, detached), null);
+      assert.equal(f.runner.evaluatePositionExitTick(pos, pos.entryPriceUsd, pos.poolCreatedAtMs + 150_000, detached), 'POOL_AGE_CAP_150S');
+      FlashSyndicateRunner.prototype.startPositionMonitoring.call(f.runner);
+      await f.tick(40_000);
+      assert.equal(detached ? f.runner.detachedPositions.includes(pos) : f.runner.lanes.lane5.openPosition === pos, false);
+      const trade = f.runner.lanes.lane5.closedTrades[0];
+      assert.equal(trade.exitReason, 'POOL_AGE_CAP_150S');
+      assert.equal(trade.behaviorState.factoryPool, true);
+      const saved = readFileSync(join(f.dataDir, 'trades.jsonl'), 'utf8').trim().split('\n').map(JSON.parse).at(-1);
+      assert.equal(saved.behaviorState.factoryExitCapSeconds, 150);
+    });
+  }
+}
+
+test('factory reentry crossing 150 during its wait is cancelled without consuming another entry', async t => {
+  const f = await factoryReentryFixture(t, { reentryAge: 150 });
+  assert.equal(f.pos, null);
+  assert.equal(f.audit().at(-1).reason, 'ADAPTIVE_POOL_AGE_CAP');
+  assert.equal(f.runner.reentryHistory.get(MINT).count, 0);
+});
+
+test('factory config is loaded again for reentry; disabling it restores the 300s allowance', async t => {
+  const f = await factoryReentryFixture(t);
+  await f.close();
+  const file = join(f.dataDir, 'adaptive-behavior-config.json');
+  const config = JSON.parse(readFileSync(file, 'utf8'));
+  config.factoryGuard.enabled = false;
+  writeFileSync(file, JSON.stringify(config));
+  await f.tick(50_000);
+  await f.trigger();
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.entryClass, 'REENTRY_2');
+  assert.equal(pos.behaviorState.factoryPool, undefined);
+  assert.equal(f.runner.positionPoolAgeExitCapSeconds(pos, 100), 300);
+});
+
+test('factory cap also prevents dump recovery from winning an exit after the pool-age deadline', async t => {
+  const f = await factoryReentryFixture(t);
+  const pos = f.pos;
+  pos.adaptiveDumpRecovery = { targetPriceUsd: pos.entryPriceUsd };
+  const quote = { ok: true, impliedPriceUsd: pos.entryPriceUsd, quote: { outAmount: '1000' } };
+  await f.tick(40_000);
+  const exits = [];
+  f.runner.closeLanePosition = (...args) => { exits.push(args); };
+  await f.runner.checkDumpRecoveryExit(pos, pos, quote);
+  assert.deepEqual(exits, []);
+  assert.equal(f.runner.lanes.lane5.openPosition, pos);
+});

@@ -18,5 +18,17 @@
     "maxInclusive": 70,
     "stakeFactor": 0.5,
     "timeoutCapSeconds": 60
+  },
+  "factoryGuard": {
+    "enabled": true,
+    "wallets": [
+      "B78Yg9HB2aZSBPjSc77VQGzzPeBCnxwPq6SBZT9FxkYt",
+      "8fknEDnEmPhvkb9qU3baBRv9owhsymWQvqDeMXi2Mr6w"
+    ],
+    "freshPoolAgeCapSeconds": 60,
+    "freshMaxEntryPoolAgeSeconds": 60,
+    "reentryPoolAgeCapSeconds": 150,
+    "starterSkipEnabled": true,
+    "starterSkipMaxPoolAgeSeconds": 60
   }
 }

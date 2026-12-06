@@ -575,3 +575,115 @@ test('creator arriving during the waited security refresh is recorded before ope
   assert.equal(pos.behaviorState.creatorId, 'late-creator');
   assert.equal(pos.devHoldingBand.devHoldingPct, 61.4);
 });
+
+const FACTORY_CREATOR = 'B78Yg9HB2aZSBPjSc77VQGzzPeBCnxwPq6SBZT9FxkYt';
+const FACTORY_CONFIG = { enabled: true, wallets: [FACTORY_CREATOR], freshPoolAgeCapSeconds: 60,
+  freshMaxEntryPoolAgeSeconds: 60, reentryPoolAgeCapSeconds: 150, starterSkipEnabled: true, starterSkipMaxPoolAgeSeconds: 60 };
+const FACTORY_DAMM_PROGRAM = 'cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG';
+const FACTORY_PUMP_PROGRAM = 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA';
+function factoryFixture(t, { age = 24, creator = FACTORY_CREATOR, config = FACTORY_CONFIG, program = FACTORY_PUMP_PROGRAM, quoteHook } = {}) {
+  const f = fixture(t, quoteHook);
+  f.tracker.creatorId = creator;
+  f.tracker.poolCreatedAtMs = START - age * 1000;
+  if (config !== null) writeFileSync(join(f.dataDir, 'adaptive-behavior-config.json'), JSON.stringify({ factoryGuard: config }));
+  f.shadows = [];
+  f.runner.startShadowRejectedWatch = event => f.shadows.push(event);
+  f.owners = [];
+  // Exercise the production resolver/cache with a controlled RPC transport.
+  f.runner.factoryVenueResolver.readOwner = async pool => { f.owners.push(pool); return program; };
+  return f;
+}
+
+test('fresh factory tagging caps Blip at pool age 60, persists through restart and leaves fixed lanes alone', async t => {
+  const f = factoryFixture(t);
+  const task = f.enter(); await flush();
+  t.mock.timers.tick(10_000); await flush(); await task;
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.poolCreatedAtMs, START - 24_000);
+  assert.equal(pos.behaviorState.factoryPool, true);
+  assert.equal(pos.behaviorState.factoryExitCapSeconds, 60);
+  assert.equal(pos.behaviorState.factoryVenueProgram, FACTORY_PUMP_PROGRAM);
+  assert.equal(f.runner.lanes.lane1.openPosition.behaviorState, undefined);
+  assert.equal(f.runner.positionPoolAgeExitCapSeconds(pos, 100), 60);
+  assert.equal(f.runner.evaluatePositionExitTick(pos, pos.entryPriceUsd, START + 35_999, true), null);
+  assert.equal(f.runner.evaluatePositionExitTick(pos, pos.entryPriceUsd, START + 36_000, true), 'POOL_AGE_CAP_60S');
+  const restored = new FlashSyndicateRunner({ dataDir: f.dataDir, dryRun: true });
+  assert.equal(restored.lanes.lane5.openPosition.behaviorState.factoryExitCapSeconds, 60);
+  assert.equal(restored.positionPoolAgeExitCapSeconds(restored.lanes.lane5.openPosition, 100), 60);
+  assert.deepEqual(f.owners, ['TEST_PAIR']);
+});
+
+for (const [label, options] of [['missing config', { config: null }],
+  ['invalid config', { config: { ...FACTORY_CONFIG, freshPoolAgeCapSeconds: '60' } }],
+  ['disabled config', { config: { ...FACTORY_CONFIG, enabled: false } }],
+  ['other creator', { creator: 'other' }], ['unknown creator', { creator: undefined }]]) {
+  test(`factory guard preserves normal entry with ${label}`, async t => {
+    const f = factoryFixture(t, { ...options, age: 65 });
+    if (label === 'unknown creator') delete f.tracker.creatorId;
+    const task = f.enter(['lane5']); t.mock.timers.tick(10_000); await flush(); await task;
+    const pos = f.runner.lanes.lane5.openPosition;
+    assert.ok(pos); assert.equal(pos.behaviorState.factoryPool, undefined);
+    assert.equal(f.runner.positionPoolAgeExitCapSeconds(pos, 100), 100);
+    assert.equal(f.owners.length, 0);
+  });
+}
+
+for (const [age, expectedQuotes] of [[61, 0], [55, 0]]) {
+  test(`factory age ${age}s is rejected before quote, including crossing 60 during wait`, async t => {
+    const f = factoryFixture(t, { age });
+    const task = f.enter(['lane5']); t.mock.timers.tick(10_000); await flush(); await task;
+    assert.equal(f.runner.lanes.lane5.openPosition, null);
+    assert.equal(f.audit().at(-1).reason, 'FACTORY_ENTRY_TOO_OLD');
+    assert.equal(f.quotes.length, expectedQuotes);
+  });
+}
+
+test('factory age is rechecked after quote latency and exact rejection reason is preserved', async t => {
+  const f = factoryFixture(t, { age: 49, quoteHook: result => { t.mock.timers.tick(2000); return result; } });
+  const task = f.enter(['lane5']); t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.audit().at(-1).reason, 'FACTORY_ENTRY_TOO_OLD');
+});
+
+test('factory DAMM starter is rejected from RPC owner despite a PumpSwap GMGN label; fixed lanes still buy', async t => {
+  const f = factoryFixture(t, { program: FACTORY_DAMM_PROGRAM });
+  const task = f.enter(); await flush(); t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.ok(f.runner.lanes.lane1.openPosition);
+  assert.equal(f.audit().at(-1).reason, 'FACTORY_STARTER_SKIP');
+  assert.equal(f.shadows.at(-1).rejectReason, 'FACTORY_STARTER_SKIP');
+  assert.deepEqual(f.owners, ['TEST_PAIR']);
+});
+
+test('unavailable factory venue cancels lane5 conservatively instead of trusting the quote label', async t => {
+  const f = factoryFixture(t, { program: null });
+  const task = f.enter(['lane5']); t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.audit().at(-1).reason, 'FACTORY_VENUE_UNAVAILABLE');
+});
+
+test('BAND factory keeps reduced stake and the stricter pool-age deadline', async t => {
+  const f = bandFixture(t);
+  writeFileSync(join(f.dataDir, 'adaptive-behavior-config.json'), JSON.stringify({ devHoldingBand: bandDefaults, factoryGuard: FACTORY_CONFIG }));
+  f.security.dev.creator_address = FACTORY_CREATOR;
+  f.runner.factoryVenueResolver.readOwner = async () => FACTORY_PUMP_PROGRAM;
+  const task = f.enter(['lane5']); t.mock.timers.tick(10_000); await flush(); await task;
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.stakeUsd, 2.5);
+  assert.equal(pos.behaviorState.factoryPool, true);
+  assert.equal(pos.behaviorState.factoryExitCapSeconds, 60);
+  assert.equal(pos.devHoldingBand.timeoutCapSeconds, 60);
+  assert.equal(f.runner.evaluatePositionExitTick(pos, pos.entryPriceUsd, pos.poolCreatedAtMs + 60_000, true), 'POOL_AGE_CAP_60S');
+});
+
+test('creator resolved while BUY quote is pending still activates factory starter rejection', async t => {
+  let resolveQuote;
+  const f = factoryFixture(t, { creator: 'unknown-yet', program: FACTORY_DAMM_PROGRAM,
+    quoteHook: result => new Promise(resolve => { resolveQuote = () => resolve(result); }) });
+  const task = f.enter(['lane5']); t.mock.timers.tick(10_000); await flush();
+  assert.equal(f.quotes.length, 1);
+  f.tracker.creatorId = FACTORY_CREATOR;
+  resolveQuote(); await flush(); await task;
+  assert.equal(f.runner.lanes.lane5.openPosition, null);
+  assert.equal(f.audit().at(-1).reason, 'FACTORY_STARTER_SKIP');
+});
