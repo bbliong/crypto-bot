@@ -24,6 +24,16 @@ export function seriesStakeFactor(dataDir, seriesPos, isReentry = false) {
   } catch { return 1; }
 }
 
+// Only explicit creator evidence from the shared security response. Do not infer
+// creator identity from the configured dev wallet, fee payer, or pool labels.
+export function gmgnCreatorFromSecurity(res) {
+  const address = value => typeof value === 'string' && value.trim() ? value.trim() : null;
+  return address(res?.dev?.creator_address) || address(res?.stat?.creator) ||
+    (Array.isArray(res?.holders) ? res.holders.reduce((creator, h) => creator ||
+      ((h?.is_creator === true || (Array.isArray(h?.maker_token_tags) && h.maker_token_tags.includes('creator')))
+        ? address(h.address) : null), null) : null);
+}
+
 export function creatorForMint(dataDir, mint, gmgnCreator) {
   try {
     const watcher = JSON.parse(readFileSync(join(dataDir, '..', 'follower-dev-watcher-state.json'), 'utf8'));

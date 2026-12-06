@@ -12,7 +12,7 @@ import { getSolanaRpcUrl, getSolanaRpcWsUrl } from './solana-rpc-config.mjs';
 import { captureTradePolicy, observeTradePolicy } from './flash-trade-policy-audit.mjs';
 import { FlashMetadataStore, symbolKey } from './flash-metadata.mjs';
 import { AdaptiveGuardStore, storedFlashTrades, assignEntryGuard } from './flash-adaptive-guards.mjs';
-import { BehaviorHistory, D1_REJECTION, d1Enabled, classifyOutcome, creatorForMint, updateShape, seriesStakeFactor } from './flash-adaptive-behavior.mjs';
+import { BehaviorHistory, D1_REJECTION, d1Enabled, classifyOutcome, creatorForMint, gmgnCreatorFromSecurity, updateShape, seriesStakeFactor } from './flash-adaptive-behavior.mjs';
 import { DEV_HOLDING_BAND, readDevHoldingBandConfig, classifyDevHoldingBand, positionHoldSeconds, positionHoldExitReason } from './flash-dev-holding-band.mjs';
 import { ReentryHistory, readReentryConfig, createReentryCandidate, reentryBlockReason } from './flash-post-exit-reentry.mjs';
 import { ADAPTIVE_ENTRY_WAIT_MS, runAdaptiveEntryWait, adaptiveEntryBlockReason, poolEntryAgeBlockReason } from './flash-adaptive-entry-wait.mjs';
@@ -612,6 +612,7 @@ export class FlashSyndicateRunner {
   private lanes: Record<string, LaneState> = {};
   private detachedPositions: FlashPosition[] = [];
   private closingDetachedKeys = new Set<string>();
+  private gmgnCreators = new Map<string, string>();
   private wsPoolTrackers = new Map<string, WsPoolTracker>();
   private shadowRejectedWatches = new Map<string, ShadowRejectedWatch>();
   private shadowActorEntries = new Map<string, any>();
@@ -2392,11 +2393,15 @@ export class FlashSyndicateRunner {
         let devHoldingPct = 0;
         let detectedCreator: string = res.dev?.creator_address || res.stat?.creator || '';
 
-        if (tracker?.mint === mint) {
-          const holders = Array.isArray(res.holders) ? res.holders : [];
-          const creator = detectedCreator || holders.find((h: any) =>
-            h?.is_creator === true || (Array.isArray(h?.maker_token_tags) && h.maker_token_tags.includes('creator')))?.address;
-          if (typeof creator === 'string' && creator) tracker.creatorId = creator;
+        const gmgnCreator = gmgnCreatorFromSecurity(res);
+        if (gmgnCreator) {
+          // Security calls can have no tracker, or a signal-local tracker that
+          // differs from the map entry. Keep the result by mint, never erase it
+          // when a later partial GMGN response omits the creator.
+          this.gmgnCreators.set(mint, gmgnCreator);
+          if (tracker?.mint === mint) tracker.creatorId = gmgnCreator;
+          const currentTracker = this.wsPoolTrackers.get(mint);
+          if (currentTracker) currentTracker.creatorId = gmgnCreator;
         }
 
         // Indikator A: Dari creator_token_balance (terhadap total supply standar 1 Milyar)
@@ -3831,7 +3836,8 @@ export class FlashSyndicateRunner {
         ? this.guardStore.enter({ mint, symbol, entryTime: openedAtMs, ...reentryFields }) : undefined;
       const behaviorState = entryPolicy ? {
         ...this.behaviorHistory.snapshot(mint, symbol, openedAtMs,
-          creatorForMint(this.dataDir, mint, entryTracker?.creatorId)),
+          creatorForMint(this.dataDir, mint,
+            (entryTracker?.mint === mint ? entryTracker.creatorId : undefined) || this.gmgnCreators.get(mint))),
         ...entrySeries,
         seriesStakeFactor: appliedSeriesStakeFactor,
         selectedClass: devHoldingBand ? DEV_HOLDING_BAND : reentryFields.entryClass || 'CURRENT_POLICY',

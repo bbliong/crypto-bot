@@ -551,3 +551,27 @@ test('the direct PumpSwap comparison multiplies BAND and first-series stake fact
   assert.equal(direct.stakeUsd, 1.25);
   assert.equal(f.runner.lanes.lane5.openPosition.stakeUsd, 1.25);
 });
+
+test('shared security enrichment without tracker survives a later empty response at lane5 entry', async t => {
+  const f = bandFixture(t, 20);
+  f.security.dev.creator_address = 'creator-from-shared-fetch';
+  assert.equal((await f.runner.checkTokenSecurityOnce('TEST_MINT')).safe, true);
+  assert.equal(f.tracker.creatorId, 'creator-from-shared-fetch');
+  delete f.tracker.creatorId; // A replacement signal tracker still uses the mint cache.
+  f.security.dev.creator_address = '';
+  const task = f.enter();
+  await flush(); t.mock.timers.tick(10_000); await flush(); await task;
+  assert.equal(f.runner.lanes.lane5.openPosition.behaviorState.creatorId, 'creator-from-shared-fetch');
+  assert.equal(f.runner.lanes.lane1.openPosition.behaviorState, undefined);
+});
+
+test('creator arriving during the waited security refresh is recorded before opening', async t => {
+  const f = bandFixture(t, 61.4);
+  assert.equal((await f.gate()).safe, true);
+  f.security.holders = [{ is_creator: true }, { address: '  late-creator  ', maker_token_tags: ['creator'] }];
+  const task = f.enter(['lane5']);
+  t.mock.timers.tick(10_000); await flush(); await task;
+  const pos = f.runner.lanes.lane5.openPosition;
+  assert.equal(pos.behaviorState.creatorId, 'late-creator');
+  assert.equal(pos.devHoldingBand.devHoldingPct, 61.4);
+});
