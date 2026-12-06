@@ -3780,6 +3780,9 @@ export class FlashSyndicateRunner {
       if (reentry || !factoryConfig.starterSkipEnabled || age() > factoryConfig.starterSkipMaxPoolAgeSeconds) return;
       const actual = describeSwapRoute(route, 'BUY', mint);
       if (!route.ok || !actual.usable) return; // Existing quote failure path handles this.
+      // A decoy route is not the intended entry pool. Let the existing pool
+      // mismatch retry recover before applying the factory starter decision.
+      if (preferredPairAddress && !matchesRequestedPool(actual, preferredPairAddress)) return;
       // A quote's single AMM account is authoritative for the pool being bought.
       // Multi-hop/missing accounts cannot establish a reliable starter venue.
       factoryVenueProgram = actual.pools.length === 1

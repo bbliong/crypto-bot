@@ -687,3 +687,17 @@ test('creator resolved while BUY quote is pending still activates factory starte
   assert.equal(f.runner.lanes.lane5.openPosition, null);
   assert.equal(f.audit().at(-1).reason, 'FACTORY_STARTER_SKIP');
 });
+
+test('factory guard preserves anti-decoy retry and resolves only the intended entry pool', async t => {
+  const f = factoryFixture(t, { quoteHook: (result, attempt) => {
+    if (attempt === 1) result.routeData.quote.routePlan[0].swapInfo.ammKey = 'METEORA_DECOY';
+    return result;
+  } });
+  const task = f.enter(['lane5']); t.mock.timers.tick(10_000); await flush();
+  assert.equal(f.quotes.length, 1);
+  assert.deepEqual(f.owners, []);
+  t.mock.timers.tick(2500); await flush(); await task;
+  assert.equal(f.runner.lanes.lane5.openPosition.behaviorState.factoryPool, true);
+  assert.deepEqual(f.owners, ['TEST_PAIR']);
+  assert.equal(f.quotes.length, 2);
+});
